@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Myelin logo exploration</title>
   <style>
-    :root { color-scheme: light dark; --ink: #211b35; --paper: #f7f3e8; --purple: #382b73; --mid: #7559c7; --lavender: #b6a8e5; --signal: #f2a65a; }
+    :root { color-scheme: light dark; --ink: #08080a; --paper: #f5f5f2; --graphite: #222226; --silver: #a7a7af; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     header, main { width: min(1120px, calc(100% - 32px)); margin: auto; }
     header { padding: 64px 0 32px; }
     h1 { margin: 0 0 8px; font-size: clamp(32px, 6vw, 64px); letter-spacing: -.055em; line-height: 1; }
     h2, h3, p { margin-top: 0; }
-    .lede { max-width: 720px; color: #554d68; font-size: 18px; }
+    .lede { max-width: 720px; color: #55555d; font-size: 18px; }
     .palette { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
     .swatch { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d8d0c3; border-radius: 999px; background: #fff; font: 12px/1.2 ui-monospace, monospace; }
     .swatch::before { width: 18px; height: 18px; border-radius: 50%; background: var(--c); content: ""; }
@@ -20,12 +20,12 @@
     .card { overflow: hidden; border: 1px solid #d8d0c3; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgb(33 27 53 / 7%); }
     .stage { display: grid; grid-template-columns: 1fr 1fr; min-height: 210px; }
     .stage > div { display: grid; place-items: center; padding: 28px; }
-    .stage .dark { background: #0f0b18; }
+    .stage .dark { background: #000; }
     .hero-mark { width: 112px; height: 112px; }
     .dark .hero-mark { filter: drop-shadow(0 0 0 transparent); }
     .copy { padding: 22px; color: var(--ink); }
     .copy h2 { margin-bottom: 4px; font-size: 20px; }
-    .copy p { min-height: 45px; color: #625a73; }
+    .copy p { min-height: 45px; color: #55555d; }
     .sizes, .mono, .lockup { display: flex; align-items: center; gap: 16px; min-height: 54px; margin-top: 18px; }
     .sizes img { display: block; flex: none; }
     .mono { padding: 10px 14px; border-radius: 10px; background: #e8e5df; }
@@ -34,39 +34,38 @@
     .mono .inverse img { width: 20px; height: 20px; }
     .lockup { gap: 12px; font-size: 28px; font-weight: 650; letter-spacing: -.04em; }
     .lockup img { width: 38px; height: 38px; }
-    .recommended { border: 2px solid var(--mid); }
-    .badge { display: inline-block; margin-left: 8px; padding: 3px 8px; border-radius: 999px; background: #ebe6fb; color: var(--purple); font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: 3px; }
-    footer { padding: 28px 0 56px; border-top: 1px solid #d8d0c3; color: #625a73; }
+    .recommended { border: 2px solid #55555d; }
+    .badge { display: inline-block; margin-left: 8px; padding: 3px 8px; border-radius: 999px; background: #e8e8e5; color: var(--ink); font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: 3px; }
+    footer { padding: 28px 0 56px; border-top: 1px solid #d8d0c3; color: #55555d; }
     @media (prefers-color-scheme: dark) {
-      body { background: #171320; color: #f7f3e8; }
-      .lede, footer { color: #c7bfd4; }
-      .card { border-color: #3a3347; }
-      .swatch { border-color: #4a4258; color: #211b35; }
+      body { background: #0b0b0d; color: #f5f5f2; }
+      .lede, footer { color: #a7a7af; }
+      .card { border-color: #35353a; }
+      .swatch { border-color: #55555d; color: #08080a; }
     }
   </style>
 </head>
 <body>
   <header>
     <h1>Myelin Layered Channel</h1>
-    <p class="lede">The selected Layered Channel direction as a compact product tile. The nested M bands expand outward until the darkest sheath becomes the square itself, while the warm signal remains protected at the center.</p>
+    <p class="lede">The Layered Channel as a full-tile contour field. Repeated M bands continue above, below, and around the core until every part of the square belongs to the same nested system.</p>
     <div class="palette" aria-label="Proposed palette">
-      <span class="swatch" style="--c:#211b35">Ink #211B35</span>
-      <span class="swatch" style="--c:#382b73">Sheath #382B73</span>
-      <span class="swatch" style="--c:#7559c7">Channel #7559C7</span>
-      <span class="swatch" style="--c:#b6a8e5">Layer #B6A8E5</span>
-      <span class="swatch" style="--c:#f2a65a">Signal #F2A65A</span>
-      <span class="swatch" style="--c:#f7f3e8">Paper #F7F3E8</span>
+      <span class="swatch" style="--c:#08080a">Ink #08080A</span>
+      <span class="swatch" style="--c:#222226">Graphite #222226</span>
+      <span class="swatch" style="--c:#55555d">Steel #55555D</span>
+      <span class="swatch" style="--c:#a7a7af">Silver #A7A7AF</span>
+      <span class="swatch" style="--c:#f5f5f2">Paper #F5F5F2</span>
     </div>
   </header>
   <main>
     <section class="grid" id="concepts"></section>
   </main>
   <footer>
-    <strong>Small-size test:</strong> 16px is a recognition check, not a detail target. At 16px the layered channel collapses into a crisp M silhouette with a visible signal trace; 24px and above restore the nested-band reading.
+    <strong>Small-size test:</strong> 16px is a recognition check, not a detail target. At 16px the contour field simplifies into a bold M rhythm; 24px and above restore the full nested-band reading.
   </footer>
   <script>
     const concepts = [
-      ["01-layered-channel.svg", "Layered Channel Tile", "Nested M bands progressively fill a rounded square, turning the sheath into the product container.", true]
+      ["01-layered-channel.svg", "Layered Contour Tile", "Alternating monochrome M contours fill the entire square with one continuous visual system.", true]
     ];
     const root = document.querySelector("#concepts");
     for (const [file, name, description, recommended] of concepts) {
