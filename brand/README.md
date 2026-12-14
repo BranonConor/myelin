@@ -27,6 +27,10 @@ signal conduction without relying on motion effects or a generic AI sparkle.
 | Wrapped Ribbon | Bands around the stems meet a signal-colored center. | Best at 24px and above. |
 | Signal Gate | A vertical signal passes through a symmetric M enclosure. | Strong at 16px; more technical than biological. |
 | Cross Section | Layered circular terminals abstract the sheath cross-section. | Distinctive at 32px and above; busy at 16px. |
+| Velocity Channel | Offset nested routes add speed and forward pull. | Strong at 24px; energetic at larger product sizes. |
+| Core Portal | A bold enclosure protects a precise central signal. | Excellent silhouette at 16px; less organic. |
+| Signal Fold | Faceted layers turn the M into a dimensional fold. | Best at 24px and above; most expressive. |
+| Pulse Stack | Successive contours converge into a compact pulse. | Clear at 24px; layered depth grows with size. |
 
 All concepts are preserved under [`concepts/`](concepts/).
 
@@ -103,6 +107,10 @@ brand/
     03-wrapped-ribbon.svg
     04-signal-gate.svg
     05-cross-section.svg
+    06-velocity-channel.svg
+    07-core-portal.svg
+    08-signal-fold.svg
+    09-pulse-stack.svg
   gallery.html
 ```
 

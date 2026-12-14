@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Signal Fold concept</title>
+  <path d="M7 52V12h10l15 19 15-19h10v40H46V29L32 47 18 29v23H7Z" fill="#382B73"/>
+  <path d="m17 12 15 19 15-19h10L32 46 7 12h10Z" fill="#7559C7"/>
+  <path d="m24 21 8 10 8-10 5 6-13 18-13-18 5-6Z" fill="#B6A8E5"/>
+  <path d="m28 26 4 5 4-5-4-5-4 5Z" fill="#F2A65A"/>
+</svg>
