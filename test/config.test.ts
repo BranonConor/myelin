@@ -74,7 +74,7 @@ test("accepts explicit language versions 0.2 through 0.4 and rejects unknown ver
 
     const invalid = path.join(directory, "invalid.json");
     await writeFile(invalid, JSON.stringify({
-      languageVersion: "0.5",
+      languageVersion: "0.6",
       entries: ["app.myl"],
       resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
     }), "utf8");

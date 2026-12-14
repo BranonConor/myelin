@@ -1,8 +1,14 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Review; normative proposal, not implemented
+**Status:** Accepted; slice 1 foundation implemented, M4 incomplete
 
-**Target:** Roadmap M4; proposed language version 0.5 for authored intent IDs
+**Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
+
+**Implementation:** [Slice 1 contract and limitations](../resolution-v2-foundation.md).
+Closed wire schemas, canonical hashes/vectors, source graph profile and
+authored-ID authoring/indexing are implemented. Context retention, trust,
+approval, exact preview/build, full migration and production CI remain
+unimplemented. V2 generation and acceptance fail closed.
 
 **Issue:** [#9](https://github.com/BranonConor/myelin/issues/9)
 
@@ -13,9 +19,10 @@
 This RFC specifies the trust contract required before implementing resolution
 artifact v2. Merge records acceptance of this design under
 [governance](../governance.md#5-rfc-process), not implementation or stabilization.
-All new schemas, syntax, diagnostics, flags, and file layouts below are
-**Proposed**. No current CLI command acquires these guarantees by documentation
-alone. Implementation and conformance must land before status becomes Current.
+Only the slice-1 clauses listed in the implementation note above are Current
+as experimental foundations. Other schemas describe future protocol data,
+not implemented trust guarantees; later workflows and acceptance remain
+**Proposed**. No CLI command acquires guarantees by documentation alone.
 
 The [staged-resolution specification](../specification.md#9-soft-intent-and-staged-resolution)
 remains authoritative: elaboration proposes bounded data, independent approval
@@ -41,7 +48,9 @@ The principal decisions are:
 
 ### 1.1 What exists today
 
-The following inventory describes implementation, not aspirational RFC text.
+The following inventory records the **pre-slice-1 baseline** (`8a3aa3e`), not
+aspirational RFC text. For completed changes, see the slice-1 implementation
+note above.
 
 | Surface | Current main | Required v2 change |
 |---|---|---|
@@ -100,7 +109,7 @@ general-purpose resolver plugins to deterministic build.
 
 ### 3.1 Authored IDs and scope
 
-The proposed 0.5 grammar adds a mandatory ID for v2-participating declarations:
+The explicit 0.5 grammar adds a mandatory ID for v2-participating declarations:
 
 ```text
 SoftIntent ::= "feel" String "id" Identifier NEWLINE
@@ -113,7 +122,8 @@ app "Journal"
   prefer typography "readable serif" id journal-type
 ```
 
-This is **not accepted syntax in 0.1-0.4 today**. The language version and
+This is **not accepted syntax in 0.1-0.4**; slice 1 accepts it under explicit
+0.5 selection. The language version and
 artifact version are independent. Legacy syntax remains available only in
 explicit legacy mode; it cannot masquerade as an approved v2 request.
 
@@ -823,7 +833,9 @@ v2 rejects legacy artifacts rather than silently falling back.
 
 ## 13. Diagnostics and machine results
 
-These are reserved proposed codes, not implemented diagnostics. Existing
+Slice 1 implements schema/identity/coverage/digest/legacy diagnostics and the
+fail-closed approval boundary; later context/trust/build codes remain reserved.
+Existing
 `MYL2100`-`MYL2106` remain legacy resolution diagnostics; `MYL5019` remains a
 capability binding/authority diagnostic and may accompany `MYL2212`.
 
@@ -999,7 +1011,8 @@ M4 acceptance requires all of the following, not just lock parsing:
 ## 17. Implementation slices and dependencies
 
 Each slice is a separate reviewable implementation change, with its own tests.
-None is implemented by this RFC.
+Slice 1 is implemented; slices 2-6 remain deferred. Acceptance of the RFC alone
+did not implement them.
 
 1. **Schema/identity/canonical foundation:** publish JSON Schemas and golden
    vectors, JCS and strict JSON reader, domain hashes, source graph profile,

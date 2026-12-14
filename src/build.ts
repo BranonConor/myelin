@@ -9,6 +9,7 @@ import type { GeneratedFile } from "./targets/types.js";
 import { VanillaBackend } from "./targets/vanilla.js";
 import type { MyelinDocument, MyelinProject, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
+import { refuseV2, validateResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 
 export interface BuildOutput {
   targetId: string;
@@ -17,15 +18,19 @@ export interface BuildOutput {
 
 export async function buildDocument(
   document: MyelinDocument,
-  resolution: ResolutionLock | undefined,
+  resolution: ResolutionArtifact | undefined,
   config: MyelinConfig,
   root: string,
   allowUnresolved = false,
   project?: MyelinProject,
 ): Promise<BuildOutput[]> {
+  if (resolution) resolution = validateResolutionArtifact(resolution);
+  if (document.languageVersion === "0.5" || config.languageVersion === "0.5"
+    || config.resolution.artifactVersion === 2 || (resolution && "artifactVersion" in resolution)) refuseV2("build");
+  const legacy: ResolutionLock | undefined = resolution && "lockVersion" in resolution ? resolution : undefined;
   document.languageVersion = config.languageVersion ?? "0.1";
   const validation = validateDocument(document, {
-    resolution,
+    resolution: legacy,
     allowUnresolved,
     languageVersion: document.languageVersion,
   });
@@ -72,7 +77,7 @@ export async function buildDocument(
       ),
     ]);
   }
-  const program = materializeResolvedDocument(document, resolution, project);
+  const program = materializeResolvedDocument(document, legacy, project);
   const outputs: BuildOutput[] = [];
 
   for (const target of getTargetConfigs(config)) {

@@ -84,7 +84,7 @@ The reviewer follows the normative staged model:
 3. Concrete typed decisions plus provenance form the current **resolution
    artifact**, represented by lock schema v1.
 4. **Approval** accepts a specific artifact for specific source. In v0.1, a
-   current lock's presence is only a prototype approval signal.
+   current lock's presence verifies no independent approval.
 5. Check/build are deterministic and consume the accepted source plus artifact.
 
 The UI does not present resolver output as strict compiler semantics and does not
@@ -107,6 +107,11 @@ sandboxing, relationship diagrams, or developer-server behavior. The project
 does not claim full self-hosting.
 
 ## Current limitations
+
+V2/0.5 review exposes artifact version, authored IDs, proposal digest and an
+explicit unapproved state. It produces no preview files in slice 1. Schema
+validity is not provenance, context or approval verification; exact preview
+and signing remain later [RFC 0004 slices](resolution-v2-foundation.md).
 
 - Lock v1 contains resolver identity and version but no reviewer identity,
   signature, approval timestamp, approval scope, schema binding, compiler

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/preview/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "const": "myelin-preview/1"
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^.+$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "contentDigest"
+      ]
+    },
+    "inputDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "outputDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "candidateOutputDigest": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "equivalenceReportDigest": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "mockScriptDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "deviceScaleFactor": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "deviceScaleFactor"
+      ]
+    },
+    "accessibilityReportDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "conformanceReportDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^.+$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "contentDigest"
+      ]
+    },
+    "manualObligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 256,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      },
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "x-myelin-sort": []
+    }
+  },
+  "required": [
+    "profile",
+    "harness",
+    "inputDigest",
+    "outputDigest",
+    "candidateOutputDigest",
+    "equivalenceReportDigest",
+    "mockScriptDigest",
+    "viewport",
+    "accessibilityReportDigest",
+    "conformanceReportDigest",
+    "browser",
+    "manualObligations"
+  ]
+}

@@ -41,7 +41,7 @@ export function formatMyelin(source: string, file = "<memory>"): FormatResult {
   if (diagnostics.length > 0) return { diagnostics, changed: false };
 
   const formatted = `${output.join("\n").replace(/\n+$/u, "")}\n`;
-  const parsed = parseMyelin(formatted, file);
+  const parsed = parseMyelin(formatted, file, "0.5");
   if (!parsed.document) {
     return { diagnostics: parsed.diagnostics, changed: false };
   }
@@ -177,6 +177,14 @@ function tokenize(code: string): string[] {
       continue;
     }
     const start = index;
+    if ((tokens[0] === "feel" || tokens[0] === "prefer") && tokens.at(-1) === "id") {
+      const authoredId = /^[A-Za-z][A-Za-z0-9_-]*/u.exec(code.slice(index));
+      if (authoredId) {
+        tokens.push(authoredId[0]);
+        index += authoredId[0].length;
+        continue;
+      }
+    }
     if (code[index] === '"') {
       index += 1;
       let escaped = false;

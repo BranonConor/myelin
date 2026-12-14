@@ -209,6 +209,15 @@ named structural slots, private local state, mandatory keyed lists, and static
 modules. It preserves the 0.2 atomic action boundary: an emitter commits and
 renders before a separately atomic parent handler runs.
 
+## Experimental 0.5 authored intent identity
+
+The [RFC 0004 slice-1 foundation](resolution-v2-foundation.md) adds explicit
+entry-only `feel "..." id palette` and `prefer typography "..." id typography`
+declarations under language version 0.5. IDs are project-unique, registered
+and preserved by formatting and entry moves. Modules and components cannot
+declare soft intent. Identity never implies context equivalence or approval;
+v2 resolution and build remain unavailable. Versions 0.1-0.4 are unchanged.
+
 ## Accepted 0.4 async and capability design
 
 [RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md) defines the

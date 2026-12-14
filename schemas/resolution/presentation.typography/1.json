@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/presentation.typography/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "font.body": {
+      "anyOf": [
+        {
+          "const": "system-sans"
+        },
+        {
+          "const": "system-serif"
+        }
+      ]
+    },
+    "font.heading": {
+      "anyOf": [
+        {
+          "const": "system-sans"
+        },
+        {
+          "const": "system-serif"
+        }
+      ]
+    }
+  },
+  "required": [
+    "font.body",
+    "font.heading"
+  ]
+}

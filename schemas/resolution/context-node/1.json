@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/context-node/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "const": "strict-source"
+        },
+        {
+          "const": "imported-source"
+        },
+        {
+          "const": "external-context"
+        },
+        {
+          "const": "decision"
+        },
+        {
+          "const": "schema"
+        },
+        {
+          "const": "policy"
+        },
+        {
+          "const": "toolchain"
+        },
+        {
+          "const": "authority"
+        }
+      ]
+    },
+    "payloadDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 256,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      },
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "x-myelin-sort": []
+    }
+  },
+  "required": [
+    "key",
+    "kind",
+    "payloadDigest",
+    "dependencies"
+  ]
+}

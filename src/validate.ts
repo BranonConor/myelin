@@ -1,4 +1,7 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { validateAuthoredIntents } from "./resolution/identity.js";
+import { ArtifactError } from "./resolution/canonical.js";
+import { artifactDiagnostic, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "./resolution/artifact.js";
 import {
   assignable,
   checkExpression,
@@ -23,7 +26,7 @@ import type {
 } from "./types.js";
 
 export interface ValidationOptions {
-  resolution?: ResolutionLock;
+  resolution?: ResolutionArtifact;
   allowUnresolved?: boolean;
   languageVersion?: LanguageVersion;
 }
@@ -38,7 +41,22 @@ const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | 
 
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
+  diagnostics.push(...validateAuthoredIntents(document));
   const languageVersion = options.languageVersion ?? document.languageVersion ?? "0.1";
+  const v2 = languageVersion === "0.5" || document.languageVersion === "0.5"
+    || Boolean(options.resolution && "artifactVersion" in options.resolution);
+  if (v2 && (options.resolution || !options.allowUnresolved)) {
+    if (options.resolution) {
+      try {
+        const artifact = validateResolutionArtifact(options.resolution);
+        if ("lockVersion" in artifact) diagnostics.push(errorDiagnostic("MYL2216", "Legacy v1 resolution cannot satisfy a v2 authored request."));
+      } catch (error) {
+        if (!(error instanceof ArtifactError)) throw error;
+        diagnostics.push(artifactDiagnostic(error));
+      }
+    }
+    diagnostics.push(v2Unavailable("acceptance"));
+  }
   const elementIds = new Map<string, UiElement>();
   const state = new Map(document.state.map((declaration) => [declaration.name, declaration]));
   const derived = new Map(document.derived.map((declaration) => [declaration.name, declaration]));
@@ -73,7 +91,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     visitNodes(document.structure, (node) => {
       if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
     });
-    if (languageVersion !== "0.3" && languageVersion !== "0.4") {
+    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5") {
       if (document.moduleKind === "module") {
         diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
       }
@@ -132,10 +150,10 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     }
   });
 
-  if (document.softIntents.length > 0) {
+  if (document.softIntents.length > 0 && !v2) {
     if (!options.resolution && !options.allowUnresolved) {
       diagnostics.push(errorDiagnostic("MYL2100", `${document.softIntents.length} soft intent declaration(s) remain unresolved.`, document.softIntents[0]?.span, "Run `myelin resolve <file>` and review the generated resolution lock before building."));
-    } else if (options.resolution) {
+    } else if (options.resolution && "lockVersion" in options.resolution) {
       validateResolution(document, options.resolution, diagnostics);
     }
   }
@@ -157,7 +175,7 @@ function validateCapabilityLanguage(
   const phaseInvariant = [...document.invariants, ...document.components.flatMap((component) => component.invariants)]
     .find((invariant) => invariant.phase);
   if (
-    languageVersion !== "0.4"
+    languageVersion !== "0.4" && languageVersion !== "0.5"
     && (contracts.length || requirements.length || awaits.length || phaseInvariant
       || hasCapabilitySupplies(document.structure)
       || document.components.some((component) => hasCapabilitySupplies(component.structure)))
@@ -169,7 +187,7 @@ function validateCapabilityLanguage(
     ));
     return;
   }
-  if (languageVersion !== "0.4") return;
+  if (languageVersion !== "0.4" && languageVersion !== "0.5") return;
 
   const contractNames = new Set<string>();
   for (const contract of contracts) {

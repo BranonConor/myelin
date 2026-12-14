@@ -705,7 +705,7 @@ check/build rejects unresolved soft intent. `--allow-unresolved` is an explicit
 prototype escape hatch that permits deterministic target defaults and does not
 represent approved design judgment.
 
-Current lock presence is treated as approval. This is a prototype limitation,
+Legacy builds consume valid locks but verify no independent approval. This is a prototype limitation,
 not the 1.0 approval model.
 
 **Proposed for language version 0.3 by
@@ -716,14 +716,15 @@ Soft-intent IDs are qualified by canonical source path. This is the minimum
 graph-binding extension, not the complete provenance and approval artifact
 described below. The current graph loader and build metadata implement graph
 identity, but the current resolution type/writer still use lock version 1;
-the graph-only lock schema is not implemented. Current `check` does not load
-resolution locks; `build` loads the selected v1 lock. Neither command implements
+the graph-only lock schema is not implemented. Legacy `check` loads a lock only
+when explicitly selected with `--lock`; `build` loads the selected v1 lock. Neither command implements
 repository-verifiable approval.
 
 ### 9.4 Proposed resolution artifact
 
-**Proposed; design in review in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md).** The source-bound resolution
+**Accepted design in
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slice 1 foundations implemented,
+later acceptance protocols Proposed.** The source-bound resolution
 artifact will additionally record:
 
 - language, schema, checker, and target-contract versions;
@@ -745,7 +746,10 @@ attestations, repository-pinned trust/revocation/quorum policy, exact
 preview/build identity, migration, and conformance requirements. Its envelope
 uses `kind: "myelin-resolution-proposal"` and `artifactVersion: 2`; it is not
 RFC 0002's graph-only `lockVersion: 2`. The proposed 0.5 intent-ID syntax is
-not accepted by current 0.1-0.4 parsers. RFC acceptance does not implement M4.
+not accepted in 0.1-0.4. Explicit 0.5 now supports authored-ID syntax, closed
+schemas, canonical hashes and read-only inspection under the
+[slice 1 contract](resolution-v2-foundation.md). Resolve, approval, preview and
+build remain fail-closed for v2. RFC acceptance does not implement all of M4.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a
@@ -812,7 +816,9 @@ introduce capability-sensitive changes or accessibility exceptions.
 
 Current resolution checking rejects duplicate/unknown decisions, mismatched
 kind/prompt, unsafe CSS token values, and security-relevant authority keys.
-It does not implement v2 typed schemas, full provenance, approval or retention.
+The slice-1 v2 reader additionally validates closed typed schemas, authored
+identity, graph/declaration/schema bindings and embedded decision references.
+It does not authenticate provenance, approval or retention.
 The legacy checker does not validate unknown element properties, duplicate
 design token names, legacy invariant expressions, accessibility requirement
 names, or complete WCAG conformance.

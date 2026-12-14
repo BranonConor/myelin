@@ -179,11 +179,13 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0004: Resolution artifact v2, provenance, and approval](rfcs/0004-resolution-artifact-v2.md).
 
-**Status:** Design in review for [issue #9](https://github.com/BranonConor/myelin/issues/9);
-not implemented. Current main still writes/consumes lock v1 and has no v2
-attestation or approval gate. M2 graph identity and M3 authority checking are
-available foundations, not completion of M4. The RFC's proposed language 0.5
-intent IDs and new commands remain unavailable until implementation.
+**Status:** Accepted design for [issue #9](https://github.com/BranonConor/myelin/issues/9);
+[slice 1 foundations implemented](resolution-v2-foundation.md). Explicit 0.5
+authored IDs/registry, closed schemas, JCS/domain hashes, golden vectors and
+read-only inspection are available. Deployable workflows remain v1; all v2
+resolve/approval/build acceptance is fail-closed. Context retention, trust,
+exact build identity, migration and production CI remain deferred. M4 is not
+Current.
 
 **Scope**
 

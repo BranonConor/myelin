@@ -3,6 +3,7 @@ import {
   findMyelinConstruct,
   formatMyelin,
   loadProject,
+  loadIntentIndex,
   MYELIN_CONSTRUCTS,
   parseMyelin,
   sortProjectDiagnostics,
@@ -10,6 +11,7 @@ import {
   validateDocument,
   type Diagnostic as MyelinDiagnostic,
   type LanguageVersion,
+  type MyelinConfig,
   type SourceSpan,
 } from "myelin";
 import {
@@ -42,9 +44,13 @@ export async function getProjectDiagnostics(
   entryFile: string,
   projectRoot: string,
   languageVersion: LanguageVersion = "0.3",
+  config?: MyelinConfig,
+  sources?: ReadonlyMap<string, string>,
 ): Promise<Map<string, Diagnostic[]>> {
-  const project = await loadProject(entryFile, projectRoot, languageVersion);
+  const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
+  const index = languageVersion === "0.5" && config ? await loadIntentIndex(config, projectRoot, sources) : undefined;
   const diagnostics = sortProjectDiagnostics([
+    ...index?.diagnostics ?? [],
     ...project.diagnostics,
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
@@ -99,6 +105,12 @@ export async function getDefinition(
   ): Promise<Location[]> {
     const token = tokenTextAt(document, position);
     if (!token) return [];
+    if (languageVersion === "0.5") {
+      const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
+      const intent = current?.softIntents.find((intent) => intent.authoredId === token && intent.idSpan
+        && intent.idSpan.start.offset <= document.offsetAt(position) && document.offsetAt(position) <= intent.idSpan.end.offset);
+      if (intent?.idSpan) return [{ uri: document.uri, range: spanToRange(intent.idSpan) }];
+    }
     const project = await loadProject(entryFile, projectRoot, languageVersion);
     const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
     const current = project.documents.get(currentFile);
@@ -145,15 +157,16 @@ export function getCompletions(
   position?: Position,
   languageVersion: LanguageVersion = "0.1",
 ): CompletionItem[] {
-  const shared = MYELIN_CONSTRUCTS.map((construct) => ({
+  const shared = MYELIN_CONSTRUCTS.filter((construct) => languageVersion === "0.5" || construct.label !== "id").map((construct) => ({
     label: construct.label,
     kind: construct.snippet ? CompletionItemKind.Snippet : CompletionItemKind.Keyword,
     detail: construct.detail,
     documentation: { kind: MarkupKind.Markdown, value: construct.documentation },
-    insertText: construct.snippet ?? construct.label,
+    insertText: languageVersion === "0.5" && (construct.label === "feel" || construct.label === "prefer")
+      ? `${construct.snippet} id \${3:intent-name}` : construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
-  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4")) return shared;
+  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5")) return shared;
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!parsed.document) return shared;
   const localComponents = parsed.document.components.map((component) => ({
@@ -213,12 +226,20 @@ export function getCompletions(
   ];
 }
 
-export function getHover(document: TextDocument, position: Position): Hover | null {
+export function getHover(document: TextDocument, position: Position, languageVersion: LanguageVersion = "0.4"): Hover | null {
   const range = tokenRangeAt(document, position);
   if (!range) return null;
+  if (languageVersion === "0.5") {
+    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
+    const intent = parsed.document?.softIntents.find((intent) => intent.authoredId === document.getText(range));
+    if (intent) return {
+      range,
+      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Context and approval do not follow identity. V2 resolve/approval/build is unavailable in slice 1. Unsaved buffers are candidates only.` },
+    };
+  }
   const construct = findMyelinConstruct(document.getText(range));
   if (!construct) {
-    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), "0.4");
+    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
     const component = parsed.document?.components.find((candidate) => candidate.name === document.getText(range));
     const capability = parsed.document?.capabilities.find((candidate) => candidate.name === document.getText(range));
     if (!component && !capability) return null;

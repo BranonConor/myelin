@@ -13,6 +13,48 @@ import {
 } from "../src/features.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import type { MyelinConfig } from "myelin";
+
+test("0.5 diagnostics, authored-ID hover, definition and formatter share source ranges", async () => {
+  const source = 'app "Café 😀"\n  feel    "calm" id journal-palette\n';
+  const document = TextDocument.create("file:///workspace/identity.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.5"), []);
+  assert.ok(getDiagnostics(document, "0.4").some((diagnostic) => diagnostic.code === "MYL3018"));
+  const offset = source.indexOf("journal-palette");
+  const position = document.positionAt(offset + 2);
+  const hover = getHover(document, position, "0.5");
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /artifact v2/);
+  const definitions = await getDefinition(document, position, "identity.myl", "/workspace", "0.5");
+  assert.deepEqual(definitions[0]?.range, { start: document.positionAt(offset), end: document.positionAt(offset + 15) });
+  assert.match(getFormattingEdits(document)[0]!.newText, /id journal-palette/);
+  assert.ok(getCompletions(document, position, "0.5").some((entry) => entry.label === "feel" && entry.insertText?.includes("id ")));
+  assert.ok(!getCompletions(document, position, "0.4").some((entry) => entry.label === "id"));
+  const missing = TextDocument.create(document.uri, "myelin", 2, 'app "A"\n  feel "calm"\n');
+  assert.ok(getDiagnostics(missing, "0.5").some((diagnostic) => diagnostic.code === "MYL2201"));
+});
+
+test("0.5 project tooling checks unbuilt entries and unsaved buffers without writing them", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-ids-lsp-"));
+  try {
+    const source = 'app "A"\n  feel "calm" id palette\n';
+    await writeFile(path.join(root, "app.myl"), source);
+    await writeFile(path.join(root, "other.myl"), source.replace("id palette", "id second"));
+    const projectId = "01234567-89ab-cdef-0123-456789abcdef";
+    const config: MyelinConfig = {
+      languageVersion: "0.5", entries: ["app.myl", "other.myl"],
+      resolution: { artifactVersion: 2, projectId, provider: { adapter: "mock" }, harness: { mode: "ide" },
+        identityRegistry: { profile: "myelin-intent-registry/1", projectId, entries: [
+          { authoredId: "palette", status: "active", predecessors: [] },
+          { authoredId: "second", status: "active", predecessors: [] },
+        ] },
+      },
+    };
+    const diagnostics = await getProjectDiagnostics("app.myl", root, "0.5", config, new Map([["other.myl", source]]));
+    assert.ok([...diagnostics.values()].flat().some((diagnostic) => diagnostic.code === "MYL2201"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 test("publishes parser and checker diagnostics with zero-based accurate ranges", () => {
   const document = TextDocument.create(

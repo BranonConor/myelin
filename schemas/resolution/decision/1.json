@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/decision/1.json",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intentKey": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "projectId": {
+              "type": "string",
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "authoredId": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            }
+          },
+          "required": [
+            "projectId",
+            "authoredId"
+          ]
+        },
+        "intentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "directContextDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "transitiveContextDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "schemaDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "lineage": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "proposalDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "decisionDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "const": "retained"
+                      },
+                      {
+                        "const": "superseded"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "proposalDigest",
+                  "decisionDigest",
+                  "reason"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "legacyArtifactDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "legacyDecisionId": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "reason": {
+                    "const": "migrated"
+                  }
+                },
+                "required": [
+                  "legacyArtifactDigest",
+                  "legacyDecisionId",
+                  "reason"
+                ]
+              }
+            ]
+          },
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "x-myelin-sort": []
+        },
+        "schema": {
+          "const": "presentation.palette/1"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color.background": {
+              "type": "string",
+              "maxLength": 7,
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "color.surface": {
+              "type": "string",
+              "maxLength": 7,
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "color.text": {
+              "type": "string",
+              "maxLength": 7,
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "color.accent": {
+              "type": "string",
+              "maxLength": 7,
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "radius.control": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "unit": {
+                  "const": "px"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 24
+                }
+              },
+              "required": [
+                "unit",
+                "value"
+              ]
+            }
+          },
+          "required": [
+            "color.background",
+            "color.surface",
+            "color.text",
+            "color.accent",
+            "radius.control"
+          ]
+        }
+      },
+      "required": [
+        "intentKey",
+        "intentDigest",
+        "directContextDigest",
+        "transitiveContextDigest",
+        "schemaDigest",
+        "rationale",
+        "lineage",
+        "schema",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intentKey": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "projectId": {
+              "type": "string",
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "authoredId": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            }
+          },
+          "required": [
+            "projectId",
+            "authoredId"
+          ]
+        },
+        "intentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "directContextDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "transitiveContextDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "schemaDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "lineage": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "proposalDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "decisionDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "const": "retained"
+                      },
+                      {
+                        "const": "superseded"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "proposalDigest",
+                  "decisionDigest",
+                  "reason"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "legacyArtifactDigest": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "legacyDecisionId": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "reason": {
+                    "const": "migrated"
+                  }
+                },
+                "required": [
+                  "legacyArtifactDigest",
+                  "legacyDecisionId",
+                  "reason"
+                ]
+              }
+            ]
+          },
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "x-myelin-sort": []
+        },
+        "schema": {
+          "const": "presentation.typography/1"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "font.body": {
+              "anyOf": [
+                {
+                  "const": "system-sans"
+                },
+                {
+                  "const": "system-serif"
+                }
+              ]
+            },
+            "font.heading": {
+              "anyOf": [
+                {
+                  "const": "system-sans"
+                },
+                {
+                  "const": "system-serif"
+                }
+              ]
+            }
+          },
+          "required": [
+            "font.body",
+            "font.heading"
+          ]
+        }
+      },
+      "required": [
+        "intentKey",
+        "intentDigest",
+        "directContextDigest",
+        "transitiveContextDigest",
+        "schemaDigest",
+        "rationale",
+        "lineage",
+        "schema",
+        "values"
+      ]
+    }
+  ]
+}

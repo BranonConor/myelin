@@ -4,6 +4,10 @@ import path from "node:path";
 import ts from "typescript";
 import type { MyelinConfig, TargetConfig } from "./config.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
+import { ArtifactError } from "./resolution/canonical.js";
+import { identityRegistrySchema, uuidSchema } from "./resolution/contracts.js";
+import { parseSchema } from "./resolution/schema.js";
+import { artifactDiagnostic } from "./resolution/artifact.js";
 
 const configNames = [
   "myelin.config.ts",
@@ -61,9 +65,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4"].includes(String(value.languageVersion))) {
+  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5"].includes(String(value.languageVersion))) {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", or \"0.4\".`),
+      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", or \"0.5\".`),
     ]);
   }
   if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {
@@ -91,7 +95,23 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!["cli", "ide", "external"].includes(String(value.resolution.harness.mode))) {
     throw configError(file, "`resolution.harness.mode` must be cli, ide, or external.");
   }
-  if (value.capabilities !== undefined && value.languageVersion !== "0.4") {
+  if (value.resolution.artifactVersion !== undefined && value.resolution.artifactVersion !== 1 && value.resolution.artifactVersion !== 2) {
+    throw configError(file, "`resolution.artifactVersion` must be 1 or 2.");
+  }
+  if (value.resolution.artifactVersion === 2 || value.languageVersion === "0.5") {
+    if (value.resolution.artifactVersion !== 2 || value.languageVersion !== "0.5") {
+      throw configError(file, 'Slice 1 requires both languageVersion "0.5" and resolution.artifactVersion 2; no legacy fallback.');
+    }
+    try {
+      parseSchema(uuidSchema, value.resolution.projectId);
+      const registry = parseSchema(identityRegistrySchema, value.resolution.identityRegistry);
+      if (registry.projectId !== value.resolution.projectId) throw new ArtifactError("/resolution/identityRegistry/projectId", "Registry project mismatch.");
+    } catch (error) {
+      if (!(error instanceof ArtifactError)) throw error;
+      throw new MyelinError("Invalid v2 project identity.", [artifactDiagnostic(error)]);
+    }
+  }
+  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5") {
     throw new MyelinError("Invalid Myelin configuration.", [
       errorDiagnostic("MYL3018", `${file}: trusted capability bindings require \`languageVersion: "0.4"\`.`),
     ]);

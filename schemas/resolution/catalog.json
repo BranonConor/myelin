@@ -1,0 +1,28 @@
+{
+  "id": "myelin.presentation/1",
+  "schemas": [
+    {
+      "id": "presentation.palette/1",
+      "digest": "sha256:4d0635d7712cbb07a7678d50247a5c46fb64537d5509d6c4c5ac568811f340b7",
+      "kind": "feel",
+      "subject": null,
+      "authorizedTokens": [
+        "color.accent",
+        "color.background",
+        "color.surface",
+        "color.text",
+        "radius.control"
+      ]
+    },
+    {
+      "id": "presentation.typography/1",
+      "digest": "sha256:317616b0351a13ab6d7209d7bfaef1962ab03308e8fce81fa2bc51244511fcce",
+      "kind": "prefer",
+      "subject": "typography",
+      "authorizedTokens": [
+        "font.body",
+        "font.heading"
+      ]
+    }
+  ]
+}

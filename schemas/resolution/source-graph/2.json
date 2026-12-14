@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/source-graph/2.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "const": "myelin-source-graph/2"
+    },
+    "entry": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+          },
+          "sourceHash": {
+            "type": "string",
+            "maxLength": 71,
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "specifier": {
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^\\.\\.?/[^\\\\\\u0000-\\u001f]+\\.myl$"
+                },
+                "resolvedPath": {
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+                },
+                "names": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "imported": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                      },
+                      "local": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                      }
+                    },
+                    "required": [
+                      "imported",
+                      "local"
+                    ]
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": [
+                    "imported",
+                    "local"
+                  ]
+                }
+              },
+              "required": [
+                "specifier",
+                "resolvedPath",
+                "names"
+              ]
+            },
+            "maxItems": 1000000,
+            "uniqueItems": true,
+            "x-myelin-sort": [
+              "resolvedPath",
+              "specifier"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "sourceHash",
+          "imports"
+        ]
+      },
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "x-myelin-sort": [
+        "path"
+      ]
+    }
+  },
+  "required": [
+    "profile",
+    "entry",
+    "modules"
+  ]
+}

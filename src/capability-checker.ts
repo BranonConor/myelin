@@ -39,7 +39,7 @@ interface ComponentSymbol {
 
 export function validateCapabilityProject(project: MyelinProject): ValidationResult {
   const diagnostics: Diagnostic[] = [];
-  if (project.entry.languageVersion !== "0.4") return { diagnostics, valid: true };
+  if (project.entry.languageVersion !== "0.4" && project.entry.languageVersion !== "0.5") return { diagnostics, valid: true };
   const contracts = new Map<string, ContractSymbol>();
   const components = new Map<string, ComponentSymbol>();
   for (const [modulePath, document] of project.documents) {
@@ -178,7 +178,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     target: TargetConfig,
     configFile = "myelin.config",
   ): CapabilityPreflight {
-    if (project.entry.languageVersion !== "0.4") return { diagnostics: [] };
+    if (project.entry.languageVersion !== "0.4" && project.entry.languageVersion !== "0.5") return { diagnostics: [] };
     const diagnostics: Diagnostic[] = [];
     const requirements = analyzeReachableRequirements(project, diagnostics);
     const configured = config.capabilities;

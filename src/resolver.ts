@@ -7,6 +7,7 @@ import type {
   SoftIntent,
 } from "./types.js";
 import { graphIdentity } from "./project.js";
+import { refuseV2 } from "./resolution/artifact.js";
 
 export interface ResolutionContext {
   projectRoot: string;
@@ -25,6 +26,7 @@ export async function createResolutionLock(
   resolver: AgentResolver,
   context: ResolutionContext,
 ): Promise<ResolutionLock> {
+  if (document.languageVersion === "0.5" || document.softIntents.some((intent) => intent.authoredId !== undefined)) refuseV2("resolve");
   const decisions = await resolver.resolve(document, context);
   assertResolutionDecisions(document, decisions);
   return {
@@ -72,6 +74,7 @@ export class MockResolver implements AgentResolver {
   readonly version = "1";
 
   async resolve(document: MyelinDocument): Promise<ResolutionDecision[]> {
+    if (document.languageVersion === "0.5") refuseV2("resolve");
     return document.softIntents.map((intent) => this.resolveIntent(intent));
   }
 
