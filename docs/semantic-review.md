@@ -90,6 +90,13 @@ The reviewer follows the normative staged model:
 The UI does not present resolver output as strict compiler semantics and does not
 claim that resolver identity is reviewer approval.
 
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md#11-cli-review-ide-and-ci-workflows)
+specifies the proposed successor: frozen proposal/input/output/preview
+identities, separate producer and independent approval signatures,
+repository-verifiable trust/revocation/quorum, and strict capability-sensitive
+review. Those approval controls are not implemented in the current review UI.
+Its "current lock" signal must not be interpreted as a v2 approval.
+
 ## Dogfooding boundary
 
 The seeded review subject is a meaningful Myelin-authored application and the
