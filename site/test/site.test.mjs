@@ -88,6 +88,16 @@ test("renderer lifecycle releases GPU and observers", async () => {
   assert.match(webgpu, /device\.destroy/);
 });
 
+test("animated contour field keeps visible organic motion", async () => {
+  const webgl = await readFile(path.join(root, "site/src/render/webgl.js"), "utf8");
+  const webgpu = await readFile(path.join(root, "site/src/render/webgpu.js"), "utf8");
+  for (const shader of [webgl, webgpu]) {
+    assert.match(shader, /time \* \.24/);
+    assert.match(shader, /time \* \.045/);
+    assert.match(shader, /q\.x - q\.y|p\.x - p\.y/);
+  }
+});
+
 async function digestDirectory(directory) {
   const files = [];
   async function visit(current) {

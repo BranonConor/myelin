@@ -1,9 +1,9 @@
-app "Myelin — A readable language for agent-built interfaces"
+app "Myelin — The programming language for agent-built UIs"
   structure
     screen home
       section hero
-        heading title "Describe it. Ship it safely." level 1
-        text introduction "Myelin helps people and AI agents build web interfaces together. People write readable product rules, review the choices an agent proposes, and compile approved source into repeatable HTML, CSS, and JavaScript."
+        heading title "Build UIs with agents." level 1
+        text introduction "Myelin is a programming language for building user interfaces with AI agents. People write readable product rules, review the choices an agent proposes, and compile approved source into standard HTML, CSS, and JavaScript."
         group heroActions
           button inspect "See how review works" action showReview
           text localTry "npm install · npm run site:dev"
