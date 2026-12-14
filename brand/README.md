@@ -71,6 +71,10 @@ amorphous highlights, refraction, caustics, and polished rim while replacing
 every blue-violet/cyan value with neutral black, white, or silver. This is the
 most luxurious rendering that still reproduces without hue.
 
+Its highlights are intentionally stronger than Liquid Crystal, and a subtle
+noise-displacement filter bends the reflective rim so edge light feels refracted
+through imperfect glass rather than drawn along a mathematically clean border.
+
 A matching high-resolution source is available at
 [`assets/myelin-app-icon-black-diamond.svg`](assets/myelin-app-icon-black-diamond.svg).
 
