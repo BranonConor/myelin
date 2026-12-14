@@ -12,14 +12,14 @@
     </radialGradient>
     <linearGradient id="glass-pearl" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset=".3" stop-color="#A9B7FF"/>
-      <stop offset=".62" stop-color="#E8E9FF"/>
-      <stop offset="1" stop-color="#7DE4FF"/>
+      <stop offset=".3" stop-color="#D7D7DC"/>
+      <stop offset=".62" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#B9BBC2"/>
     </linearGradient>
     <linearGradient id="glass-smoke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#333543"/>
-      <stop offset=".48" stop-color="#0B0C12"/>
-      <stop offset="1" stop-color="#242633"/>
+      <stop offset="0" stop-color="#2B2B30"/>
+      <stop offset=".48" stop-color="#030304"/>
+      <stop offset="1" stop-color="#1A1A1E"/>
     </linearGradient>
     <linearGradient id="glass-rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/>
@@ -49,8 +49,8 @@
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08090E" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity=".96"/>
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#BDEFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".25" filter="url(#glass-glow)"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="url(#glass-glow)"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-smoke)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="4" y="4" width="56" height="30" rx="11" fill="url(#glass-shine)"/>
     <path d="M8 20C19 7 43 4 57 13" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
   </g>
