@@ -78,7 +78,7 @@ export const IMPLEMENTATION_MANIFEST = {
     materializer: {
       id: "myelin-presentation-materializer",
       artifacts: {
-        "src/resolution/contracts.ts": "sha256:4c50695ca5e88d99f7f39472679d5d5254ac950b55f6056c0f1d2a230d909558",
+        "src/resolution/contracts.ts": "sha256:b0fd6416286cc250ae954d73356f49636e263890eecad252451af182a31d8e0b",
         "src/resolution/generation.ts": "sha256:86bddb5c190297e5b193e93f2fe3cf34dbedd9261235bfcbb28b59a16039c8fb",
       },
     },
@@ -86,7 +86,7 @@ export const IMPLEMENTATION_MANIFEST = {
       id: "myelin-whole-source-context",
       artifacts: {
         "src/resolution/canonical.ts": "sha256:ed5beee1ce1995fc4b07f69a5e5163babb2373e51bd113d088cf0991de20d9e4",
-        "src/resolution/context.ts": "sha256:755c81dd3ac596b5c82ed68081ab57a55aa4e2417dc2eba30a5c17bc01c917fa",
+        "src/resolution/context.ts": "sha256:dcf36110bc35fd9670693f6b1a6d2a9977d3a55b417cbb3f6cf64bea38d68c9b",
         "src/resolution/identity.ts": "sha256:31217a59d9a830aecf01ee21da2da681e2f72b8b5078ee2976a2776a6642e157",
       },
     },

@@ -89,7 +89,7 @@ export function resolutionFixtures() {
     catalog: { id: "myelin.presentation/1", digest: CATALOG_DIGEST },
     materializer: impl("materializer"), contextExtractor: impl("whole-source"), targetRuntime: impl("runtime"),
     targetBackend: impl("vanilla"), capabilityAdapters: [], packageLockDigest: hash("package-lock"),
-    dependencies: [], runtime: impl("node"), conformanceProfile: reference("foundation-vectors"),
+    dependencies: [], runtime: impl("node"), conformanceProfile: reference("slice-3-vectors"),
   };
   const proposal: ResolutionProposalV2 = {
     kind: "myelin-resolution-proposal", artifactVersion: 2, projectId, entry: "app.myl",
@@ -136,9 +136,16 @@ export function resolutionFixtures() {
   const trust: TrustPolicy = {
     profile: "myelin-trust-policy/1", repositoryId: "fixture-repository", projectId, epoch: 1, parentPolicyDigest: null,
     validFrom: "2026-01-01T00:00:00Z", validUntil: "2026-02-01T00:00:00Z",
+    allowedAlgorithms: ["ed25519"], allowedAttestationVersions: [1],
     keys: [{ keyId, algorithm: "ed25519", publicKey: Buffer.from(fixturePublicKeyHex, "hex").toString("base64url"),
       principal: "fixture-reviewer", validFrom: "2026-01-01T00:00:00Z", validUntil: "2026-02-01T00:00:00Z" }],
-    principals: [{ id: "fixture-reviewer", kind: "human", roles: ["design-reviewer"], delegatedBy: null }],
+    principals: [{
+      id: "fixture-reviewer", kind: "human", roles: ["design-reviewer"], delegatedBy: null,
+      scopes: {
+        repositories: ["fixture-repository"], projects: [projectId], entries: ["app.myl"],
+        enforcementProfiles: ["production/1"],
+      },
+    }],
     producers: [], models: [], quorum: { design: 1, security: 1, release: 1, administrators: 1, distinctSensitiveHumans: 2 },
     approvalLifetime: { allowNonExpiring: false, maxSeconds: 86400 }, revokedKeys: [], revokedPrincipals: [], revokedApprovals: [],
   };

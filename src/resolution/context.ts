@@ -611,7 +611,16 @@ function createPolicyDigests(
       dependencies: config.resolution.dependencies ?? {},
       policy: config.resolution.contextPolicy ?? null,
     }),
-    approval: resolutionDigest("policy", { profile: "slice-2-unapproved/1" }),
+    approval: resolutionDigest("policy", {
+      profile: "myelin-approval-policy/1",
+      signatureProfile: "ed25519/myelin-attestation-v1",
+      approvalPayload: "approval/1",
+      principalCounting: "distinct-principals",
+      producerIndependence: true,
+      retainedDecisionsRequireFreshApproval: true,
+      capabilitySensitiveRoles: ["design-reviewer", "release-reviewer", "security-reviewer"],
+      exactBuildAcceptance: "slice-4-required",
+    }),
     capability: resolutionDigest("capability", config.capabilities ?? null),
     redaction: resolutionDigest("policy", {
       profile: "myelin-redaction/1",

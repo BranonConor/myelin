@@ -11,6 +11,7 @@ const timestamp = text("^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:
 const language = union(literal("0.1"), literal("0.2"), literal("0.3"), literal("0.4"), literal("0.5"));
 const role = union(literal("design-reviewer"), literal("security-reviewer"), literal("release-reviewer"),
   literal("producer"), literal("administrator"), literal("ci"));
+const enforcementProfile = literal("production/1");
 const implementation = object({ id: opaque, version: text("^.+$"), contentDigest: digestSchema });
 const reference = object({ id: text("^[A-Za-z0-9][A-Za-z0-9._:-]*(?:/[1-9][0-9]*)?$", 256), digest: digestSchema });
 const rawInput = object({ path: pathSchema, encoding: literal("raw"), digest: digestSchema });
@@ -198,6 +199,8 @@ export const receiptSchema = object({
 export const trustPolicySchema = object({
   profile: literal("myelin-trust-policy/1"), repositoryId: opaque, projectId: uuidSchema,
   epoch: uint, parentPolicyDigest: nullable(digestSchema), validFrom: timestamp, validUntil: timestamp,
+  allowedAlgorithms: set(literal("ed25519")),
+  allowedAttestationVersions: set(literal(1)),
   keys: array(object({
     keyId: digestSchema, algorithm: literal("ed25519"),
     publicKey: text("^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$", 43), principal: opaque,
@@ -206,6 +209,10 @@ export const trustPolicySchema = object({
   principals: array(object({
     id: opaque, kind: union(literal("human"), literal("service")), roles: set(role),
     delegatedBy: nullable(opaque),
+    scopes: object({
+      repositories: set(opaque), projects: set(uuidSchema), entries: set(pathSchema),
+      enforcementProfiles: set(enforcementProfile),
+    }),
   }), 10000, ["id"]),
   producers: array(object({ principal: opaque, harness: implementation, resolverAdapter: implementation }), 10000, ["principal"]),
   models: set(object({ provider: opaque, modelId: text("^.+$"), revision: text("^.+$"), apiContractVersion: text("^.+$") })),
@@ -214,7 +221,9 @@ export const trustPolicySchema = object({
     administrators: number(1, 10000, true), distinctSensitiveHumans: number(2, 10000, true),
   }),
   approvalLifetime: object({ allowNonExpiring: boolean, maxSeconds: number(1, Number.MAX_SAFE_INTEGER, true) }),
-  revokedKeys: set(digestSchema), revokedPrincipals: set(opaque), revokedApprovals: set(digestSchema),
+  revokedKeys: array(object({ keyId: digestSchema, effectiveAt: timestamp }), 10000, ["keyId"]),
+  revokedPrincipals: array(object({ principal: opaque, effectiveAt: timestamp }), 10000, ["principal"]),
+  revokedApprovals: array(object({ approvalDigest: digestSchema, effectiveAt: timestamp }), 10000, ["approvalDigest"]),
 });
 export const producerPayloadSchema = object({
   type: literal("proposal/1"), projectId: uuidSchema, repositoryId: opaque,
@@ -240,7 +249,11 @@ export const attestationSchema = object({
 export const verificationContextSchema = object({
   profile: literal("myelin-verification-context/1"), evaluationTime: timestamp,
   trustSnapshotDigest: digestSchema, minimumEpoch: uint, repositoryId: opaque,
-  baselineReceiptDigest: nullable(digestSchema), enforcementProfile: literal("production/1"),
+  baselineReceiptDigest: nullable(digestSchema), enforcementProfile,
+});
+export const approvalNoteSchema = object({
+  profile: literal("myelin-approval-note/1"), approvalDigest: digestSchema,
+  comment: nullable(text(undefined, 16384)), reason: nullable(text(undefined, 4096)),
 });
 export const wireArtifactSchema = union(proposalSchema, attestationSchema, receiptSchema);
 
@@ -264,6 +277,7 @@ export type ProducerPayloadV1 = Infer<typeof producerPayloadSchema>;
 export type ApprovalPayloadV1 = Infer<typeof approvalPayloadSchema>;
 export type VerificationContextV1 = Infer<typeof verificationContextSchema>;
 export type OutputInventoryV1 = Infer<typeof outputInventorySchema>;
+export type ApprovalNoteV1 = Infer<typeof approvalNoteSchema>;
 
 export const RESOLUTION_SCHEMAS = {
   "proposal/2": proposalSchema, "intent/1": intentSchema, "decision/1": decisionSchema,
@@ -275,5 +289,5 @@ export const RESOLUTION_SCHEMAS = {
   "approval-payload/1": approvalPayloadSchema, "trust-policy/1": trustPolicySchema,
   "build-input/2": buildInputSchema, "preview/1": previewSchema,
   "receipt/1": receiptSchema, "output-inventory/1": outputInventorySchema,
-  "verification-context/1": verificationContextSchema,
+  "verification-context/1": verificationContextSchema, "approval-note/1": approvalNoteSchema,
 } as const;

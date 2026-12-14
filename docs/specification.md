@@ -896,7 +896,7 @@ repository-verifiable approval.
 ### 9.4 Proposed resolution artifact
 
 **Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-2 implemented,
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-3 implemented,
 later trust/acceptance protocols Proposed.** The source-bound resolution
 artifact will additionally record:
 

@@ -6,11 +6,12 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with slices 1-2 implemented**: authored IDs, closed schemas,
+It is **accepted, with slices 1-3 implemented**: authored IDs, closed schemas,
 canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
-proposal generation and safe selective decision retention. See the
-[v2 contract](resolution-v2-foundation.md). Trust, approval,
-exact build acceptance and migration remain deferred. V2 builds fail closed;
+proposal generation, safe selective decision retention, detached producer
+signatures, repository-pinned trust, independent approval/quorum and revocation.
+See the [v2 contract](resolution-v2-foundation.md). Exact build acceptance and
+migration remain deferred. V2 builds fail closed;
 v1 lock presence is not independent approval.
 
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
@@ -105,7 +106,7 @@ separation and bound provenance. Production systems will need:
 - Separate proposal and approval files or states.
 - CI checks that regenerate and compare outputs.
 
-RFC 0004 defines these proposed rules with a closed presentation-only catalog,
+RFC 0004 defines and slice 3 implements these rules with a closed presentation-only catalog,
 detached Ed25519 producer/approval attestations, protected repository trust
 roots, revocation and independent signer policy. Every capability-sensitive
 change invalidates all decisions in the affected entry and requires strict
@@ -117,8 +118,10 @@ described in RFC 0002 is not implemented and is not the new
 `artifactVersion: 2` proposal format. Legacy `check` validates source without
 loading a resolution lock unless `--lock` is explicit; `build` loads the lock.
 V2 check/status load an explicitly selected proposal, recompute conservative
-context and expose dependency/retention/provenance data, then fail closed at
-the unimplemented approval boundary.
+context and expose dependency/retention/provenance data. With pinned trust
+configuration they also verify producer signatures, approval roles/scopes,
+quorum, revocation and expiry offline. They still fail closed before preview,
+materialization or build because exact input/output acceptance is slice 4.
 
 [Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)
 preserves old files, assigns reviewed authored IDs, converts only exactly

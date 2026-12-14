@@ -242,6 +242,9 @@ The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains
 | `myelin resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
 | `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run the configured deterministic vanilla target. |
 | `myelin review <base.myl> <proposed.myl> [review options]` | Run the local semantic source, resolution-artifact, conformance, and preview review UI. |
+| `myelin resolution attest <file> ...` | Create a detached producer attestation with an external Ed25519 key. |
+| `myelin resolution approve <file> ...` | Create an independent detached approval attestation and optional unsigned review note. |
+| `myelin resolution verify <file> --proposal <file>` | Verify producer provenance, trust, scopes, revocation and approval quorum offline. |
 
 `--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.
 
@@ -255,7 +258,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
-- [RFC 0004: Resolution artifact v2 (slices 1-2; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0004: Resolution artifact v2 (slices 1-3; exact build acceptance deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)

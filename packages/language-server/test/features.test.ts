@@ -58,7 +58,7 @@ test("0.5 project tooling checks unbuilt entries and unsaved buffers without wri
     assert.ok([...diagnostics.values()].flat().some((diagnostic) => diagnostic.code === "MYL2201"));
     const lenses = await getResolutionCodeLenses("app.myl", root, config);
     assert.match(lenses[0]?.command?.title ?? "", /presentation\.palette\/1/u);
-    assert.match(lenses[0]?.command?.title ?? "", /unapproved/u);
+    assert.match(lenses[0]?.command?.title ?? "", /trust missing/u);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

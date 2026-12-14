@@ -14,7 +14,10 @@ import { parseSchema } from "./schema.js";
 
 export type ResolutionArtifact = ResolutionLock | ResolutionProposalV2;
 export interface ArtifactDiagnostic extends Diagnostic {
-  reason: "artifact-schema" | "intent-identity" | "decision-coverage" | "decision-forbidden" | "unverifiable-provenance" | "digest-mismatch" | "legacy-artifact" | "context-unknown" | "context-cycle";
+  reason: "artifact-schema" | "intent-identity" | "decision-coverage" | "decision-forbidden"
+    | "unverifiable-provenance" | "digest-mismatch" | "legacy-artifact" | "context-unknown"
+    | "context-cycle" | "signature-invalid" | "trust-boundary" | "producer-untrusted"
+    | "approval-untrusted" | "quorum-insufficient" | "trust-transition-invalid" | "slice-4-required";
   phase: "schema";
   artifactPointer: string;
   expectedDigest: string | null;
@@ -29,6 +32,13 @@ export function artifactDiagnostic(error: ArtifactError): ArtifactDiagnostic {
     : error.code === "MYL2202" ? "decision-coverage"
     : error.code === "MYL2203" ? "decision-forbidden"
     : error.code === "MYL2209" ? "unverifiable-provenance"
+    : error.code === "MYL2220" ? "signature-invalid"
+    : error.code === "MYL2221" ? "trust-boundary"
+    : error.code === "MYL2222" ? "producer-untrusted"
+    : error.code === "MYL2223" ? "approval-untrusted"
+    : error.code === "MYL2224" ? "quorum-insufficient"
+    : error.code === "MYL2225" ? "trust-transition-invalid"
+    : error.code === "MYL2229" ? "slice-4-required"
     : error.code === "MYL2211" ? "context-unknown"
     : error.code === "MYL2212" ? "context-cycle"
     : error.code === "MYL2216" ? "legacy-artifact" : "artifact-schema";
@@ -41,8 +51,8 @@ export function artifactDiagnostic(error: ArtifactError): ArtifactDiagnostic {
 
 export function v2Unavailable(operation: string): Diagnostic {
   return errorDiagnostic("MYL2210",
-    `Resolution artifact v2 ${operation} is unavailable at the slice-2 acceptance boundary; valid context and decisions are not approval.`,
-    undefined, "Independent producer trust/approval and exact preview/build verification require later RFC 0004 slices. Do not downgrade to v1.");
+    `Resolution artifact v2 ${operation} is unavailable at the slice-3 acceptance boundary; valid producer trust and approval quorum are not exact build acceptance.`,
+    undefined, "RFC 0004 slice 4 must recompute and bind the exact BuildInput, preview, output inventory, and receipt. Do not downgrade to v1.");
 }
 
 export function refuseV2(operation: string): never {

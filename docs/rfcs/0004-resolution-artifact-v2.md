@@ -1,6 +1,6 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slices 1-2 implemented, M4 incomplete
+**Status:** Accepted; slices 1-3 implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
@@ -833,8 +833,8 @@ v2 rejects legacy artifacts rather than silently falling back.
 
 ## 13. Diagnostics and machine results
 
-Slice 1 implements schema/identity/coverage/digest/legacy diagnostics and the
-fail-closed approval boundary; later context/trust/build codes remain reserved.
+Slices 1-3 implement schema/identity/context/provenance/trust diagnostics and
+the fail-closed exact-build boundary; output/build codes remain reserved.
 Existing
 `MYL2100`-`MYL2106` remain legacy resolution diagnostics; `MYL5019` remains a
 capability binding/authority diagnostic and may accompany `MYL2212`.
@@ -858,6 +858,13 @@ capability binding/authority diagnostic and may accompany `MYL2212`.
 | `MYL2214` | `irreproducible` | Differing output inventory paths/hashes |
 | `MYL2215` | `context-unavailable` | Missing pinned input or forbidden external retrieval |
 | `MYL2216` | `legacy-artifact` | Explicit migration required; no approval inferred |
+| `MYL2220` | `signature-invalid` | Malformed/unknown/untrusted/revoked/expired key or invalid Ed25519 signature |
+| `MYL2221` | `trust-boundary` | Wrong repository/project, stale snapshot, epoch floor or policy digest |
+| `MYL2222` | `producer-untrusted` | Missing invocation coverage, retained origin, producer/model allowlist or scope |
+| `MYL2223` | `approval-untrusted` | Wrong proposal/decision/policy/role/scope/lifetime, replay, revocation or self-approval |
+| `MYL2224` | `quorum-insufficient` | Required distinct human role/principal seats are missing |
+| `MYL2225` | `trust-transition-invalid` | Prior administrator quorum, parent digest, epoch or monotonic revocation failed |
+| `MYL2229` | `slice-4-required` | Trust is authorized, but exact BuildInput/output/preview/receipt acceptance is unavailable |
 
 Machine results include `code`, `reason`, `severity`, `phase`, `intentKey`
 (nullable), source span (nullable), artifact JSON pointer (nullable),

@@ -21,10 +21,17 @@ import {
   type DecisionStaleness,
 } from "./context.js";
 import { loadConfiguredResolutionResolver, materializeResolutionV2 } from "./generation.js";
+import {
+  authorizeResolution,
+  readAttestation,
+  readTrustPolicySnapshot,
+  readVerificationContext,
+  type ResolutionAuthorization,
+} from "./trust.js";
 
 export interface ResolutionStatusDiagnostic extends Diagnostic {
   reason: string;
-  phase: "schema" | "source" | "acceptance";
+  phase: "schema" | "source" | "trust" | "acceptance";
   intentKey: IntentKey | null;
   sourceSpan: Diagnostic["span"] | null;
   artifactPointer: string | null;
@@ -38,10 +45,11 @@ export interface ResolutionStatusDiagnostic extends Diagnostic {
 export interface ResolutionInspection {
   profile: "myelin-resolution-status/1";
   artifactVersion: 1 | 2 | null;
-  disposition: "legacy-unverified" | "unapproved" | "invalid";
+  disposition: "legacy-unverified" | "unapproved" | "trust-authorized" | "invalid";
   schemaValid: boolean | null;
   proposalDigest: string | null;
   contextValid: boolean | null;
+  authorization: ResolutionAuthorization | null;
   intents: IntentRecord[];
   decisions: Array<{
     intentKey: IntentKey;
@@ -71,7 +79,8 @@ export async function inspectResolution(
 ): Promise<ResolutionInspection> {
   const result: Omit<ResolutionInspection, "diagnostics"> & { diagnostics: Diagnostic[] } = {
     profile: "myelin-resolution-status/1", artifactVersion: null, disposition: "unapproved",
-    schemaValid: null, proposalDigest: null, contextValid: null, intents: [], decisions: [], diagnostics: [],
+    schemaValid: null, proposalDigest: null, contextValid: null, authorization: null,
+    intents: [], decisions: [], diagnostics: [],
   };
   const project = await loadProject(file, root, config?.languageVersion ?? "0.5");
   result.diagnostics.push(...project.diagnostics,
@@ -164,6 +173,46 @@ export async function inspectResolution(
             provenance: origins.map((entry) => entry.invocationId),
           };
         });
+        if (config?.resolution.trust) {
+          const trust = config.resolution.trust;
+          if (trust.repositoryId !== (await readVerificationContext(path.resolve(root, trust.verificationContext))).repositoryId) {
+            throw new ArtifactError("/resolution/trust/repositoryId", "Configured repository ID differs from the verification context.", "MYL2221");
+          }
+          const [policy, verificationContext, producerAttestations, approvals, retainedOrigins] = await Promise.all([
+            readTrustPolicySnapshot(path.resolve(root, trust.policy)),
+            readVerificationContext(path.resolve(root, trust.verificationContext)),
+            Promise.all((trust.producerAttestations ?? []).map((file) => readAttestation(path.resolve(root, file)))),
+            Promise.all((trust.approvals ?? []).map((file) => readAttestation(path.resolve(root, file)))),
+            Promise.all((trust.retainedOrigins ?? []).map(async (origin) => {
+              const proposal = await readResolutionArtifact(path.resolve(root, origin.proposal));
+              if ("lockVersion" in proposal) throw new ArtifactError("", "Retained origin must be a v2 proposal.", "MYL2216");
+              return {
+                proposal,
+                producerAttestations: await Promise.all(origin.producerAttestations
+                  .map((file) => readAttestation(path.resolve(root, file)))),
+              };
+            })),
+          ]);
+          result.authorization = authorizeResolution({
+            proposal: artifact,
+            producerAttestations,
+            approvals,
+            trustPolicy: policy,
+            verificationContext,
+            capabilitySensitive: Boolean(config.capabilities && Object.keys(config.capabilities.grants).length),
+            retainedOrigins,
+          });
+          for (const diagnostic of result.authorization.diagnostics) {
+            result.diagnostics.push(errorDiagnostic(
+              diagnostic.code,
+              diagnostic.message,
+              undefined,
+              diagnostic.reason === "slice-4-required"
+                ? "Trust authorization can be inspected now; final acceptance remains intentionally unavailable."
+                : "Correct the trust policy, attestation, scope, role, revocation, or quorum evidence.",
+            ));
+          }
+        }
       }
     } catch (error) {
       if (error instanceof ArtifactError) {
@@ -175,7 +224,10 @@ export async function inspectResolution(
       } else throw error;
     }
   }
-  if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) result.disposition = "invalid";
+  const blocking = result.diagnostics.some((diagnostic) =>
+    diagnostic.severity === "error" && diagnostic.code !== "MYL2210" && diagnostic.code !== "MYL2229");
+  if (blocking) result.disposition = "invalid";
+  else if (result.authorization?.disposition === "authorized") result.disposition = "trust-authorized";
   result.diagnostics.push(v2Unavailable("acceptance"));
   sortArtifactDiagnostics(result.diagnostics);
   return { ...result, diagnostics: result.diagnostics.map((diagnostic) => {
@@ -187,15 +239,19 @@ export async function inspectResolution(
     return {
       ...diagnostic,
       reason: schema.reason ?? (diagnostic.code === "MYL2201" ? "intent-identity"
-        : diagnostic.code === "MYL2210" ? "approval-missing" : diagnostic.code === "MYL2216" ? "legacy-artifact" : "source-invalid"),
-      phase: schema.phase ?? (diagnostic.code === "MYL2210" ? "acceptance" : "source"),
+        : diagnostic.code === "MYL2210" ? "slice-4-required"
+          : diagnostic.code === "MYL2229" ? "slice-4-required"
+            : diagnostic.code === "MYL2216" ? "legacy-artifact" : "source-invalid"),
+      phase: schema.phase ?? (diagnostic.code === "MYL2210" || diagnostic.code === "MYL2229"
+        ? "acceptance"
+        : /^MYL222[0-5]$/u.test(diagnostic.code) ? "trust" : "source"),
       intentKey: intent?.authoredId && config?.resolution.projectId
         ? { projectId: config.resolution.projectId, authoredId: intent.authoredId } : null,
       sourceSpan: diagnostic.span ?? null, artifactPointer: schema.artifactPointer ?? null,
       expectedDigest: schema.expectedDigest ?? null, actualDigest: schema.actualDigest ?? null,
       dependencyPath: schema.dependencyPath ?? [],
       remediation: diagnostic.hint ?? "Correct the indicated source or artifact; v2 approval/build acceptance remains fail-closed.",
-      disposition: diagnostic.code === "MYL2210" ? "unapproved" : "invalid",
+      disposition: diagnostic.code === "MYL2210" || diagnostic.code === "MYL2229" ? "unapproved" : "invalid",
     };
   }) };
 }

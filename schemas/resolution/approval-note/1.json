@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/approval-note/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "const": "myelin-approval-note/1"
+    },
+    "approvalDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "comment": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 16384
+        }
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 4096
+        }
+      ]
+    }
+  },
+  "required": [
+    "profile",
+    "approvalDigest",
+    "comment",
+    "reason"
+  ]
+}
