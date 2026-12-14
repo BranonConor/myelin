@@ -5,7 +5,7 @@ export const IMPLEMENTATION_MANIFEST = {
     profile: "myelin-build-inputs/1",
     inputs: {
       "package-lock.json": "sha256:b29b4560a7d50f02514152427a1f11afb59ae3dcc1f9a2d7f2a0e0159a7b9f3e",
-      "package.json": "sha256:b9763faec64da52c12c4a4c07bf33c4c4f32101029ccc9e64922a503ae31f824",
+      "package.json": "sha256:22d5984c94fa69f3b4dd595543be3b9e0aecd93037570abca17284a99f67a5d1",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:9d59f75cebe6a24752c2468e17f9d4b6efe2ca4ffcce141f3987af326c2c8d68",
       "packages/language-server/src/runtime-server.ts": "sha256:f0e60788e30154d96a1a30b8385a91e9a1d77b7e61b55c81db246ab83b745e9b",

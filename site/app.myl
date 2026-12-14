@@ -1,0 +1,60 @@
+app "Myelin — Agentic intent. Deterministic software."
+  structure
+    screen home
+      section hero
+        heading title "Intent, insulated." level 1
+        text introduction "Myelin is an agent-elaborated, deterministic UI programming language. People state product semantics; bounded agents propose concrete decisions; independent review approves them; the compiler emits vanilla HTML, CSS, and JavaScript."
+        group heroActions
+          button inspect "Inspect the semantic review" action showReview
+          text localTry "npm install · npm run site:dev"
+
+      section path
+        heading pathTitle "Judgment has a boundary." level 2
+        text intent "Intent becomes concise, indentation-based Myelin source."
+        text proposal "An agent may elaborate only the declarations explicitly left soft."
+        text approval "A person or independent system reviews the proposal as data."
+        text compiler "The deterministic compiler accepts source plus approved resolution."
+        text output "The reference target emits auditable vanilla web assets."
+
+      section language
+        heading languageTitle "Review meaning, not framework machinery." level 2
+        text strictDeclarations "Structure, state, behavior, invariants, accessibility, responsive rules, components, and capabilities are strict declarations."
+        text softDeclarations "Feel and preference declarations are soft. They cannot silently become production code."
+        button compare "Compare semantic and generated views" action toggleComparison
+
+      section security
+        heading securityTitle "Authority is declared, not ambient." level 2
+        text capabilities "Typed capabilities are denied by default, bound to trusted adapters, and granted exact operations and resources."
+        text status "Myelin is an evolving language and toolchain, not a production-1.0 claim or a replacement for engineering judgment."
+
+  state
+    reviewVisible: boolean = false
+    comparisonExpanded: boolean = false
+
+  behavior
+    action showReview
+      set reviewVisible = true
+    action toggleComparison
+      toggle comparisonExpanded
+
+  invariant "Semantic review remains a deliberate action" assert reviewVisible = false or reviewVisible = true
+  invariant "Comparison state remains boolean" assert comparisonExpanded = false or comparisonExpanded = true
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "semantic-heading-order"
+    require "reduced-motion"
+
+  responsive
+    breakpoint compact max 720
+      stack heroActions
+
+  design
+    token color.background = "#08080A"
+    token color.surface = "#111114"
+    token color.text = "#F5F5F2"
+    token color.accent = "#F5F5F2"
+    token radius.control = "999px"
+    token space.page = "clamp(20px, 5vw, 72px)"

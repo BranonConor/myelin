@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { performanceProfile, selectRendererSupport } from "../src/render/policy.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+test("renderer selection is progressive and motion-aware", () => {
+  assert.equal(selectRendererSupport({ hasWebGPU: true, hasWebGL: true }), "webgpu");
+  assert.equal(selectRendererSupport({ hasWebGPU: false, hasWebGL: true }), "webgl");
+  assert.equal(selectRendererSupport({ hasWebGPU: false, hasWebGL: false }), "static");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, reducedMotion: true }), "static");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, saveData: true }), "static");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, lowPower: true }), "static");
+});
+
+test("mobile performance profile caps DPR and frame rate", () => {
+  assert.deepEqual(performanceProfile({ width: 390, height: 844, devicePixelRatio: 3, coarsePointer: true }), {
+    dpr: 1.35,
+    frameInterval: 1000 / 30,
+    mobile: true,
+  });
+  assert.equal(performanceProfile({ width: 1440, height: 900, devicePixelRatio: 3 }).dpr, 1.8);
+});
+
+test("critical semantic and accessibility markup is present", async () => {
+  const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
+  for (const fragment of [
+    '<main id="main">',
+    'class="skip-link"',
+    'aria-live="polite"',
+    'role="tablist"',
+    'aria-selected="true"',
+    'prefers-reduced-motion',
+  ]) {
+    if (fragment === "prefers-reduced-motion") {
+      const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
+      assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+    } else {
+      assert.ok(html.includes(fragment), `missing ${fragment}`);
+    }
+  }
+});
+
+test("renderer lifecycle releases GPU and observers", async () => {
+  const main = await readFile(path.join(root, "site/src/main.js"), "utf8");
+  const webgl = await readFile(path.join(root, "site/src/render/webgl.js"), "utf8");
+  const webgpu = await readFile(path.join(root, "site/src/render/webgpu.js"), "utf8");
+  assert.match(main, /visibilitychange/);
+  assert.match(main, /pagehide/);
+  assert.match(main, /observer\.disconnect/);
+  assert.match(main, /renderer\?\.destroy/);
+  assert.match(webgl, /deleteProgram/);
+  assert.match(webgpu, /device\.destroy/);
+});
+
+async function digestDirectory(directory) {
+  const files = [];
+  async function visit(current) {
+    for (const entry of (await readdir(current, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+      const absolute = path.join(current, entry.name);
+      if (entry.isDirectory()) await visit(absolute);
+      else files.push(path.relative(directory, absolute), await readFile(absolute));
+    }
+  }
+  await visit(directory);
+  const hash = createHash("sha256");
+  for (const value of files) hash.update(value);
+  return hash.digest("hex");
+}
+
+test("production build is byte-stable and includes dogfood output", async () => {
+  const command = [path.join(root, "site/scripts/build.mjs")];
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = spawnSync(process.execPath, command, { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const digest = await digestDirectory(path.join(root, "site/dist"));
+    if (attempt === 0) globalThis.firstDigest = digest;
+    else assert.equal(digest, globalThis.firstDigest);
+  }
+  const manifest = JSON.parse(await readFile(path.join(root, "site/dist/myelin-reference/myelin.manifest.json"), "utf8"));
+  assert.equal(manifest.generatedBy, "myelin");
+  assert.equal(manifest.target, "marketing-semantic-reference");
+});

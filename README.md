@@ -18,6 +18,8 @@
   ·
   <a href="docs/tutorial.md"><strong>Tutorial</strong></a>
   ·
+  <a href="site/README.md"><strong>Website</strong></a>
+  ·
   <a href="docs/roadmap.md"><strong>Roadmap</strong></a>
   ·
   <a href="examples/myelin-tour/README.md"><strong>RSVP tour</strong></a>
@@ -233,6 +235,10 @@ npm run test:tooling
 npm run build:tooling
 npm run package:vscode
 ```
+
+The client-facing marketing site is isolated in [`site/`](site/README.md). Run
+`npm run site:dev` for its WebGPU-first local preview or `npm run site:check`
+for the focused site validation and deterministic production build.
 
 The prototype intentionally favors a narrow coherent language over broad syntax.
 Editor support is text-focused but project-aware for configured diagnostics,
