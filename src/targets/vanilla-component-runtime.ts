@@ -75,6 +75,7 @@ export function renderComponentRuntime(
   const taskRecords = [];
   const mockCompletions = [];
   const logicalWakeups = [];
+  const formErrors = new Map();
   let running = false;
   let renderCount = 0;
   let currentHtml = "";
@@ -291,10 +292,22 @@ function renderElement(node, scope, runtime, context) {
   if (node.kind === "screen") return '<main ' + attributes.join(" ") + '>' + children + '</main>';
   if (node.kind === "section") return '<section ' + attributes.join(" ") + '>' + content + children + '</section>';
   if (node.kind === "group") return '<div ' + attributes.join(" ") + '>' + content + children + '</div>';
+  if (node.kind === "form") return '<form ' + attributes.join(" ") + ' data-myelin-form="' + escapeHtml(properties.form ?? node.id) + '">' + content + children + '</form>';
   if (node.kind === "heading") { const level = Number(properties.level ?? 2); return '<h' + level + ' ' + attributes.join(" ") + '>' + content + '</h' + level + '>'; }
   if (node.kind === "text") return '<p ' + attributes.join(" ") + '>' + content + '</p>';
-  if (node.kind === "button") return '<button type="button" ' + attributes.join(" ") + '>' + content + '</button>';
-  if (node.kind === "input") return '<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + ' name="' + escapeHtml(domId) + '"></label>';
+  if (node.kind === "button") return '<button type="' + (properties.submit === true ? "submit" : "button") + '" ' + attributes.join(" ") + '>' + content + '</button>';
+  if (node.kind === "input") {
+    const inputAttributes = [
+      'name="' + escapeHtml(properties.field ?? node.id) + '"',
+      'type="' + escapeHtml(properties.type ?? "text") + '"',
+      properties.required === true ? "required" : "",
+      typeof properties.minLength === "number" ? 'minlength="' + properties.minLength + '"' : "",
+      typeof properties.maxLength === "number" ? 'maxlength="' + properties.maxLength + '"' : "",
+      typeof properties.pattern === "string" ? 'pattern="' + escapeHtml(properties.pattern) + '"' : "",
+      properties.value !== undefined && properties.value !== null ? 'value="' + escapeHtml(properties.value) + '"' : "",
+    ].filter(Boolean).join(" ");
+    return '<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + " " + inputAttributes + '></label>';
+  }
   if (node.kind === "image") return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '">';
   return '<ul ' + attributes.join(" ") + '>' + children + '</ul>';
 }
@@ -509,12 +522,36 @@ function applyRender(html) {
   root.dataset.myelinRenderCount = String(renderCount);
   document.documentElement.dataset.myelinState = JSON.stringify(publicState);
   document.documentElement.dataset.myelinRenderCount = String(renderCount);
+  applyFormErrors();
   if (active && !document.contains?.(active)) {
     const replacement = activeId ? document.getElementById?.(activeId) : undefined;
     const ancestor = focusAncestors
       .map((id) => document.getElementById?.(id))
       .find((node) => node?.matches?.("button,input,[tabindex]:not([tabindex='-1'])"));
     (replacement?.matches?.("button,input,[tabindex]:not([tabindex='-1'])") ? replacement : ancestor ?? root).focus?.();
+  }
+  function applyFormErrors() {
+    for (const [formId, errors] of formErrors) {
+      const form = [...(root.querySelectorAll?.("[data-myelin-form]") ?? [])]
+        .find((candidate) => candidate.getAttribute("data-myelin-form") === formId);
+      if (!form) continue;
+      for (const prior of form.querySelectorAll?.("[data-myelin-error-for]") ?? []) prior.remove();
+      for (const error of errors) {
+        const control = form.elements?.namedItem?.(error.field);
+        if (!control) continue;
+        const errorId = String(control.id || formId + "-" + error.field) + "-error";
+        const message = document.createElement?.("p");
+        if (message) {
+          message.id = errorId;
+          message.dataset.myelinErrorFor = error.field;
+          message.setAttribute("role", "alert");
+          message.textContent = error.message;
+          control.closest?.("label")?.append?.(message);
+        }
+        control.setAttribute?.("aria-invalid", "true");
+        control.setAttribute?.("aria-errormessage", errorId);
+      }
+    }
   }
 }
 function actionDefinition(ownerId, runtime, name) {
@@ -1236,6 +1273,415 @@ function installMockAdapter(alias, script) {
     },
   });
 }
+function permissionValues(request, name) {
+  return Array.isArray(request.grant?.[name]) ? request.grant[name] : [];
+}
+function permissionIncludes(request, name, value) {
+  return permissionValues(request, name).some((candidate) => equal(candidate, value));
+}
+function defaultForType(type, seed = {}) {
+  if (!type) return undefined;
+  if (type.kind === "optional") return null;
+  if (type.kind === "list") return [];
+  if (type.kind === "record") {
+    return Object.fromEntries(type.fields.map((field) => [
+      field.name,
+      field.name in seed ? clone(seed[field.name]) : defaultForType(field.type),
+    ]));
+  }
+  if (type.name === "string") return String(seed.message ?? seed.code ?? "");
+  if (type.name === "number") return Number(seed.status ?? 0);
+  return Boolean(seed.value ?? false);
+}
+function safeFailure(request, complete, preferred, seed = {}) {
+  const failure = preferred.map((name) => request.signature.failures.find((candidate) => candidate.name === name))
+    .find(Boolean) ?? request.signature.failures[0];
+  if (!failure) throw new Error("no-declared-failure");
+  complete({
+    kind: "failure",
+    failure: failure.name,
+    ...(failure.payload ? { payload: defaultForType(failure.payload, seed) } : {}),
+  });
+  operationStatus(request, "failed", { outcome: failure.name });
+}
+function operationStatus(request, status, detail = {}) {
+  dispatch("myelin:capability-operation", {
+    capability: request.contract.effectClass,
+    operation: request.operation,
+    invocationId: request.invocationId,
+    status,
+    ...detail,
+  });
+}
+function onlyPermission(request, name) {
+  const values = permissionValues(request, name);
+  return values.length === 1 ? values[0] : undefined;
+}
+function formAdapter(options) {
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      const formId = request.input?.form ?? onlyPermission(request, "form");
+      if (typeof formId !== "string" || !permissionIncludes(request, "form", formId)) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "form-denied" });
+        return;
+      }
+      if (permissionValues(request, "validation").length > 0
+        && !permissionIncludes(request, "validation", "native")) {
+        safeFailure(request, complete, ["denied"], { code: "form-validation-denied" });
+        return;
+      }
+      const form = [...(root.querySelectorAll?.("[data-myelin-form]") ?? [])]
+        .find((candidate) => candidate.getAttribute("data-myelin-form") === formId);
+      if (!form) {
+        safeFailure(request, complete, ["unavailable", "invalid"], { code: "form-missing" });
+        return;
+      }
+      formErrors.delete(formId);
+      for (const prior of form.querySelectorAll?.("[data-myelin-error-for]") ?? []) prior.remove();
+      const fields = request.signature.success.kind === "record" ? request.signature.success.fields : [];
+      const grantedFields = permissionValues(request, "field");
+      const value = {};
+      const errors = [];
+      for (const field of fields) {
+        if (grantedFields.length > 0 && !permissionIncludes(request, "field", field.name)) {
+          safeFailure(request, complete, ["denied"], { code: "field-denied" });
+          return;
+        }
+        const control = form.elements?.namedItem?.(field.name);
+        if (!control || typeof control.value !== "string") {
+          errors.push({ field: field.name, message: "Field is required." });
+          continue;
+        }
+        control.setAttribute?.("aria-invalid", "false");
+        control.removeAttribute?.("aria-errormessage");
+        if (typeof control.checkValidity === "function" && !control.checkValidity()) {
+          errors.push({ field: field.name, message: control.validationMessage || "Enter a valid value." });
+          continue;
+        }
+        if (field.type.kind === "scalar" && field.type.name === "number") {
+          const number = Number(control.value);
+          if (!Number.isFinite(number)) errors.push({ field: field.name, message: "Enter a valid number." });
+          else value[field.name] = number;
+        } else if (field.type.kind === "scalar" && field.type.name === "boolean") {
+          value[field.name] = Boolean(control.checked);
+        } else {
+          value[field.name] = control.value;
+        }
+      }
+      if (errors.length > 0) {
+        formErrors.set(formId, clone(errors));
+        for (const error of errors) {
+          const control = form.elements?.namedItem?.(error.field);
+          if (!control) continue;
+          const errorId = String(control.id || formId + "-" + error.field) + "-error";
+          const message = document.createElement?.("p");
+          if (message) {
+            message.id = errorId;
+            message.dataset.myelinErrorFor = error.field;
+            message.setAttribute("role", "alert");
+            message.textContent = error.message;
+            control.closest?.("label")?.append?.(message);
+          }
+          control.setAttribute?.("aria-invalid", "true");
+          control.setAttribute?.("aria-errormessage", errorId);
+        }
+        form.querySelector?.('[aria-invalid="true"]')?.focus?.();
+        const invalid = request.signature.failures.find((failure) => failure.name === "invalid");
+        if (invalid?.payload?.kind === "record" && invalid.payload.fields.some((field) => field.name === "fields")) {
+          complete({ kind: "failure", failure: "invalid", payload: { fields: errors } });
+        } else {
+          safeFailure(request, complete, ["invalid", "denied"], { code: "invalid-form" });
+        }
+        operationStatus(request, "failed", { outcome: "invalid" });
+        return;
+      }
+      formErrors.delete(formId);
+      form.setAttribute?.("aria-busy", "true");
+      for (const button of form.querySelectorAll?.('button[type="submit"],input[type="submit"]') ?? []) button.disabled = true;
+      complete({ kind: "success", value });
+      form.removeAttribute?.("aria-busy");
+      for (const button of form.querySelectorAll?.('button[type="submit"],input[type="submit"]') ?? []) button.disabled = false;
+      operationStatus(request, "completed", { outcome: "success" });
+    },
+  };
+}
+function navigationAdapter(options) {
+  const routes = options.routes && typeof options.routes === "object" ? options.routes : {};
+  const external = options.external && typeof options.external === "object" ? options.external : {};
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      const routeId = request.input?.route;
+      const externalId = request.input?.external;
+      if (typeof routeId === "string") {
+        const route = routes[routeId];
+        if (!route || !permissionIncludes(request, "route", routeId)) {
+          safeFailure(request, complete, ["denied", "invalid"], { code: "route-denied" });
+          return;
+        }
+        const historyMode = request.input?.history ?? route.history ?? "push";
+        if (!permissionIncludes(request, "history", historyMode)) {
+          safeFailure(request, complete, ["denied"], { code: "history-denied" });
+          return;
+        }
+        let target = String(route.path ?? "");
+        const params = request.input?.params ?? {};
+        let invalidParameter = false;
+        target = target.replace(/:([A-Za-z][A-Za-z0-9_]*)/gu, (_match, name) => {
+          if (!(name in params) || !["string", "number", "boolean"].includes(typeof params[name])) {
+            invalidParameter = true;
+            return "";
+          }
+          return encodeURIComponent(String(params[name]));
+        });
+        if (invalidParameter || !target.startsWith("/") || target.startsWith("//") || /:[A-Za-z]/u.test(target)) {
+          safeFailure(request, complete, ["invalid", "denied"], { code: "invalid-route" });
+          return;
+        }
+        try {
+          cancelForNavigation(request.taskId);
+          const state = { myelinRoute: routeId, params: clone(params) };
+          if (historyMode === "replace") history.replaceState(state, "", target);
+          else history.pushState(state, "", target);
+          if (typeof route.title === "string") document.title = route.title;
+          const heading = route.heading ? document.getElementById?.(route.heading) : null;
+          const focusTarget = heading ?? root;
+          if (focusTarget === heading && !heading.hasAttribute?.("tabindex")) heading.setAttribute?.("tabindex", "-1");
+          focusTarget.focus?.();
+          announceNavigation(document.title);
+        } catch {
+          safeFailure(request, complete, ["invalid", "denied"], { code: "navigation-unavailable" });
+          return;
+        }
+        complete({ kind: "success", value: defaultForType(request.signature.success, { route: routeId }) });
+        operationStatus(request, "completed", { outcome: "success", route: routeId });
+        return;
+      }
+      function announceNavigation(title) {
+        let region = document.getElementById?.("myelin-navigation-announcement");
+        if (!region && document.createElement) {
+          region = document.createElement("div");
+          region.id = "myelin-navigation-announcement";
+          region.setAttribute("role", "status");
+          region.setAttribute("aria-live", "polite");
+          region.hidden = true;
+          document.body?.append?.(region);
+        }
+        if (region) region.textContent = String(title ?? "");
+      }
+      if (typeof externalId === "string") {
+        const target = external[externalId];
+        let parsed;
+        try { parsed = new URL(String(target)); } catch {
+          safeFailure(request, complete, ["invalid", "denied"], { code: "invalid-external-target" });
+          return;
+        }
+        if (parsed.protocol !== "https:" || !permissionIncludes(request, "externalOrigin", parsed.origin)) {
+          safeFailure(request, complete, ["denied"], { code: "external-origin-denied" });
+          return;
+        }
+        try {
+          location.assign(parsed.href);
+        } catch {
+          safeFailure(request, complete, ["invalid", "denied"], { code: "external-navigation-unavailable" });
+          return;
+        }
+        complete({ kind: "success", value: defaultForType(request.signature.success) });
+        operationStatus(request, "completed", { outcome: "success", externalOrigin: parsed.origin });
+        return;
+      }
+      safeFailure(request, complete, ["invalid", "denied"], { code: "navigation-target-required" });
+    },
+  };
+}
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+function utf8Size(value) {
+  if (typeof TextEncoder === "function") return new TextEncoder().encode(value).byteLength;
+  return unescape(encodeURIComponent(value)).length;
+}
+function storageAdapter(options) {
+  const schemaVersion = Number.isInteger(options.schemaVersion) && options.schemaVersion > 0 ? options.schemaVersion : 1;
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      const operation = request.operation;
+      if (!permissionIncludes(request, "operation", operation)) {
+        safeFailure(request, complete, ["denied"], { code: "storage-operation-denied" });
+        return;
+      }
+      const namespace = request.input?.namespace ?? onlyPermission(request, "namespace");
+      const key = request.input?.key;
+      if (typeof namespace !== "string" || !permissionIncludes(request, "namespace", namespace) || typeof key !== "string") {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "storage-key-denied" });
+        return;
+      }
+      const exact = permissionIncludes(request, "key", key);
+      const prefix = permissionValues(request, "prefix").some((candidate) => typeof candidate === "string" && key.startsWith(candidate));
+      if (!exact && !prefix) {
+        safeFailure(request, complete, ["denied"], { code: "storage-key-denied" });
+        return;
+      }
+      const persistence = onlyPermission(request, "persistence");
+      const store = persistence === "session" ? sessionStorage : persistence === "local" ? localStorage : null;
+      if (!store) {
+        safeFailure(request, complete, ["denied", "unavailable"], { code: "storage-persistence-denied" });
+        return;
+      }
+      const storageKey = "myelin:" + namespace + ":" + key;
+      try {
+        if (operation === "read") {
+          const raw = store.getItem(storageKey);
+          if (raw === null) {
+            complete({ kind: "success", value: defaultForType(request.signature.success, { value: null }) });
+          } else {
+            const envelope = JSON.parse(raw);
+            if (!envelope || envelope.version !== schemaVersion || !validType(envelope.value, request.signature.success)) {
+              safeFailure(request, complete, ["schema", "invalid", "unavailable"], { code: "storage-schema" });
+              return;
+            }
+            complete({ kind: "success", value: clone(envelope.value) });
+          }
+        } else if (operation === "write") {
+          const value = request.input?.value;
+          const serialized = canonicalJson({ version: schemaVersion, value });
+          const quota = Number(onlyPermission(request, "quota"));
+          if (!Number.isFinite(quota) || utf8Size(serialized) > quota) {
+            safeFailure(request, complete, ["quota", "size", "denied"], { code: "storage-quota" });
+            return;
+          }
+          store.setItem(storageKey, serialized);
+          complete({ kind: "success", value: defaultForType(request.signature.success) });
+        } else if (operation === "delete") {
+          store.removeItem(storageKey);
+          complete({ kind: "success", value: defaultForType(request.signature.success) });
+        } else {
+          safeFailure(request, complete, ["denied"], { code: "storage-operation-denied" });
+          return;
+        }
+        operationStatus(request, "completed", { outcome: "success", persistence });
+      } catch {
+        safeFailure(request, complete, ["quota", "unavailable", "denied"], { code: "storage-unavailable" });
+      }
+    },
+  };
+}
+function networkAdapter(options) {
+  const operations = options.operations && typeof options.operations === "object" ? options.operations : {};
+  return {
+    async invoke(request, complete) {
+      operationStatus(request, "started");
+      const operation = operations[request.operation];
+      if (!operation || !permissionIncludes(request, "operation", request.operation)) {
+        safeFailure(request, complete, ["denied"], { code: "network-operation-denied" });
+        return;
+      }
+      let origin;
+      try { origin = new URL(String(operation.origin)).origin; } catch {
+        safeFailure(request, complete, ["denied"], { code: "network-origin-invalid" });
+        return;
+      }
+      const method = String(operation.method ?? "GET").toUpperCase();
+      const pathTemplate = String(operation.path ?? "");
+      if (!permissionIncludes(request, "origin", origin)
+        || !permissionIncludes(request, "method", method)
+        || !permissionIncludes(request, "path", pathTemplate)) {
+        safeFailure(request, complete, ["denied"], { code: "network-grant-denied" });
+        return;
+      }
+      let path = pathTemplate;
+      const params = request.input?.params ?? {};
+      let invalidParameter = false;
+      path = path.replace(/:([A-Za-z][A-Za-z0-9_]*)/gu, (_match, name) => {
+        if (!(name in params) || !["string", "number", "boolean"].includes(typeof params[name])) {
+          invalidParameter = true;
+          return "";
+        }
+        return encodeURIComponent(String(params[name]));
+      });
+      if (invalidParameter || !path.startsWith("/") || path.startsWith("//") || /:[A-Za-z]/u.test(path)) {
+        safeFailure(request, complete, ["invalid", "denied"], { code: "network-path-invalid" });
+        return;
+      }
+      const body = request.input?.body === undefined ? undefined : canonicalJson(request.input.body);
+      const requestLimit = Number(onlyPermission(request, "requestBytes"));
+      const responseLimit = Number(onlyPermission(request, "responseBytes"));
+      if (!Number.isFinite(requestLimit) || !Number.isFinite(responseLimit)) {
+        safeFailure(request, complete, ["denied"], { code: "network-size-grant-invalid" });
+        return;
+      }
+      if (body !== undefined && utf8Size(body) > requestLimit) {
+        safeFailure(request, complete, ["size", "invalid"], { code: "request-too-large" });
+        return;
+      }
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      request.signal.addEventListener?.("abort", () => controller?.abort());
+      const credential = String(operation.credential ?? onlyPermission(request, "credential") ?? "omit");
+      if (!permissionIncludes(request, "credential", credential)) {
+        safeFailure(request, complete, ["denied"], { code: "credential-mode-denied" });
+        return;
+      }
+      try {
+        const response = await fetch(origin + path, {
+          method,
+          credentials: credential,
+          redirect: "error",
+          headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
+          body,
+          signal: controller?.signal,
+        });
+        const text = await response.text();
+        if (utf8Size(text) > responseLimit) {
+          safeFailure(request, complete, ["size", "schema"], { code: "response-too-large", status: response.status });
+          return;
+        }
+        if (!response.ok) {
+          safeFailure(request, complete, ["http", "rejected", "unavailable"], { code: "http-failure", status: response.status });
+          return;
+        }
+        let value;
+        try { value = text === "" ? defaultForType(request.signature.success) : JSON.parse(text); } catch {
+          safeFailure(request, complete, ["schema", "invalid"], { code: "response-schema" });
+          return;
+        }
+        if (!validType(value, request.signature.success)) {
+          safeFailure(request, complete, ["schema", "invalid"], { code: "response-schema" });
+          return;
+        }
+        complete({ kind: "success", value });
+        operationStatus(request, "completed", { outcome: "success", origin, httpStatus: response.status });
+      } catch {
+        if (request.signal.aborted) {
+          complete({ kind: "cancelled", reason: "adapter" });
+          operationStatus(request, "failed", { outcome: "cancelled", origin });
+        } else {
+          safeFailure(request, complete, ["offline", "unavailable", "csp"], { code: "network-unavailable" });
+        }
+      }
+    },
+  };
+}
+function cancelForNavigation(exceptTaskId) {
+  for (const task of internalTasks.values()) {
+    if (task.record.id !== exceptTaskId) cancelTask(task.record.id, "navigation", false);
+  }
+}
+function installBuiltInAdapters() {
+  for (const entry of capabilityManifest?.capabilities ?? []) {
+    const binding = entry.adapter;
+    if (!binding?.builtIn) continue;
+    const factory = entry.contract.effectClass === "form" ? formAdapter
+      : entry.contract.effectClass === "navigation" ? navigationAdapter
+      : entry.contract.effectClass === "storage" ? storageAdapter
+      : entry.contract.effectClass === "network" ? networkAdapter
+      : null;
+    if (factory) installAdapter(entry.alias, { ...binding, invoke: factory(binding.publicOptions ?? {}).invoke });
+  }
+}
 function advanceMockScheduler(turns = 1) {
   const count = Math.max(0, Number(turns));
   for (let index = 0; index < count; index += 1) {
@@ -1259,9 +1705,24 @@ function advanceMockScheduler(turns = 1) {
     pump();
   }
 }
+installBuiltInAdapters();
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest?.("[data-action]");
   if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app");
+});
+document.addEventListener("submit", (event) => {
+  const form = event.target?.closest?.("[data-myelin-form][data-action]");
+  if (!form) return;
+  event.preventDefault?.();
+  invoke(form.dataset.action, form.dataset.myelinInstance ?? "$app");
+});
+globalThis.addEventListener?.("popstate", () => {
+  cancelForNavigation(null);
+  dispatch("myelin:navigation", { kind: "popstate", state: clone(history.state) });
+  if (program.app.actions.some((action) => action.name === "navigationChanged")) {
+    enqueueExternal({ kind: "action", ownerId: "$app", name: "navigationChanged", payload: clone(history.state) });
+  }
+  pump();
 });
 try {
   const initial = clone(committed);

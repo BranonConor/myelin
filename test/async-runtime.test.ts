@@ -135,13 +135,14 @@ test("builds byte-identical async artifacts with runtime and capability metadata
     }
     const manifest = JSON.parse(await readFile(path.join(first.root, "dist/myelin.manifest.json"), "utf8"));
     const script = await readFile(path.join(first.root, "dist/app.js"), "utf8");
-    assert.equal(manifest.semanticSupport, "async-phase-runtime-mock-adapters");
+    assert.equal(manifest.semanticSupport, "core-browser-capability-adapters");
     assert.equal(manifest.semantics.transactions, "queued-atomic-async-phases-one-render");
     assert.equal(manifest.semantics.structuredConcurrency.latest, "deterministic-supersession-and-stale-result-suppression");
     assert.equal(manifest.semantics.structuredConcurrency.timeout, "whole-sequence-deterministic-deadline");
     assert.equal(manifest.capabilityManifest.capabilities[0].adapter.id, "test.service");
-    assert.doesNotMatch(script, /\bfetch\s*\(/u);
-    assert.doesNotMatch(script, /\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/u);
+    assert.match(script, /function networkAdapter/u);
+    assert.match(script, /function storageAdapter/u);
+    assert.doesNotMatch(script, /\bindexedDB\b/u);
     const sourceMap = JSON.parse(await readFile(path.join(first.root, "dist/myelin.sources.json"), "utf8"));
     const app = sourceMap.modules.find((module: { path: string }) => module.path === "app.myl");
     const awaitSite = app.actions.find((action: { name: string }) => action.name === "load").awaits[0];

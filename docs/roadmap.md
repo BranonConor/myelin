@@ -138,11 +138,14 @@ canonical manifests, graph/source-map/review foundations, and editor awareness
 are implemented. Slice 4 adds deterministic `latest` supersession, keyed
 `all`, explicit and lifecycle cancellation, whole-sequence timeout, bounded
 idempotent retry, one-winner race arbitration, stale-result suppression, and
-browser/runtime conformance fixtures.
+browser/runtime conformance fixtures. Slice 5 adds trusted production vanilla
+adapters for typed forms, navigation, storage, and network, with native
+validation/focus, history and navigation cancellation, canonical versioned
+storage, exact network operations, CSP reporting, and browser conformance.
 
-M3 is not Current. Standard form, navigation, storage, and network browser
-adapters remain fail-closed for slice 5, and higher-risk capability classes
-remain later slices.
+M3 is not yet Current. Analytics, authentication, payments, files, and custom
+capability adapters remain fail-closed for slice 6, followed by final product
+surface and conformance closure.
 
 **Scope**
 

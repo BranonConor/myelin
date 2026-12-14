@@ -212,6 +212,7 @@ export type UiElementKind =
   | "screen"
   | "section"
   | "group"
+  | "form"
   | "heading"
   | "text"
   | "button"

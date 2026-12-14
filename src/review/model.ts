@@ -121,6 +121,7 @@ export interface ConformanceReview {
     mockScheduling: string;
   };
   structuredConcurrency?: Record<string, string>;
+  browserCapabilities?: Record<string, unknown>;
   unsupported: string[];
 }
 
@@ -184,6 +185,7 @@ interface GeneratedManifest {
       mockScheduling: string;
     };
     structuredConcurrency?: Record<string, string>;
+    browserCapabilities?: Record<string, unknown>;
     accessibility: {
       standard: string | null;
       requirements: string[];
@@ -601,6 +603,7 @@ function createConformance(side: ReviewSide): ConformanceReview {
     behaviorGuards: semantics.behaviorGuards,
     asyncRuntime: semantics.asyncRuntime,
     structuredConcurrency: semantics.structuredConcurrency,
+    browserCapabilities: semantics.browserCapabilities,
     unsupported: [
       ...(side.document.languageVersion === "0.1" ? [
         "Behavior guards are not part of Myelin v0.1.",
@@ -608,7 +611,8 @@ function createConformance(side: ReviewSide): ConformanceReview {
       ] : []),
       ...(side.document.languageVersion === "0.4" ? [
         "Preview exposes the deterministic task/phase trace and mock-adapter protocol, but installs no capability outcomes unless a review harness scripts them.",
-        "Core browser form, navigation, storage, and network adapters remain fail-closed until slice 5; preview uses only checker-approved deterministic mock adapters.",
+        "Preview remains sandboxed on checker-approved deterministic mock adapters; production vanilla builds may bind the trusted form, navigation, storage, and network adapters.",
+        "Analytics, authentication, payments, files, and custom capability adapters remain fail-closed until slice 6.",
       ] : []),
       "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
       "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",

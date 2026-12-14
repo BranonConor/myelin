@@ -549,9 +549,12 @@ runtime also implements deterministic task records, queued pre-await and
 terminal continuation phases, typed checker-approved adapter dispatch,
 logical-turn mock adapters, per-phase rollback/invariants/rendering,
 metadata-only traces, `latest` supersession, keyed `all`, cancellation,
-timeout, retry/idempotency, and stale-result suppression.
+timeout, retry/idempotency, and stale-result suppression. Slice 5 implements
+trusted vanilla form, navigation, storage, and network adapters with exact
+runtime grant enforcement, typed browser outcomes, CSP reporting, and
+browser-observable conformance.
 
-Core browser form, navigation, storage, and network adapters remain slice 5
+Analytics, authentication, payments, files, and custom adapters remain slice 6
 and fail closed without checker-approved target implementations.
 
 Capability references are not ordinary values. They cannot be stored, emitted,

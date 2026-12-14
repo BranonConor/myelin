@@ -49,10 +49,10 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 ## Language version
 
-The Current toolchain implements language versions `0.1`, `0.2`, and the
-static-composition runtime slice of `0.3`. It also implements the first two
-accepted `0.4` slices: contracts/static analysis and trusted capability
-binding/permission preflight.
+The Current toolchain implements language versions `0.1`, `0.2`, and `0.3`.
+The explicit `0.4` implementation includes contracts, trusted permission
+binding, queued async phases, structured concurrency, and the core vanilla
+browser capability adapters.
 `languageVersion: "0.2"` enables the typed semantic core from
 [RFC 0001](rfcs/0001-typed-semantic-core.md). Omitting the option continues to
 select `0.1`; there is no implicit migration of legacy invariants, conditions,
@@ -68,9 +68,9 @@ source maps, review ASTs, editor diagnostics, trusted adapter binding,
 deny-by-default grants, target enforceability checks, and canonical capability
 manifest preflight. `check` and `build` succeed only when all reachable
 authority is explicitly forwarded, bound, compatible, enforceable, and granted
-without broadening source. The slice 4 runtime executes only such bindings;
-standard browser capability classes without slice 5 adapters remain
-fail-closed.
+without broadening source. Trusted built-in adapters implement `form`,
+`navigation`, `storage`, and `network`; analytics, authentication, payments,
+files, and custom adapters remain fail-closed for slice 6.
 
 ## Capability bindings and grants
 
@@ -118,15 +118,23 @@ capabilities: {
 ```
 
 `publicOptions` is recursively JSON-only and rejects secret-shaped keys.
-Adapter options never enter the capability manifest. Credentials, headers,
-cookies, tokens, private keys, provider assertions, payment data, filenames,
-and runtime values belong in the adapter host environment and must not appear
-in source or configuration projected into public artifacts.
+Public options for trusted built-in browser adapters enter the capability
+manifest because they define reviewable route, operation, serialization, and
+validation tables. They remain recursively JSON-only and secret-shaped keys
+are rejected. Credentials, headers, cookies, tokens, private keys, provider
+assertions, payment data, filenames, and runtime values belong in the adapter
+host environment and must not appear in source or public artifacts.
+
+The exported `BUILT_IN_BROWSER_ADAPTERS` catalog provides the exact trusted
+ID, version, integrity digest, and target list for each built-in binding.
+Generated output embeds no project adapter source or credential. The vanilla
+target also emits `myelin.csp.json`, whose `connect-src` report is derived from
+effective grants and is explicitly defense in depth rather than authority.
 
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set
 `myelin.languageVersion` to match the project configuration when authoring a
-`0.2`, `0.3`, or static `0.4` project.
+`0.2`, `0.3`, or `0.4` project.
 
 ## Targets
 

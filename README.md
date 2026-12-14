@@ -83,6 +83,11 @@ Open [localhost:4173](http://localhost:4173), then explore:
   components, private local state, slots, typed FIFO events, and keyed lists
   whose component, DOM, focus, and browser-owned control identity follows the
   key across reorder.
+- Explicit language version 0.4 with nominal typed capabilities, deny-by-default
+  grants, queued structured concurrency, and trusted vanilla adapters for
+  accessible forms, typed navigation, canonical browser storage, and exact
+  allowlisted network operations. Analytics, authentication, payments, files,
+  and custom adapters remain fail-closed for the next implementation slice.
 - A typed AST that keeps soft intent separate from strict declarations.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.

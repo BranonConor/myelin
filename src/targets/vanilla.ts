@@ -79,6 +79,13 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
             traces: "metadata-only",
             mockScheduling: "logical-turn-fifo",
           },
+          browserCapabilities: {
+            form: "native-validation-collection-errors-and-focus",
+            navigation: "typed-routes-history-focus-and-owner-cancellation",
+            storage: "canonical-versioned-browser-storage",
+            network: "exact-operation-fetch-with-typed-decoding-and-limits",
+            deferred: ["analytics", "authentication", "payments", "files", "custom"],
+          },
           structuredConcurrency: {
             latest: "deterministic-supersession-and-stale-result-suppression",
             keyedAll: "typed-stable-key-per-holder",
@@ -127,7 +134,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
           semanticSupport: program.document.languageVersion === "0.4"
-            ? "async-phase-runtime-mock-adapters"
+            ? "core-browser-capability-adapters"
             : program.document.languageVersion === "0.3"
             ? "components-slots-events-keyed-lists"
             : program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
@@ -145,10 +152,26 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           },
         }, null, 2)}\n`,
       },
-      { path: "myelin.sources.json", content: `${JSON.stringify(createSourceMap(program), null, 2)}\n` },
+      { path: "myelin.sources.json", content: `${JSON.stringify(createSourceMap(program, capabilityManifest), null, 2)}\n` },
     ];
     if (capabilityManifest) {
       files.push({ path: "myelin.capabilities.json", content: serializeCapabilityManifest(capabilityManifest) });
+      files.push({
+        path: "myelin.csp.json",
+        content: `${JSON.stringify({
+          version: 1,
+          authority: "defense-in-depth-only",
+          directives: {
+            "default-src": ["'self'"],
+            "script-src": ["'self'"],
+            "style-src": inline ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+            "connect-src": ["'self'", ...capabilityManifest.connectivity.connectSrc],
+            "object-src": ["'none'"],
+            "base-uri": ["'none'"],
+          },
+          capabilityManifestDigest: capabilityManifest.digest,
+        }, null, 2)}\n`,
+      });
     }
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
@@ -210,15 +233,32 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
     case "screen": return `<main ${attributes.join(" ")}>\n${indent(children, 2)}\n</main>`;
     case "section": return `<section ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</section>`;
     case "group": return `<div ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</div>`;
+    case "form": return `<form ${attributes.join(" ")} data-myelin-form="${escapeHtml(String(properties.form ?? element.id))}">\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</form>`;
     case "heading": {
       const level = Number(properties.level ?? 2);
       return `<h${level} ${attributes.join(" ")}>${content}</h${level}>`;
     }
     case "text": return `<p ${attributes.join(" ")}>${content}</p>`;
-    case "button": return `<button type="button" ${attributes.join(" ")}>${content}</button>`;
-    case "input": return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} name="${escapeHtml(element.id)}"></label>`;
+    case "button": return `<button type="${properties.submit === true ? "submit" : "button"}" ${attributes.join(" ")}>${content}</button>`;
+    case "input": {
+      const inputAttributes = renderInputAttributes(properties, element.id);
+      return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} ${inputAttributes}></label>`;
+    }
     case "image": return `<img ${attributes.join(" ")} src="${escapeHtml(String(properties.src ?? ""))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
     case "list": return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
+  }
+
+  function renderInputAttributes(properties: Record<string, RuntimeValue | undefined>, fallbackName: string): string {
+    const attributes = [
+      `name="${escapeHtml(String(properties.field ?? fallbackName))}"`,
+      `type="${escapeHtml(String(properties.type ?? "text"))}"`,
+    ];
+    if (properties.required === true) attributes.push("required");
+    if (typeof properties.minLength === "number") attributes.push(`minlength="${properties.minLength}"`);
+    if (typeof properties.maxLength === "number") attributes.push(`maxlength="${properties.maxLength}"`);
+    if (typeof properties.pattern === "string") attributes.push(`pattern="${escapeHtml(properties.pattern)}"`);
+    if (properties.value !== undefined && properties.value !== null) attributes.push(`value="${escapeHtml(String(properties.value))}"`);
+    return attributes.join(" ");
   }
 }
 
@@ -513,9 +553,34 @@ function portableSourceName(file: string): string {
   return file.replaceAll("\\", "/");
 }
 
-function createSourceMap(program: ResolvedMyelin): object {
+function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
   if ((program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4") && program.project) {
-    return createProjectSourceMap(program.project);
+    const sourceMap = createProjectSourceMap(program.project);
+    return capabilityManifest
+      ? {
+          ...sourceMap,
+          effectiveAuthority: capabilityManifest.capabilities.map((entry) => ({
+            alias: entry.alias,
+            effectClass: entry.contract.effectClass,
+            operations: entry.operations,
+            requested: entry.permissions.requested,
+            effective: entry.permissions.effective,
+            adapter: entry.adapter
+              ? {
+                  id: entry.adapter.id,
+                  version: entry.adapter.version,
+                  integrity: entry.adapter.integrity,
+                  registrationEntityId: hashValue({
+                    kind: "adapter-registration",
+                    alias: entry.alias,
+                    adapter: entry.adapter,
+                    manifest: capabilityManifest.digest,
+                  }),
+                }
+              : null,
+          })),
+        }
+      : sourceMap;
   }
   const elements: Record<string, object> = {};
   const conditions: object[] = [];
