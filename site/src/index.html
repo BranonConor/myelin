@@ -202,6 +202,58 @@
         <a class="button button-ghost" href="https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md">Read the tutorial</a>
       </div>
     </section>
+
+    <section class="dogfood-section" aria-labelledby="dogfood-title">
+      <div class="dogfood-intro" data-reveal>
+        <p class="section-index">08 / BUILT IN MYELIN</p>
+        <h2 id="dogfood-title">This website<br>explains itself.</h2>
+        <p>The product intent behind this page lives in <code>site/app.myl</code>. Its structure, behavior, accessibility, responsive rules, and visual tokens are readable in one place.</p>
+        <div class="dogfood-actions">
+          <a class="button button-light" href="https://github.com/BranonConor/myelin/blob/main/site/app.myl">Read the full source <span aria-hidden="true">↗</span></a>
+          <a class="button button-ghost" href="./myelin-reference/">View compiled reference <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="source-workspace" data-reveal>
+        <div class="source-titlebar">
+          <span class="source-product"><img src="./assets/myelin-icon.svg" alt="" width="20" height="20"> Myelin</span>
+          <span class="source-status"><i></i> Compiled</span>
+        </div>
+        <div class="source-editor">
+          <aside class="source-sidebar" aria-label="Source outline">
+            <span>EXPLORER</span>
+            <strong><i aria-hidden="true">⌄</i> SITE</strong>
+            <b class="is-active"><i aria-hidden="true">M</i> app.myl</b>
+            <b><i aria-hidden="true">◇</i> myelin.config.ts</b>
+            <small>OUTLINE</small>
+            <a href="#source-hero">hero</a>
+            <a href="#source-dogfood">dogfood</a>
+            <a href="#source-design">design</a>
+          </aside>
+          <div class="source-pane">
+            <div class="source-tab"><span>app.myl</span><i>×</i></div>
+            <pre aria-label="The Myelin source for this website"><code><span class="source-line" id="source-hero"><i>1</i><b class="kw">app</b> <span class="str">"Myelin — The programming language for agent-built UIs"</span></span>
+<span class="source-line"><i>2</i>  <b class="strict-token">structure</b></span>
+<span class="source-line"><i>3</i>    screen home</span>
+<span class="source-line"><i>4</i>      section hero</span>
+<span class="source-line"><i>5</i>        heading title <span class="str">"Build UIs with agents."</span> level <span class="num">1</span></span>
+<span class="source-line"><i>6</i>        text introduction <span class="str">"Myelin is a programming language for building user interfaces with AI agents. People write readable product rules, review the choices an agent proposes, and compile approved source into standard HTML, CSS, and JavaScript."</span></span>
+<span class="source-line source-ellipsis"><i>⋮</i></span>
+<span class="source-line" id="source-dogfood"><i>30</i>      section dogfood</span>
+<span class="source-line"><i>31</i>        heading dogfoodTitle <span class="str">"This website explains itself in Myelin."</span> level <span class="num">2</span></span>
+<span class="source-line"><i>32</i>        text dogfoodIntro <span class="str">"Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."</span></span>
+<span class="source-line source-ellipsis"><i>⋮</i></span>
+<span class="source-line" id="source-design"><i>58</i>  <b class="strict-token">design</b></span>
+<span class="source-line"><i>59</i>    token color.background = <span class="str">"#08080A"</span></span>
+<span class="source-line"><i>60</i>    token color.surface = <span class="str">"#111114"</span></span>
+<span class="source-line"><i>61</i>    token color.text = <span class="str">"#F5F5F2"</span></span>
+<span class="source-line"><i>62</i>    token color.accent = <span class="str">"#F5F5F2"</span></span>
+<span class="source-line"><i>63</i>    token radius.control = <span class="str">"999px"</span></span>
+<span class="source-line"><i>64</i>    token space.page = <span class="str">"clamp(20px, 5vw, 72px)"</span></span></code></pre>
+            <div class="source-statusbar"><span>Myelin 0.4</span><span>UTF-8</span><span>Ln 64, Col 61</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
