@@ -163,7 +163,7 @@ code { font-family: var(--mono); }
 .source-product, .source-status { display: flex; align-items: center; gap: .55rem; }
 .source-product img { border-radius: 5px; }
 .source-status i { width: .42rem; height: .42rem; border-radius: 50%; background: #93c9aa; box-shadow: 0 0 .7rem rgba(147,201,170,.55); }
-.source-editor { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); min-height: 32rem; }
+.source-editor { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); min-height: 27rem; }
 .source-sidebar { display: flex; min-width: 0; padding: 1rem .65rem; border-right: 1px solid #2a2a2f; flex-direction: column; color: #707078; background: #101013; font: .62rem var(--mono); }
 .source-sidebar > span, .source-sidebar small { margin: 0 .4rem .8rem; color: #8d8d94; font-size: .58rem; letter-spacing: .08em; }
 .source-sidebar strong, .source-sidebar b, .source-sidebar a { display: flex; min-width: 0; align-items: center; gap: .45rem; padding: .3rem .45rem; overflow: hidden; color: #8d8d94; font-weight: 400; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
@@ -177,13 +177,22 @@ code { font-family: var(--mono); }
 .source-tab { position: relative; display: flex; width: 9rem; min-height: 2.5rem; align-items: center; justify-content: space-between; padding: 0 .8rem; border-right: 1px solid #2a2a2f; color: #d7d7d2; background: #18181c; font: .64rem var(--mono); }
 .source-tab::before { position: absolute; top: 0; right: 0; left: 0; height: 2px; background: var(--paper); content: ""; }
 .source-tab i { color: #66666d; font-style: normal; }
-.source-pane pre { flex: 1; overflow: auto; margin: 0; padding: 1.25rem 0; color: #a7a7af; background: #111114; font: clamp(.62rem, .82vw, .78rem)/1.75 var(--mono); tab-size: 2; }
+.source-pane pre { flex: 1; overflow: auto; margin: 0; padding: .8rem 0; color: #a7a7af; background: #111114; font: clamp(.62rem, .82vw, .78rem)/1.42 var(--mono); tab-size: 2; }
 .source-line { display: block; min-width: max-content; padding-right: 1.2rem; }
 .source-line:hover { background: rgba(245,245,242,.035); }
 .source-line > i { display: inline-block; width: 3rem; margin-right: 1rem; color: #505057; font-style: normal; text-align: right; user-select: none; }
 .source-line b { font-weight: 500; }
 .source-ellipsis { color: #505057; }
 .source-statusbar { display: flex; min-height: 1.7rem; align-items: center; justify-content: flex-end; gap: 1rem; padding: 0 .8rem; color: var(--ink); background: var(--paper); font: .57rem var(--mono); }
+.compile-output { display: grid; min-width: 0; padding: 1rem; border-top: 1px solid #34343a; grid-template-columns: auto 1.8rem auto 1.8rem minmax(12rem, 1fr); align-items: center; gap: .45rem; color: #8d8d94; background: #0a0a0c; font: .6rem var(--mono); }
+.compile-stage { display: flex; min-width: 0; flex-direction: column; gap: .35rem; }
+.compile-stage > span { color: #66666d; letter-spacing: .06em; text-transform: uppercase; }
+.compile-stage strong { color: #d7d7d2; font-weight: 400; white-space: nowrap; }
+.compile-stage strong i { color: #b6a5d7; font-style: normal; }
+.compile-arrow { color: #55555d; text-align: center; }
+.output-stage div { display: flex; min-width: 0; flex-wrap: wrap; gap: .35rem; }
+.output-stage b { padding: .25rem .4rem; border: 1px solid #34343a; border-radius: .2rem; color: #c9c9c5; background: #151518; font-weight: 400; }
+.compile-output > p { grid-column: 1 / -1; margin: .55rem 0 0; padding-top: .65rem; border-top: 1px solid #222226; color: #66666d; }
 footer { position: relative; z-index: 1; display: grid; width: var(--page); min-height: 9rem; margin: auto; align-items: center; grid-template-columns: 1fr 1fr 1fr; color: var(--steel); font: .68rem var(--mono); }
 footer p { display: flex; margin: 0; align-items: center; flex-direction: column; gap: .35rem; text-align: center; }
 footer div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 1.5rem; }
@@ -229,6 +238,8 @@ footer a { text-decoration: none; }
   .source-editor { grid-template-columns: 1fr; }
   .source-sidebar { display: none; }
   .source-pane pre { white-space: pre; }
+  .compile-output { grid-template-columns: 1fr; gap: .8rem; }
+  .compile-arrow { text-align: left; transform: rotate(90deg); transform-origin: center; }
   footer { padding: 2rem 0; grid-template-columns: 1fr; gap: 1rem; text-align: center; }
   footer p { margin: 0; }
   footer div { justify-content: center; }
