@@ -112,8 +112,11 @@ function formatCodeLine(body: string): string {
   const tokens = tokenize(code);
   const spacedClosingBrace = tokens[0] === "import";
   let formatted = "";
+  let typeAngleDepth = 0;
 
-  for (const token of tokens) {
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]!;
+    const previous = tokens[index - 1];
     if (token === "." || token === "?.") {
       formatted = formatted.trimEnd() + token;
     } else if (token === "?") {
@@ -132,6 +135,12 @@ function formatCodeLine(body: string): string {
     } else if (token === "{") {
       if (formatted && !formatted.endsWith(" ") && !formatted.endsWith("=")) formatted += " ";
       formatted += "{ ";
+    } else if (token === "<" && previous === "list") {
+      formatted = formatted.trimEnd() + token;
+      typeAngleDepth += 1;
+    } else if (token === ">" && typeAngleDepth > 0) {
+      formatted = formatted.trimEnd() + token;
+      typeAngleDepth -= 1;
     } else if (token === "=" || /^(?:==|!=|[<>]=?|\?\?|\+|-|\*|\|)$/u.test(token)) {
       formatted = `${formatted.trimEnd()} ${token} `;
     } else {

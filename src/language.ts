@@ -24,6 +24,22 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "integration",
+    detail: "Nominal product integration contract (0.6)",
+    documentation: "Declares an explicit effect class, a named trusted authority profile, and closed typed operations. Layer 3 lowers this declaration deterministically to a nominal 0.4 capability contract; provider, origin, credentials, permissions, retries, timeouts, storage, and implementation are never inferred from source.",
+    snippet: "integration ${1:name}\n  class ${2|network,storage,navigation,form,files,analytics,authentication,payments,custom|}\n  requires authority ${3:profile}\n  ${4|load,save,remember,forget,go to,sign in,sign out,choose a file,choose a document,pay,submit,record analytics|} ${5:operation}\n    accepts ${6:record {}}\n    returns ${7:record {}}\n    may be ${8:unavailable}",
+  },
+  {
+    label: "requires authority",
+    detail: "Trusted authority-profile reference (0.6)",
+    documentation: "Names a project-configured authority profile. Product source may select the name but cannot define, broaden, or mutate its permissions, adapter, credential source, implementation, or grant.",
+  },
+  {
+    label: "safe to retry",
+    detail: "Integration idempotency declaration (0.6)",
+    documentation: "Marks only the lowered operation as idempotent. It does not create a retry policy, timeout, or concurrency behavior.",
+  },
+  {
     label: "information",
     detail: "Product information block or app-lifetime category (0.6)",
     documentation: "In 0.6, an `information` block declares bounded product-facing information metadata. The `information` category records mutable app-lifetime intent without adding runtime lowering in the syntax/model foundation layer.",

@@ -139,6 +139,52 @@ export type EffectClass =
   | "payments"
   | "custom";
 
+export type IntegrationDomainVerb =
+  | "load"
+  | "save"
+  | "remember"
+  | "forget"
+  | "go to"
+  | "sign in"
+  | "sign out"
+  | "choose a file"
+  | "choose a document"
+  | "pay"
+  | "submit"
+  | "record analytics";
+
+export interface IntegrationFailureDeclaration {
+  name: string;
+  payloadType?: TypeNode;
+  retryable: boolean;
+  span: SourceSpan;
+}
+
+export interface IntegrationOperationDeclaration {
+  verb: IntegrationDomainVerb;
+  name: string;
+  inputType: TypeNode;
+  resultType: TypeNode;
+  failures: IntegrationFailureDeclaration[];
+  safeToRetry: boolean;
+  verbSpan: SourceSpan;
+  nameSpan: SourceSpan;
+  inputSpan: SourceSpan;
+  resultSpan: SourceSpan;
+  span: SourceSpan;
+}
+
+export interface IntegrationDeclaration {
+  name: string;
+  effectClass: EffectClass;
+  authorityProfile: string;
+  operations: IntegrationOperationDeclaration[];
+  nameSpan: SourceSpan;
+  classSpan: SourceSpan;
+  authoritySpan: SourceSpan;
+  span: SourceSpan;
+}
+
 export interface CapabilityPermission {
   name: string;
   value?: Literal;
@@ -412,6 +458,7 @@ export interface MyelinDocument {
   sourceFile: string;
   sourceHash: string;
   imports: ImportDeclaration[];
+  integrations: IntegrationDeclaration[];
   capabilities: CapabilityDeclaration[];
   capabilityRequirements: CapabilityRequirement[];
   components: ComponentDeclaration[];

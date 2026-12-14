@@ -68,6 +68,47 @@ export interface CapabilityConfig {
   policy?: CapabilityPolicyConfig;
 }
 
+export interface IntegrationAuthorityProfileConfig {
+  effectClass: import("./types.js").EffectClass;
+  permissions: Record<string, PublicConfigValue | PublicConfigValue[]>;
+}
+
+export type IntegrationSchemaTypeConfig =
+  | "string"
+  | "number"
+  | "boolean"
+  | { list: IntegrationSchemaTypeConfig }
+  | { optional: IntegrationSchemaTypeConfig }
+  | { record: Record<string, IntegrationSchemaTypeConfig> };
+
+export interface IntegrationSchemaAliasConfig {
+  module: string;
+  name: string;
+  type: IntegrationSchemaTypeConfig;
+}
+
+export interface IntegrationBindingConfig {
+  contract: CapabilityContractIdentity;
+  authorityProfile: string;
+  adapter: CapabilityAdapterIdentity;
+  implementation: {
+    module: string;
+    export?: string;
+    integrity: string;
+  };
+  credentialSource: {
+    id: string;
+  };
+  grant: CapabilityGrantConfig;
+  publicOptions?: Record<string, PublicConfigValue>;
+}
+
+export interface IntegrationConfig {
+  authorityProfiles: Record<string, IntegrationAuthorityProfileConfig>;
+  bindings: Record<string, IntegrationBindingConfig>;
+  schemas?: Record<string, IntegrationSchemaAliasConfig>;
+}
+
 export interface AgentProviderConfig {
   adapter: string;
   module?: string;
@@ -103,6 +144,7 @@ export interface MyelinConfig {
     harness: AgentHarnessConfig;
   };
   capabilities?: CapabilityConfig;
+  integrations?: IntegrationConfig;
 }
 
 export function defineMyelinConfig(config: MyelinConfig): MyelinConfig {

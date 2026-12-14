@@ -1,6 +1,6 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Accepted design; implementation layer 2 is current
+**Status:** Accepted design; implementation layers 1-3 are current
 
 **Target:** Proposed language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
@@ -22,17 +22,21 @@ the default shown in tutorials, examples, semantic review, and agent-authoring
 guidance after implementation. Current 0.4 syntax remains valid during a
 migration period, language versions 0.1-0.5 retain their selected semantics,
 and 0.4 capability syntax remains available as explicit advanced syntax in
-0.6. Only the information/status forms identified in the implementation-status
-paragraph below parse today.
+0.6. Only the information/status and integration-definition forms identified
+in the implementation-status paragraph below parse today.
 
 **Implementation status.** Explicit language version 0.6 currently implements
-only the roadmap layer for the `information` block, its four closed value
-categories, and closed `status` metadata. The parser, formatter, AST,
-serialization, spans, diagnostics, syntax highlighting, completion, and hover
-surfaces are current for that layer. These declarations remain metadata-only:
-runtime lowering, integrations, product calls/outcomes, product rules,
-migration, semantic review, and trace-equivalence tooling are assigned to later
-roadmap layers and are rejected or fail closed rather than partially executed.
+roadmap layers 1-3: the `information` block, its four closed value categories,
+closed `status` metadata, exact `integration` declarations, explicit effect
+classes and authority-profile names, and deterministic lowering of valid
+integrations to nominal 0.4 capability contracts and canonical manifests.
+Parser, formatter, AST/JSON, spans, diagnostics, graph/import handling, source
+maps, trusted configuration, syntax highlighting, completion, hover, manifest,
+and semantic-review configuration surfaces are current for those forms.
+Information/status declarations remain metadata-only. Product calls/outcomes,
+source retry/timeout/concurrency syntax, product rules, migration,
+before/after semantic review, and trace-equivalence tooling are later layers
+and are rejected or fail closed rather than partially executed.
 
 The design has three layers:
 

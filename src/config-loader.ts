@@ -174,7 +174,120 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
     ]);
   }
   validateCapabilities(value.capabilities, file);
+  validateIntegrations(value.integrations, file);
   return value as unknown as MyelinConfig;
+}
+
+function validateIntegrations(value: unknown, file: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value) || !isRecord(value.authorityProfiles) || !isRecord(value.bindings)) {
+    throw configError(file, "`integrations` must declare `authorityProfiles` and `bindings` objects.");
+  }
+  for (const [name, profile] of Object.entries(value.authorityProfiles)) {
+    if (!isRecord(profile)
+      || !["network", "storage", "navigation", "form", "files", "analytics", "authentication", "payments", "custom"].includes(String(profile.effectClass))
+      || !isRecord(profile.permissions)) {
+      throw configError(file, `Integration authority profile \`${name}\` must declare an effectClass and permissions object.`);
+    }
+    assertPermissionMap(profile.permissions, file, `integrations.authorityProfiles.${name}.permissions`);
+  }
+
+  function assertPermissionMap(value: Record<string, unknown>, file: string, location: string): void {
+    for (const [name, permission] of Object.entries(value)) {
+      const values = Array.isArray(permission) ? permission : [permission];
+      if (values.length === 0 || values.some((entry) => !["string", "number", "boolean"].includes(typeof entry))) {
+        throw configError(file, `\`${location}.${name}\` must be a literal or non-empty literal array representable by a 0.4 capability permission.`);
+      }
+    }
+    assertPublicConfig(value, file, location);
+  }
+  for (const [name, binding] of Object.entries(value.bindings)) {
+    if (!isRecord(binding)
+      || !isRecord(binding.contract)
+      || typeof binding.authorityProfile !== "string"
+      || !isRecord(binding.adapter)
+      || !isRecord(binding.implementation)
+      || !isRecord(binding.credentialSource)
+      || !isRecord(binding.grant)) {
+      throw configError(file, `Integration binding \`${name}\` must declare contract, authorityProfile, adapter, implementation, credentialSource, and grant.`);
+    }
+    for (const [field, fieldValue] of Object.entries({
+      "contract.module": binding.contract.module,
+      "contract.name": binding.contract.name,
+      "contract.digest": binding.contract.digest,
+      "adapter.id": binding.adapter.id,
+      "adapter.version": binding.adapter.version,
+      "adapter.integrity": binding.adapter.integrity,
+      "implementation.module": binding.implementation.module,
+      "implementation.integrity": binding.implementation.integrity,
+      "credentialSource.id": binding.credentialSource.id,
+    })) {
+      if (typeof fieldValue !== "string" || fieldValue.length === 0) {
+        throw configError(file, `Integration binding \`${name}\` must declare a non-empty ${field}.`);
+      }
+    }
+    if (!Array.isArray(binding.adapter.targets)
+      || binding.adapter.targets.length === 0
+      || !binding.adapter.targets.every((target) => typeof target === "string" && target.length > 0)) {
+      throw configError(file, `Integration binding \`${name}\` adapter targets must be non-empty strings.`);
+    }
+    if (!/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(String(binding.adapter.integrity))
+      || !/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(String(binding.implementation.integrity))) {
+      throw configError(file, `Integration binding \`${name}\` adapter and implementation identities must use pinned integrity digests.`);
+    }
+    if (path.isAbsolute(String(binding.implementation.module))
+      || String(binding.implementation.module).includes("\\")
+      || String(binding.implementation.module).split("/").includes("..")) {
+      throw configError(file, `Integration binding \`${name}\` implementation module must be a portable project-relative or package path.`);
+    }
+    if (!Array.isArray(binding.grant.operations)
+      || !binding.grant.operations.every((operation) => typeof operation === "string")
+      || !isRecord(binding.grant.permissions)) {
+      throw configError(file, `Integration binding \`${name}\` grant must declare operation and permission objects.`);
+    }
+    assertPublicConfig(binding.grant.permissions, file, `integrations.bindings.${name}.grant.permissions`);
+    if (binding.publicOptions !== undefined) {
+      assertPublicConfig(binding.publicOptions, file, `integrations.bindings.${name}.publicOptions`);
+    }
+    if (secretValuePattern.test(String(binding.credentialSource.id))) {
+      throw new MyelinError("Invalid Myelin configuration.", [
+        errorDiagnostic("MYL5017", `${file}: integration credentialSource IDs must be non-secret references.`),
+      ]);
+    }
+  }
+  if (value.schemas !== undefined) {
+    if (!isRecord(value.schemas)) throw configError(file, "`integrations.schemas` must be an object.");
+    for (const [alias, schema] of Object.entries(value.schemas)) {
+      if (!isRecord(schema) || typeof schema.module !== "string" || typeof schema.name !== "string") {
+        throw configError(file, `Integration schema alias \`${alias}\` must declare module, name, and a closed structural type.`);
+      }
+      validateIntegrationSchemaType(schema.type, file, `integrations.schemas.${alias}.type`, new Set());
+    }
+  }
+}
+
+function validateIntegrationSchemaType(value: unknown, file: string, location: string, active: Set<unknown>): void {
+  if (value === "string" || value === "number" || value === "boolean") return;
+  if (!isRecord(value) || active.has(value)) {
+    throw configError(file, `\`${location}\` must be a finite closed structural type.`);
+  }
+  active.add(value);
+  const keys = Object.keys(value);
+  if (keys.length !== 1) throw configError(file, `\`${location}\` must have exactly one structural type constructor.`);
+  if ("list" in value) validateIntegrationSchemaType(value.list, file, `${location}.list`, active);
+  else if ("optional" in value) validateIntegrationSchemaType(value.optional, file, `${location}.optional`, active);
+  else if ("record" in value && isRecord(value.record)) {
+    for (const [field, type] of Object.entries(value.record)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/u.test(field)) throw configError(file, `\`${location}\` has an invalid record field name.`);
+      if (/^(?:adapter|authorization|credential|header|implementation|namespace|origin|permission|provider|route|secret|token|url)$/iu.test(field)) {
+        throw configError(file, `\`${location}\` cannot hide authority-bearing field \`${field}\`; authority belongs in a trusted profile and binding.`);
+      }
+      validateIntegrationSchemaType(type, file, `${location}.record.${field}`, active);
+    }
+  } else {
+    throw configError(file, `\`${location}\` contains an unsupported or open schema constructor.`);
+  }
+  active.delete(value);
 }
 
 function validateCapabilities(value: unknown, file: string): void {

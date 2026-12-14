@@ -103,9 +103,37 @@ does not alias these declarations to legacy `state` or `derived` nodes.
 This layer is accepted only with explicit `languageVersion: "0.6"`. It
 preserves source spans and deterministic JSON serialization, and the formatter
 owns spaces around `|`. Runtime lowering, persistence selection, status
-assignment/exhaustiveness, integrations, product operations/outcomes, and
-product rules remain deferred. A build containing these declarations fails
+assignment/exhaustiveness, product operations/outcomes, and product rules
+remain deferred. A build containing these declarations fails
 with `MYL6006`.
+
+### `integration` (language version 0.6)
+
+**Strict declaration with deterministic 0.4 lowering**
+
+```myelin
+integration teamDirectory
+  class network
+  requires authority teamDirectoryRead
+  load people
+    accepts record { query: string }
+    returns list<Person>
+    may be unavailable retryable
+    safe to retry
+```
+
+An integration is a nominal contract. Its class, authority-profile name,
+operation names, input/result shapes, failures, failure retryability, and
+idempotency are explicit. The parser accepts only the RFC 0005 closed verb set;
+verbs never infer providers, origins, routes, permissions, credentials,
+storage namespaces, retries, timeouts, failures, or implementations.
+
+Trusted `integrations.authorityProfiles`, `integrations.bindings`, and
+`integrations.schemas` configuration lowers the declaration to the existing
+0.4 capability contract and manifest model. Missing profiles or bindings,
+class/profile mismatches, stale identities, permission widening or invalid
+narrowing, unsupported targets, open schema aliases, and ambient bindings fail
+closed. Product calls and outcomes remain planned.
 
 ### `structure`
 

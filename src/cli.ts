@@ -9,6 +9,7 @@ import { findConfig, loadConfig } from "./config-loader.js";
 import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { formatMyelin } from "./formatter.js";
+import { validateIntegrationBindings } from "./integration-lowering.js";
 import { parseMyelin } from "./parser.js";
 import { loadProject, sortProjectDiagnostics } from "./project.js";
 import { loadSemanticReview } from "./review/model.js";
@@ -222,6 +223,7 @@ async function checkCommand(
       } else {
         for (const target of getTargetConfigs(config)) {
           diagnostics.push(...validateCapabilityBindings(project, config, target, configPath ?? "myelin.config").diagnostics);
+          diagnostics.push(...validateIntegrationBindings(project, config, target, configPath ?? "myelin.config").diagnostics);
         }
       }
     }

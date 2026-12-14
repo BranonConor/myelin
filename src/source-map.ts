@@ -41,6 +41,23 @@ export interface ProjectSourceMapModule {
       failures: Array<{ name: string; retryable: boolean; span: SourceSpan }>;
     }>;
   }>;
+  integrations: Array<{
+    name: string;
+    effectClass: string;
+    authorityProfile: string;
+    span: SourceSpan;
+    classSpan: SourceSpan;
+    authoritySpan: SourceSpan;
+    operations: Array<{
+      verb: string;
+      name: string;
+      safeToRetry: boolean;
+      span: SourceSpan;
+      inputSpan: SourceSpan;
+      resultSpan: SourceSpan;
+      failures: Array<{ name: string; retryable: boolean; span: SourceSpan }>;
+    }>;
+  }>;
   capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
   actions: ProjectSourceMapAction[];
   invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
@@ -149,6 +166,23 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
             name: effect.name,
             span: effect.span,
             failures: effect.failures.map(({ name, retryable, span }) => ({ name, retryable, span })),
+          })),
+        })),
+        integrations: document.integrations.map((integration) => ({
+          name: integration.name,
+          effectClass: integration.effectClass,
+          authorityProfile: integration.authorityProfile,
+          span: integration.span,
+          classSpan: integration.classSpan,
+          authoritySpan: integration.authoritySpan,
+          operations: integration.operations.map((operation) => ({
+            verb: operation.verb,
+            name: operation.name,
+            safeToRetry: operation.safeToRetry,
+            span: operation.span,
+            inputSpan: operation.inputSpan,
+            resultSpan: operation.resultSpan,
+            failures: operation.failures.map(({ name, retryable, span }) => ({ name, retryable, span })),
           })),
         })),
         capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),

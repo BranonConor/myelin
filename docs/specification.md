@@ -274,11 +274,56 @@ language or existing state nodes.
 
 This implementation layer is metadata-only. It MUST NOT select persistence,
 change owner lifecycle, create runtime state, or lower derived expressions.
-Builds containing these declarations fail closed until the normative 0.4
-lowering layer is implemented. Integration declarations, product calls and
-outcomes, and product rules remain unavailable in this layer. Language versions
-0.1 through 0.5 retain their selected lexer, parser, formatter, checker, runtime,
-and build behavior.
+Builds containing these declarations fail closed until their normative state
+lowering layer is implemented. Product calls and outcomes and product rules
+remain unavailable. Language versions 0.1 through 0.5 retain their selected
+lexer, parser, formatter, checker, runtime, and build behavior.
+
+### 5.3.2 Product integration declarations
+
+**Current in explicit language version 0.6, specified by
+[RFC 0005](rfcs/0005-product-vocabulary.md).**
+
+```myelin
+integration teamDirectory
+  class network
+  requires authority teamDirectoryRead
+  load people
+    accepts record { query: string }
+    returns list<Person>
+    may be offline
+    may be unauthorized
+    may be unavailable retryable
+    safe to retry
+```
+
+The accepted domain verbs are exactly `load`, `save`, `remember`, `forget`,
+`go to`, `sign in`, `sign out`, `choose a file`, `choose a document`, `pay`,
+`submit`, and `record analytics`. Each integration MUST declare one explicit
+0.4 effect class, one authority-profile name, and at least one operation with
+explicit input, result, and closed failure shapes. `safe to retry` lowers only
+to 0.4 idempotency; failure `retryable` lowers only to that failure's
+retryability. Neither creates runtime retry, timeout, or concurrency behavior.
+
+Trusted project configuration MUST expand the named profile to exact
+class-specific permissions and MUST bind the nominal module/name/digest to a
+pinned adapter, implementation identity, target set, credential-source
+reference, and exact final grant. Source cannot define or broaden those values.
+Named integration schema aliases MUST resolve through the trusted schema
+registry to finite closed structural types before lowering. Missing, open,
+unsupported, mismatched, stale, narrower, broader, ambient, or unenforceable
+configuration fails closed.
+
+Lowering creates exactly one nominal 0.4 capability contract per integration
+and one effect per operation. The manifest records the authority-profile name,
+expanded requested/effective permissions, contract digest, adapter and
+implementation identities, credential-source reference, verb/operation
+mapping, schema identities, idempotency, retryability, and sensitivity
+metadata. Secrets and secret-shaped public options MUST NOT enter source maps,
+manifests, review data, generated client configuration, or diagnostics.
+
+Product calls/operations/outcomes, product retry/timeout/concurrency syntax,
+product rules, and runtime invocation remain unavailable and fail closed.
 
 ### 5.4 Behavior and action ordering
 

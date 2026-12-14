@@ -175,7 +175,32 @@ Finer-grained intent hashing is planned; v0.1 deliberately chooses the safer who
 
 The polished dogfood example uses the same phases:
 
-```bash
+```
+
+## Author a 0.6 integration contract
+
+Language version 0.6 can declare and validate an external integration without
+implementing a product call:
+
+```myelin
+integration teamDirectory
+  class network
+  requires authority teamDirectoryRead
+  load people
+    accepts record { query: string }
+    returns record { people: list<string> }
+    may be unavailable retryable
+    safe to retry
+```
+
+The declaration does not select a provider, URL, credential, permission,
+timeout, retry policy, storage namespace, or implementation. Add the trusted
+`integrations.authorityProfiles` and `integrations.bindings` configuration
+shown in [Configuration](configuration.md), using the digest returned by
+`lowerIntegrationDeclaration`. A successful build emits the exact lowered
+nominal contract, requested/effective authority, adapter and implementation
+identities, and authority-profile name in the capability manifest. Product
+calls and outcomes are a later RFC 0005 layer and remain rejected.bash
 npm run example:resolve
 npm run example:build
 npm run example:test

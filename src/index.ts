@@ -7,6 +7,7 @@ export * from "./config.js";
 export * from "./config-loader.js";
 export * from "./diagnostics.js";
 export * from "./formatter.js";
+export * from "./integration-lowering.js";
 export * from "./language.js";
 export * from "./parser.js";
 export * from "./project.js";

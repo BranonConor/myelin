@@ -3,12 +3,14 @@ import path from "node:path";
 import type { MyelinConfig } from "../config.js";
 import { loadConfig } from "../config-loader.js";
 import { parseMyelin } from "../parser.js";
+import { loadProject } from "../project.js";
 import { materializeResolvedDocument } from "../resolved.js";
 import { VanillaBackend } from "../targets/vanilla.js";
 import type {
   LanguageVersion,
   Literal,
   MyelinDocument,
+  MyelinProject,
   ResolutionDecision,
   ResolutionLock,
   SourceSpan,
@@ -87,6 +89,7 @@ export interface ReviewSide {
   sourceFile: string;
   source: string;
   document: MyelinDocument;
+  documents: ReadonlyMap<string, MyelinDocument>;
   lock?: ResolutionLock;
   proposal?: ResolutionProposalV2;
   lockReview: LockReview;
@@ -113,6 +116,19 @@ export interface ConfigReview {
     adapterSource?: string;
     operations: string[];
     permissions: Record<string, unknown>;
+  }>;
+  integrations: Array<{
+    name: string;
+    contract: string;
+    digest: string;
+    effectClass: string;
+    authorityProfile: string;
+    requestedPermissions: Record<string, unknown>;
+    effectivePermissions: Record<string, unknown>;
+    adapter: string;
+    implementation: string;
+    credentialSource: string;
+    operations: string[];
   }>;
 }
 
@@ -192,6 +208,7 @@ export interface ReviewTextInputs {
     config?: MyelinConfig;
     configFile?: string;
     proposalContextCurrent?: boolean;
+    project?: MyelinProject;
   };
   proposed: {
     source: string;
@@ -200,6 +217,7 @@ export interface ReviewTextInputs {
     config?: MyelinConfig;
     configFile?: string;
     proposalContextCurrent?: boolean;
+    project?: MyelinProject;
   };
 }
 
@@ -209,6 +227,7 @@ interface Entity {
   value: unknown;
   span?: SourceSpan;
   previewElementId?: string;
+  document?: MyelinDocument;
 }
 
 interface GeneratedManifest {
@@ -284,9 +303,15 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     );
     return inspection.contextValid === true;
   };
-  const [baseCurrent, proposedCurrent] = await Promise.all([
+  const projectFor = async (sourceFile: string, config: MyelinConfig | undefined, configFile: string | undefined) => {
+    const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile));
+    return loadProject(path.relative(root, path.resolve(sourceFile)), root, config?.languageVersion ?? "0.1");
+  };
+  const [baseCurrent, proposedCurrent, baseProject, proposedProject] = await Promise.all([
     verifySide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
     verifySide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
+    projectFor(inputs.baseSource, baseConfig, inputs.baseConfig),
+    projectFor(inputs.proposedSource, proposedConfig, inputs.proposedConfig),
   ]);
   return createSemanticReview({
     base: {
@@ -296,6 +321,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       config: baseConfig,
       configFile: inputs.baseConfig,
       proposalContextCurrent: baseCurrent,
+      project: baseProject,
     },
     proposed: {
       source: proposedSource,
@@ -304,6 +330,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       config: proposedConfig,
       configFile: inputs.proposedConfig,
       proposalContextCurrent: proposedCurrent,
+      project: proposedProject,
     },
   });
 }
@@ -341,7 +368,8 @@ function createSide(
     const messages = parsed.diagnostics.map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`).join("\n");
     throw new Error(`Unable to parse ${input.sourceFile}:\n${messages}`);
   }
-  const document = parsed.document;
+  const document = input.project?.entry ?? parsed.document;
+  const documents = input.project?.documents ?? new Map([[portableSourceName(input.sourceFile), document]]);
   const artifact = input.lock ? validateResolutionArtifact(input.lock) : undefined;
   const lock = artifact && "lockVersion" in artifact ? artifact : undefined;
   const proposal = artifact && "artifactVersion" in artifact ? artifact : undefined;
@@ -353,7 +381,7 @@ function createSide(
   });
   if (proposal || languageVersion === "0.5") {
     return {
-      label, sourceFile: portableSourceName(input.sourceFile), source: input.source, document, proposal,
+      label, sourceFile: portableSourceName(input.sourceFile), source: input.source, document, documents, proposal,
       lockReview: {
         present: Boolean(artifact), artifactVersion: proposal ? 2 : lock ? 1 : null,
         stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
@@ -385,7 +413,7 @@ function createSide(
           };
         }),
       },
-      diagnostics: [...validation.diagnostics, v2Unavailable("preview")],
+      diagnostics: [...(input.project?.diagnostics ?? []), ...validation.diagnostics, v2Unavailable("preview")],
       config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
       previewFiles: {},
     };
@@ -407,9 +435,10 @@ function createSide(
     sourceFile: portableSourceName(input.sourceFile),
     source: input.source,
     document,
+    documents,
     lock,
     lockReview: reviewLock(document, lock),
-    diagnostics: [...parsed.diagnostics, ...validation.diagnostics],
+    diagnostics: [...parsed.diagnostics, ...(input.project?.diagnostics ?? []), ...validation.diagnostics],
     config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
     artifacts: { manifest, sourceMap },
     previewFiles,
@@ -437,10 +466,10 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
         : "strict",
       risk: classifyRisk(category, kind, key, previous?.value, next?.value),
       baseMapping: previous?.span
-        ? mapping(base.document, previous.span, previous.key, previous.previewElementId)
+        ? mapping(previous.document ?? base.document, previous.span, previous.key, previous.previewElementId)
         : undefined,
       proposedMapping: next?.span
-        ? mapping(proposed.document, next.span, next.key, next.previewElementId)
+        ? mapping(next.document ?? proposed.document, next.span, next.key, next.previewElementId)
         : undefined,
     });
   }
@@ -449,14 +478,19 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
 
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
+  const projectDocuments = [...side.documents.entries()];
   switch (category) {
     case "modules":
-      return mapEntities(document.imports.map((declaration) => ({
-        key: declaration.specifier,
-        title: `import ${declaration.specifier}`,
-        value: declaration.items.map(({ imported, local }) => ({ imported, local })),
-        span: declaration.span,
-      })));
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) =>
+        module.imports.map((declaration) => ({
+          key: module === document ? declaration.specifier : `${modulePath}:${declaration.specifier}`,
+          title: module === document
+            ? `import ${declaration.specifier}`
+            : `import ${declaration.specifier} from ${modulePath}`,
+          value: declaration.items.map(({ imported, local }) => ({ imported, local })),
+          span: declaration.span,
+          document: module,
+        }))));
     case "capabilities":
       return mapEntities([
         ...document.capabilities.map((capability) => ({
@@ -470,6 +504,29 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           },
           span: capability.span,
         })),
+        ...projectDocuments.flatMap(([modulePath, module]) => module.integrations.map((integration) => ({
+          key: module === document
+            ? `integration:${integration.name}`
+            : `module:${modulePath}:integration:${integration.name}`,
+          title: module === document
+            ? `integration ${integration.name}`
+            : `integration ${integration.name} in ${modulePath}`,
+          value: {
+            module: modulePath,
+            effectClass: integration.effectClass,
+            authorityProfile: integration.authorityProfile,
+            operations: integration.operations.map((operation) => ({
+              verb: operation.verb,
+              name: operation.name,
+              inputType: operation.inputType,
+              resultType: operation.resultType,
+              failures: operation.failures,
+              safeToRetry: operation.safeToRetry,
+            })),
+          },
+          span: integration.span,
+          document: module,
+        }))),
         ...document.capabilityRequirements.map((requirement) => ({
           key: `application:${requirement.alias}`,
           title: `application capability ${requirement.alias}`,
@@ -486,6 +543,11 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           key: `project:${capability.alias}`,
           title: `project grant ${capability.alias}`,
           value: capability,
+        })),
+        ...(side.config?.integrations ?? []).map((integration) => ({
+          key: `project:integration:${integration.name}`,
+          title: `project integration grant ${integration.name}`,
+          value: integration,
         })),
       ]);
     case "async-effects":
@@ -804,6 +866,23 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         permissions: sortValue(grant?.permissions ?? {}) as Record<string, unknown>,
       };
     }),
+    integrations: Object.keys(config.integrations?.bindings ?? {}).sort().map((name) => {
+      const binding = config.integrations!.bindings[name]!;
+      const profile = config.integrations!.authorityProfiles[binding.authorityProfile];
+      return {
+        name,
+        contract: `${binding.contract.module}#${binding.contract.name}`,
+        digest: binding.contract.digest,
+        effectClass: profile?.effectClass ?? "missing",
+        authorityProfile: binding.authorityProfile,
+        requestedPermissions: sortValue(profile?.permissions ?? {}) as Record<string, unknown>,
+        effectivePermissions: sortValue(binding.grant.permissions) as Record<string, unknown>,
+        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
+        implementation: `${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""} (${binding.implementation.integrity})`,
+        credentialSource: binding.credentialSource.id,
+        operations: [...binding.grant.operations].sort(),
+      };
+    }),
   };
 }
 
@@ -813,13 +892,22 @@ function createAuthorityReview(
   changes: SemanticChange[],
 ): SemanticReview["authority"] {
   const summarize = (side: ReviewSide): AuthoritySummary[] =>
-    (side.config?.capabilities ?? []).map(({ alias, contract, adapter, operations, permissions }) => ({
-      alias,
-      contract,
-      adapter,
-      operations,
-      permissions,
-    }));
+    [
+      ...(side.config?.capabilities ?? []).map(({ alias, contract, adapter, operations, permissions }) => ({
+        alias,
+        contract,
+        adapter,
+        operations,
+        permissions,
+      })),
+      ...(side.config?.integrations ?? []).map((integration) => ({
+        alias: integration.name,
+        contract: integration.contract,
+        adapter: `${integration.adapter}; ${integration.implementation}; authority ${integration.authorityProfile}`,
+        operations: integration.operations,
+        permissions: integration.effectivePermissions,
+      })),
+    ];
   return {
     base: summarize(base),
     proposed: summarize(proposed),
@@ -865,7 +953,16 @@ function compositionCapabilities(value: unknown): unknown {
 function projectAuthority(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return undefined;
   const record = value as Record<string, unknown>;
-  return { contract: record.contract, operations: record.operations, permissions: record.permissions };
+  return {
+    contract: record.contract,
+    effectClass: record.effectClass,
+    authorityProfile: record.authorityProfile,
+    adapter: record.adapter,
+    implementation: record.implementation,
+    credentialSource: record.credentialSource,
+    operations: record.operations,
+    permissions: record.permissions ?? record.effectivePermissions,
+  };
 }
 
 function authorityStrings(value: unknown): string[] {
