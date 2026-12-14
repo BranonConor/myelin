@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Velocity Channel concept</title>
-  <path d="M8 50V17L30 40 52 17v33" fill="none" stroke="#382B73" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12 50V17L32 38 52 17v33" fill="none" stroke="#7559C7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M15 50V18L33 36 51 18" fill="none" stroke="#B6A8E5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M33 36 54 15" fill="none" stroke="#F2A65A" stroke-width="3" stroke-linecap="round"/>
-</svg>

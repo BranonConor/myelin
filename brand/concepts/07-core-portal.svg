@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Core Portal concept</title>
-  <path d="M6 52V12h12l14 18 14-18h12v40H45V32L32 49 19 32v20H6Z" fill="#382B73"/>
-  <path d="M15 52V20l17 22 17-22v32h-5V34L32 50 20 34v18h-5Z" fill="#7559C7"/>
-  <path d="m27 36 5 6 5-6-5-7-5 7Z" fill="#F7F3E8"/>
-  <path d="M32 30v12" fill="none" stroke="#F2A65A" stroke-width="2.5" stroke-linecap="round"/>
-</svg>

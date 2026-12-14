@@ -1,6 +1,6 @@
 # Myelin brand exploration
 
-This directory contains an original logo exploration for Myelin. The visual
+This directory contains the selected original logo direction for Myelin. The visual
 system translates the biological idea of insulation around a signal into an
 abstract capital `M`; it is not a medical illustration and does not reproduce
 the user's anatomical reference.
@@ -18,21 +18,13 @@ metaphor, the construction remains legible at interface sizes, and the same
 geometry converts cleanly to one color. Its continuous path also suggests fast
 signal conduction without relying on motion effects or a generic AI sparkle.
 
-## Concepts
+## Selected concept
 
-| Concept | Idea | Small-size note |
-| --- | --- | --- |
-| Layered Channel | Nested M strokes create a protected signal route. | Best overall at 16-32px. |
-| Nested Core | A smaller core is held inside a solid architectural M. | Strong silhouette; internal diamond becomes subtle at 16px. |
-| Wrapped Ribbon | Bands around the stems meet a signal-colored center. | Best at 24px and above. |
-| Signal Gate | A vertical signal passes through a symmetric M enclosure. | Strong at 16px; more technical than biological. |
-| Cross Section | Layered circular terminals abstract the sheath cross-section. | Distinctive at 32px and above; busy at 16px. |
-| Velocity Channel | Offset nested routes add speed and forward pull. | Strong at 24px; energetic at larger product sizes. |
-| Core Portal | A bold enclosure protects a precise central signal. | Excellent silhouette at 16px; less organic. |
-| Signal Fold | Faceted layers turn the M into a dimensional fold. | Best at 24px and above; most expressive. |
-| Pulse Stack | Successive contours converge into a compact pulse. | Clear at 24px; layered depth grows with size. |
-
-All concepts are preserved under [`concepts/`](concepts/).
+Layered Channel was selected from the initial exploration and refined into a
+rounder, blockier construction. The heavier outer stroke gives the mark a
+confident product silhouette, while generous round caps and joins keep it
+approachable. The nested channel and signal remain visible without making the
+mark feel diagrammatic.
 
 ## Palette
 
@@ -103,14 +95,6 @@ brand/
     myelin-lockup.svg
   concepts/
     01-layered-channel.svg
-    02-nested-core.svg
-    03-wrapped-ribbon.svg
-    04-signal-gate.svg
-    05-cross-section.svg
-    06-velocity-channel.svg
-    07-core-portal.svg
-    08-signal-fold.svg
-    09-pulse-stack.svg
   gallery.html
 ```
 

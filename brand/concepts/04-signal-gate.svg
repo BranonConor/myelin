@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Signal Gate concept</title>
-  <path d="M8 52V14h9l15 20 15-20h9v38H46V30L32 49 18 30v22H8Z" fill="#382B73"/>
-  <path d="m25 31 7 9 7-9-7-10-7 10Z" fill="#F7F3E8"/>
-  <path d="M32 17v27" fill="none" stroke="#F2A65A" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="32" cy="14" r="3" fill="#F2A65A"/>
-</svg>
