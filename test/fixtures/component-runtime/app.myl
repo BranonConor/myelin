@@ -1,0 +1,36 @@
+app "Component runtime"
+  import { Counter } from "./counter.myl"
+  import { Panel } from "./panel.myl"
+  structure
+    screen home
+      use Counter first
+        input label = "First"
+        input initiallyOpen = true
+        on changed action remember
+        slot extra
+          button callerAction "Caller action" action toggleVisible
+      when visible
+        use Counter second
+          input label = "Second"
+          on changed action remember
+      use Counter failingHandler
+        input label = "Failing handler"
+        on changed action reject
+      use Panel panel
+        input title = "Nested"
+        on changed action remember
+        slot body
+          text callerSummary content = summary
+  state
+    visible: boolean = true
+    last: number = 0
+  derived
+    summary: string = "Caller-owned content"
+  behavior
+    action remember(payload: number)
+      set last = payload
+    action reject(payload: number)
+      set last = -1
+    action toggleVisible
+      toggle visible
+  invariant "last remains nonnegative" always assert last >= 0

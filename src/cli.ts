@@ -199,20 +199,21 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const document = config.languageVersion === "0.3"
-    ? await readProjectEntry(file, cwd)
-    : await readDocument(file, config.languageVersion);
+  const project = config.languageVersion === "0.3"
+    ? await readProject(file, cwd)
+    : undefined;
+  const document = project?.entry ?? await readDocument(file, config.languageVersion);
   const lockPath = options.lock
     ? path.resolve(cwd, options.lock)
     : defaultLockPath(file, config, cwd);
   const lock = await readLock(lockPath);
-  const outputs = await buildDocument(document, lock, config, cwd, options.allowUnresolved);
+  const outputs = await buildDocument(document, lock, config, cwd, options.allowUnresolved, project);
   for (const output of outputs) {
     console.log(`Built target ${output.targetId}:`);
     for (const generated of output.files) console.log(`  ${path.relative(cwd, generated)}`);
   }
 
-  async function readProjectEntry(file: string, cwd: string) {
+  async function readProject(file: string, cwd: string) {
     const project = await loadProject(file, cwd, "0.3");
     const diagnostics = sortProjectDiagnostics([
       ...project.diagnostics,
@@ -223,7 +224,7 @@ async function buildCommand(
     if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
       throw new MyelinError("Myelin project graph failed.", diagnostics);
     }
-    return project.entry;
+    return project;
   }
 }
 

@@ -84,12 +84,14 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 
 The 0.3 checker resolves the complete deterministic module graph and validates
 component contracts, lexical privacy, input/slot/event wiring, keyed-list
-identity rules, and composition cycles. `myelin check` accepts statically valid
-0.3 projects. `myelin build` deliberately remains fail-closed with `MYL4090`
-for executable component composition because slot projection, event delivery,
-component-local runtime state, and keyed DOM reconciliation land in later
-slices. Lock v1 remains the accepted approval artifact; graph-bound lock v2 is
-still required before 0.3 soft intent can build.
+identity rules, and composition cycles. `myelin build` executes deterministic
+static component composition, caller-owned slot projection, private
+instance-local state, conditional teardown/recreation, and committed FIFO event
+delivery through separate atomic parent transactions. Retained static DOM nodes
+are reconciled by source-derived identity. Dynamic keyed-list execution remains
+fail-closed with `MYL4090` until the following identity/reconciliation slice.
+Lock v1 remains the accepted approval artifact; graph-bound lock v2 is still
+required before 0.3 soft intent can build.
 
 **Future product expansion**
 
