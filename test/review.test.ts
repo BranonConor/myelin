@@ -79,7 +79,9 @@ test("classifies static 0.4 capability and async-effect changes without executin
   assert.ok(review.changes.some((change) => change.category === "capabilities"));
   assert.ok(review.changes.some((change) => change.title === "project grant orders"));
   assert.doesNotMatch(JSON.stringify(review), /must-not-enter-review/u);
-  assert.ok(review.conformance.unsupported.some((entry) => entry.includes("static-only")));
+  assert.equal(review.conformance.asyncRuntime?.tasks, "opaque-owned-records");
+  assert.equal(review.conformance.asyncRuntime?.traces, "metadata-only");
+  assert.ok(review.conformance.unsupported.some((entry) => entry.includes("slice 4")));
 });
 
 test("reports current, stale, and prototype approval state from lock v1", async () => {
@@ -147,6 +149,8 @@ test("serves a backend-free review app and sandboxed interactive preview", async
   assert.equal(preview.status, 200);
   const previewHtml = await preview.text();
   assert.match(previewHtml, /myelin-preview-state/);
+  assert.match(previewHtml, /getTasks/);
+  assert.match(previewHtml, /getTrace/);
   assert.match(previewHtml, /const state =/);
   assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
   assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);

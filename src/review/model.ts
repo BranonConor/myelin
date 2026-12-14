@@ -114,6 +114,13 @@ export interface ConformanceReview {
   accessibilityRequirements: string[];
   invariantMode: "declarative-only" | "enforced";
   behaviorGuards: "unsupported" | "enforced";
+  asyncRuntime?: {
+    tasks: string;
+    adapters: string;
+    traces: string;
+    mockScheduling: string;
+  };
+  structuredConcurrency?: Record<string, string>;
   unsupported: string[];
 }
 
@@ -170,6 +177,13 @@ interface GeneratedManifest {
   semantics: {
     invariants: { mode: "declarative-only" | "enforced" };
     behaviorGuards: "unsupported" | "enforced";
+    asyncRuntime?: {
+      tasks: string;
+      adapters: string;
+      traces: string;
+      mockScheduling: string;
+    };
+    structuredConcurrency?: Record<string, string>;
     accessibility: {
       standard: string | null;
       requirements: string[];
@@ -585,14 +599,16 @@ function createConformance(side: ReviewSide): ConformanceReview {
     accessibilityRequirements: semantics.accessibility?.requirements ?? [],
     invariantMode: semantics.invariants.mode,
     behaviorGuards: semantics.behaviorGuards,
+    asyncRuntime: semantics.asyncRuntime,
+    structuredConcurrency: semantics.structuredConcurrency,
     unsupported: [
       ...(side.document.languageVersion === "0.1" ? [
         "Behavior guards are not part of Myelin v0.1.",
         "Invariants are preserved and reported but are not runtime-enforced.",
       ] : []),
       ...(side.document.languageVersion === "0.4" ? [
-        "0.4 review is static-only: trusted permission binding and the async runtime are not implemented.",
-        "Preview does not invoke capabilities and must not be interpreted as executable 0.4 conformance.",
+        "Preview exposes the deterministic task/phase trace and mock-adapter protocol, but installs no capability outcomes unless a review harness scripts them.",
+        "latest supersession, keyed all, timeout, retry, explicit cancellation, and owner teardown cancellation remain fail-closed until structured-concurrency slice 4.",
       ] : []),
       "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
       "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",

@@ -1,0 +1,32 @@
+app "Async phase runtime"
+  import { GreetingService } from "./service.myl"
+
+  capabilities
+    use greetings: GreetingService
+
+  state
+    status: string = "idle"
+    message: string = ""
+
+  structure
+    screen home
+      heading title "Async phase runtime" level 1
+      text status content = status
+      text message content = message
+      button load "Load greeting" action load
+
+  behavior
+    action load
+      set status = "loading"
+      await request = greetings.greet({ name: "Myelin" })
+        policy latest
+        outcome
+          success value
+            set status = "complete"
+            set message = value.message
+          failure
+            case unavailable
+              set status = "unavailable"
+          cancelled
+            set status = "cancelled"
+

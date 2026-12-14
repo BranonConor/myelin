@@ -124,20 +124,19 @@ test("records capability foundations in the version 4 project source map", async
   assert.equal(sourceMap.modules.find((module) => module.path === "app.myl")?.structure[0]?.children[0]?.capabilities?.[0]?.requirement, "orders");
 });
 
-test("keeps executable 0.4 builds fail-closed", async () => {
+test("keeps slice 4 timeout and retry execution fail-closed", async () => {
   const project = await loadProject("app.myl", validRoot, "0.4");
   const config = await loadConfig(path.join(validRoot, "myelin.config.json"));
 
   await assert.rejects(
     buildDocument(project.entry, undefined, config, validRoot, true, project),
     (error: unknown) => error instanceof MyelinError
-      && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL5005"
-        && diagnostic.message.includes("preflight passed")
-        && diagnostic.message.includes("runtime slice 3")),
+      && error.diagnostics.filter((diagnostic) => diagnostic.code === "MYL5012").length === 2
+      && error.diagnostics.every((diagnostic) => !diagnostic.message.includes("preflight passed")),
   );
 });
 
-test("passes CLI 0.4 permission preflight while keeping build fail-closed", () => {
+test("passes CLI 0.4 permission preflight while unsupported slice 4 policies fail closed", () => {
   const cli = path.resolve(import.meta.dirname, "../src/cli.ts");
   const result = spawnSync(process.execPath, [
     "--import",
@@ -168,9 +167,9 @@ test("passes CLI 0.4 permission preflight while keeping build fail-closed", () =
     encoding: "utf8",
   });
   assert.equal(build.status, 1);
-  assert.match(build.stderr, /MYL5005/u);
-  assert.match(build.stderr, /runtime slice 3/u);
-  assert.match(build.stderr, /no executable target files/u);
+  assert.match(build.stderr, /MYL5012/u);
+  assert.match(build.stderr, /structured-concurrency runtime slice 4/u);
+  assert.doesNotMatch(build.stderr, /runtime slice 3/u);
 });
 
 test("computes deterministic nominal contract digests and canonical manifests", async () => {

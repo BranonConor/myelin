@@ -1,5 +1,10 @@
 import { hashValue } from "../hash.js";
+import {
+  capabilityContractDigest,
+  type CapabilityManifest,
+} from "../capability-checker.js";
 import type {
+  CapabilityDeclaration,
   ComponentDeclaration,
   MyelinDocument,
   ResolvedMyelin,
@@ -10,6 +15,7 @@ import type {
 export function renderComponentRuntime(
   program: ResolvedMyelin,
   initialState: Record<string, RuntimeValue>,
+  capabilityManifest?: CapabilityManifest,
 ): string {
   const documents = program.project
     ? [...program.project.documents.entries()]
@@ -24,6 +30,10 @@ export function renderComponentRuntime(
         component.name,
         `${modulePath}#${component.name}`,
       ])),
+      contracts: Object.fromEntries(document.capabilities.map((capability) => [
+        capability.name,
+        `${modulePath}#${capability.name}`,
+      ])),
     },
   ]));
   const components = Object.fromEntries(documents.flatMap(([modulePath, document]) =>
@@ -31,28 +41,44 @@ export function renderComponentRuntime(
       `${modulePath}#${component.name}`,
       serializeComponent(component, modulePath),
     ])));
+  const contracts = Object.fromEntries(documents.flatMap(([modulePath, document]) =>
+    document.capabilities.map((capability) => [
+      `${modulePath}#${capability.name}`,
+      serializeCapability(capability, modulePath),
+    ])));
   const entryModule = program.project?.graph.entry ?? program.document.sourceFile;
   const runtimeProgram = {
     entryModule,
     modules,
     components,
+    contracts,
     app: {
       module: entryModule,
+      capabilityRequirements: stripSpans(program.document.capabilityRequirements),
       structure: serializeNodes(program.document.structure, entryModule),
       derived: stripSpans(program.document.derived),
-      actions: serializeActions(program.document.actions),
+      actions: serializeActions(program.document.actions, entryModule, "$app"),
       invariants: stripSpans(program.document.invariants.filter((invariant) => invariant.class !== "static")),
     },
   };
 
   return `  const program = ${JSON.stringify(runtimeProgram)};
+  const capabilityManifest = ${JSON.stringify(capabilityManifest ?? null)};
   const initialAppState = ${JSON.stringify(initialState, null, 2)};
   const root = document.querySelector?.("[data-myelin-root]") ?? document.documentElement;
   const externalQueue = [];
   const eventQueue = [];
+  const adapterStartQueue = [];
+  const installedAdapters = new Map();
+  const internalTasks = new Map();
+  const taskRecords = [];
+  const mockCompletions = [];
   let running = false;
   let renderCount = 0;
   let currentHtml = "";
+  let taskSequence = 0;
+  let traceSequence = 0;
+  let logicalTurn = 0;
   const trace = [];
 
 class EvaluationFailure extends Error {
@@ -61,7 +87,11 @@ class EvaluationFailure extends Error {
 class InvariantFailure extends Error {
   constructor(code, invariant, action) { super(code); this.code = code; this.invariant = invariant; this.action = action; }
 }
+class CapabilityFailure extends Error {
+  constructor(code, reason, metadata = {}) { super(code); this.code = code; this.reason = reason; this.metadata = metadata; }
+}
 const clone = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+const recordTrace = (entry) => trace.push({ order: ++traceSequence, turn: logicalTurn, ...entry });
 let committed = { appState: clone(initialAppState), instances: {}, keyed: {} };
 const finite = (value) => { if (!Number.isFinite(value)) throw new EvaluationFailure(); return value; };
 const equal = (left, right) => {
@@ -133,6 +163,13 @@ function resolveComponent(moduleName, localName) {
   if (!component) throw new EvaluationFailure("MYLR4002");
   return { key, component };
 }
+function resolveContract(moduleName, localName) {
+  const module = program.modules[moduleName];
+  const key = module?.contracts?.[localName] ?? module?.imports[localName];
+  const contract = key ? program.contracts[key] : undefined;
+  if (!contract) throw new CapabilityFailure("MYLR5001", "unknown-contract");
+  return { key, contract };
+}
 function valuesFor(scope, runtime) {
   if (scope.ownerId === "$app") return runtime.appState;
   const instance = runtime.instances[scope.ownerId];
@@ -175,7 +212,7 @@ function environmentFor(scope, runtime, beforeRuntime = runtime, afterRuntime = 
     },
   };
 }
-function createScope(ownerId, moduleName, definition, identityParent = ownerId) {
+function createScope(ownerId, moduleName, definition, identityParent = ownerId, capabilities = {}) {
   return {
     ownerId,
     identityParent,
@@ -183,6 +220,8 @@ function createScope(ownerId, moduleName, definition, identityParent = ownerId) 
     derived: definition.derived,
     actions: definition.actions,
     invariants: definition.invariants,
+    capabilityRequirements: definition.capabilityRequirements ?? [],
+    capabilities,
     bindings: {},
   };
 }
@@ -207,7 +246,7 @@ function canonicalKey(value) {
 function keyedIdentity(loopIdentity, canonical) {
   return "k-" + hashOpaque(loopIdentity + "\\u0000" + canonical);
 }
-function initializeInstance(runtime, identity, key, component, inputs, parentOwner, handlers) {
+function initializeInstance(runtime, identity, key, component, inputs, parentOwner, handlers, capabilities, sourceId) {
   const state = {};
   const temporary = {
     key,
@@ -215,9 +254,11 @@ function initializeInstance(runtime, identity, key, component, inputs, parentOwn
     state,
     parentOwner,
     handlers: clone(handlers),
+    capabilities: clone(capabilities),
+    sourceId,
   };
   runtime.instances[identity] = temporary;
-  const scope = createScope(identity, component.module, component);
+  const scope = createScope(identity, component.module, component, identity, capabilities);
   for (const declaration of component.state) {
     state[declaration.name] = clone(evaluate(declaration.initial, environmentFor(scope, runtime)));
   }
@@ -265,15 +306,22 @@ function renderUse(node, callerScope, runtime, context) {
   const identity = instanceIdentity(callerScope.identityParent, node.sourceId);
   let instance = runtime.instances[identity];
   const handlers = Object.fromEntries(node.handlers.map((handler) => [handler.event, handler.action]));
-  if (!instance) instance = initializeInstance(runtime, identity, resolved.key, resolved.component, inputs, callerScope.ownerId, handlers);
+  const capabilities = Object.fromEntries(node.capabilities.map((supply) => [
+    supply.requirement,
+    callerScope.capabilities[supply.capability],
+  ]));
+  if (Object.values(capabilities).some((alias) => !alias)) throw new CapabilityFailure("MYLR5003", "capability-forwarding-denied");
+  if (!instance) instance = initializeInstance(runtime, identity, resolved.key, resolved.component, inputs, callerScope.ownerId, handlers, capabilities, node.sourceId);
   else {
     if (instance.key !== resolved.key) throw new EvaluationFailure("MYLR4002");
     instance.inputs = clone(inputs);
     instance.parentOwner = callerScope.ownerId;
     instance.handlers = clone(handlers);
+    instance.capabilities = clone(capabilities);
+    instance.sourceId = node.sourceId;
   }
   context.seen.add(identity);
-  const scope = createScope(identity, resolved.component.module, resolved.component);
+  const scope = createScope(identity, resolved.component.module, resolved.component, identity, instance.capabilities);
   const slots = Object.fromEntries(node.slots.map((slot) => [
     slot.name,
     { nodes: slot.children, scope: { ...callerScope, identityParent: identity } },
@@ -347,10 +395,11 @@ function renderNodes(nodes, scope, runtime, context) {
   return html;
 }
 function allScopes(runtime) {
-  const scopes = [createScope("$app", program.entryModule, program.app)];
+  const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
+  const scopes = [createScope("$app", program.entryModule, program.app, "$app", appCapabilities)];
   for (const [identity, instance] of Object.entries(runtime.instances)) {
     const component = program.components[instance.key];
-    if (component) scopes.push(createScope(identity, component.module, component));
+    if (component) scopes.push(createScope(identity, component.module, component, identity, instance.capabilities));
   }
   return scopes;
 }
@@ -371,10 +420,20 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     beforeRuntime,
     slots: undefined,
   };
-  const appScope = createScope("$app", program.entryModule, program.app);
+  const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
+  const appScope = createScope("$app", program.entryModule, program.app, "$app", appCapabilities);
   const html = renderNodes(program.app.structure, appScope, runtime, context);
   for (const identity of Object.keys(runtime.instances)) {
-    if (!context.seen.has(identity)) delete runtime.instances[identity];
+    if (!context.seen.has(identity)) {
+      const activeTask = taskRecords.find((task) => task.owner === identity && ["pending", "running", "ready"].includes(task.status));
+      if (activeTask) throw new CapabilityFailure("MYLR5005", "owner-teardown-cancellation-unsupported", {
+        capability: activeTask.capability,
+        operation: activeTask.operation,
+        action: activeTask.action,
+        site: activeTask.site,
+      });
+      delete runtime.instances[identity];
+    }
   }
   for (const identity of Object.keys(runtime.keyed)) {
     if (!context.seenLoops.has(identity)) delete runtime.keyed[identity];
@@ -459,93 +518,476 @@ function applyRender(html) {
   }
 }
 function actionDefinition(ownerId, runtime, name) {
-  if (ownerId === "$app") return { scope: createScope("$app", program.entryModule, program.app), action: program.app.actions.find((item) => item.name === name) };
+  if (ownerId === "$app") {
+    const capabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
+    return {
+      scope: createScope("$app", program.entryModule, program.app, "$app", capabilities),
+      action: program.app.actions.find((item) => item.name === name),
+    };
+  }
   const instance = runtime.instances[ownerId];
   const component = instance && program.components[instance.key];
   return {
-    scope: component ? createScope(ownerId, component.module, component) : undefined,
+    scope: component ? createScope(ownerId, component.module, component, ownerId, instance.capabilities) : undefined,
     action: component?.actions.find((item) => item.name === name),
   };
 }
-function execute(ownerId, name, payload) {
+function validType(value, type) {
+  if (type.kind === "optional") return value === null || validType(value, type.inner);
+  if (type.kind === "scalar") {
+    if (type.name === "number") return typeof value === "number" && Number.isFinite(value);
+    return typeof value === type.name;
+  }
+  if (type.kind === "list") return Array.isArray(value) && value.every((item) => validType(item, type.element));
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const actual = Object.keys(value).sort();
+  const allowed = new Set(type.fields.map((field) => field.name));
+  if (actual.some((name) => !allowed.has(name))) return false;
+  return type.fields.every((field) =>
+    Object.prototype.hasOwnProperty.call(value, field.name)
+      ? validType(value[field.name], field.type)
+      : field.type.kind === "optional");
+}
+function capabilityFor(scope, step) {
+  if (!capabilityManifest) throw new CapabilityFailure("MYLR5003", "missing-capability-manifest");
+  const requirement = scope.capabilityRequirements.find((item) => item.alias === step.capability);
+  const rootAlias = scope.capabilities[step.capability];
+  if (!requirement || !rootAlias) throw new CapabilityFailure("MYLR5003", "capability-not-owned");
+  const resolved = resolveContract(scope.module, requirement.contract);
+  const effect = resolved.contract.effects.find((candidate) => candidate.name === step.operation);
+  const manifest = capabilityManifest.capabilities.find((entry) => entry.alias === rootAlias);
+  if (!effect || !manifest || manifest.status !== "required"
+    || !manifest.operations.includes(step.operation)
+    || manifest.contract.module !== resolved.contract.module
+    || manifest.contract.name !== resolved.contract.name
+    || manifest.contract.digest !== resolved.contract.digest) {
+    throw new CapabilityFailure("MYLR5003", "permission-enforcement-denied", {
+      capability: rootAlias,
+      operation: step.operation,
+      action: "",
+      site: step.site,
+    });
+  }
+  return { rootAlias, contract: resolved.contract, effect, manifest };
+}
+function prepareAwait(step, scope, working, before, parameter, actionName) {
+  if (step.policy?.kind !== "latest" || step.timeout || step.retry?.kind === "bounded") {
+    throw new CapabilityFailure("MYLR5005", "structured-concurrency-unsupported", {
+      capability: step.capability,
+      operation: step.operation,
+      action: actionName,
+      site: step.site,
+    });
+  }
+  const active = taskRecords.find((task) =>
+    task.owner === scope.ownerId
+    && task.action === actionName
+    && task.site === step.site
+    && ["pending", "running", "ready"].includes(task.status));
+  if (active) {
+    throw new CapabilityFailure("MYLR5005", "latest-supersession-unsupported", {
+      capability: step.capability,
+      operation: step.operation,
+      action: actionName,
+      site: step.site,
+    });
+  }
+  const resolved = capabilityFor(scope, step);
+  const input = clone(evaluate(step.input, environmentFor(scope, working, before, working, parameter)));
+  if (!validType(input, resolved.effect.inputType)) {
+    throw new CapabilityFailure("MYLR5004", "invalid-input-payload", {
+      capability: resolved.rootAlias,
+      operation: step.operation,
+      action: actionName,
+      site: step.site,
+    });
+  }
+  return { step, input, ...resolved };
+}
+function phaseFor(steps, actionName) {
+  const awaited = steps.find((step) => step.kind === "await");
+  return awaited ? awaited.site + ".start" : actionName;
+}
+function reportCapabilityFailure(error, action, phase) {
+  const detail = {
+    code: error.code,
+    capability: error.metadata.capability ?? null,
+    operation: error.metadata.operation ?? null,
+    action: error.metadata.action || action,
+    site: error.metadata.site ?? null,
+    phase,
+    reason: error.reason,
+  };
+  recordTrace({ type: "runtime-failure", ...detail });
+  dispatch("myelin:capability-failure", detail);
+}
+function execute(request) {
+  const { ownerId, name, payload } = request;
   const before = clone(committed);
   const working = clone(committed);
   const resolved = actionDefinition(ownerId, working, name);
   if (!resolved.scope || !resolved.action) throw new Error("Unknown Myelin action: " + name);
   const parameter = resolved.action.parameter ? { name: resolved.action.parameter.name, value: clone(payload) } : undefined;
+  if (request.bindings) resolved.scope.bindings = clone(request.bindings);
+  const steps = request.steps ?? resolved.action.steps;
+  const phase = request.phase ?? phaseFor(steps, name);
   const buffered = [];
-  trace.push({ type: "transaction-begin", owner: ownerId, action: name });
+  let launch;
+  recordTrace({ type: "transaction-begin", owner: ownerId, action: name, phase });
+  if (capabilityManifest) recordTrace({ type: "phase-begin", owner: ownerId, action: name, phase });
   try {
-    if (resolved.action.guard) {
+    if (!request.continuation && resolved.action.guard) {
       const passes = Boolean(evaluate(resolved.action.guard.expression, environmentFor(resolved.scope, working, before, working, parameter)));
       if (passes !== (resolved.action.guard.mode === "when")) {
-        trace.push({ type: "transaction-skip", owner: ownerId, action: name });
-        return;
+        recordTrace({ type: "transaction-skip", owner: ownerId, action: name, phase });
+        return false;
       }
     }
-    for (const step of resolved.action.steps) {
+    for (const step of steps) {
       if (step.kind === "emit") {
         buffered.push({
           emitter: ownerId,
           event: step.event,
           payload: step.value ? clone(evaluate(step.value, environmentFor(resolved.scope, working, before, working, parameter))) : undefined,
         });
-      } else {
+      } else if (step.kind === "set" || step.kind === "toggle") {
         const target = ownerId === "$app" ? working.appState : working.instances[ownerId].state;
         if (step.kind === "toggle") target[step.state] = !target[step.state];
         else target[step.state] = clone(evaluate(step.value, environmentFor(resolved.scope, working, before, working, parameter)));
+      } else if (step.kind === "await") {
+        launch = prepareAwait(step, resolved.scope, working, before, parameter, name);
+        break;
+      } else {
+        throw new CapabilityFailure("MYLR5005", "explicit-cancellation-unsupported", {
+          action: name,
+          site: step.site,
+        });
       }
     }
     const rendered = renderRuntime(working, before, name);
     for (const invariant of resolved.scope.invariants) {
       if (invariant.class === "after" && invariant.action === name
+        && (invariant.phase ? invariant.phase === phase : !launch && !request.continuation)
         && !evaluate(invariant.expression, environmentFor(resolved.scope, working, before, working, parameter))) {
         throw new InvariantFailure("MYLR3002", invariant.id, name);
       }
     }
     committed = working;
     applyRender(rendered.html);
-    trace.push({ type: "transaction-commit", owner: ownerId, action: name });
-    trace.push(...rendered.keyedOps);
+    recordTrace({ type: "transaction-commit", owner: ownerId, action: name, phase });
+    if (capabilityManifest) recordTrace({ type: "phase-commit", owner: ownerId, action: name, phase });
+    for (const operation of rendered.keyedOps) recordTrace(operation);
     for (const event of buffered) {
-      trace.push({ type: "event-queued", emitter: event.emitter, event: event.event });
+      recordTrace({ type: "event-queued", emitter: event.emitter, event: event.event });
     }
     eventQueue.push(...buffered);
+    if (launch) createTask(ownerId, name, phase, launch);
+    return true;
   } catch (error) {
     if (error instanceof InvariantFailure) {
-      trace.push({ type: "transaction-rollback", owner: ownerId, action: name, code: error.code });
+      recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
+      if (capabilityManifest) recordTrace({ type: "phase-rollback", owner: ownerId, action: name, phase, code: error.code });
       dispatch("myelin:invariant-violation", { code: error.code, invariant: error.invariant, action: error.action });
-      return;
+      return false;
     }
     if (error instanceof EvaluationFailure) {
-      trace.push({ type: "transaction-rollback", owner: ownerId, action: name, code: error.code });
+      recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
+      if (capabilityManifest) recordTrace({ type: "phase-rollback", owner: ownerId, action: name, phase, code: error.code });
       dispatch("myelin:evaluation-failure", { code: error.code, action: name });
-      return;
+      return false;
+    }
+    if (error instanceof CapabilityFailure) {
+      recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
+      if (capabilityManifest) recordTrace({ type: "phase-rollback", owner: ownerId, action: name, phase, code: error.code });
+      reportCapabilityFailure(error, name, phase);
+      return false;
     }
     throw error;
   }
+}
+function createTask(ownerId, action, phase, launch) {
+  const sequence = ++taskSequence;
+  const id = "t-" + hashOpaque(ownerId + "\\u0000" + action + "\\u0000" + launch.step.site + "\\u0000" + sequence).slice(0, 20);
+  const ownerSource = ownerId === "$app" ? "application" : committed.instances[ownerId]?.sourceId ?? "detached";
+  const sensitivity = {
+    input: launch.effect.sensitive.includes("input"),
+    success: launch.effect.sensitive.includes("success"),
+    failure: launch.effect.sensitive.includes("failure"),
+  };
+  const record = {
+    id,
+    owner: ownerId,
+    ownerSource,
+    action,
+    site: launch.step.site,
+    capability: launch.rootAlias,
+    operation: launch.step.operation,
+    operationId: launch.step.operationEntityId,
+    taskEntityId: launch.step.taskEntityId,
+    phase,
+    status: "pending",
+    outcome: null,
+    cancellationReason: null,
+    sensitivity,
+    redaction: "metadata-only",
+    createdOrder: traceSequence + 1,
+    startedOrder: null,
+    settledOrder: null,
+  };
+  const internal = { record, input: launch.input, effect: launch.effect, contract: launch.contract, manifest: launch.manifest, step: launch.step };
+  taskRecords.push(record);
+  internalTasks.set(id, internal);
+  recordTrace({ type: "task-create", task: id, owner: ownerId, ownerSource, action, site: record.site, capability: record.capability, operation: record.operation, phase, status: record.status });
+  adapterStartQueue.push(id);
+}
+function protocolFailure(task, reason, code = "MYLR5001") {
+  if (["succeeded", "failed", "cancelled", "runtime-failure", "protocol-failure"].includes(task.record.status)) {
+    reportCapabilityFailure(new CapabilityFailure(code, reason, {
+      capability: task.record.capability,
+      operation: task.record.operation,
+      action: task.record.action,
+      site: task.record.site,
+    }), task.record.action, task.record.phase);
+    return;
+  }
+  task.record.status = "protocol-failure";
+  task.record.outcome = "protocol-failure";
+  task.record.settledOrder = traceSequence + 1;
+  recordTrace({ type: "task-cancel", task: task.record.id, owner: task.record.owner, action: task.record.action, site: task.record.site, capability: task.record.capability, operation: task.record.operation, status: task.record.status, reason });
+  reportCapabilityFailure(new CapabilityFailure(code, reason, {
+    capability: task.record.capability,
+    operation: task.record.operation,
+    action: task.record.action,
+    site: task.record.site,
+  }), task.record.action, task.record.phase);
+}
+function validateOutcome(task, outcome) {
+  if (!outcome || typeof outcome !== "object") return false;
+  if (outcome.kind === "success") return validType(outcome.value, task.effect.successType);
+  if (outcome.kind === "failure") {
+    const failure = task.effect.failures.find((candidate) => candidate.name === outcome.failure);
+    if (!failure) return false;
+    return failure.payloadType ? validType(outcome.payload, failure.payloadType) : outcome.payload === undefined;
+  }
+  return outcome.kind === "cancelled"
+    && ["adapter", "explicit", "target-shutdown"].includes(outcome.reason);
+}
+function completeTask(id, outcome) {
+  const task = internalTasks.get(id);
+  if (!task) return;
+  if (task.record.status === "ready") {
+    protocolFailure(task, "duplicate-settlement");
+    return;
+  }
+  if (task.record.status !== "running") {
+    protocolFailure(task, "settlement-after-terminal");
+    return;
+  }
+  if (!validateOutcome(task, outcome)) {
+    protocolFailure(task, "invalid-terminal-payload", "MYLR5004");
+    return;
+  }
+  task.record.status = "ready";
+  task.record.outcome = outcome.kind;
+  task.record.cancellationReason = outcome.kind === "cancelled" ? outcome.reason : null;
+  task.record.settledOrder = traceSequence + 1;
+  recordTrace({
+    type: "adapter-terminal",
+    task: id,
+    owner: task.record.owner,
+    action: task.record.action,
+    site: task.record.site,
+    capability: task.record.capability,
+    operation: task.record.operation,
+    outcome: outcome.kind,
+    cancellationReason: task.record.cancellationReason,
+  });
+  enqueueExternal({ kind: "continuation", taskId: id, outcome });
+}
+function dispatchAdapter(id) {
+  const task = internalTasks.get(id);
+  if (!task || task.record.status !== "pending") return;
+  const adapter = installedAdapters.get(task.record.capability);
+  if (!adapter) {
+    protocolFailure(task, "adapter-not-installed");
+    return;
+  }
+  task.record.status = "running";
+  task.record.startedOrder = traceSequence + 1;
+  recordTrace({ type: "adapter-start", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, capability: task.record.capability, operation: task.record.operation, status: task.record.status });
+  let settled = false;
+  const complete = (outcome) => {
+    if (settled) {
+      protocolFailure(task, "duplicate-settlement");
+      return;
+    }
+    settled = true;
+    completeTask(id, clone(outcome));
+    if (!running) pump();
+  };
+  const request = Object.freeze({
+    contract: clone(task.manifest.contract),
+    operation: task.record.operation,
+    invocationId: task.record.id,
+    input: clone(task.input),
+    grant: clone(task.manifest.permissions.effective),
+    signature: clone({
+      input: task.effect.inputType,
+      success: task.effect.successType,
+      failures: task.effect.failures.map((failure) => ({
+        name: failure.name,
+        payload: failure.payloadType ?? null,
+      })),
+    }),
+    signal: Object.freeze({ aborted: false, reason: null }),
+    policy: { timeout: null, retry: null },
+  });
+  try {
+    const result = adapter.invoke(request, complete);
+    if (result && typeof result.then === "function") {
+      result.catch(() => protocolFailure(task, "adapter-throw"));
+    }
+  } catch {
+    protocolFailure(task, "adapter-throw");
+  }
+}
+function continuationSteps(task, outcome) {
+  if (outcome.kind === "success") {
+    return {
+      steps: task.step.outcome.success.steps,
+      bindings: { [task.step.outcome.success.binding]: clone(outcome.value) },
+      phase: task.step.site + ".success",
+    };
+  }
+  if (outcome.kind === "cancelled") {
+    return { steps: task.step.outcome.cancelled.steps, bindings: {}, phase: task.step.site + ".cancelled" };
+  }
+  const branch = task.step.outcome.failure.cases.find((candidate) => candidate.name === outcome.failure)
+    ?? task.step.outcome.failure.otherwise;
+  const bindings = branch?.binding ? { [branch.binding]: clone(outcome.payload) } : {};
+  return {
+    steps: [...(branch?.steps ?? []), ...(task.step.outcome.failure.finally?.steps ?? [])],
+    bindings,
+    phase: task.step.site + ".failure",
+  };
+}
+function resumeTask(id, outcome) {
+  const task = internalTasks.get(id);
+  if (!task || task.record.status !== "ready") return;
+  const continuation = continuationSteps(task, outcome);
+  task.record.phase = continuation.phase;
+  const committedPhase = execute({
+    kind: "continuation",
+    continuation: true,
+    ownerId: task.record.owner,
+    name: task.record.action,
+    steps: continuation.steps,
+    bindings: continuation.bindings,
+    phase: continuation.phase,
+  });
+  task.record.status = committedPhase
+    ? outcome.kind === "success" ? "succeeded" : outcome.kind === "failure" ? "failed" : "cancelled"
+    : "runtime-failure";
+  recordTrace({
+    type: "task-complete",
+    task: id,
+    owner: task.record.owner,
+    action: task.record.action,
+    site: task.record.site,
+    capability: task.record.capability,
+    operation: task.record.operation,
+    phase: continuation.phase,
+    status: task.record.status,
+    outcome: task.record.outcome,
+    cancellationReason: task.record.cancellationReason,
+  });
 }
 function deliver(event) {
   if (event.emitter === "$app") return;
   const emitter = committed.instances[event.emitter];
   const action = emitter?.handlers[event.event];
   if (action) {
-    trace.push({ type: "event-deliver", emitter: event.emitter, event: event.event, owner: emitter.parentOwner, action });
-    execute(emitter.parentOwner, action, event.payload);
+    recordTrace({ type: "event-deliver", emitter: event.emitter, event: event.event, owner: emitter.parentOwner, action });
+    execute({ kind: "action", ownerId: emitter.parentOwner, name: action, payload: event.payload });
   }
 }
-function drain() {
-  while (externalQueue.length) {
-    const request = externalQueue.shift();
-    execute(request.ownerId, request.name, request.payload);
+function enqueueExternal(request) {
+  externalQueue.push(request);
+  if (capabilityManifest) recordTrace({ type: "queue-insert", queue: "external", request: request.kind, task: request.taskId ?? null });
+}
+function pump() {
+  if (running) return;
+  running = true;
+  try {
+    while (externalQueue.length || eventQueue.length || adapterStartQueue.length) {
+      if (externalQueue.length) {
+        const request = externalQueue.shift();
+        if (capabilityManifest) recordTrace({ type: "queue-dequeue", queue: "external", request: request.kind, task: request.taskId ?? null });
+        if (request.kind === "continuation") resumeTask(request.taskId, request.outcome);
+        else execute(request);
+      }
     while (eventQueue.length) deliver(eventQueue.shift());
+      while (!eventQueue.length && adapterStartQueue.length) dispatchAdapter(adapterStartQueue.shift());
+    }
+  } finally {
+    running = false;
   }
 }
 function invoke(name, ownerId = "$app", payload) {
-  externalQueue.push({ ownerId, name, payload: clone(payload) });
-  if (running) return;
-  running = true;
-  try { drain(); } finally { running = false; }
+  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload) });
+  pump();
+}
+function installAdapter(alias, adapter) {
+  const binding = capabilityManifest?.capabilities.find((entry) => entry.alias === alias)?.adapter;
+  if (!binding || !adapter || adapter.id !== binding.id || adapter.version !== binding.version
+    || adapter.integrity !== binding.integrity || typeof adapter.invoke !== "function") {
+    dispatch("myelin:capability-failure", {
+      code: "MYLR5001",
+      capability: alias,
+      operation: null,
+      action: null,
+      site: null,
+      phase: null,
+      reason: "adapter-identity-mismatch",
+    });
+    return false;
+  }
+  installedAdapters.set(alias, adapter);
+  return true;
+}
+function installMockAdapter(alias, script) {
+  const binding = capabilityManifest?.capabilities.find((entry) => entry.alias === alias)?.adapter;
+  if (!binding || !Array.isArray(script)) return false;
+  const entries = clone(script);
+  return installAdapter(alias, {
+    ...binding,
+    invoke(request, complete) {
+      const entry = entries.shift();
+      if (!entry || entry.operation !== request.operation) throw new Error("mock-script-mismatch");
+      if (entry.input !== undefined && !equal(entry.input, request.input)) throw new Error("mock-input-mismatch");
+      mockCompletions.push({
+        due: logicalTurn + Math.max(0, Number(entry.afterTurns ?? 1)),
+        sequence: taskRecords.findIndex((task) => task.id === request.invocationId),
+        complete,
+        outcome: clone(entry.outcome),
+      });
+      mockCompletions.sort((left, right) => left.due - right.due || left.sequence - right.sequence);
+      if (mockCompletions[0]?.due <= logicalTurn) {
+        const ready = mockCompletions.shift();
+        ready.complete(ready.outcome);
+      }
+    },
+  });
+}
+function advanceMockScheduler(turns = 1) {
+  const count = Math.max(0, Number(turns));
+  for (let index = 0; index < count; index += 1) {
+    logicalTurn += 1;
+    const due = mockCompletions.filter((entry) => entry.due <= logicalTurn);
+    mockCompletions.splice(0, due.length);
+    for (const entry of due) entry.complete(entry.outcome);
+    pump();
+  }
 }
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest?.("[data-action]");
@@ -556,18 +998,23 @@ try {
   const rendered = renderRuntime(initial, committed, "initialize");
   committed = initial;
   applyRender(rendered.html);
-  trace.push(...rendered.keyedOps);
+  for (const operation of rendered.keyedOps) recordTrace(operation);
 } catch (error) {
   if (error instanceof InvariantFailure) dispatch("myelin:invariant-violation", { code: error.code, invariant: error.invariant, action: "initialize" });
   else if (error instanceof EvaluationFailure) dispatch("myelin:evaluation-failure", { code: error.code, action: "initialize" });
+  else if (error instanceof CapabilityFailure) reportCapabilityFailure(error, "initialize", "initialize");
   else throw error;
 }
 globalThis.myelin = {
   invoke,
+  installAdapter,
+  installMockAdapter,
+  advanceMockScheduler,
   getState: () => clone(committed.appState),
   getRenderCount: () => renderCount,
   getHtml: () => currentHtml,
   getTrace: () => clone(trace),
+  getTasks: () => clone(taskRecords),
 };
 `;
 }
@@ -575,33 +1022,109 @@ globalThis.myelin = {
 function serializeComponent(component: ComponentDeclaration, modulePath: string): object {
   return {
     module: modulePath,
+    capabilityRequirements: stripSpans(component.capabilityRequirements),
     inputs: stripSpans(component.inputs),
     state: stripSpans(component.state),
     derived: stripSpans(component.derived),
     structure: serializeNodes(component.structure, modulePath),
-    actions: serializeActions(component.actions),
+    actions: serializeActions(component.actions, modulePath, component.name),
     invariants: stripSpans(component.invariants.filter((invariant) => invariant.class !== "static")),
   };
 }
 
-function serializeActions(actions: MyelinDocument["actions"]): object[] {
+function serializeActions(
+  actions: MyelinDocument["actions"],
+  modulePath: string,
+  owner: string,
+): object[] {
   return actions.map((action) => ({
     name: action.name,
     parameter: stripSpans(action.parameter),
     guard: stripSpans(action.guard),
-    steps: [
-      ...action.operations.map((operation) => ({
-        ...stripSpans(operation),
-        offset: operation.span.start.offset,
-      })),
-      ...action.emissions.map((emission) => ({
-        kind: "emit",
-        event: emission.event,
-        value: stripSpans(emission.value),
-        offset: emission.span.start.offset,
-      })),
-    ].sort((left, right) => left.offset - right.offset).map(({ offset: _offset, ...step }) => step),
+    steps: serializeSteps(action.steps, action.name, `${modulePath}#${owner}`),
   }));
+}
+
+function serializeSteps(
+  steps: MyelinDocument["actions"][number]["steps"],
+  actionName: string,
+  owner: string,
+): object[] {
+  return steps.map((step) => {
+    if (step.kind !== "await") return stripSpans(step);
+    const operationEntityId = hashValue({
+      kind: "effect-operation",
+      owner,
+      action: actionName,
+      site: step.site,
+      capability: step.capability,
+      operation: step.operation,
+      offset: step.span.start.offset,
+    });
+    const taskEntityId = hashValue({
+      kind: "runtime-task",
+      owner,
+      action: actionName,
+      site: step.site,
+      offset: step.span.start.offset,
+    });
+    return {
+      ...stripSpans(step),
+      operationEntityId,
+      taskEntityId,
+      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled"].map((phase) => [
+        phase,
+        hashValue({
+          kind: "async-phase",
+          owner,
+          action: actionName,
+          site: step.site,
+          phase,
+          offset: step.span.start.offset,
+        }),
+      ])),
+      outcome: step.outcome ? {
+        success: {
+          binding: step.outcome.success.binding,
+          steps: serializeSteps(step.outcome.success.steps, actionName, owner),
+        },
+        failure: {
+          cases: step.outcome.failure.cases.map((branch) => ({
+            name: branch.name,
+            binding: branch.binding,
+            steps: serializeSteps(branch.steps, actionName, owner),
+          })),
+          otherwise: step.outcome.failure.otherwise
+            ? { steps: serializeSteps(step.outcome.failure.otherwise.steps, actionName, owner) }
+            : undefined,
+          finally: step.outcome.failure.finally
+            ? { steps: serializeSteps(step.outcome.failure.finally.steps, actionName, owner) }
+            : undefined,
+        },
+        cancelled: { steps: serializeSteps(step.outcome.cancelled.steps, actionName, owner) },
+      } : undefined,
+    };
+  });
+}
+
+function serializeCapability(capability: CapabilityDeclaration, modulePath: string): object {
+  return {
+    module: modulePath,
+    name: capability.name,
+    digest: capabilityContractDigest(modulePath, capability),
+    effectClass: capability.effectClass,
+    effects: capability.effects.map((effect) => ({
+      name: effect.name,
+      inputType: stripSpans(effect.inputType),
+      successType: stripSpans(effect.successType),
+      failures: effect.failures.map((failure) => ({
+        name: failure.name,
+        payloadType: stripSpans(failure.payloadType),
+        retryable: failure.retryable,
+      })),
+      sensitive: [...effect.sensitive],
+    })),
+  };
 }
 
 function serializeNodes(nodes: StructuralNode[], modulePath: string): object[] {

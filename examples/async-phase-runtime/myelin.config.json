@@ -1,0 +1,37 @@
+{
+  "languageVersion": "0.4",
+  "entries": ["app.myl"],
+  "targets": [
+    { "id": "web", "type": "vanilla", "outDir": "dist", "styling": "css-files", "script": "module" }
+  ],
+  "capabilities": {
+    "bindings": {
+      "greetings": {
+        "contract": {
+          "module": "service.myl",
+          "name": "GreetingService",
+          "digest": "a6e95311d2a7f1cf32cb7f0af950a05cb5ee28c50d47629fdeeba0790465e6ec"
+        },
+        "adapter": {
+          "id": "example.greetings.mock",
+          "version": "1.0.0",
+          "integrity": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "targets": ["vanilla"]
+        }
+      }
+    },
+    "grants": {
+      "greetings": {
+        "operations": ["greet"],
+        "permissions": {
+          "origin": ["https://api.example.test"],
+          "method": ["POST"]
+        }
+      }
+    }
+  },
+  "resolution": {
+    "provider": { "adapter": "mock" },
+    "harness": { "mode": "cli" }
+  }
+}

@@ -6,6 +6,13 @@
 
 **Issue:** [#6](https://github.com/BranonConor/myelin/issues/6)
 
+**Implementation:** Slices 1-3 are implemented. Slice 3 provides deterministic
+atomic phase execution, checker-approved typed adapter dispatch, logical-turn
+mock adapters, owned redacted task records, and success/failure/cancellation
+routing. Until slice 4, `latest` accepts only a single active holder and fails
+closed on overlap; keyed `all`, supersession, timeout, retry, explicit
+cancellation, teardown cancellation, and races remain unsupported.
+
 ## Summary
 
 Myelin 0.4 adds typed capability contracts, deny-by-default permission
@@ -1110,6 +1117,7 @@ Runtime codes are:
 | `MYLR5002` | Duplicate active `all` key; pre-await phase rolls back |
 | `MYLR5003` | Permission enforcement denied an invocation after build |
 | `MYLR5004` | Invalid terminal payload detected at runtime |
+| `MYLR5005` | Structured-concurrency behavior required by the transition is not implemented by the current runtime slice |
 
 Runtime events contain only code, capability/operation source IDs, action,
 await-site, and redacted reason classification. They MUST NOT include values,

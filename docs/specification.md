@@ -544,10 +544,17 @@ granted by project policy.
 
 The 0.4 contracts, static source model, trusted binding configuration,
 deny-by-default grants, canonical capability manifest, permission diagnostics,
-and authority-aware review/tooling are implemented. `check` performs that
-preflight. Async runtime semantics are not implemented, so `build` fails
-closed after successful checking with `MYL5005` rather than generating or
-approximating executable effects.
+and authority-aware review/tooling are implemented. The slice 3 vanilla
+runtime also implements deterministic task records, queued pre-await and
+terminal continuation phases, typed checker-approved adapter dispatch,
+logical-turn mock adapters, per-phase rollback/invariants/rendering, and
+metadata-only traces.
+
+Slice 3 deliberately does not claim complete structured concurrency. A
+`latest` site may launch only when it has no active holder; overlap fails
+closed rather than superseding. Keyed `all`, timeout, retry, explicit
+cancellation, and owner teardown cancellation require slice 4 and remain
+precise build/runtime diagnostics.
 
 Capability references are not ordinary values. They cannot be stored, emitted,
 placed in records, or passed through ordinary component inputs. Importing a
@@ -556,7 +563,7 @@ bind, or approve a capability.
 
 ### 8.2 Success, failure, and cancellation
 
-**Proposed by RFC 0003.** Every async effect has three explicit terminal
+**Current in the slice 3 vanilla runtime for supported awaits.** Every async effect has three explicit terminal
 outcomes:
 
 - **success** with a typed value;

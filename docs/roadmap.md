@@ -135,9 +135,14 @@ and browser-observable identity conformance are implemented.
 **Status:** Accepted and partial for explicit language version 0.4. Contracts,
 parser/formatter ASTs, static shape diagnostics, trusted permission binding,
 canonical manifests, graph/source-map/review foundations, and editor awareness
-are implemented. Capability adapter invocation, async execution, and
-runtime/conformance semantics are not Current; `build` remains fail-closed
-after permission preflight.
+are implemented. Slice 3 adds deterministic vanilla task records, atomic
+pre-await/continuation phases, typed adapter dispatch, logical-turn mock
+adapters, redacted traces, and browser/runtime conformance fixtures.
+
+M3 is not Current. Structured concurrency (`latest` supersession, keyed `all`,
+timeout, retry, explicit cancellation, owner teardown cancellation, and race
+suppression) remains fail-closed for slice 4, and standard browser capability
+adapters remain later slices.
 
 **Scope**
 

@@ -1,5 +1,9 @@
 import path from "node:path";
 import { compilerIdentity } from "../compiler.js";
+import {
+  serializeCapabilityManifest,
+  type CapabilityManifest,
+} from "../capability-checker.js";
 import type { VanillaTargetConfig } from "../config.js";
 import { hashValue } from "../hash.js";
 import { evaluateExpression } from "../semantic.js";
@@ -30,14 +34,18 @@ const defaultTokens: Record<string, Literal> = {
 export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
   readonly type = "vanilla" as const;
 
-  generate(program: ResolvedMyelin, config: VanillaTargetConfig): GeneratedFile[] {
+  generate(
+    program: ResolvedMyelin,
+    config: VanillaTargetConfig,
+    capabilityManifest?: CapabilityManifest,
+  ): GeneratedFile[] {
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
     const initialBody = program.document.languageVersion === "0.1"
       ? renderNodes(program.document.structure, createBuildEnvironment(program, initialState))
       : "";
     const css = renderCss(program, tokens);
-    const js = renderScript(program, initialState);
+    const js = renderScript(program, initialState, capabilityManifest);
     const inline = config.styling === "inline";
     const html = [
       "<!doctype html>",
@@ -55,7 +63,32 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       "</html>",
       "",
     ].join("\n");
-    const semantics = program.document.languageVersion === "0.3"
+    const semantics = program.document.languageVersion === "0.4"
+      ? {
+          languageVersion: "0.4",
+          components: "keyed-runtime",
+          slots: "caller-owned-structural-projection",
+          events: "committed-fifo-separate-transactions",
+          keyedLists: "stable-source-and-key-identity",
+          transactions: "queued-atomic-async-phases-one-render",
+          invariants: { mode: "enforced", classes: ["static", "always", "after-phase"] },
+          behaviorGuards: "enforced",
+          asyncRuntime: {
+            tasks: "opaque-owned-records",
+            adapters: "checker-approved-typed-protocol",
+            traces: "metadata-only",
+            mockScheduling: "logical-turn-fifo",
+          },
+          structuredConcurrency: {
+            latest: "single-holder-fail-closed-on-overlap",
+            keyedAll: "unsupported-fail-closed",
+            explicitCancellation: "unsupported-fail-closed",
+            ownerTeardownCancellation: "unsupported-fail-closed",
+            timeout: "unsupported-fail-closed",
+            retry: "unsupported-fail-closed",
+          },
+        }
+      : program.document.languageVersion === "0.3"
       ? {
           languageVersion: "0.3",
           components: "keyed-runtime",
@@ -93,15 +126,18 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
-          semanticSupport: program.document.languageVersion === "0.3"
+          semanticSupport: program.document.languageVersion === "0.4"
+            ? "async-phase-runtime-mock-adapters"
+            : program.document.languageVersion === "0.3"
             ? "components-slots-events-keyed-lists"
             : program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
           resolutionHash: program.resolution ? hashValue(program.resolution) : null,
           target: config.id,
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
+          capabilityManifest: capabilityManifest ?? null,
           semantics: {
             ...semantics,
-            accessibility: program.document.languageVersion === "0.3"
+            accessibility: program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4"
               ? componentAccessibility(program)
               : program.document.accessibility
               ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
@@ -111,6 +147,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       },
       { path: "myelin.sources.json", content: `${JSON.stringify(createSourceMap(program), null, 2)}\n` },
     ];
+    if (capabilityManifest) {
+      files.push({ path: "myelin.capabilities.json", content: serializeCapabilityManifest(capabilityManifest) });
+    }
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
   }
@@ -216,9 +255,13 @@ ${responsive}
 `;
 }
 
-function renderScript(program: ResolvedMyelin, initialState: Record<string, RuntimeValue>): string {
-  if (program.document.languageVersion === "0.3") {
-    return renderComponentRuntime(program, initialState);
+function renderScript(
+  program: ResolvedMyelin,
+  initialState: Record<string, RuntimeValue>,
+  capabilityManifest?: CapabilityManifest,
+): string {
+  if (program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4") {
+    return renderComponentRuntime(program, initialState, capabilityManifest);
   }
   const runtimeProgram = {
     languageVersion: program.document.languageVersion,
@@ -471,7 +514,7 @@ function portableSourceName(file: string): string {
 }
 
 function createSourceMap(program: ResolvedMyelin): object {
-  if (program.document.languageVersion === "0.3" && program.project) {
+  if ((program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4") && program.project) {
     return createProjectSourceMap(program.project);
   }
   const elements: Record<string, object> = {};
