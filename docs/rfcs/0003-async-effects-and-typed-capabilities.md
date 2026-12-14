@@ -11,7 +11,9 @@
 cancellation, whole-sequence timeout, bounded idempotent retry, one-winner race
 arbitration, and late-result suppression to slice 3's queued atomic phases,
 checker-approved typed adapter dispatch, logical-turn mocks, and redacted task
-records. Core browser capability adapters remain slice 5.
+records. The implementation series now includes slice 5's trusted vanilla
+form, navigation, storage, and network adapters; higher-risk and extensible
+classes remain slice 6.
 
 ## Summary
 

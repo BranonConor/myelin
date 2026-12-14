@@ -11,6 +11,7 @@ export const UI_ELEMENT_KINDS = [
   "screen",
   "section",
   "group",
+  "form",
   "heading",
   "text",
   "button",

@@ -228,8 +228,9 @@ use logical turns, and public task/trace records are metadata-only.
 Slice 4 implements deterministic `latest` supersession and stale suppression,
 typed keyed `all` holders, owned slot cancellation, teardown revocation,
 whole-sequence timeout, bounded idempotent retry with fresh adapter attempts,
-and FIFO one-winner race arbitration. Core browser capability adapters remain
-unavailable until slice 5.
+and FIFO one-winner race arbitration. Slice 5 adds trusted vanilla adapters
+for typed forms, navigation, storage, and network. Higher-risk and extensible
+capability classes remain fail-closed until slice 6.
 
 ## Precedence
 

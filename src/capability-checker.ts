@@ -1,4 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { builtInBrowserAdapterForId } from "./browser-adapters.js";
 import type {
   CapabilityBindingConfig,
   CapabilityGrantConfig,
@@ -99,6 +100,8 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
       version: string;
       integrity: string;
       targets: string[];
+      builtIn?: true;
+      publicOptions?: Record<string, PublicConfigValue>;
     } | null;
     permissions: {
       requested: Record<string, PublicConfigValue[]>;
@@ -129,7 +132,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
   }
 
   const permissionSchemas: Record<string, Set<string>> = {
-    network: new Set(["origin", "method", "operation", "credential", "requestBytes", "responseBytes"]),
+    network: new Set(["origin", "method", "path", "operation", "credential", "requestBytes", "responseBytes"]),
     storage: new Set(["namespace", "key", "prefix", "operation", "persistence", "sensitivity", "quota"]),
     navigation: new Set(["route", "externalOrigin", "history", "replace"]),
     form: new Set(["form", "field", "validation"]),
@@ -385,6 +388,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     diagnostics: Diagnostic[],
   ): void {
     const expected = requirement.contract;
+    const builtIn = builtInBrowserAdapterForId(binding.adapter.id);
     if (binding.contract.module !== expected.path || binding.contract.name !== expected.declaration.name) {
       diagnostics.push(errorDiagnostic("MYL5005", `Binding \`${requirement.alias}\` names incompatible contract \`${binding.contract.module}#${binding.contract.name}\` in ${configFile}.`, requirement.requirement.span));
     }
@@ -393,6 +397,41 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     }
     if (!binding.adapter.targets.includes(target.type) && !binding.adapter.targets.includes(target.id)) {
       diagnostics.push(errorDiagnostic("MYL5018", `Adapter \`${binding.adapter.id}@${binding.adapter.version}\` cannot enforce target \`${target.type}:${target.id}\`.`, requirement.requirement.span));
+    }
+    if (builtIn) {
+      const identity = builtIn.identity;
+      if (builtIn.effectClass !== expected.declaration.effectClass
+        || binding.adapter.version !== identity.version
+        || binding.adapter.integrity !== identity.integrity
+        || binding.adapter.targets.length !== identity.targets.length
+        || binding.adapter.targets.some((entry) => !identity.targets.includes(entry))) {
+        diagnostics.push(errorDiagnostic(
+          "MYL5019",
+          `Built-in adapter \`${binding.adapter.id}\` must use its trusted ${builtIn.effectClass} identity, version, digest, and targets.`,
+          requirement.requirement.span,
+        ));
+      }
+      if (binding.source) {
+        diagnostics.push(errorDiagnostic("MYL5017", `Built-in adapter \`${binding.adapter.id}\` cannot load generated or project adapter source.`, requirement.requirement.span));
+      }
+      if (builtIn.effectClass === "network") {
+        const names = new Set(expected.declaration.permissions.map((permission) => permission.name));
+        const missing = ["path", "operation", "credential", "requestBytes", "responseBytes"].filter((name) => !names.has(name));
+        if (missing.length > 0) {
+          diagnostics.push(errorDiagnostic(
+            "MYL5006",
+            `Built-in network adapter \`${requirement.alias}\` requires exact ${missing.join(", ")} permission constraint(s).`,
+            requirement.requirement.span,
+          ));
+        }
+      }
+    } else if (["analytics", "authentication", "payments", "files", "custom"].includes(expected.declaration.effectClass)
+      && !binding.adapter.id.startsWith("test.")) {
+      diagnostics.push(errorDiagnostic(
+        "MYL5018",
+        `${expected.declaration.effectClass} capability adapters remain fail-closed until Myelin 0.4 slice 6.`,
+        requirement.requirement.span,
+      ));
     }
     if (!/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(binding.adapter.integrity)) {
       diagnostics.push(errorDiagnostic("MYL5019", `Adapter \`${binding.adapter.id}\` must use a pinned sha256/sha384/sha512 integrity identity in ${configFile}.`, requirement.requirement.span));
@@ -505,6 +544,45 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     if (contract.effectClass === "storage" && contract.permissions.some((permission) => permission.name === "sensitivity" && permission.value === "secret") && target.type === "vanilla") {
       diagnostics.push(errorDiagnostic("MYL5018", "Vanilla browser storage cannot enforce secret storage.", contract.span));
     }
+    if (contract.effectClass === "storage") {
+      for (const operation of contract.permissions.filter((permission) => permission.name === "operation")) {
+        if (!["read", "write", "delete"].includes(String(operation.value))) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Storage operations must be read, write, or delete.", operation.span));
+        }
+      }
+      for (const persistence of contract.permissions.filter((permission) => permission.name === "persistence")) {
+        if (!["local", "session"].includes(String(persistence.value))) {
+          diagnostics.push(errorDiagnostic("MYL5018", "Vanilla storage persistence must be local or session.", persistence.span));
+        }
+      }
+      for (const sensitivity of contract.permissions.filter((permission) => permission.name === "sensitivity")) {
+        if (!["public", "private"].includes(String(sensitivity.value))) {
+          diagnostics.push(errorDiagnostic("MYL5018", "Vanilla browser storage supports public or private, but never secret, sensitivity.", sensitivity.span));
+        }
+      }
+    }
+    if (contract.effectClass === "navigation") {
+      for (const history of contract.permissions.filter((permission) => permission.name === "history")) {
+        if (!["push", "replace"].includes(String(history.value))) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Navigation history authority must be push or replace.", history.span));
+        }
+      }
+    }
+    if (contract.effectClass === "network") {
+      for (const credential of contract.permissions.filter((permission) => permission.name === "credential")) {
+        if (!["omit", "same-origin", "include"].includes(String(credential.value))) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Network credential mode must be omit, same-origin, or include.", credential.span));
+        }
+      }
+      for (const pathPermission of contract.permissions.filter((permission) => permission.name === "path")) {
+        if (typeof pathPermission.value !== "string"
+          || !pathPermission.value.startsWith("/")
+          || pathPermission.value.startsWith("//")
+          || /(?:[?#]|\.\.)/u.test(pathPermission.value)) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Network paths must be root-relative templates without query, fragment, or traversal.", pathPermission.span));
+        }
+      }
+    }
     if (contract.effectClass === "files" && contract.permissions.some((permission) => permission.name === "path")) {
       diagnostics.push(errorDiagnostic("MYL5018", "File capabilities must be user-mediated and cannot receive ambient filesystem paths.", contract.span));
     }
@@ -559,11 +637,13 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
   }
 
   function canonicalAdapter(binding: CapabilityBindingConfig): CapabilityManifestEntry["adapter"] {
+    const builtIn = builtInBrowserAdapterForId(binding.adapter.id);
     return {
       id: binding.adapter.id,
       version: binding.adapter.version,
       integrity: binding.adapter.integrity,
       targets: [...binding.adapter.targets].sort(compareBytes),
+      ...(builtIn ? { builtIn: true as const, publicOptions: { ...(binding.publicOptions ?? {}) } } : {}),
     };
   }
 

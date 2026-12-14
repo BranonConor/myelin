@@ -276,6 +276,9 @@ document.querySelector("#conformance-view").innerHTML = \`
         <p><strong>Traces:</strong> \${escapeHtml(review.conformance.asyncRuntime.traces)}</p>
         <p><strong>Mock scheduling:</strong> \${escapeHtml(review.conformance.asyncRuntime.mockScheduling)}</p>
       \` : ""}
+      \${review.conformance.browserCapabilities ? \`
+        <p><strong>Core browser capabilities:</strong> form, navigation, storage, and network use trusted vanilla adapter semantics in production builds; review preview remains mock-only.</p>
+      \` : ""}
     </div>
     <div class="panel"><h2>Honest limitations</h2>
       <ul>\${review.conformance.unsupported.map((item) => \`<li>\${escapeHtml(item)}</li>\`).join("")}</ul>

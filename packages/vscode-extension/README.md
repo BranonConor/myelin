@@ -8,6 +8,9 @@ Initial VS Code support for `.myl` files:
 - keyword and construct completion snippets;
 - hover documentation for constructs, 0.2 types, operators, conditions, and
   invariant classes, plus 0.4 capability operations and requested authority;
+- completion and hover vocabulary for the 0.4 `form` element and core browser
+  capability classes, while trusted grants and built-in adapter identities
+  remain project configuration;
 - syntax highlighting for interpolation, optional access, typed expressions,
   derived values, conditions, and invariant classes; and
 - an explicit `myelin.languageVersion` setting that defaults to `0.1`.
