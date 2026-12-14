@@ -11,6 +11,7 @@ import type {
   ResolutionDecision,
   ResolutionLock,
   SourceSpan,
+  StructuralNode,
   UiElement,
 } from "../types.js";
 import { validateDocument } from "../validate.js";
@@ -73,6 +74,7 @@ export interface ReviewSide {
 
 export interface ConfigReview {
   sourceFile: string;
+  languageVersion: "0.1" | "0.2";
   targets: Array<{ id: string; type: string; styling: string; script: string }>;
   resolver: string;
   harness: string;
@@ -96,8 +98,8 @@ export interface ConformanceReview {
   diagnosticCodes: string[];
   accessibilityStandard?: string;
   accessibilityRequirements: string[];
-  invariantMode: "declarative-only";
-  behaviorGuards: "unsupported";
+  invariantMode: "declarative-only" | "enforced";
+  behaviorGuards: "unsupported" | "enforced";
   unsupported: string[];
 }
 
@@ -152,8 +154,8 @@ interface Entity {
 
 interface GeneratedManifest {
   semantics: {
-    invariants: { mode: "declarative-only" };
-    behaviorGuards: "unsupported";
+    invariants: { mode: "declarative-only" | "enforced" };
+    behaviorGuards: "unsupported" | "enforced";
     accessibility: {
       standard: string | null;
       requirements: string[];
@@ -170,7 +172,7 @@ interface GeneratedSourceMap {
   elements: Record<string, { kind: string; span: ArtifactSpan }>;
   state: Record<string, { type: string; span: ArtifactSpan }>;
   actions: Record<string, { span: ArtifactSpan }>;
-  invariants: Array<{ description: string; expression: string; span: ArtifactSpan }>;
+  invariants: Record<string, { declaration: ArtifactSpan; expression: ArtifactSpan }>;
 }
 
 const categories: ReviewCategory[] = [
@@ -237,7 +239,8 @@ function createSide(
   label: string,
   input: ReviewTextInputs["base"],
 ): ReviewSide {
-  const parsed = parseMyelin(input.source, portableSourceName(input.sourceFile));
+  const languageVersion = input.config?.languageVersion ?? "0.1";
+  const parsed = parseMyelin(input.source, portableSourceName(input.sourceFile), languageVersion);
   if (!parsed.document) {
     const messages = parsed.diagnostics.map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`).join("\n");
     throw new Error(`Unable to parse ${input.sourceFile}:\n${messages}`);
@@ -246,6 +249,7 @@ function createSide(
   const validation = validateDocument(document, {
     resolution: input.lock,
     allowUnresolved: !input.lock,
+    languageVersion,
   });
   const program = materializeResolvedDocument(document, input.lock);
   const files = new VanillaBackend().generate(program, {
@@ -315,18 +319,23 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           content: element.content,
           properties: Object.fromEntries(element.properties.map((property) => [property.name, property.value])),
           parent: findParentId(document.structure, element.id),
-          childOrder: element.children.map((child) => child.id),
+          childOrder: element.children.filter((child): child is UiElement => child.nodeKind === "element").map((child) => child.id),
         },
         span: artifactSpan(side.artifacts.sourceMap.elements[element.id]?.span, element.span),
         previewElementId: element.id,
       })));
     case "state":
-      return mapEntities(document.state.map((state) => ({
+      return mapEntities([...document.state.map((state) => ({
         key: state.name,
         title: `state ${state.name}`,
         value: { type: state.valueType, initial: state.initial },
         span: artifactSpan(side.artifacts.sourceMap.state[state.name]?.span, state.span),
-      })));
+      })), ...document.derived.map((derived) => ({
+        key: `derived:${derived.name}`,
+        title: `derived ${derived.name}`,
+        value: { type: derived.valueType, expression: derived.expression },
+        span: derived.span,
+      }))]);
     case "behavior":
       return mapEntities(document.actions.map((action) => ({
         key: action.name,
@@ -338,8 +347,12 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       return mapEntities(document.invariants.map((invariant, index) => ({
         key: `${index}:${invariant.description}`,
         title: invariant.description,
-        value: invariant.expression,
-        span: artifactSpan(side.artifacts.sourceMap.invariants[index]?.span, invariant.span),
+        value: {
+          class: invariant.class ?? "legacy",
+          action: invariant.action,
+          expression: invariant.expression ?? invariant.legacyExpression,
+        },
+        span: artifactSpan(side.artifacts.sourceMap.invariants[invariant.id]?.declaration, invariant.span),
       })));
     case "accessibility":
       return mapEntities(document.accessibility ? [{
@@ -444,8 +457,10 @@ function createConformance(side: ReviewSide): ConformanceReview {
     invariantMode: semantics.invariants.mode,
     behaviorGuards: semantics.behaviorGuards,
     unsupported: [
-      "Behavior guards are not part of Myelin v0.1.",
-      "Invariants are preserved and reported but are not runtime-enforced.",
+      ...(side.document.languageVersion === "0.1" ? [
+        "Behavior guards are not part of Myelin v0.1.",
+        "Invariants are preserved and reported but are not runtime-enforced.",
+      ] : []),
       "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
       "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",
     ],
@@ -496,6 +511,7 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
   }];
   return {
     sourceFile: portableSourceName(sourceFile),
+    languageVersion: config.languageVersion ?? "0.1",
     targets: targets.map((target) => ({
       id: target.id,
       type: target.type,
@@ -526,14 +542,16 @@ function mapping(
   };
 }
 
-function flattenElements(elements: UiElement[]): UiElement[] {
-  return elements.flatMap((element) => [element, ...flattenElements(element.children)]);
+function flattenElements(elements: StructuralNode[]): UiElement[] {
+  return elements.flatMap((node) => node.nodeKind === "element"
+    ? [node, ...flattenElements(node.children)]
+    : flattenElements(node.children));
 }
 
-function findParentId(elements: UiElement[], target: string, parent?: string): string | undefined {
-  for (const element of elements) {
-    if (element.id === target) return parent;
-    const found = findParentId(element.children, target, element.id);
+function findParentId(elements: StructuralNode[], target: string, parent?: string): string | undefined {
+  for (const node of elements) {
+    if (node.nodeKind === "element" && node.id === target) return parent;
+    const found = findParentId(node.children, target, node.nodeKind === "element" ? node.id : parent);
     if (found) return found;
   }
   return undefined;
@@ -551,7 +569,7 @@ function formatValue(value: unknown): string {
 }
 
 function stableJson(value: unknown): string {
-  return JSON.stringify(sortValue(value));
+  return JSON.stringify(sortValue(value)) ?? "undefined";
 }
 
 function sortValue(value: unknown): unknown {

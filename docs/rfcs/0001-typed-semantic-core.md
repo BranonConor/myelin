@@ -1,6 +1,6 @@
 # RFC 0001: Typed semantic core
 
-**Status:** Review
+**Status:** Implemented
 
 **Target:** Myelin language version 0.2, roadmap M1
 

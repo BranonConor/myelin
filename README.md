@@ -54,6 +54,9 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 
 - A bounded `.myl` language with soft `feel` and `prefer` declarations.
 - Strict structure, state, behavior, invariants, accessibility, responsive rules, and design tokens.
+- Explicit language version 0.2 with typed pure expressions, optionals, lists,
+  structural records, derived values, bindings, structural conditions, guards,
+  atomic transactions, and enforced invariant classes.
 - A typed AST that keeps soft intent separate from strict declarations.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
@@ -63,7 +66,8 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - A backend-free local semantic review UI with source/lock comparison,
   sandboxed vanilla preview, state/action inspection, relationship
   visualization, conformance reporting, and stable source navigation.
-- A typed semantic conformance baseline with runtime traces, security validation,
+- A typed semantic conformance baseline with 0.1 compatibility and 0.2 runtime
+  traces, rollback/event checks, security validation,
   portable source maps, compiler/backend identity, and byte-identical rebuild
   checks.
 - Focused parser, validation, resolution, generation, and review-workflow tests.

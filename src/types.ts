@@ -1,3 +1,5 @@
+export type LanguageVersion = "0.1" | "0.2";
+
 export interface SourceLocation {
   file: string;
   line: number;
@@ -27,17 +29,54 @@ export interface SoftIntent {
 }
 
 export type Literal = string | number | boolean;
+export type RuntimeValue = Literal | null | RuntimeValue[] | { [key: string]: RuntimeValue };
+
+export type TypeNode =
+  | { kind: "scalar"; name: "string" | "number" | "boolean"; span: SourceSpan }
+  | { kind: "list"; element: TypeNode; span: SourceSpan }
+  | { kind: "record"; fields: Array<{ name: string; type: TypeNode; span: SourceSpan }>; span: SourceSpan }
+  | { kind: "optional"; inner: TypeNode; span: SourceSpan };
+
+export type Expression =
+  | { kind: "literal"; value: Literal; span: SourceSpan }
+  | { kind: "none"; span: SourceSpan }
+  | { kind: "name"; name: string; span: SourceSpan }
+  | { kind: "list"; items: Expression[]; span: SourceSpan }
+  | { kind: "record"; fields: Array<{ name: string; value: Expression; span: SourceSpan }>; span: SourceSpan }
+  | { kind: "interpolation"; parts: Array<string | Expression>; span: SourceSpan }
+  | { kind: "unary"; operator: "not" | "-"; operand: Expression; operatorSpan: SourceSpan; span: SourceSpan }
+  | {
+      kind: "binary";
+      operator: "+" | "-" | "*" | "==" | "!=" | "<" | "<=" | ">" | ">=" | "and" | "or" | "implies" | "??";
+      left: Expression;
+      right: Expression;
+      operatorSpan: SourceSpan;
+      span: SourceSpan;
+    }
+  | { kind: "conditional"; condition: Expression; then: Expression; else: Expression; span: SourceSpan }
+  | { kind: "is-none"; value: Expression; negated: boolean; operatorSpan: SourceSpan; span: SourceSpan }
+  | { kind: "member"; object: Expression; field: string; safe: boolean; fieldSpan: SourceSpan; span: SourceSpan }
+  | { kind: "index"; object: Expression; index: Expression; span: SourceSpan }
+  | { kind: "call"; callee: string; args: Expression[]; calleeSpan: SourceSpan; span: SourceSpan };
 
 export interface StateDeclaration {
   name: string;
-  valueType: "string" | "number" | "boolean";
-  initial: Literal;
+  valueType: TypeNode;
+  initial: Expression;
+  span: SourceSpan;
+}
+
+export interface DerivedDeclaration {
+  name: string;
+  valueType: TypeNode;
+  expression: Expression;
   span: SourceSpan;
 }
 
 export interface PropertyDeclaration {
   name: string;
-  value: Literal;
+  value?: Literal;
+  expression?: Expression;
   span: SourceSpan;
 }
 
@@ -53,30 +92,48 @@ export type UiElementKind =
   | "list";
 
 export interface UiElement {
+  nodeKind: "element";
   kind: UiElementKind;
   id: string;
   content?: string;
   properties: PropertyDeclaration[];
-  children: UiElement[];
+  children: StructuralNode[];
   span: SourceSpan;
 }
+
+export interface ConditionDeclaration {
+  nodeKind: "condition";
+  kind: "condition";
+  mode: "when" | "unless";
+  expression: Expression;
+  children: StructuralNode[];
+  span: SourceSpan;
+}
+
+export type StructuralNode = UiElement | ConditionDeclaration;
 
 export interface ActionOperation {
   kind: "set" | "toggle";
   state: string;
-  value?: Literal;
+  value?: Expression;
   span: SourceSpan;
 }
 
 export interface ActionDeclaration {
   name: string;
+  guard?: { mode: "when" | "unless"; expression: Expression; span: SourceSpan };
   operations: ActionOperation[];
   span: SourceSpan;
 }
 
 export interface InvariantDeclaration {
+  id: string;
   description: string;
-  expression: string;
+  class?: "static" | "always" | "after";
+  action?: string;
+  expression?: Expression;
+  legacyExpression?: string;
+  expressionSpan: SourceSpan;
   span: SourceSpan;
 }
 
@@ -107,13 +164,15 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 1;
+  version: 2;
+  languageVersion: LanguageVersion;
   name: string;
   sourceFile: string;
   sourceHash: string;
   softIntents: SoftIntent[];
-  structure: UiElement[];
+  structure: StructuralNode[];
   state: StateDeclaration[];
+  derived: DerivedDeclaration[];
   actions: ActionDeclaration[];
   invariants: InvariantDeclaration[];
   accessibility?: AccessibilityDeclaration;

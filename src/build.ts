@@ -20,7 +20,12 @@ export async function buildDocument(
   root: string,
   allowUnresolved = false,
 ): Promise<BuildOutput[]> {
-  const validation = validateDocument(document, { resolution, allowUnresolved });
+  document.languageVersion = config.languageVersion ?? "0.1";
+  const validation = validateDocument(document, {
+    resolution,
+    allowUnresolved,
+    languageVersion: document.languageVersion,
+  });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   const program = materializeResolvedDocument(document, resolution);
   const outputs: BuildOutput[] = [];

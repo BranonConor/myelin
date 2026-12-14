@@ -2,12 +2,16 @@ import path from "node:path";
 import { compilerIdentity } from "../compiler.js";
 import type { VanillaTargetConfig } from "../config.js";
 import { hashValue } from "../hash.js";
+import { evaluateExpression } from "../semantic.js";
 import type {
-  ActionDeclaration,
+  Expression,
   Literal,
   ResolvedMyelin,
+  RuntimeValue,
+  StructuralNode,
   UiElement,
 } from "../types.js";
+import { evaluateInitialState } from "../validate.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
 
 const defaultTokens: Record<string, Literal> = {
@@ -26,9 +30,12 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
 
   generate(program: ResolvedMyelin, config: VanillaTargetConfig): GeneratedFile[] {
     const tokens = { ...defaultTokens, ...program.tokens };
-    const body = program.document.structure.map(renderElement).join("\n");
+    const initialState = evaluateInitialState(program.document);
+    const initialBody = program.document.languageVersion === "0.1"
+      ? renderNodes(program.document.structure, createBuildEnvironment(program, initialState))
+      : "";
     const css = renderCss(program, tokens);
-    const js = renderScript(program.document.actions, program.document.state);
+    const js = renderScript(program, initialState);
     const inline = config.styling === "inline";
     const html = [
       "<!doctype html>",
@@ -40,13 +47,29 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       inline ? `  <style>\n${indent(css, 4)}\n  </style>` : '  <link rel="stylesheet" href="./styles.css">',
       "</head>",
       "<body>",
-      indent(body, 2),
+      `  <div id="myelin-app" data-myelin-root tabindex="-1">${initialBody ? `\n${indent(initialBody, 4)}\n  ` : ""}</div>`,
       `  <script${config.script !== "classic" ? ' type="module"' : ""} src="./app.js"></script>`,
       "</body>",
       "</html>",
       "",
     ].join("\n");
-
+    const semantics = program.document.languageVersion === "0.2"
+      ? {
+          languageVersion: "0.2",
+          typedExpressions: true,
+          invariants: { mode: "enforced", classes: ["static", "always", "after"] },
+          behaviorGuards: "enforced",
+          transactions: "atomic-fifo-one-render",
+        }
+      : {
+          languageVersion: "0.1",
+          typedExpressions: false,
+          invariants: {
+            mode: "declarative-only",
+            declarations: program.document.invariants.map(({ description, legacyExpression }) => ({ description, expression: legacyExpression })),
+          },
+          behaviorGuards: "unsupported",
+        };
     const files: GeneratedFile[] = [
       { path: "index.html", content: html },
       { path: "app.js", content: js },
@@ -56,71 +79,79 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           generatedBy: compilerIdentity.name,
           sourceHash: program.document.sourceHash,
           compiler: compilerIdentity,
-          source: {
-            file: portableSourceName(program.document.sourceFile),
-            hash: program.document.sourceHash,
-          },
+          source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
+          languageVersion: program.document.languageVersion,
+          semanticSupport: program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
           resolutionHash: program.resolution ? hashValue(program.resolution) : null,
           target: config.id,
-          targetConfigHash: hashValue(config),
+          targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           semantics: {
-            invariants: {
-              mode: "declarative-only",
-              declarations: program.document.invariants.map(({ description, expression }) => ({ description, expression })),
-            },
-            behaviorGuards: "unsupported",
+            ...semantics,
             accessibility: program.document.accessibility
-              ? {
-                  standard: program.document.accessibility.standard ?? null,
-                  requirements: program.document.accessibility.requirements,
-                }
+              ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
               : null,
           },
         }, null, 2)}\n`,
       },
-      {
-        path: "myelin.sources.json",
-        content: `${JSON.stringify(createSourceMap(program), null, 2)}\n`,
-      },
+      { path: "myelin.sources.json", content: `${JSON.stringify(createSourceMap(program), null, 2)}\n` },
     ];
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
   }
 }
 
-function renderElement(element: UiElement): string {
-  const properties = Object.fromEntries(element.properties.map((property) => [property.name, property.value]));
+function createBuildEnvironment(program: ResolvedMyelin, state: Record<string, RuntimeValue>) {
+  const cache = new Map<string, RuntimeValue>();
+  const read = (name: string): RuntimeValue | undefined => {
+    if (name in state) return state[name];
+    if (cache.has(name)) return cache.get(name);
+    const declaration = program.document.derived.find((candidate) => candidate.name === name);
+    if (!declaration) return undefined;
+    const value = evaluateExpression(declaration.expression, { read });
+    cache.set(name, value);
+    return value;
+  };
+  return { read };
+}
+
+function renderNodes(nodes: StructuralNode[], environment: { read(name: string): RuntimeValue | undefined }): string {
+  return nodes.flatMap((node) => {
+    if (node.nodeKind === "condition") {
+      const visible = Boolean(evaluateExpression(node.expression, environment));
+      return visible === (node.mode === "when") ? [renderNodes(node.children, environment)] : [];
+    }
+    return [renderElement(node, environment)];
+  }).filter(Boolean).join("\n");
+}
+
+function renderElement(element: UiElement, environment: { read(name: string): RuntimeValue | undefined }): string {
+  const properties = Object.fromEntries(element.properties.map((property) => [
+    property.name,
+    property.expression ? evaluateExpression(property.expression, environment) : property.value,
+  ]));
   const attributes = [
     `id="${escapeHtml(element.id)}"`,
     `data-myelin-kind="${element.kind}"`,
     `data-myelin-source="element:${escapeHtml(element.id)}"`,
   ];
   if (properties.action) attributes.push(`data-action="${escapeHtml(String(properties.action))}"`);
+  if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
-
-  const children = element.children.map(renderElement).join("\n");
-  const content = element.content ? escapeHtml(element.content) : "";
+  const children = renderNodes(element.children, environment);
+  const content = escapeHtml(String(properties.content ?? element.content ?? ""));
   switch (element.kind) {
-    case "screen":
-      return `<main ${attributes.join(" ")}>\n${indent(children, 2)}\n</main>`;
-    case "section":
-      return `<section ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</section>`;
-    case "group":
-      return `<div ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</div>`;
+    case "screen": return `<main ${attributes.join(" ")}>\n${indent(children, 2)}\n</main>`;
+    case "section": return `<section ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</section>`;
+    case "group": return `<div ${attributes.join(" ")}>\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</div>`;
     case "heading": {
       const level = Number(properties.level ?? 2);
       return `<h${level} ${attributes.join(" ")}>${content}</h${level}>`;
     }
-    case "text":
-      return `<p ${attributes.join(" ")}>${content}</p>`;
-    case "button":
-      return `<button type="button" ${attributes.join(" ")}>${content}</button>`;
-    case "input":
-      return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} name="${escapeHtml(element.id)}"></label>`;
-    case "image":
-      return `<img ${attributes.join(" ")} src="${escapeHtml(String(properties.src ?? ""))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
-    case "list":
-      return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
+    case "text": return `<p ${attributes.join(" ")}>${content}</p>`;
+    case "button": return `<button type="button" ${attributes.join(" ")}>${content}</button>`;
+    case "input": return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} name="${escapeHtml(element.id)}"></label>`;
+    case "image": return `<img ${attributes.join(" ")} src="${escapeHtml(String(properties.src ?? ""))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
+    case "list": return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
   }
 }
 
@@ -137,34 +168,15 @@ function renderCss(program: ResolvedMyelin, tokens: Record<string, Literal>): st
     }).join("\n");
     return `@media (max-width: ${breakpoint.maxWidth}px) {\n${rules}\n}`;
   }).join("\n\n");
-
   return `:root {
 ${customProperties}
 }
 
 * { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  color: var(--myelin-color-text);
-  background: var(--myelin-color-background);
-  font-family: var(--myelin-font-body);
-  line-height: 1.5;
-}
-
-[data-myelin-kind="screen"] {
-  min-height: 100vh;
-  padding: var(--myelin-space-page);
-}
-
-[data-myelin-kind="section"] {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 2rem;
-  background: var(--myelin-color-surface);
-  border-radius: 18px;
-}
-
+body { margin: 0; color: var(--myelin-color-text); background: var(--myelin-color-background); font-family: var(--myelin-font-body); line-height: 1.5; }
+[data-myelin-root]:focus { outline: none; }
+[data-myelin-kind="screen"] { min-height: 100vh; padding: var(--myelin-space-page); }
+[data-myelin-kind="section"] { max-width: 72rem; margin: 0 auto; padding: 2rem; background: var(--myelin-color-surface); border-radius: 18px; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--myelin-font-heading); }
 button, input { font: inherit; border-radius: var(--myelin-radius-control); }
 button { padding: 0.7rem 1rem; border: 0; color: white; background: var(--myelin-color-accent); cursor: pointer; }
@@ -176,34 +188,239 @@ ${responsive}
 `;
 }
 
-function renderScript(actions: ActionDeclaration[], stateDeclarations: ResolvedMyelin["document"]["state"]): string {
-  const state = Object.fromEntries(stateDeclarations.map((declaration) => [declaration.name, declaration.initial]));
-  const handlers = actions.map((action) => {
-    const operations = action.operations.map((operation) => operation.kind === "toggle"
-      ? `state[${JSON.stringify(operation.state)}] = !state[${JSON.stringify(operation.state)}];`
-      : `state[${JSON.stringify(operation.state)}] = ${JSON.stringify(operation.value)};`).join("\n    ");
-    return `  ${JSON.stringify(action.name)}() {\n    ${operations}\n    render();\n  }`;
-  }).join(",\n");
-  return `const state = ${JSON.stringify(state, null, 2)};
+function renderScript(program: ResolvedMyelin, initialState: Record<string, RuntimeValue>): string {
+  const runtimeProgram = {
+    languageVersion: program.document.languageVersion,
+    structure: stripSpans(program.document.structure),
+    derived: program.document.derived.map((declaration) => ({ name: declaration.name, expression: stripSpans(declaration.expression) })),
+    actions: program.document.actions.map((action) => ({
+      name: action.name,
+      guard: stripSpans(action.guard),
+      operations: action.operations.map((operation) => ({ kind: operation.kind, state: operation.state, value: stripSpans(operation.value) })),
+    })),
+    invariants: program.document.invariants.filter((invariant) => invariant.class !== "static").map((invariant) => ({
+      id: invariant.id,
+      class: invariant.class,
+      action: invariant.action,
+      expression: stripSpans(invariant.expression),
+    })),
+  };
+  const legacyOperationEvidence = program.document.languageVersion === "0.1"
+    ? program.document.actions.flatMap((action) => action.operations.map((operation) => operation.kind === "toggle"
+      ? `// state[${JSON.stringify(operation.state)}] = !state[${JSON.stringify(operation.state)}];`
+      : operation.value?.kind === "literal"
+        ? `// state[${JSON.stringify(operation.state)}] = ${JSON.stringify(operation.value.value)};`
+        : "")).filter(Boolean).join("\n")
+    : "";
+  return `const program = ${JSON.stringify(runtimeProgram)};
+const state = ${JSON.stringify(initialState, null, 2)};
+${legacyOperationEvidence}
+const root = document.querySelector?.("[data-myelin-root]") ?? document.documentElement;
+const queue = [];
+let running = false;
+let renderCount = 0;
 
-const actions = {
-${handlers}
+class EvaluationFailure extends Error {}
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const finite = (value) => { if (!Number.isFinite(value)) throw new EvaluationFailure(); return value; };
+const equal = (left, right) => {
+  if (typeof left === "number" && typeof right === "number") return left === right;
+  if (left === right) return true;
+  if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((value, index) => equal(value, right[index]));
+  if (left && right && typeof left === "object" && typeof right === "object") {
+    const a = Object.keys(left).sort(); const b = Object.keys(right).sort();
+    return a.length === b.length && a.every((key, index) => key === b[index] && equal(left[key], right[key]));
+  }
+  return false;
 };
-
+function evaluate(expression, environment) {
+  switch (expression.kind) {
+    case "literal": return expression.value;
+    case "none": return null;
+    case "name": return environment.read(expression.name);
+    case "list": return expression.items.map((item) => evaluate(item, environment));
+    case "record": return Object.fromEntries(expression.fields.map((field) => [field.name, evaluate(field.value, environment)]));
+    case "interpolation": return expression.parts.map((part) => typeof part === "string" ? part : String(evaluate(part, environment))).join("");
+    case "unary": return expression.operator === "not" ? !evaluate(expression.operand, environment) : finite(-Number(evaluate(expression.operand, environment)));
+    case "conditional": return evaluate(expression.condition, environment) ? evaluate(expression.then, environment) : evaluate(expression.else, environment);
+    case "is-none": return expression.negated ? evaluate(expression.value, environment) !== null : evaluate(expression.value, environment) === null;
+    case "member": { const object = evaluate(expression.object, environment); return object === null && expression.safe ? null : object?.[expression.field] ?? null; }
+    case "index": {
+      const object = evaluate(expression.object, environment); const index = evaluate(expression.index, environment);
+      return Array.isArray(object) && Number.isInteger(index) && index >= 0 && index < object.length ? object[index] : null;
+    }
+    case "binary": {
+      const left = evaluate(expression.left, environment);
+      if (expression.operator === "and") return Boolean(left) && Boolean(evaluate(expression.right, environment));
+      if (expression.operator === "or") return Boolean(left) || Boolean(evaluate(expression.right, environment));
+      if (expression.operator === "implies") return !left || Boolean(evaluate(expression.right, environment));
+      if (expression.operator === "??") return left === null ? evaluate(expression.right, environment) : left;
+      const right = evaluate(expression.right, environment);
+      if (expression.operator === "+") return finite(Number(left) + Number(right));
+      if (expression.operator === "-") return finite(Number(left) - Number(right));
+      if (expression.operator === "*") return finite(Number(left) * Number(right));
+      if (expression.operator === "==") return equal(left, right);
+      if (expression.operator === "!=") return !equal(left, right);
+      if (expression.operator === "<") return Number(left) < Number(right);
+      if (expression.operator === "<=") return Number(left) <= Number(right);
+      if (expression.operator === ">") return Number(left) > Number(right);
+      return Number(left) >= Number(right);
+    }
+    case "call": {
+      if (expression.callee === "changed") return environment.changed(expression.args[0].name);
+      const args = expression.args.map((argument) => evaluate(argument, environment));
+      if (expression.callee === "length") return typeof args[0] === "string" ? Array.from(args[0]).length : args[0].length;
+      if (expression.callee === "contains") return typeof args[0] === "string" ? Array.from(args[0]).join("").includes(Array.from(args[1]).join("")) : args[0].some((value) => equal(value, args[1]));
+      if (expression.callee === "startsWith") return Array.from(args[0]).join("").startsWith(Array.from(args[1]).join(""));
+      if (expression.callee === "endsWith") return Array.from(args[0]).join("").endsWith(Array.from(args[1]).join(""));
+      if (expression.callee === "trim") return args[0].replace(/^[\\u0009-\\u000d\\u0020]+|[\\u0009-\\u000d\\u0020]+$/gu, "");
+      if (expression.callee === "abs") return finite(Math.abs(args[0]));
+      if (expression.callee === "min") return finite(Math.min(args[0], args[1]));
+      if (expression.callee === "max") return finite(Math.max(args[0], args[1]));
+      return finite(Math.floor(args[0] + 0.5));
+    }
+  }
+}
+function environmentFor(values, before, after) {
+  const cache = new Map();
+  const readDerived = (name, snapshot = values) => {
+    if (name in snapshot) return snapshot[name];
+    const key = snapshot === values ? name : String(snapshot === before ? "before:" : "after:") + name;
+    if (cache.has(key)) return cache.get(key);
+    const declaration = program.derived.find((candidate) => candidate.name === name);
+    if (!declaration) return undefined;
+    const value = evaluate(declaration.expression, { read: (child) => readDerived(child, snapshot), changed: () => false });
+    cache.set(key, value); return value;
+  };
+  const snapshot = (values) => Object.fromEntries([...Object.keys(values), ...program.derived.map((item) => item.name)].map((name) => [name, readDerived(name, values)]));
+  return {
+    read(name) {
+      if (name === "before") return snapshot(before);
+      if (name === "after") return snapshot(after);
+      return readDerived(name);
+    },
+    changed(name) { return !equal(before[name], after[name]); },
+  };
+}
+const escapeHtml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+function renderNodes(nodes, environment) {
+  return nodes.flatMap((node) => {
+    if (node.nodeKind === "condition") {
+      const visible = Boolean(evaluate(node.expression, environment));
+      return visible === (node.mode === "when") ? [renderNodes(node.children, environment)] : [];
+    }
+    const properties = Object.fromEntries(node.properties.map((property) => [property.name, property.expression ? evaluate(property.expression, environment) : property.value]));
+    const attributes = ['id="' + escapeHtml(node.id) + '"', 'data-myelin-kind="' + node.kind + '"', 'data-myelin-source="element:' + escapeHtml(node.id) + '"'];
+    if (properties.action) attributes.push('data-action="' + escapeHtml(properties.action) + '"');
+    if (properties.disabled === true) attributes.push("disabled");
+    if (properties.label && node.kind !== "input") attributes.push('aria-label="' + escapeHtml(properties.label) + '"');
+    const children = renderNodes(node.children, environment);
+    const content = escapeHtml(properties.content ?? node.content ?? "");
+    if (node.kind === "screen") return ['<main ' + attributes.join(" ") + '>' + children + '</main>'];
+    if (node.kind === "section") return ['<section ' + attributes.join(" ") + '>' + content + children + '</section>'];
+    if (node.kind === "group") return ['<div ' + attributes.join(" ") + '>' + content + children + '</div>'];
+    if (node.kind === "heading") { const level = Number(properties.level ?? 2); return ['<h' + level + ' ' + attributes.join(" ") + '>' + content + '</h' + level + '>']; }
+    if (node.kind === "text") return ['<p ' + attributes.join(" ") + '>' + content + '</p>'];
+    if (node.kind === "button") return ['<button type="button" ' + attributes.join(" ") + '>' + content + '</button>'];
+    if (node.kind === "input") return ['<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + ' name="' + escapeHtml(node.id) + '"></label>'];
+    if (node.kind === "image") return ['<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '">'];
+    return ['<ul ' + attributes.join(" ") + '>' + children + '</ul>'];
+  }).join("");
+}
+function dispatch(type, detail) {
+  if (typeof root.dispatchEvent !== "function") return;
+  const event = typeof CustomEvent === "function" ? new CustomEvent(type, { bubbles: true, detail }) : { type, bubbles: true, detail };
+  root.dispatchEvent(event);
+}
+function applyRender(html) {
+  const active = document.activeElement;
+  const ancestry = [];
+  for (let node = active; node && node !== root; node = node.parentElement) if (node.id) ancestry.push(node.id);
+  root.innerHTML = html;
+  renderCount += 1;
+  root.dataset.myelinState = JSON.stringify(state);
+  root.dataset.myelinRenderCount = String(renderCount);
+  document.documentElement.dataset.myelinState = JSON.stringify(state);
+  document.documentElement.dataset.myelinRenderCount = String(renderCount);
+  if (active && !document.contains?.(active)) {
+    const replacement = ancestry.map((id) => document.getElementById?.(id)).find((node) => node && typeof node.focus === "function" && node.matches?.("button,input,[tabindex]:not([tabindex='-1'])"));
+    (replacement ?? root).focus?.();
+  }
+}
 function render() {
+  applyRender(renderNodes(program.structure, environmentFor(state, state, state)));
+}
+function invariantFailure(code, invariant, action) {
+  dispatch("myelin:invariant-violation", { code, invariant, action });
+}
+function execute(name) {
+  const action = program.actions.find((candidate) => candidate.name === name);
+  if (!action) throw new Error("Unknown Myelin action: " + name);
+  const before = clone(state);
+  try {
+    const preEnvironment = environmentFor(before, before, before);
+    if (action.guard) {
+      const passes = Boolean(evaluate(action.guard.expression, preEnvironment));
+      if (passes !== (action.guard.mode === "when")) return;
+    }
+    const working = clone(before);
+    for (const operation of action.operations) {
+      if (operation.kind === "toggle") working[operation.state] = !working[operation.state];
+      else working[operation.state] = evaluate(operation.value, environmentFor(working, before, working));
+    }
+    const environment = environmentFor(working, before, working);
+    for (const invariant of program.invariants) {
+      if (invariant.class === "always" && !evaluate(invariant.expression, environment)) {
+        invariantFailure("MYLR3001", invariant.id, name); return;
+      }
+      if (invariant.class === "after" && invariant.action === name && !evaluate(invariant.expression, environment)) {
+        invariantFailure("MYLR3002", invariant.id, name); return;
+      }
+    }
+    const pendingHtml = renderNodes(program.structure, environment);
+    for (const key of Object.keys(state)) delete state[key];
+    Object.assign(state, working);
+    applyRender(pendingHtml);
+  } catch (error) {
+    if (error instanceof EvaluationFailure) { dispatch("myelin:evaluation-failure", { code: "MYLR3003", action: name }); return; }
+    throw error;
+  }
+}
+function invoke(name) {
+  queue.push(name);
+  if (running) return;
+  running = true;
+  try { while (queue.length) execute(queue.shift()); } finally { running = false; }
+}
+document.addEventListener("click", (event) => {
+  const trigger = event.target.closest?.("[data-action]");
+  if (trigger) invoke(trigger.dataset.action);
+});
+if (program.languageVersion === "0.2") {
+  try {
+    const environment = environmentFor(state, state, state);
+    const failed = program.invariants.find((invariant) => invariant.class === "always" && !evaluate(invariant.expression, environment));
+    if (failed) invariantFailure("MYLR3001", failed.id, "initialize");
+    else render();
+  } catch (error) {
+    if (error instanceof EvaluationFailure) dispatch("myelin:evaluation-failure", { code: "MYLR3003", action: "initialize" });
+    else throw error;
+  }
+} else {
+  root.dataset.myelinState = JSON.stringify(state);
   document.documentElement.dataset.myelinState = JSON.stringify(state);
 }
-
-document.addEventListener("click", (event) => {
-  const trigger = event.target.closest("[data-action]");
-  if (!trigger) return;
-  const action = actions[trigger.dataset.action];
-  if (!action) throw new Error(\`Unknown Myelin action: \${trigger.dataset.action}\`);
-  action();
-});
-
-render();
+globalThis.myelin = { invoke, getState: () => clone(state), getRenderCount: () => renderCount };
 `;
+}
+
+function stripSpans<T>(value: T): T {
+  if (value === undefined) return value;
+  if (Array.isArray(value)) return value.map(stripSpans) as T;
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter(([key]) => !["span", "operatorSpan", "fieldSpan", "calleeSpan", "expressionSpan"].includes(key))
+    .map(([key, child]) => [key, stripSpans(child)])) as T;
 }
 
 function indent(value: string, spaces: number): string {
@@ -213,11 +430,7 @@ function indent(value: string, spaces: number): string {
 }
 
 function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 function portableSourceName(file: string): string {
@@ -228,42 +441,68 @@ function portableSourceName(file: string): string {
 
 function createSourceMap(program: ResolvedMyelin): object {
   const elements: Record<string, object> = {};
-  const visit = (element: UiElement): void => {
-    elements[element.id] = { kind: element.kind, span: sourceSpan(element.span) };
-    element.children.forEach(visit);
+  const conditions: object[] = [];
+  const bindings: object[] = [];
+  const visit = (node: StructuralNode): void => {
+    if (node.nodeKind === "condition") {
+      conditions.push({ mode: node.mode, span: sourceSpan(node.span), expression: sourceSpan(node.expression.span) });
+    } else {
+      elements[node.id] = { kind: node.kind, span: sourceSpan(node.span) };
+      for (const property of node.properties) {
+        if (property.expression) bindings.push({ element: node.id, property: property.name, span: sourceSpan(property.span), expression: sourceSpan(property.expression.span) });
+      }
+    }
+    node.children.forEach(visit);
   };
   program.document.structure.forEach(visit);
   return {
-    version: 1,
-    source: {
-      file: portableSourceName(program.document.sourceFile),
-      hash: program.document.sourceHash,
-    },
+    version: program.document.languageVersion === "0.2" ? 2 : 1,
+    languageVersion: program.document.languageVersion,
+    source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
     elements,
+    conditions,
+    bindings,
     state: Object.fromEntries(program.document.state.map((declaration) => [
       declaration.name,
-      { type: declaration.valueType, span: sourceSpan(declaration.span) },
+      { type: typeForMap(declaration.valueType), span: sourceSpan(declaration.span), initializer: sourceSpan(declaration.initial.span) },
+    ])),
+    derived: Object.fromEntries(program.document.derived.map((declaration) => [
+      declaration.name,
+      { type: typeForMap(declaration.valueType), span: sourceSpan(declaration.span), expression: sourceSpan(declaration.expression.span) },
     ])),
     actions: Object.fromEntries(program.document.actions.map((action) => [
       action.name,
       {
         span: sourceSpan(action.span),
+        guard: action.guard ? sourceSpan(action.guard.expression.span) : null,
         operations: action.operations.map((operation) => ({
           kind: operation.kind,
           state: operation.state,
           span: sourceSpan(operation.span),
+          expression: operation.value ? sourceSpan(operation.value.span) : null,
         })),
       },
     ])),
-    invariants: program.document.invariants.map((invariant) => ({
-      description: invariant.description,
-      expression: invariant.expression,
-      span: sourceSpan(invariant.span),
-    })),
+    invariants: Object.fromEntries(program.document.invariants.map((invariant) => [
+      invariant.id,
+      {
+        class: invariant.class ?? "legacy",
+        action: invariant.action ?? null,
+        declaration: sourceSpan(invariant.span),
+        expression: sourceSpan(invariant.expressionSpan),
+      },
+    ])),
   };
 }
 
-function sourceSpan(span: UiElement["span"]): object {
+function typeForMap(type: ResolvedMyelin["document"]["state"][number]["valueType"]): object | string {
+  if (type.kind === "scalar") return type.name;
+  if (type.kind === "optional") return { optional: typeForMap(type.inner) };
+  if (type.kind === "list") return { list: typeForMap(type.element) };
+  return { record: Object.fromEntries(type.fields.map((field) => [field.name, typeForMap(field.type)])) };
+}
+
+function sourceSpan(span: { start: { line: number; column: number; offset: number }; end: { line: number; column: number; offset: number } }): object {
   return {
     start: { line: span.start.line, column: span.start.column, offset: span.start.offset },
     end: { line: span.end.line, column: span.end.column, offset: span.end.offset },

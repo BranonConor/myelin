@@ -11,15 +11,15 @@
     },
     {
       "name": "keyword.control.myelin",
-      "match": "\\b(app|feel|prefer|structure|state|behavior|action|set|toggle|invariant|assert|accessibility|standard|require|responsive|breakpoint|max|stack|hide|show|design|token)\\b"
+      "match": "\\b(app|feel|prefer|structure|state|derived|behavior|action|set|toggle|invariant|assert|static|always|after|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|require|responsive|breakpoint|max|stack|hide|show|design|token)\\b"
     },
     {
       "name": "storage.type.myelin",
-      "match": "\\b(string|number|boolean)\\b"
+      "match": "\\b(string|number|boolean|record|list)\\b"
     },
     {
       "name": "constant.language.boolean.myelin",
-      "match": "\\b(true|false)\\b"
+      "match": "\\b(true|false|none)\\b"
     },
     {
       "name": "entity.name.type.element.myelin",
@@ -31,7 +31,7 @@
     },
     {
       "name": "keyword.operator.myelin",
-      "match": "!=|>=|<=|=|>|<"
+      "match": "\\?\\.|\\?\\?|==|!=|>=|<=|=|>|<|\\+|-|\\*|\\?"
     }
   ],
   "repository": {
@@ -54,6 +54,16 @@
             {
               "name": "constant.character.escape.myelin",
               "match": "\\\\(?:[nrt\"\\\\]|.)"
+            },
+            {
+              "name": "meta.interpolation.myelin",
+              "begin": "\\$\\{",
+              "end": "\\}",
+              "patterns": [
+                {
+                  "include": "$self"
+                }
+              ]
             }
           ]
         }

@@ -20,6 +20,7 @@ An explicit `--config` path overrides discovery.
 import type { MyelinConfig } from "./src/config.js";
 
 export default {
+  languageVersion: "0.2",
   entries: ["examples/calm-journal.myl"],
   targets: [
     {
@@ -48,14 +49,16 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 ## Language version
 
-The Current toolchain implements language version 0.1 and does not yet expose a
-`languageVersion` option.
+The Current toolchain implements language versions `0.1` and `0.2`.
+`languageVersion: "0.2"` enables the typed semantic core from
+[RFC 0001](rfcs/0001-typed-semantic-core.md). Omitting the option continues to
+select `0.1`; there is no implicit migration of legacy invariants, conditions,
+or optional values.
 
-[RFC 0001](rfcs/0001-typed-semantic-core.md) specifies an explicit
-`languageVersion: "0.2"` project option for the typed semantic core. Until that
-RFC is implemented, adding the option is invalid configuration rather than a
-feature flag. Once implemented, omitting it continues to select 0.1 until a
-separate stabilization change updates the default.
+The selected version is included in the manifest and target configuration
+identity. The VS Code extension defaults diagnostics to `0.1`; set
+`myelin.languageVersion` to match the project configuration when authoring a
+`0.2` project.
 
 ## Targets
 

@@ -21,11 +21,11 @@ import {
 } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 
-export function getDiagnostics(document: TextDocument): Diagnostic[] {
-  const parsed = parseMyelin(document.getText(), uriToFile(document.uri));
+export function getDiagnostics(document: TextDocument, languageVersion: "0.1" | "0.2" = "0.1"): Diagnostic[] {
+  const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   const diagnostics = [...parsed.diagnostics];
   if (parsed.document) {
-    diagnostics.push(...validateDocument(parsed.document, { allowUnresolved: true }).diagnostics);
+    diagnostics.push(...validateDocument(parsed.document, { allowUnresolved: true, languageVersion }).diagnostics);
   }
   return diagnostics.map(toLspDiagnostic);
 }
@@ -42,7 +42,7 @@ export function getCompletions(): CompletionItem[] {
 }
 
 export function getHover(document: TextDocument, position: Position): Hover | null {
-  const range = wordRangeAt(document, position);
+  const range = tokenRangeAt(document, position);
   if (!range) return null;
   const construct = findMyelinConstruct(document.getText(range));
   if (!construct) return null;
@@ -98,13 +98,14 @@ function zeroRange(): Range {
   };
 }
 
-function wordRangeAt(document: TextDocument, position: Position): Range | undefined {
+function tokenRangeAt(document: TextDocument, position: Position): Range | undefined {
   const text = document.getText();
   const offset = document.offsetAt(position);
   let start = offset;
   let end = offset;
-  while (start > 0 && /[A-Za-z0-9_-]/u.test(text[start - 1]!)) start -= 1;
-  while (end < text.length && /[A-Za-z0-9_-]/u.test(text[end]!)) end += 1;
+  const isToken = (value: string): boolean => /[A-Za-z0-9_?!<>=+\-*]/u.test(value);
+  while (start > 0 && isToken(text[start - 1]!)) start -= 1;
+  while (end < text.length && isToken(text[end]!)) end += 1;
   if (start === end) return undefined;
   return { start: document.positionAt(start), end: document.positionAt(end) };
 }

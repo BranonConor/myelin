@@ -53,6 +53,12 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     snippet: "state\n  ${1:name}: ${2|boolean,number,string|} = ${3:false}",
   },
   {
+    label: "derived",
+    detail: "Typed derived values",
+    documentation: "Declares pure, read-only values evaluated from current state in language version 0.2.",
+    snippet: "derived\n  ${1:name}: ${2:string} = ${3:expression}",
+  },
+  {
     label: "behavior",
     detail: "Behavior block",
     documentation: "Declares named actions containing ordered state operations.",
@@ -82,6 +88,51 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     documentation: "Records invariant metadata; v0.1 preserves but does not execute the expression.",
     snippet: 'invariant "${1:description}" assert ${2:expression}',
   },
+  {
+    label: "when",
+    detail: "Positive condition or guard",
+    documentation: "Includes structure or runs an action only when its boolean expression is true.",
+  },
+  {
+    label: "unless",
+    detail: "Negative condition or guard",
+    documentation: "Includes structure or runs an action only when its boolean expression is false.",
+  },
+  {
+    label: "static",
+    detail: "Compile-time invariant",
+    documentation: "Declares a constant boolean invariant checked by the 0.2 checker.",
+  },
+  {
+    label: "always",
+    detail: "Persistent state invariant",
+    documentation: "Declares an invariant checked after initialization and each atomic action.",
+  },
+  {
+    label: "after",
+    detail: "Action postcondition",
+    documentation: "Declares a postcondition over before and after snapshots for one action.",
+  },
+  {
+    label: "none",
+    detail: "Optional absence",
+    documentation: "The sole absent value for an optional `T?` in language version 0.2.",
+  },
+  ...["string", "number", "boolean", "record"].map((label) => ({
+    label,
+    detail: "Source type",
+    documentation: `The Myelin 0.2 \`${label}\` type.`,
+  })),
+  ...["if", "then", "else", "not", "and", "or", "implies", "is", "??", "==", "!=", "<", "<=", ">", ">=", "+", "-", "*"].map((label) => ({
+    label,
+    detail: "Expression operator",
+    documentation: `The versioned Myelin 0.2 \`${label}\` expression operator.`,
+  })),
+  ...["length", "contains", "startsWith", "endsWith", "trim", "abs", "min", "max", "round", "changed"].map((label) => ({
+    label,
+    detail: "Pure expression function",
+    documentation: `The deterministic Myelin 0.2 \`${label}\` function.`,
+  })),
   {
     label: "accessibility",
     detail: "Accessibility requirements block",
