@@ -65,11 +65,11 @@
   </footer>
   <script>
     const concepts = [
-      ["01-layered-channel.svg", "Layered Contour Tile", "Alternating monochrome M contours fill the entire square with one continuous visual system.", true]
+      ["concepts/01-layered-channel.svg", "Layered Contour Tile", "The production-safe monochrome mark and flat fallback.", true],
+      ["assets/myelin-icon-glass.svg", "Obsidian Glass", "A futuristic smoked-glass rendering with chrome contours, iridescent light, and dimensional depth.", false]
     ];
     const root = document.querySelector("#concepts");
-    for (const [file, name, description, recommended] of concepts) {
-      const src = `concepts/${file}`;
+    for (const [src, name, description, recommended] of concepts) {
       const article = document.createElement("article");
       article.className = `card${recommended ? " recommended" : ""}`;
       article.innerHTML = `
@@ -82,7 +82,7 @@
           <p>${description}</p>
           <h3>Interface sizes</h3>
           <div class="sizes">${[16,24,32,128].map(size => `<img src="${src}" width="${size}" height="${size}" alt="${size} pixel test">`).join("")}</div>
-          <h3>Monochrome stress test</h3>
+          <h3>Flat fallback / monochrome</h3>
           <div class="mono"><img src="assets/myelin-icon-black.svg" alt="Black monochrome"><span class="inverse"><img src="assets/myelin-icon-white.svg" alt="White monochrome"></span></div>
           <div class="lockup"><img src="${src}" alt="">Myelin</div>
         </div>`;
