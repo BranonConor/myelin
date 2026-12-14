@@ -32,6 +32,7 @@ test("critical semantic and accessibility markup is present", async () => {
   for (const fragment of [
     '<main id="main">',
     'class="skip-link"',
+    '<link rel="icon" href="./assets/myelin-icon.svg"',
     'aria-live="polite"',
     'role="tablist"',
     'aria-selected="true"',
@@ -42,6 +43,25 @@ test("critical semantic and accessibility markup is present", async () => {
       assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
     } else {
       assert.ok(html.includes(fragment), `missing ${fragment}`);
+    }
+  }
+});
+
+test("logo layers have exactly equal visible thickness", async () => {
+  const expectedWidths = new Map([
+    ["myelin-icon.svg", [55, 45, 35, 25, 15, 5]],
+    ["myelin-lockup.svg", [55, 45, 35, 25, 15, 5]],
+    ["myelin-icon-white.svg", [54, 42, 30, 18, 6]],
+    ["favicon.svg", [27, 21, 15, 9, 3]],
+  ]);
+  for (const [asset, expected] of expectedWidths) {
+    const svg = await readFile(path.join(root, "brand/assets", asset), "utf8");
+    const widths = [...svg.matchAll(/<path d="M(?:8 54|4 28)[^"]+"[^>]+stroke-width="(\d+)"/g)]
+      .map((match) => Number(match[1]));
+    assert.deepEqual(widths, expected, asset);
+    const thickness = expected.at(-1);
+    for (let index = 0; index < widths.length - 1; index += 1) {
+      assert.equal((widths[index] - widths[index + 1]) / 2, thickness, `${asset} layer ${index + 1}`);
     }
   }
 });

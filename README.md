@@ -1,16 +1,15 @@
 <p align="center">
-  <img src="brand/assets/myelin-icon.svg" width="160" alt="Myelin logo">
+  <img src="brand/assets/myelin-icon.svg" width="144" alt="Myelin logo">
 </p>
 
 <h1 align="center">Myelin</h1>
 
 <p align="center">
-  <strong>Agentic intent. Deterministic software.</strong>
+  <strong>DESCRIBE IT. SHIP IT SAFELY.</strong>
 </p>
 
 <p align="center">
-  A programming and specification language for turning human direction into
-  reviewable, reproducible web applications.
+  A readable programming language for building web interfaces with AI agents.
 </p>
 
 <p align="center">
@@ -33,36 +32,29 @@
 
 ---
 
-Myelin is for people who can direct software agents but cannot safely review
-ordinary framework, HTML, CSS, or JavaScript output. Its thesis is simple:
-**natural-language intent should not be mistaken for executable software**.
+Myelin lets people and AI agents build interfaces together without hiding
+product decisions inside generated code. You write screens, state, actions,
+validation, accessibility, and permissions in readable `.myl` source. Agents
+can suggest only the creative choices you deliberately leave open. You review
+those choices before the compiler produces standard HTML, CSS, and JavaScript.
 
-Myelin keeps product semantics in a real language, isolates agent judgment
-inside an explicit resolution step, records that judgment in a reviewable lock,
-and then hands conventional, deterministic inputs to the compiler.
+## From idea to interface
 
-## From intent to deterministic output
-
-| Direct the product | Review the judgment | Compile with confidence |
+| 01 · Describe the product | 02 · Review every choice | 03 · Compile with confidence |
 | --- | --- | --- |
-| Write concise `.myl` source for structure, state, behavior, constraints, accessibility, and responsive rules. | Use soft declarations only where judgment belongs. Resolve them explicitly into concrete, source-bound data. | `check` and `build` never call a model. Accepted source, lock, config, and compiler version reproduce the same output. |
+| Write concise `.myl` source for structure, state, behavior, constraints, accessibility, and responsive rules. | See the exact values and reasoning an agent proposes before approving anything. | `check` and `build` never call a model. The same approved inputs reproduce the same output. |
 
 ```mermaid
 flowchart LR
-  I[Human intent] --> S[Myelin source]
-  S --> C[Parse, type-check, validate]
-  S -->|explicit soft intent| R[Resolve]
-  R --> L[Reviewable resolution lock]
-  C --> B[Deterministic build]
-  L --> B
-  B --> O[Auditable web application]
+  I[Describe] --> S[Readable Myelin source]
+  S --> R[Review agent suggestions]
+  R --> C[Compile approved inputs]
+  C --> O[Standard web application]
 ```
 
 > [!IMPORTANT]
-> Myelin is a real language and deterministic toolchain intended for an IDE and,
-> eventually, a bidirectional visual editor. An agent harness is replaceable
-> infrastructure for explicit resolution—not the runtime, compiler, or product
-> surface.
+> Myelin is a real language and deterministic toolchain. AI can propose bounded
+> creative choices, but it is not part of the production compiler or runtime.
 
 ## Try Myelin in five minutes
 
