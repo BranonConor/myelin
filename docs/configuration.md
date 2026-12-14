@@ -50,8 +50,9 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 ## Language version
 
 The Current toolchain implements language versions `0.1`, `0.2`, and the
-static-composition runtime slice of `0.3`. It also recognizes the
-partial/proposed `0.4` contracts and static language model.
+static-composition runtime slice of `0.3`. It also implements the first two
+accepted `0.4` slices: contracts/static analysis and trusted capability
+binding/permission preflight.
 `languageVersion: "0.2"` enables the typed semantic core from
 [RFC 0001](rfcs/0001-typed-semantic-core.md). Omitting the option continues to
 select `0.1`; there is no implicit migration of legacy invariants, conditions,
@@ -63,11 +64,63 @@ lifecycle, typed FIFO events, and mandatory-key list rendering with stable
 component and DOM identity.
 
 `languageVersion: "0.4"` enables parsing, formatting, project-graph analysis,
-source maps, review ASTs, and editor diagnostics for RFC 0003 syntax. It does
-not enable execution: trusted permission binding and the async runtime are not
-implemented, so `check` and `build` fail closed with `MYL5005`. No configuration
-property can bind an adapter, grant authority, or opt into temporary runtime
-behavior in this slice.
+source maps, review ASTs, editor diagnostics, trusted adapter binding,
+deny-by-default grants, target enforceability checks, and canonical capability
+manifest preflight. `check` succeeds only when all reachable authority is
+explicitly forwarded, bound, compatible, enforceable, and granted without
+broadening source. `build` then remains fail-closed with `MYL5005` because
+async effect execution is the next implementation slice.
+
+## Capability bindings and grants
+
+Capability configuration is trusted build policy, never authored product
+semantics. Bind each application alias to an exact nominal contract identity
+and a pinned adapter identity, then grant exactly the reachable operations and
+source-requested permissions:
+
+```ts
+capabilities: {
+  bindings: {
+    orders: {
+      contract: {
+        module: "capabilities/orders.myl",
+        name: "Orders",
+        digest: "<sha256 contract digest>",
+      },
+      adapter: {
+        id: "company.orders",
+        version: "1.2.0",
+        integrity: "sha256-<base64 digest>",
+        targets: ["vanilla"],
+      },
+      publicOptions: { region: "test" },
+      source: {
+        module: "./adapters/orders.mjs",
+        export: "createOrdersAdapter",
+        integrity: "sha256-<base64 digest>",
+      },
+    },
+  },
+  grants: {
+    orders: {
+      operations: ["list"],
+      permissions: {
+        origin: ["https://api.example.test"],
+        method: ["GET"],
+      },
+    },
+  },
+  policy: {
+    allowLoopbackDevelopmentOrigins: false,
+  },
+}
+```
+
+`publicOptions` is recursively JSON-only and rejects secret-shaped keys.
+Adapter options never enter the capability manifest. Credentials, headers,
+cookies, tokens, private keys, provider assertions, payment data, filenames,
+and runtime values belong in the adapter host environment and must not appear
+in source or configuration projected into public artifacts.
 
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set

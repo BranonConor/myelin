@@ -84,3 +84,40 @@ test("accepts explicit language versions 0.2 through 0.4 and rejects unknown ver
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("validates trusted capability configuration and rejects secret-shaped public options", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-capability-config-"));
+  try {
+    const file = path.join(directory, "myelin.config.json");
+    await writeFile(file, JSON.stringify({
+      languageVersion: "0.4",
+      entries: ["app.myl"],
+      capabilities: {
+        bindings: {
+          service: {
+            contract: { module: "service.myl", name: "Service", digest: "digest" },
+            adapter: {
+              id: "service",
+              version: "1.0.0",
+              integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              targets: ["vanilla"],
+            },
+            publicOptions: { authorizationHeader: "Bearer must-not-leak" },
+          },
+        },
+        grants: {
+          service: { operations: ["read"], permissions: { origin: ["https://api.example.test"] } },
+        },
+      },
+      resolution,
+    }), "utf8");
+    await assert.rejects(
+      loadConfig(file),
+      (error: unknown) => error instanceof MyelinError
+        && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL5017")
+        && error.diagnostics.every((diagnostic) => !diagnostic.message.includes("Bearer must-not-leak")),
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

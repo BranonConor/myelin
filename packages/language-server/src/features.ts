@@ -160,8 +160,12 @@ function capabilityContractMarkdown(capability: import("myelin").CapabilityDecla
     + (effect.failures.length ? ` — failures: ${effect.failures.map((failure) => `\`${failure.name}\``).join(", ")}` : ""));
   return [
     `**capability ${capability.name}: ${capability.effectClass}**`,
+    capability.permissions.length
+      ? `\n**Requested authority**\n${capability.permissions.map((permission) =>
+        `- \`${permission.name}${permission.value === undefined ? "" : ` ${JSON.stringify(permission.value)}`}\``).join("\n")}`
+      : "",
     operations.length ? `\n**Operations**\n${operations.join("\n")}` : "",
-    "\nImporting this contract does not grant or bind authority.",
+    "\nImporting this contract does not grant or bind authority. Trusted project configuration must bind an exact contract digest and grant no broader authority.",
   ].join("\n");
 }
 

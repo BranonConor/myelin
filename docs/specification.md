@@ -535,18 +535,19 @@ and imports never grant state, tokens, resolver authority, or capabilities.
 
 **Current through language version 0.3.** Myelin has no effects.
 
-**Partial/proposed for language version 0.4 by
+**Accepted and partially implemented for language version 0.4 by
 [RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md).** Effects are
 typed operations available only through nominal capability contracts declared
 in the source graph, requested by the application, explicitly forwarded to
 components, bound to trusted implementations by project configuration, and
 granted by project policy.
 
-The 0.4 contracts and static source model are recognized by the parser,
-formatter, project graph, source maps, semantic-review model, language server,
-and VS Code grammar. Trusted permission binding and async runtime semantics are
-not implemented. `check` and `build` therefore fail closed with `MYL5005`
-rather than generating or approximating executable effects.
+The 0.4 contracts, static source model, trusted binding configuration,
+deny-by-default grants, canonical capability manifest, permission diagnostics,
+and authority-aware review/tooling are implemented. `check` performs that
+preflight. Async runtime semantics are not implemented, so `build` fails
+closed after successful checking with `MYL5005` rather than generating or
+approximating executable effects.
 
 Capability references are not ordinary values. They cannot be stored, emitted,
 placed in records, or passed through ordinary component inputs. Importing a

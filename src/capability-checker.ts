@@ -1,4 +1,12 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import type {
+  CapabilityBindingConfig,
+  CapabilityGrantConfig,
+  MyelinConfig,
+  PublicConfigValue,
+  TargetConfig,
+} from "./config.js";
+import { hashValue } from "./hash.js";
 import { sortProjectDiagnostics } from "./project.js";
 import { assignable, checkExpression, typeName } from "./semantic.js";
 import type {
@@ -35,7 +43,6 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     for (const contract of document.capabilities) contracts.set(symbolKey(modulePath, contract.name), { path: modulePath, declaration: contract });
     for (const component of document.components) components.set(symbolKey(modulePath, component.name), { path: modulePath, declaration: component });
   }
-
   for (const [modulePath, document] of project.documents) {
     const visibleContracts = visibleSymbols(project, modulePath, contracts);
     const visibleComponents = visibleSymbols(project, modulePath, components);
@@ -67,6 +74,560 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
   const ordered = sortProjectDiagnostics(diagnostics);
   return { diagnostics: ordered, valid: !ordered.some((diagnostic) => diagnostic.severity === "error") };
 }
+
+  export interface CapabilityManifest {
+    version: 1;
+    projectGraphDigest: string;
+    target: { id: string; type: string };
+    capabilities: CapabilityManifestEntry[];
+    connectivity: { connectSrc: string[] };
+    digest: string;
+  }
+
+  export interface CapabilityManifestEntry {
+    alias: string;
+    status: "required" | "optional" | "denied";
+    contract: {
+      module: string;
+      name: string;
+      digest: string;
+      effectClass: string;
+    };
+    operations: string[];
+    adapter: {
+      id: string;
+      version: string;
+      integrity: string;
+      targets: string[];
+    } | null;
+    permissions: {
+      requested: Record<string, PublicConfigValue[]>;
+      effective: Record<string, PublicConfigValue[]>;
+    };
+    policies: {
+      timeouts: string[];
+      retries: string[];
+    };
+    sensitivity: {
+      operations: Record<string, Array<"input" | "success" | "failure">>;
+      redaction: "metadata-only";
+    };
+  }
+
+  export interface CapabilityPreflight {
+    diagnostics: Diagnostic[];
+    manifest?: CapabilityManifest;
+  }
+
+  interface ReachableRequirement {
+    alias: string;
+    requirement: CapabilityRequirement;
+    contract: ContractSymbol;
+    operations: Set<string>;
+    timeouts: Set<string>;
+    retries: Set<string>;
+  }
+
+  const permissionSchemas: Record<string, Set<string>> = {
+    network: new Set(["origin", "method", "operation", "credential", "requestBytes", "responseBytes"]),
+    storage: new Set(["namespace", "key", "prefix", "operation", "persistence", "sensitivity", "quota"]),
+    navigation: new Set(["route", "externalOrigin", "history", "replace"]),
+    form: new Set(["form", "field", "validation"]),
+    files: new Set(["operation", "accept", "count", "size"]),
+    analytics: new Set(["event", "property", "purpose"]),
+    authentication: new Set(["operation", "provider", "origin", "redirectOrigin", "scope"]),
+    payments: new Set(["operation", "currency", "amount", "provider", "confirmation", "origin"]),
+    custom: new Set(["class", "operation", "resource", "redaction"]),
+  };
+
+  export function capabilityContractDigest(modulePath: string, declaration: CapabilityDeclaration): string {
+    return hashValue({
+      module: modulePath,
+      name: declaration.name,
+      effectClass: declaration.effectClass,
+      permissions: declaration.permissions
+        .map(({ name, value }) => ({ name, value: value ?? null }))
+        .sort(compareCanonical),
+      effects: declaration.effects
+        .map((effect) => ({
+          name: effect.name,
+          input: canonicalType(effect.inputType),
+          success: canonicalType(effect.successType),
+          failures: effect.failures
+            .map((failure) => ({
+              name: failure.name,
+              payload: failure.payloadType ? canonicalType(failure.payloadType) : null,
+              retryable: failure.retryable,
+            }))
+            .sort(compareCanonical),
+          idempotent: effect.idempotent,
+          sensitive: [...effect.sensitive].sort(),
+        }))
+        .sort(compareCanonical),
+    });
+  }
+
+  export function validateCapabilityBindings(
+    project: MyelinProject,
+    config: MyelinConfig,
+    target: TargetConfig,
+    configFile = "myelin.config",
+  ): CapabilityPreflight {
+    if (project.entry.languageVersion !== "0.4") return { diagnostics: [] };
+    const diagnostics: Diagnostic[] = [];
+    const requirements = analyzeReachableRequirements(project, diagnostics);
+    const configured = config.capabilities;
+    const manifestEntries: CapabilityManifestEntry[] = [];
+
+    for (const requirement of requirements.values()) {
+      validateContractPermissions(requirement.contract.declaration, config, target, diagnostics);
+      const binding = configured?.bindings[requirement.alias];
+      const grant = configured?.grants[requirement.alias];
+      const requested = normalizeSourcePermissions(requirement.contract.declaration);
+      const expectedDigest = capabilityContractDigest(requirement.contract.path, requirement.contract.declaration);
+      const reachable = requirement.operations.size > 0;
+      const status: CapabilityManifestEntry["status"] = reachable
+        ? "required"
+        : binding || grant ? "optional" : "denied";
+
+      if (!binding && reachable) {
+        diagnostics.push(errorDiagnostic(
+          "MYL5005",
+          `Capability \`${requirement.alias}\` has no trusted adapter binding in ${configFile}.`,
+          requirement.requirement.span,
+        ));
+      } else if (binding) {
+        validateBindingIdentity(requirement, binding, expectedDigest, target, configFile, diagnostics);
+      }
+      if (!grant && reachable) {
+        diagnostics.push(errorDiagnostic(
+          "MYL5006",
+          `Capability \`${requirement.alias}\` has no deny-by-default project grant in ${configFile}.`,
+          requirement.requirement.span,
+        ));
+      } else {
+        if (grant) validateGrant(requirement, grant, requested, configFile, diagnostics);
+      }
+      if (!reachable) {
+        diagnostics.push({
+          severity: "warning",
+          code: "MYL5006",
+          message: `Capability \`${requirement.alias}\` is unreachable in the project graph and remains ${status === "denied" ? "denied" : "optional"}.`,
+          span: requirement.requirement.span,
+        });
+      }
+
+      manifestEntries.push({
+        alias: requirement.alias,
+        status,
+        contract: {
+          module: requirement.contract.path,
+          name: requirement.contract.declaration.name,
+          digest: expectedDigest,
+          effectClass: requirement.contract.declaration.effectClass,
+        },
+        operations: [...requirement.operations].sort(compareBytes),
+        adapter: binding ? canonicalAdapter(binding) : null,
+        permissions: {
+          requested,
+          effective: grant ? intersectPermissions(requested, normalizeGrantPermissions(grant)) : {},
+        },
+        policies: {
+          timeouts: [...requirement.timeouts].sort(compareBytes),
+          retries: [...requirement.retries].sort(compareBytes),
+        },
+        sensitivity: {
+          operations: Object.fromEntries(requirement.contract.declaration.effects
+            .filter((effect) => requirement.operations.has(effect.name))
+            .sort((left, right) => compareBytes(left.name, right.name))
+            .map((effect) => [effect.name, [...effect.sensitive].sort()])),
+          redaction: "metadata-only",
+        },
+      });
+    }
+
+    for (const alias of Object.keys(configured?.bindings ?? {}).sort(compareBytes)) {
+      if (!requirements.has(alias)) diagnostics.push(errorDiagnostic("MYL5005", `Configured binding \`${alias}\` is ambient authority not requested by source in ${configFile}.`));
+    }
+    for (const alias of Object.keys(configured?.grants ?? {}).sort(compareBytes)) {
+      if (!requirements.has(alias)) diagnostics.push(errorDiagnostic("MYL5006", `Configured grant \`${alias}\` is ambient authority not requested by source in ${configFile}.`));
+    }
+
+    const ordered = sortProjectDiagnostics(diagnostics);
+    if (ordered.some((diagnostic) => diagnostic.severity === "error")) return { diagnostics: ordered };
+    const canonicalEntries = manifestEntries.sort((left, right) => compareBytes(left.alias, right.alias));
+    const manifestBase = {
+      version: 1 as const,
+      projectGraphDigest: project.graph.hash,
+      target: { id: target.id, type: target.type },
+      capabilities: canonicalEntries,
+      connectivity: {
+        connectSrc: [...new Set(canonicalEntries.flatMap((entry) =>
+          entry.contract.effectClass === "network"
+            || entry.contract.effectClass === "authentication"
+            || entry.contract.effectClass === "payments"
+            ? [
+                ...(entry.permissions.effective.origin ?? []),
+                ...(entry.permissions.effective.redirectOrigin ?? []),
+              ]
+              .filter((value): value is string => typeof value === "string")
+            : []))].sort(compareBytes),
+      },
+    };
+    return { diagnostics: ordered, manifest: { ...manifestBase, digest: hashValue(manifestBase) } };
+  }
+
+  export function serializeCapabilityManifest(manifest: CapabilityManifest): string {
+    return `${JSON.stringify(manifest, null, 2)}\n`;
+  }
+
+  function analyzeReachableRequirements(
+    project: MyelinProject,
+    diagnostics: Diagnostic[],
+  ): Map<string, ReachableRequirement> {
+    const contracts = new Map<string, ContractSymbol>();
+    const components = new Map<string, ComponentSymbol>();
+    for (const [modulePath, document] of project.documents) {
+      for (const declaration of document.capabilities) contracts.set(symbolKey(modulePath, declaration.name), { path: modulePath, declaration });
+      for (const declaration of document.components) components.set(symbolKey(modulePath, declaration.name), { path: modulePath, declaration });
+    }
+    const appContracts = visibleSymbols(project, project.graph.entry, contracts);
+    const requirements = new Map<string, ReachableRequirement>();
+    for (const requirement of project.entry.capabilityRequirements) {
+      const contract = appContracts.get(requirement.contract);
+      if (!contract) continue;
+      requirements.set(requirement.alias, {
+        alias: requirement.alias,
+        requirement,
+        contract,
+        operations: new Set(),
+        timeouts: new Set(),
+        retries: new Set(),
+      });
+    }
+    collectActionRequirements(project.entry.actions, new Map([...requirements.keys()].map((alias) => [alias, alias])), requirements);
+    const active = new Set<string>();
+    collectStructureRequirements(
+      project,
+      project.graph.entry,
+      project.entry.structure,
+      new Map([...requirements.keys()].map((alias) => [alias, alias])),
+      components,
+      requirements,
+      active,
+      diagnostics,
+    );
+    return requirements;
+  }
+
+  function collectStructureRequirements(
+    project: MyelinProject,
+    modulePath: string,
+    nodes: StructuralNode[],
+    scopeAliases: Map<string, string>,
+    components: Map<string, ComponentSymbol>,
+    requirements: Map<string, ReachableRequirement>,
+    active: Set<string>,
+    diagnostics: Diagnostic[],
+  ): void {
+    const visibleComponents = visibleSymbols(project, modulePath, components);
+    for (const node of nodes) {
+      if (node.nodeKind === "use") {
+        const component = visibleComponents.get(node.component);
+        if (component) {
+          const forwarded = new Map<string, string>();
+          for (const supply of node.capabilities) {
+            const rootAlias = scopeAliases.get(supply.capability);
+            if (rootAlias) forwarded.set(supply.requirement, rootAlias);
+          }
+          const activation = `${component.path}#${component.declaration.name}:${[...forwarded].sort().map(([key, value]) => `${key}=${value}`).join(",")}`;
+          if (!active.has(activation)) {
+            active.add(activation);
+            collectActionRequirements(component.declaration.actions, forwarded, requirements);
+            collectStructureRequirements(project, component.path, component.declaration.structure, forwarded, components, requirements, active, diagnostics);
+            active.delete(activation);
+          }
+        }
+      }
+      collectStructureRequirements(project, modulePath, node.children, scopeAliases, components, requirements, active, diagnostics);
+      if (node.nodeKind === "use") {
+        for (const slot of node.slots) collectStructureRequirements(project, modulePath, slot.children, scopeAliases, components, requirements, active, diagnostics);
+      }
+    }
+  }
+
+  function collectActionRequirements(
+    actions: ActionDeclaration[],
+    scopeAliases: Map<string, string>,
+    requirements: Map<string, ReachableRequirement>,
+  ): void {
+    for (const action of actions) {
+      for (const step of allActionSteps(action.steps)) {
+        if (step.kind !== "await") continue;
+        const rootAlias = scopeAliases.get(step.capability);
+        const requirement = rootAlias ? requirements.get(rootAlias) : undefined;
+        if (!requirement) continue;
+        requirement.operations.add(step.operation);
+        if (step.timeout) requirement.timeouts.add(`${step.timeout.value}${step.timeout.unit}`);
+        if (step.retry?.kind === "bounded") {
+          requirement.retries.add(`max=${step.retry.max};backoff=${step.retry.backoff?.value ?? 0}${step.retry.backoff?.unit ?? "ms"};on=${[...step.retry.failures].sort().join(",")}`);
+        }
+      }
+    }
+  }
+
+  function validateBindingIdentity(
+    requirement: ReachableRequirement,
+    binding: CapabilityBindingConfig,
+    digest: string,
+    target: TargetConfig,
+    configFile: string,
+    diagnostics: Diagnostic[],
+  ): void {
+    const expected = requirement.contract;
+    if (binding.contract.module !== expected.path || binding.contract.name !== expected.declaration.name) {
+      diagnostics.push(errorDiagnostic("MYL5005", `Binding \`${requirement.alias}\` names incompatible contract \`${binding.contract.module}#${binding.contract.name}\` in ${configFile}.`, requirement.requirement.span));
+    }
+    if (binding.contract.digest !== digest) {
+      diagnostics.push(errorDiagnostic("MYL5019", `Binding \`${requirement.alias}\` has a stale contract digest; expected \`${digest}\` in ${configFile}.`, requirement.requirement.span));
+    }
+    if (!binding.adapter.targets.includes(target.type) && !binding.adapter.targets.includes(target.id)) {
+      diagnostics.push(errorDiagnostic("MYL5018", `Adapter \`${binding.adapter.id}@${binding.adapter.version}\` cannot enforce target \`${target.type}:${target.id}\`.`, requirement.requirement.span));
+    }
+    if (!/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(binding.adapter.integrity)) {
+      diagnostics.push(errorDiagnostic("MYL5019", `Adapter \`${binding.adapter.id}\` must use a pinned sha256/sha384/sha512 integrity identity in ${configFile}.`, requirement.requirement.span));
+    }
+    if (binding.source?.integrity && !/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(binding.source.integrity)) {
+      diagnostics.push(errorDiagnostic("MYL5019", `Adapter source for \`${binding.adapter.id}\` must use a pinned sha256/sha384/sha512 integrity identity in ${configFile}.`, requirement.requirement.span));
+    }
+    const secretOption = findSecretOption(binding.publicOptions);
+    if (secretOption) {
+      diagnostics.push(errorDiagnostic("MYL5017", `Adapter \`${binding.adapter.id}\` public option \`${secretOption}\` is secret-shaped and cannot enter build artifacts.`, requirement.requirement.span));
+    }
+    if (binding.source?.module && (binding.source.module.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(binding.source.module))) {
+      diagnostics.push(errorDiagnostic("MYL5017", `Adapter \`${binding.adapter.id}\` source module must not expose an absolute filesystem path.`, requirement.requirement.span));
+    }
+  }
+
+  function validateGrant(
+    requirement: ReachableRequirement,
+    grant: CapabilityGrantConfig,
+    requested: Record<string, PublicConfigValue[]>,
+    configFile: string,
+    diagnostics: Diagnostic[],
+  ): void {
+    const reachable = [...requirement.operations].sort(compareBytes);
+    const granted = [...new Set(grant.operations)].sort(compareBytes);
+    const missingOperations = reachable.filter((operation) => !granted.includes(operation));
+    const excessOperations = granted.filter((operation) => !reachable.includes(operation));
+    if (missingOperations.length > 0) {
+      diagnostics.push(errorDiagnostic("MYL5006", `Grant \`${requirement.alias}\` is missing reachable operation(s): ${missingOperations.join(", ")} in ${configFile}.`, requirement.requirement.span));
+    }
+    if (excessOperations.length > 0) {
+      diagnostics.push(errorDiagnostic("MYL5006", `Grant \`${requirement.alias}\` grants unreachable operation(s): ${excessOperations.join(", ")} in ${configFile}.`, requirement.requirement.span));
+    }
+    const effective = normalizeGrantPermissions(grant);
+    for (const [name, values] of Object.entries(requested)) {
+      if (reachable.length > 0) {
+        const missing = values.filter((value) => !includesCanonical(effective[name] ?? [], value));
+        if (missing.length > 0) diagnostics.push(errorDiagnostic("MYL5006", `Grant \`${requirement.alias}\` is missing requested permission \`${name}\` in ${configFile}.`, requirement.requirement.span));
+      }
+    }
+    for (const [name, values] of Object.entries(effective)) {
+      const excess = values.filter((value) => !includesCanonical(requested[name] ?? [], value));
+      if (excess.length > 0) diagnostics.push(errorDiagnostic("MYL5006", `Grant \`${requirement.alias}\` broadens source permission \`${name}\` in ${configFile}.`, requirement.requirement.span));
+    }
+  }
+
+  function validateContractPermissions(
+    contract: CapabilityDeclaration,
+    config: MyelinConfig,
+    target: TargetConfig,
+    diagnostics: Diagnostic[],
+  ): void {
+    const allowed = permissionSchemas[contract.effectClass];
+    const names = new Set(contract.permissions.map((permission) => permission.name));
+    for (const permission of contract.permissions) {
+      if (!allowed?.has(permission.name)) {
+        diagnostics.push(errorDiagnostic("MYL5006", `Permission \`${permission.name}\` is unsupported for ${contract.effectClass} capabilities.`, permission.span));
+      }
+      if (["origin", "externalOrigin", "redirectOrigin"].includes(permission.name)) {
+        if (typeof permission.value !== "string" || !isAllowedOrigin(permission.value, config.capabilities?.policy?.allowLoopbackDevelopmentOrigins === true)) {
+          diagnostics.push(errorDiagnostic("MYL5006", `Permission \`${permission.name}\` must be an exact HTTPS origin${config.capabilities?.policy?.allowLoopbackDevelopmentOrigins ? " or explicit loopback development origin" : ""}.`, permission.span));
+        }
+      }
+      if (permission.name === "method" && (typeof permission.value !== "string" || !["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT"].includes(permission.value))) {
+        diagnostics.push(errorDiagnostic("MYL5006", "Network methods must be explicit standard HTTP methods.", permission.span));
+      }
+      if (["requestBytes", "responseBytes", "quota", "count", "size", "amount"].includes(permission.name)
+        && (typeof permission.value !== "number" || !Number.isFinite(permission.value) || permission.value < 0)) {
+        diagnostics.push(errorDiagnostic("MYL5006", `Permission \`${permission.name}\` must be a finite non-negative number.`, permission.span));
+      }
+    }
+    const requireNames = (required: string[]): void => {
+      const missing = required.filter((name) => !names.has(name));
+      if (missing.length > 0) diagnostics.push(errorDiagnostic("MYL5006", `${contract.effectClass} capability \`${contract.name}\` is missing required permission constraint(s): ${missing.join(", ")}.`, contract.span));
+    };
+    switch (contract.effectClass) {
+      case "network":
+        requireNames(["origin", "method"]);
+        break;
+      case "storage":
+        requireNames(["namespace", "operation", "persistence", "sensitivity", "quota"]);
+        if (!names.has("key") && !names.has("prefix")) diagnostics.push(errorDiagnostic("MYL5006", `storage capability \`${contract.name}\` must constrain keys or prefixes.`, contract.span));
+        break;
+      case "navigation":
+        requireNames(["history"]);
+        if (!names.has("route") && !names.has("externalOrigin")) diagnostics.push(errorDiagnostic("MYL5006", `navigation capability \`${contract.name}\` must constrain routes or external origins.`, contract.span));
+        break;
+      case "form":
+        requireNames(["form"]);
+        break;
+      case "files":
+        requireNames(["operation", "accept", "count", "size"]);
+        break;
+      case "analytics":
+        requireNames(["event", "purpose"]);
+        break;
+      case "authentication":
+        requireNames(["operation", "provider", "redirectOrigin", "scope"]);
+        break;
+      case "payments":
+        requireNames(["operation", "currency", "amount", "provider", "confirmation"]);
+        if (!contract.permissions.some((permission) => permission.name === "confirmation" && permission.value === true)) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Payment capabilities must require explicit user confirmation.", contract.span));
+        }
+        break;
+      case "custom":
+        requireNames(["class", "operation", "resource", "redaction"]);
+        break;
+    }
+    if (contract.effectClass === "storage" && contract.permissions.some((permission) => permission.name === "sensitivity" && permission.value === "secret") && target.type === "vanilla") {
+      diagnostics.push(errorDiagnostic("MYL5018", "Vanilla browser storage cannot enforce secret storage.", contract.span));
+    }
+    if (contract.effectClass === "files" && contract.permissions.some((permission) => permission.name === "path")) {
+      diagnostics.push(errorDiagnostic("MYL5018", "File capabilities must be user-mediated and cannot receive ambient filesystem paths.", contract.span));
+    }
+    if (contract.effectClass === "custom") {
+      const classId = contract.permissions.find((permission) => permission.name === "class")?.value;
+      const policy = typeof classId === "string" ? config.capabilities?.policy?.customClasses?.[classId] : undefined;
+      if (!policy || (!policy.targets.includes(target.type) && !policy.targets.includes(target.id))) {
+        diagnostics.push(errorDiagnostic("MYL5018", `Custom capability class \`${String(classId ?? "")}\` has no target-enforceable registered project policy.`, contract.span));
+      } else {
+        const operations = contract.permissions.filter((permission) => permission.name === "operation").map((permission) => String(permission.value));
+        const resources = contract.permissions.filter((permission) => permission.name === "resource").map((permission) => String(permission.value));
+        const redaction = contract.permissions.find((permission) => permission.name === "redaction")?.value;
+        if (operations.some((operation) => !policy.operations.includes(operation))
+          || resources.some((resource) => !policy.resources.includes(resource))
+          || redaction !== policy.redaction) {
+          diagnostics.push(errorDiagnostic("MYL5006", `Custom capability class \`${classId}\` exceeds its registered operation, resource, or redaction policy.`, contract.span));
+        }
+      }
+    }
+  }
+
+  function normalizeSourcePermissions(contract: CapabilityDeclaration): Record<string, PublicConfigValue[]> {
+    const result: Record<string, PublicConfigValue[]> = {};
+    for (const permission of contract.permissions) {
+      const values = result[permission.name] ?? [];
+      values.push((permission.value ?? true) as PublicConfigValue);
+      result[permission.name] = values;
+    }
+    return canonicalPermissions(result);
+  }
+
+  function normalizeGrantPermissions(grant: CapabilityGrantConfig): Record<string, PublicConfigValue[]> {
+    return canonicalPermissions(Object.fromEntries(Object.entries(grant.permissions).map(([name, value]) => [
+      name,
+      Array.isArray(value) ? value : [value],
+    ])));
+  }
+
+  function canonicalPermissions(value: Record<string, PublicConfigValue[]>): Record<string, PublicConfigValue[]> {
+    return Object.fromEntries(Object.entries(value)
+      .sort(([left], [right]) => compareBytes(left, right))
+      .map(([name, values]) => [name, [...values].sort(compareCanonical)]));
+  }
+
+  function intersectPermissions(
+    requested: Record<string, PublicConfigValue[]>,
+    granted: Record<string, PublicConfigValue[]>,
+  ): Record<string, PublicConfigValue[]> {
+    return canonicalPermissions(Object.fromEntries(Object.entries(granted)
+      .map(([name, values]) => [name, values.filter((value) => includesCanonical(requested[name] ?? [], value))])
+      .filter(([, values]) => values.length > 0)));
+  }
+
+  function canonicalAdapter(binding: CapabilityBindingConfig): CapabilityManifestEntry["adapter"] {
+    return {
+      id: binding.adapter.id,
+      version: binding.adapter.version,
+      integrity: binding.adapter.integrity,
+      targets: [...binding.adapter.targets].sort(compareBytes),
+    };
+  }
+
+  function canonicalType(type: TypeNode): unknown {
+    switch (type.kind) {
+      case "scalar": return { kind: type.kind, name: type.name };
+      case "optional": return { kind: type.kind, inner: canonicalType(type.inner) };
+      case "list": return { kind: type.kind, element: canonicalType(type.element) };
+      case "record": return {
+        kind: type.kind,
+        fields: type.fields.map((field) => ({ name: field.name, type: canonicalType(field.type) })).sort(compareCanonical),
+      };
+    }
+  }
+
+  function isAllowedOrigin(value: string, allowLoopback: boolean): boolean {
+    try {
+      const parsed = new URL(value);
+      if (parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) return false;
+      if (parsed.protocol === "https:") return !parsed.hostname.includes("*");
+      return allowLoopback
+        && parsed.protocol === "http:"
+        && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)
+        && !parsed.hostname.includes("*");
+    } catch {
+      return false;
+    }
+  }
+
+  function includesCanonical(values: PublicConfigValue[], value: PublicConfigValue): boolean {
+    const expected = JSON.stringify(value);
+    return values.some((candidate) => JSON.stringify(candidate) === expected);
+  }
+
+  function findSecretOption(value: Record<string, PublicConfigValue> | undefined): string | undefined {
+    if (!value) return undefined;
+    const pattern = /(?:api[-_]?key|auth|authorization|cookie|credential|header|password|private[-_]?key|secret|session|token)/iu;
+    const visit = (entry: PublicConfigValue, prefix: string): string | undefined => {
+      if (Array.isArray(entry)) {
+        for (let index = 0; index < entry.length; index += 1) {
+          const found = visit(entry[index]!, `${prefix}[${index}]`);
+          if (found) return found;
+        }
+        return undefined;
+      }
+      if (!entry || typeof entry !== "object") return undefined;
+      for (const [key, child] of Object.entries(entry)) {
+        const location = prefix ? `${prefix}.${key}` : key;
+        if (pattern.test(key)) return location;
+        const found = visit(child, location);
+        if (found) return found;
+      }
+      return undefined;
+    };
+    return visit(value, "");
+  }
+
+  function compareCanonical(left: unknown, right: unknown): number {
+    return compareBytes(JSON.stringify(left), JSON.stringify(right));
+  }
+
+  function compareBytes(left: string, right: string): number {
+    return Buffer.from(left).compare(Buffer.from(right));
+  }
 
 function visibleSymbols<T>(
   project: MyelinProject,
