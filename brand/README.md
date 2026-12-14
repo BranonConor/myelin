@@ -63,6 +63,21 @@ Use Liquid Crystal only at high visual prominence and 32px or larger. A matching
 high-resolution source is available at
 [`assets/myelin-app-icon-liquid-crystal.svg`](assets/myelin-app-icon-liquid-crystal.svg).
 
+### Black Diamond experiment
+
+[`assets/myelin-icon-black-diamond.svg`](assets/myelin-icon-black-diamond.svg)
+is a direct monochrome copy of Liquid Crystal. It preserves the convex lens,
+amorphous highlights, refraction, caustics, and polished rim while replacing
+every blue-violet/cyan value with neutral black, white, or silver. This is the
+most luxurious rendering that still reproduces without hue.
+
+Its highlights are intentionally stronger than Liquid Crystal, and a subtle
+noise-displacement filter bends the reflective rim so edge light feels refracted
+through imperfect glass rather than drawn along a mathematically clean border.
+
+A matching high-resolution source is available at
+[`assets/myelin-app-icon-black-diamond.svg`](assets/myelin-app-icon-black-diamond.svg).
+
 ## Palette
 
 | Role | Value | Use |
@@ -123,9 +138,11 @@ brand/
   assets/
     app-icon.svg
     favicon.svg
+    myelin-app-icon-black-diamond.svg
     myelin-app-icon-glass.svg
     myelin-app-icon-liquid-crystal.svg
     myelin-icon.svg
+    myelin-icon-black-diamond.svg
     myelin-icon-black.svg
     myelin-icon-glass.svg
     myelin-icon-liquid-crystal.svg
