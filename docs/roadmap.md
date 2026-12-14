@@ -99,9 +99,15 @@ remains the default compatibility mode.
 
 **Depends on:** M1.
 
+**Design contract:**
+[RFC 0002: Components, composition, keyed lists, and modules](rfcs/0002-components-composition-and-modules.md).
+
+**Status:** Proposed design for explicit language version 0.3; RFC acceptance,
+implementation, and conformance work have not landed.
+
 **Scope**
 
-- accepted RFCs for components, inputs, slots, events, keyed lists, and modules;
+- accepted RFC for components, inputs, slots, events, keyed lists, and modules;
 - explicit component data flow and local-state isolation;
 - conditional and repeated semantic structure;
 - static import/export graph and transitive source identity;
