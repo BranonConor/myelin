@@ -129,6 +129,12 @@ and browser-observable identity conformance are implemented.
 
 **Depends on:** M2.
 
+**Design contract:**
+[RFC 0003: Async effects and typed capability permissions](rfcs/0003-async-effects-and-typed-capabilities.md).
+
+**Status:** RFC in review for explicit language version 0.4. No M3 runtime,
+checker, capability adapter, or permission-grant semantics are Current.
+
 **Scope**
 
 - accepted structured-concurrency and capability RFCs;
