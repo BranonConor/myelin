@@ -3,12 +3,43 @@ import { performanceProfile, selectRendererSupport } from "./render/policy.js";
 const canvas = document.querySelector("#signal-field");
 const status = document.querySelector(".renderer-status");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const motionToggle = document.querySelector("[data-motion-toggle]");
 const pointer = { x: .72, y: .24 };
 let renderer;
 let frame;
 let active = true;
 let lastFrame = 0;
 let profile = performanceProfile();
+
+function motionOverride() {
+  try {
+    return localStorage.getItem("myelin-motion") === "on";
+  } catch (error) {
+    console.warn("Unable to read the Myelin motion preference.", error);
+    return false;
+  }
+}
+
+function setMotionOverride(enabled) {
+  try {
+    if (enabled) localStorage.setItem("myelin-motion", "on");
+    else localStorage.removeItem("myelin-motion");
+  } catch (error) {
+    console.warn("Unable to save the Myelin motion preference.", error);
+  }
+}
+
+const forcedMotion = motionOverride();
+document.documentElement.classList.toggle("motion-enabled", forcedMotion);
+motionToggle.textContent = forcedMotion
+  ? "Motion: on"
+  : reducedMotion.matches
+    ? "Enable motion"
+    : "Motion: auto";
+motionToggle.addEventListener("click", () => {
+  setMotionOverride(!forcedMotion);
+  location.reload();
+});
 
 async function lowPowerPreference() {
   const connection = navigator.connection;
@@ -61,14 +92,15 @@ async function initializeRenderer() {
   const selection = selectRendererSupport({
     hasWebGPU: Boolean(navigator.gpu),
     hasWebGL,
-    reducedMotion: reducedMotion.matches,
-    ...power,
+    reducedMotion: reducedMotion.matches && !forcedMotion,
+    saveData: power.saveData && !forcedMotion,
+    lowPower: power.lowPower && !forcedMotion,
   });
   if (selection === "static") {
     canvas.hidden = true;
-    const constrained = reducedMotion.matches || power.saveData || power.lowPower;
+    const constrained = !forcedMotion && (reducedMotion.matches || power.saveData || power.lowPower);
     document.documentElement.classList.toggle("contour-paused", constrained);
-    status.textContent = reducedMotion.matches
+    status.textContent = reducedMotion.matches && !forcedMotion
       ? "Reduced-motion contour"
       : power.saveData || power.lowPower
         ? "Low-power contour"
