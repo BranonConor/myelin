@@ -138,15 +138,23 @@ associated verification protocol.
 
 ## Context, dependencies, generation, and retention
 
-The trusted `conservative/1` extractor hashes a span/path-free strict AST
-projection, every reachable imported source digest, the authorized schema,
-resolution/context/capability/redaction/accessibility/target policy, pinned
-toolchain identity, and the entry authority projection. Newly added AST fields
-are included automatically rather than silently omitted. Capability manifests
-exclude their whole-project byte hash before authority hashing so unrelated
-soft declarations do not masquerade as authority changes; exact capability,
-permission, adapter, route, retry/outcome, accessibility and target changes
-remain global invalidation roots.
+The trusted `whole-source/1` extractor hashes the exact entry bytes, exact
+bytes for every reachable import, explicit canonical import-edge nodes, the
+authorized schema, resolution/context/capability/redaction/accessibility/target
+policy, pinned external inputs, the actual package lock and capability adapter
+identities, and the complete entry/import authority projection. This
+intentionally invalidates every intent for any reachable source-byte change.
+A narrower strict-AST profile remains unavailable until a complete versioned
+projection schema and conformance fixtures cover every decision-affecting AST
+field. Capability, permission, adapter, route, retry/outcome, accessibility,
+security-policy and target changes are global invalidation roots.
+
+Resolver module identity, pre-redacted public provider options, and the public
+harness command are context-bound. Secret-shaped keys and inline credentials
+are rejected before hashing; raw provider secrets and arbitrary private
+options never enter artifacts. Per-intent external snapshot descriptors are
+bound only to their owning intent, permitting selective retention when that
+intent's exact direct/transitive context is unchanged.
 
 `resolution.dependencies` is a closed map from authored intent IDs to authored
 intent IDs. Unknown IDs, duplicates and cycles fail before resolver invocation.

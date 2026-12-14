@@ -21,12 +21,12 @@ import {
 } from "./resolver.js";
 import type { LanguageVersion } from "./types.js";
 import { validateDocument } from "./validate.js";
-import { ArtifactError, canonicalJson, rawDigest, resolutionDigest } from "./resolution/canonical.js";
+import { ArtifactError, canonicalJson, resolutionDigest } from "./resolution/canonical.js";
 import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 import { inspectResolution } from "./resolution/inspect.js";
 import {
   generateResolutionProposalV2,
-  createDefaultToolchain,
+  loadConfiguredResolutionResolver,
   MockResolverV2,
   type ResolutionResolverV2,
 } from "./resolution/generation.js";
@@ -70,17 +70,9 @@ async function main(): Promise<void> {
         ]);
       }
       const project = await loadProject(file, cwd, "0.5");
-      const resolver = await loadResolverV2(config, cwd);
-      let packageLockDigest: string;
-      try {
-        packageLockDigest = rawDigest(await readFile(path.join(cwd, "package-lock.json")));
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        packageLockDigest = resolutionDigest("toolchain", { packageLock: "missing" });
-      }
+      const resolver = await loadConfiguredResolutionResolver(config, cwd);
       const proposal = await generateResolutionProposalV2(project, config, resolver, {
-        dependencies: config.resolution.dependencies,
-        toolchain: createDefaultToolchain(resolver, packageLockDigest),
+        projectRoot: cwd,
       });
       const proposalPath = flagString(args, "output")
         ? path.resolve(cwd, flagString(args, "output")!)
@@ -379,34 +371,6 @@ async function loadResolver(config: MyelinConfig | undefined, cwd: string): Prom
     ]);
   }
   return factory(provider.options);
-}
-
-async function loadResolverV2(config: MyelinConfig, cwd: string): Promise<ResolutionResolverV2> {
-  const provider = config.resolution.provider;
-  if (provider.adapter === "mock") return new MockResolverV2();
-  if (!provider.module) {
-    throw new MyelinError("Resolver module is missing.", [
-      errorDiagnostic("MYL3100", `Provider \`${provider.adapter}\` requires a module path.`),
-    ]);
-  }
-  const moduleUrl = pathToFileURL(path.resolve(cwd, provider.module)).href;
-  const loaded = await import(moduleUrl) as {
-    createResolutionResolverV2?: (options?: Record<string, unknown>) => ResolutionResolverV2;
-  };
-  if (typeof loaded.createResolutionResolverV2 !== "function") {
-    throw new MyelinError("Resolver module is invalid.", [
-      errorDiagnostic("MYL3101", "V2 resolver modules must export `createResolutionResolverV2(options)`."),
-    ]);
-  }
-  const resolver = loaded.createResolutionResolverV2(provider.options);
-  if (!resolver || typeof resolver.id !== "string" || typeof resolver.version !== "string"
-    || !/^sha256:[0-9a-f]{64}$/u.test(resolver.contentDigest)
-    || typeof resolver.deterministic !== "boolean" || typeof resolver.resolve !== "function") {
-    throw new MyelinError("Resolver module is invalid.", [
-      errorDiagnostic("MYL3101", "V2 resolver identity and bounded resolve(request) contract are incomplete."),
-    ]);
-  }
-  return resolver;
 }
 
 function defaultLockPath(file: string, config: MyelinConfig | undefined, cwd: string): string {

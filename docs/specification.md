@@ -820,7 +820,8 @@ kind/prompt, unsafe CSS token values, and security-relevant authority keys.
 The v2 reader additionally validates closed typed schemas, authored identity,
 graph/declaration/schema bindings, complete context closures/digests and
 embedded decision/provenance references. The trusted extractor recomputes
-`conservative/1` policy/toolchain/authority roots. It does not authenticate
+`whole-source/1` exact entry/import bytes and edges plus policy, public
+configuration, toolchain, capability-adapter, and authority roots. It does not authenticate
 producer provenance or approval.
 The legacy checker does not validate unknown element properties, duplicate
 design token names, legacy invariant expressions, accessibility requirement

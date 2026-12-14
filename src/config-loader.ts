@@ -92,8 +92,24 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (typeof value.resolution.provider.adapter !== "string") {
     throw configError(file, "`resolution.provider.adapter` must be a string.");
   }
+  if (value.resolution.provider.module !== undefined
+    && (typeof value.resolution.provider.module !== "string"
+      || path.isAbsolute(value.resolution.provider.module)
+      || value.resolution.provider.module.includes("\\")
+      || value.resolution.provider.module.split("/").includes(".."))) {
+    throw configError(file, "`resolution.provider.module` must be a portable project-relative module path.");
+  }
+  if (value.resolution.provider.options !== undefined) {
+    assertPublicConfig(value.resolution.provider.options, file, "resolution.provider.options");
+  }
   if (!["cli", "ide", "external"].includes(String(value.resolution.harness.mode))) {
     throw configError(file, "`resolution.harness.mode` must be cli, ide, or external.");
+  }
+  if (value.resolution.harness.command !== undefined) {
+    if (typeof value.resolution.harness.command !== "string"
+      || secretValuePattern.test(value.resolution.harness.command)) {
+      throw configError(file, "`resolution.harness.command` must be a public command without inline credentials.");
+    }
   }
   if (value.resolution.artifactVersion !== undefined && value.resolution.artifactVersion !== 1 && value.resolution.artifactVersion !== 2) {
     throw configError(file, "`resolution.artifactVersion` must be 1 or 2.");
@@ -117,11 +133,39 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
       for (const [owner, dependencies] of Object.entries(value.resolution.dependencies)) {
         if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(owner)
           || !Array.isArray(dependencies)
+          || new Set(dependencies).size !== dependencies.length
           || dependencies.some((dependency) =>
             typeof dependency !== "string" || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(dependency))) {
           throw configError(file, "`resolution.dependencies` contains an invalid authored ID or dependency list.");
         }
       }
+    }
+    if (value.resolution.externalInputs !== undefined) {
+      if (!isRecord(value.resolution.externalInputs)) {
+        throw configError(file, "`resolution.externalInputs` must map authored IDs to pinned snapshot descriptors.");
+      }
+      for (const [intent, inputs] of Object.entries(value.resolution.externalInputs)) {
+        if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(intent) || !Array.isArray(inputs)) {
+          throw configError(file, "`resolution.externalInputs` contains an invalid authored ID or input list.");
+        }
+        for (const input of inputs) {
+          if (!isRecord(input)
+            || typeof input.id !== "string"
+            || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(input.id)
+            || typeof input.mediaType !== "string"
+            || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/u.test(input.mediaType)
+            || typeof input.storageId !== "string"
+            || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(input.storageId)
+            || (input.encoding !== "raw" && input.encoding !== "jcs")
+            || typeof input.digest !== "string"
+            || !/^sha256:[0-9a-f]{64}$/u.test(input.digest)) {
+            throw configError(file, `External inputs for \`${intent}\` must be pinned non-secret snapshot descriptors.`);
+          }
+        }
+      }
+    }
+    if (value.resolution.contextPolicy !== undefined) {
+      assertPublicConfig(value.resolution.contextPolicy, file, "resolution.contextPolicy");
     }
   }
   if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5") {
@@ -205,9 +249,22 @@ function validateCapabilities(value: unknown, file: string): void {
   }
 }
 
-const secretKeyPattern = /^(?:api[-_]?key|auth|auth(?:orization)?[-_]?header|authorization|card|card[-_]?number|claim|claims|cookie|cookie[-_]?header|credential|headers?|password|payment[-_]?detail|private[-_]?key|provider[-_]?assertion|raw[-_]?assertion|refresh[-_]?token|secret|session|token|access[-_]?token)$/iu;
+const secretKeys = new Set([
+  "apikey", "auth", "authheader", "authorization", "authorizationheader", "card", "cardnumber",
+  "claim", "claims", "cookie", "cookieheader", "credential", "header", "headers", "password",
+  "paymentdetail", "privatekey", "providerassertion", "rawassertion", "refreshtoken", "secret",
+  "session", "token", "accesstoken",
+]);
+const secretValuePattern = /(?:bearer\s+[A-Za-z0-9._~-]+|(?:api[-_]?key|password|private[-_]?key|secret|token)\s*[:=])/iu;
 
 function assertPublicConfig(value: unknown, file: string, location: string): void {
+  const isSecretKey = (key: string): boolean => {
+    const separated = key.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
+    const normalized = separated.replace(/[-_]/gu, "");
+    return secretKeys.has(normalized)
+      || separated.split(/[-_]/gu).some((part) =>
+        ["auth", "authorization", "credential", "password", "secret", "session", "token"].includes(part));
+  };
   const visit = (entry: unknown, path: string): void => {
     if (entry === null || ["string", "number", "boolean"].includes(typeof entry)) return;
     if (Array.isArray(entry)) {
@@ -216,9 +273,9 @@ function assertPublicConfig(value: unknown, file: string, location: string): voi
     }
     if (!isRecord(entry)) throw configError(file, `\`${path}\` must contain only environment-safe JSON values.`);
     for (const [key, child] of Object.entries(entry)) {
-      if (secretKeyPattern.test(key)) {
+      if (isSecretKey(key)) {
         throw new MyelinError("Invalid Myelin configuration.", [
-          errorDiagnostic("MYL5017", `${file}: \`${path}.${key}\` is secret-shaped and cannot enter public capability configuration.`),
+          errorDiagnostic("MYL5017", `${file}: \`${path}.${key}\` is secret-shaped and cannot enter public configuration.`),
         ]);
       }
       visit(child, `${path}.${key}`);

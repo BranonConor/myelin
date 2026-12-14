@@ -1,5 +1,4 @@
 import path from "node:path";
-import { readFile } from "node:fs/promises";
 import type { MyelinConfig } from "../config.js";
 import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
@@ -8,15 +7,20 @@ import { errorDiagnostic, MyelinError } from "../diagnostics.js";
 import { loadProject } from "../project.js";
 import { validateDocument } from "../validate.js";
 import type { Diagnostic } from "../types.js";
-import { ArtifactError, rawDigest, resolutionDigest } from "./canonical.js";
+import { ArtifactError, resolutionDigest } from "./canonical.js";
 import {
   artifactDiagnostic, decisionDigest, readResolutionArtifact, sortArtifactDiagnostics, v2Unavailable,
   type ArtifactDiagnostic,
 } from "./artifact.js";
 import { checkProposalSource, createIntentInventory, loadIntentIndex } from "./identity.js";
 import type { IntentKey, IntentRecord, ResolutionDecisionV2 } from "./contracts.js";
-import { assessProposalStaleness, verifyProposalContext } from "./context.js";
-import { createDefaultToolchain, materializeResolutionV2, type ResolutionResolverV2 } from "./generation.js";
+import {
+  assessProposalStaleness,
+  createIntentDependencyGraph,
+  verifyProposalContext,
+  type DecisionStaleness,
+} from "./context.js";
+import { loadConfiguredResolutionResolver, materializeResolutionV2 } from "./generation.js";
 
 export interface ResolutionStatusDiagnostic extends Diagnostic {
   reason: string;
@@ -111,30 +115,17 @@ export async function inspectResolution(
           sourceCurrent = false;
           result.diagnostics.push(artifactDiagnostic(error));
         }
-        let staleness = new Map<string, ReturnType<typeof assessProposalStaleness>[number]>();
-        if (artifact.contextProfile === "conservative/1" && config) {
-          let packageLockDigest: string;
-          try {
-            packageLockDigest = rawDigest(await readFile(path.join(root, "package-lock.json")));
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-            packageLockDigest = resolutionDigest("toolchain", { packageLock: "missing" });
-          }
-          const resolverIdentity = artifact.provenance[0]?.resolverAdapter ?? {
-            id: "unknown", version: "0", contentDigest: `sha256:${"0".repeat(64)}`,
-          };
-          const resolver: ResolutionResolverV2 = {
-            ...resolverIdentity,
-            deterministic: artifact.provenance.every((entry) => entry.model.kind === "not-applicable"),
-            async resolve() { throw new Error("Inspection never invokes a resolver."); },
-          };
-          const currentToolchain = createDefaultToolchain(resolver, packageLockDigest);
-          const assessed = assessProposalStaleness(artifact, project, config, sourceCurrent, currentToolchain);
+        let staleness = new Map<string, DecisionStaleness>();
+        let trustedDependencies = new Map<string, readonly string[]>();
+        if (artifact.contextProfile === "whole-source/1" && config) {
+          const resolver = await loadConfiguredResolutionResolver(config, root);
+          const assessed = await assessProposalStaleness(artifact, project, config, root, resolver, sourceCurrent);
           staleness = new Map(assessed
             .map((entry) => [entry.intentKey.authoredId, entry]));
+          trustedDependencies = createIntentDependencyGraph(result.intents, config.resolution.dependencies).dependencies;
           result.contextValid = assessed.every((entry) => entry.state === "current");
           if (result.contextValid) {
-            verifyProposalContext(artifact, project, config, currentToolchain);
+            await verifyProposalContext(artifact, project, config, root, resolver);
           } else if (sourceCurrent) {
             result.diagnostics.push(artifactDiagnostic(new ArtifactError(
               "/context",
@@ -147,7 +138,6 @@ export async function inspectResolution(
         result.decisions = artifact.decisions.map((decision) => {
           const effective = materialized.decisions.filter((value) =>
             value.intentKey.authoredId === decision.intentKey.authoredId);
-          const dependencyPrefix = "decision:";
           const intent = artifact.intents.find((candidate) =>
             candidate.intentKey.authoredId === decision.intentKey.authoredId)!;
           const digest = decisionDigest(decision);
@@ -162,8 +152,7 @@ export async function inspectResolution(
             schema: decision.schema,
             directContextDigest: decision.directContextDigest,
             transitiveContextDigest: decision.transitiveContextDigest,
-            dependencies: intent.contextRoots.filter((key) => key.startsWith(dependencyPrefix))
-              .map((key) => key.slice(dependencyPrefix.length)),
+            dependencies: [...(trustedDependencies.get(decision.intentKey.authoredId) ?? [])],
             values: decision.values,
             effectiveValues: Object.fromEntries(effective.map((value) => [value.token, value.effective])),
             overrides: effective.filter((value) => value.overridden).map((value) => value.token),

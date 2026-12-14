@@ -1,8 +1,19 @@
-import { getTargetConfigs, type MyelinConfig } from "../config.js";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { validateCapabilityBindings } from "../capability-checker.js";
-import type { MyelinDocument, MyelinProject } from "../types.js";
-import { ArtifactError, canonicalJson, compareUtf8, resolutionDigest } from "./canonical.js";
 import {
+  getTargetConfigs,
+  type MyelinConfig,
+  type PublicConfigValue,
+  type ResolutionExternalInput,
+} from "../config.js";
+import type { MyelinDocument, MyelinProject, StructuralNode } from "../types.js";
+import { decisionDigest } from "./artifact.js";
+import { ArtifactError, canonicalJson, compareUtf8, rawDigest, resolutionDigest } from "./canonical.js";
+import {
+  CATALOG_DIGEST,
+  PRESENTATION_CATALOG,
+  RESOLUTION_SCHEMAS,
   type ContextNodeV1,
   type IntentRecord,
   type PolicyDigests,
@@ -10,8 +21,14 @@ import {
   type ResolutionProposalV2,
   type ToolchainV2,
 } from "./contracts.js";
-import { decisionDigest } from "./artifact.js";
 import { createIntentInventory } from "./identity.js";
+import { schemaDocument } from "./schema.js";
+
+export interface ResolverImplementationIdentity {
+  id: string;
+  version: string;
+  contentDigest: string;
+}
 
 export interface IntentDependencyGraph {
   dependencies: Map<string, string[]>;
@@ -25,39 +42,41 @@ export interface IntentContextBinding {
   transitiveContextDigest: string;
 }
 
-export interface ResolutionContextSnapshot {
-  profile: "myelin-resolution-context/1";
-  contextProfile: "conservative/1";
+export interface ResolutionWorkspaceSnapshot {
+  profile: "myelin-resolution-workspace/1";
+  contextProfile: "whole-source/1";
+  sourceGraphDigest: string;
+  configDigest: string;
   nodes: ContextNodeV1[];
+  inputs: ResolutionProposalV2["context"]["inputs"];
   bindings: Map<string, IntentContextBinding>;
   dependencies: IntentDependencyGraph;
   policyDigests: PolicyDigests;
+  toolchain: ToolchainV2;
   authorityDigest: string;
+  publicResolutionConfig: PublicConfigValue;
 }
 
 export interface DecisionStaleness {
   intentKey: IntentRecord["intentKey"];
   state: "current" | "retainable" | "stale";
-  reasons: Array<"intent-changed" | "schema-changed" | "direct-context-changed" | "transitive-context-changed" | "dependency-stale" | "intent-removed">;
+  reasons: Array<
+    "intent-changed"
+    | "schema-changed"
+    | "direct-context-changed"
+    | "transitive-context-changed"
+    | "dependency-stale"
+    | "intent-removed"
+  >;
   dependencyPath: string[];
   currentDirectContextDigest: string | null;
   currentTransitiveContextDigest: string | null;
 }
 
-export interface ContextBuildOptions {
-  dependencies?: Readonly<Record<string, readonly string[]>>;
-  toolchain: ToolchainV2;
-  policyInputs?: Partial<Record<keyof PolicyDigests, unknown>>;
-}
-
-export interface ContextState {
-  nodes: Map<string, ContextNodeV1>;
-  bindings: Map<string, IntentContextBinding>;
-  graph: IntentDependencyGraph;
-  commonRoots: string[];
-  schemaRoots: Map<string, string>;
-  policyDigests: PolicyDigests;
-  authorityDigest: string;
+export interface WorkspaceSnapshotOptions {
+  resolver: ResolverImplementationIdentity;
+  decisions?: ReadonlyMap<string, ResolutionDecisionV2>;
+  allowMissingDecisions?: boolean;
 }
 
 export function createIntentDependencyGraph(
@@ -67,7 +86,8 @@ export function createIntentDependencyGraph(
   const ids = new Set(intents.map((intent) => intent.intentKey.authoredId));
   for (const id of Object.keys(configured)) {
     if (!ids.has(id)) {
-      throw new ArtifactError(`/dependencies/${id}`, "Dependency owner is not a current intent.", "MYL2212", null, null, [id]);
+      throw new ArtifactError(`/resolution/dependencies/${id}`,
+        "Dependency owner is not a current intent.", "MYL2211", null, null, [id]);
     }
   }
   const dependencies = new Map<string, string[]>();
@@ -75,27 +95,32 @@ export function createIntentDependencyGraph(
     const id = intent.intentKey.authoredId;
     const values = [...configured[id] ?? []].sort(compareUtf8);
     if (new Set(values).size !== values.length) {
-      throw new ArtifactError(`/dependencies/${id}`, "Duplicate intent dependency.", "MYL2212");
+      throw new ArtifactError(`/resolution/dependencies/${id}`, "Duplicate intent dependency.", "MYL2212");
     }
     for (const dependency of values) {
       if (!ids.has(dependency)) {
-        throw new ArtifactError(`/dependencies/${id}`, "Unknown intent dependency.", "MYL2211", null, null, [id, dependency]);
+        throw new ArtifactError(`/resolution/dependencies/${id}`,
+          "Unknown intent dependency.", "MYL2211", null, null, [id, dependency]);
       }
-      if (dependency === id) throw new ArtifactError(`/dependencies/${id}`, "Intent dependency cycle.", "MYL2212");
+      if (dependency === id) {
+        throw new ArtifactError(`/resolution/dependencies/${id}`,
+          "Intent dependency cycle.", "MYL2212", null, null, [id, dependency]);
+      }
     }
     dependencies.set(id, values);
   }
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const order: string[] = [];
-  const visit = (id: string, path: string[]): void => {
+  const visit = (id: string, chain: string[]): void => {
     if (visiting.has(id)) {
-      throw new ArtifactError(`/dependencies/${id}`, `Intent dependency cycle: ${[...path, id].join(" -> ")}.`, "MYL2212",
-        null, null, [...path, id]);
+      throw new ArtifactError(`/resolution/dependencies/${id}`,
+        `Intent dependency cycle: ${[...chain, id].join(" -> ")}.`,
+        "MYL2212", null, null, [...chain, id]);
     }
     if (visited.has(id)) return;
     visiting.add(id);
-    for (const dependency of dependencies.get(id) ?? []) visit(dependency, [...path, id]);
+    for (const dependency of dependencies.get(id) ?? []) visit(dependency, [...chain, id]);
     visiting.delete(id);
     visited.add(id);
     order.push(id);
@@ -104,119 +129,219 @@ export function createIntentDependencyGraph(
   return { dependencies, order };
 }
 
-export function buildResolutionContext(
+export async function createResolutionWorkspaceSnapshot(
   project: MyelinProject,
   config: MyelinConfig,
+  root: string,
   intents: readonly IntentRecord[],
-  decisions: ReadonlyMap<string, ResolutionDecisionV2>,
-  options: ContextBuildOptions,
-): ResolutionContextSnapshot {
-  const state = createContextState(project, config, intents, options);
-  for (const id of state.graph.order) {
-    const intent = intents.find((candidate) => candidate.intentKey.authoredId === id)!;
-    const dependencyRoots = (state.graph.dependencies.get(id) ?? []).map((dependency) => {
-      const decision = decisions.get(dependency);
-      const binding = state.bindings.get(dependency);
-      if (!decision || !binding) {
-        throw new ArtifactError(`/dependencies/${id}`, "Dependency decision is unavailable.", "MYL2211");
-      }
+  options: WorkspaceSnapshotOptions,
+): Promise<ResolutionWorkspaceSnapshot> {
+  const graph = createIntentDependencyGraph(intents, config.resolution.dependencies);
+  validateExternalInputOwners(config, new Set(intents.map((intent) => intent.intentKey.authoredId)));
+  const publicResolutionConfig = createPublicResolutionConfig(config);
+  const toolchain = await createWorkspaceToolchain(config, root, options.resolver);
+  const policyDigests = createPolicyDigests(project, config, publicResolutionConfig);
+  const nodes = new Map<string, ContextNodeV1>();
+  const inputs = new Map<string, ResolutionProposalV2["context"]["inputs"][number]>();
+  const addRaw = (
+    key: string,
+    kind: ContextNodeV1["kind"],
+    bytes: Uint8Array,
+    dependencies: string[] = [],
+  ): void => {
+    const digest = rawDigest(bytes);
+    nodes.set(key, { key, kind, payloadDigest: digest, dependencies: [...dependencies].sort(compareUtf8) });
+    inputs.set(key, { key, encoding: "raw", digest, mediaType: "text/plain", storageId: `snapshot:${key}` });
+  };
+  const addStructured = (
+    key: string,
+    kind: ContextNodeV1["kind"],
+    value: unknown,
+    dependencies: string[] = [],
+  ): void => {
+    const digest = resolutionDigest("context-node", value);
+    nodes.set(key, { key, kind, payloadDigest: digest, dependencies: [...dependencies].sort(compareUtf8) });
+    inputs.set(key, { key, encoding: "jcs", digest, mediaType: "application/json", storageId: `snapshot:${key}` });
+  };
 
+  const sourceRoots: string[] = [];
+  for (const module of [...project.graph.modules].sort((a, b) => compareUtf8(a.path, b.path))) {
+    const rawKey = module.path === project.graph.entry
+      ? "source:entry"
+      : `source:import:${rawDigest(Buffer.from(module.path)).slice("sha256:".length, "sha256:".length + 16)}`;
+    const edgeKey = `${rawKey}:edges`;
+    const bytes = await readFile(path.resolve(root, module.path));
+    addRaw(rawKey, module.path === project.graph.entry ? "strict-source" : "imported-source", bytes);
+    addStructured(edgeKey, "import-edge", {
+      profile: "myelin-import-context/1",
+      path: module.path,
+      imports: module.imports,
+    }, [rawKey]);
+    sourceRoots.push(rawKey, edgeKey);
+  }
+  addStructured("catalog:presentation", "schema", PRESENTATION_CATALOG);
+  const schemaRoots = new Map<string, string>();
+  for (const schema of PRESENTATION_CATALOG.schemas) {
+    const key = `schema:${schema.id.replaceAll("/", ":")}`;
+    addStructured(key, "schema", schemaDocument(schema.id, RESOLUTION_SCHEMAS[schema.id]));
+    schemaRoots.set(schema.id, key);
+  }
+  addStructured("policy:resolution", "policy", {
+    profile: "myelin-resolution-policy/1",
+    config: publicResolutionConfig,
+  });
+  addStructured("policy:context", "policy", {
+    profile: "myelin-context-policy/1",
+    dependencies: Object.fromEntries([...graph.dependencies].sort(([a], [b]) => compareUtf8(a, b))),
+    policy: config.resolution.contextPolicy ?? null,
+  });
+  addStructured("toolchain:resolution", "toolchain", toolchain);
+  const authority = authorityProjection(project, config);
+  const authorityDigest = resolutionDigest("authority", authority);
+  nodes.set("authority:entry", { key: "authority:entry", kind: "authority", payloadDigest: authorityDigest, dependencies: [] });
+  inputs.set("authority:entry", {
+    key: "authority:entry", encoding: "jcs", digest: authorityDigest,
+    mediaType: "application/json", storageId: "snapshot:authority:entry",
+  });
+
+  const externalRoots = new Map<string, string[]>();
+  for (const intent of intents) {
+    const id = intent.intentKey.authoredId;
+    const roots: string[] = [];
+    for (const external of [...config.resolution.externalInputs?.[id] ?? []]
+      .sort((a, b) => compareUtf8(a.id, b.id))) {
+      const key = `external:${id}:${external.id}`;
+      addStructured(key, "external-context", {
+        profile: "myelin-external-context/1",
+        contentDigest: external.digest,
+        encoding: external.encoding,
+        mediaType: external.mediaType,
+        storageId: external.storageId,
+      });
+      roots.push(key);
+    }
+    externalRoots.set(id, roots);
+  }
+
+  const commonRoots = [
+    ...sourceRoots,
+    "catalog:presentation",
+    "policy:resolution",
+    "policy:context",
+    "toolchain:resolution",
+    "authority:entry",
+  ].sort(compareUtf8);
+  const bindings = new Map<string, IntentContextBinding>();
+  for (const id of graph.order) {
+    const intent = intents.find((candidate) => candidate.intentKey.authoredId === id)!;
+    const decisionRoots = (graph.dependencies.get(id) ?? []).map((dependency) => {
+      const decision = options.decisions?.get(dependency);
+      const binding = bindings.get(dependency);
+      if (!decision || !binding) {
+        if (!options.allowMissingDecisions) {
+          throw new ArtifactError(`/resolution/dependencies/${id}`,
+            "Decision dependency has no bounded predecessor decision.", "MYL2211", null, null, [id, dependency]);
+        }
+        const key = `decision:${dependency}`;
+        addStructured(key, "decision", {
+          profile: "myelin-unresolved-decision-context/1",
+          authoredId: dependency,
+        });
+        return key;
+      }
       const key = `decision:${dependency}`;
-      const node: ContextNodeV1 = {
-        key,
-        kind: "decision",
-        payloadDigest: resolutionDigest("decision", {
-          intentKey: decision.intentKey,
-          decisionDigest: decisionDigest(decision),
-          transitiveContextDigest: binding.transitiveContextDigest,
-        }),
-        dependencies: binding.closure,
-      };
-      state.nodes.set(key, node);
+      addStructured(key, "decision", {
+        profile: "myelin-decision-context/1",
+        intentKey: decision.intentKey,
+        decisionDigest: decisionDigest(decision),
+        transitiveContextDigest: binding.transitiveContextDigest,
+      }, binding.closure);
       return key;
     });
-    const roots = [...state.commonRoots, state.schemaRoots.get(intent.schema)!, ...dependencyRoots].sort(compareUtf8);
-    const binding = bindContext(roots, state.nodes);
-    state.bindings.set(id, binding);
+    const roots = [
+      ...commonRoots,
+      schemaRoots.get(intent.schema)!,
+      ...externalRoots.get(id) ?? [],
+      ...decisionRoots,
+    ].sort(compareUtf8);
+    bindings.set(id, bindContext(roots, nodes));
   }
+  const sourceGraphDigest = resolutionDigest("source-graph", {
+    profile: "myelin-source-graph/2",
+    entry: project.graph.entry,
+    modules: project.graph.modules.map((module) => ({
+      path: module.path,
+      sourceHash: `sha256:${module.sourceHash}`,
+      imports: module.imports,
+    })).sort((a, b) => compareUtf8(a.path, b.path)),
+  });
+  const configDigest = resolutionDigest("config", {
+    profile: "myelin-resolution-config/1",
+    entries: config.entries,
+    targets: normalizedTargets(config),
+    resolution: publicResolutionConfig,
+    capabilities: config.capabilities ?? null,
+  });
   return {
-    profile: "myelin-resolution-context/1",
-    contextProfile: "conservative/1",
-    nodes: [...state.nodes.values()].sort((a, b) => compareUtf8(a.key, b.key)),
-    bindings: state.bindings,
-    dependencies: state.graph,
-    policyDigests: state.policyDigests,
-    authorityDigest: state.authorityDigest,
+    profile: "myelin-resolution-workspace/1",
+    contextProfile: "whole-source/1",
+    sourceGraphDigest,
+    configDigest,
+    nodes: [...nodes.values()].sort((a, b) => compareUtf8(a.key, b.key)),
+    inputs: [...inputs.values()].sort((a, b) => compareUtf8(a.key, b.key)),
+    bindings,
+    dependencies: graph,
+    policyDigests,
+    toolchain,
+    authorityDigest,
+    publicResolutionConfig,
   };
 }
 
-export function verifyProposalContext(
+export async function verifyProposalContext(
   proposal: ResolutionProposalV2,
   project: MyelinProject,
   config: MyelinConfig,
-  toolchain: ToolchainV2 = proposal.toolchain,
-): ResolutionContextSnapshot {
-  if (proposal.contextProfile !== "conservative/1") {
-    throw new ArtifactError("/contextProfile", "Only conservative/1 context can be recomputed by slice 2.", "MYL2213");
+  root: string,
+  resolver: ResolverImplementationIdentity,
+): Promise<ResolutionWorkspaceSnapshot> {
+  if (proposal.contextProfile !== "whole-source/1") {
+    throw new ArtifactError("/contextProfile",
+      "Slice 2 verifies only the exact-byte whole-source/1 profile.", "MYL2213");
   }
-  const dependencies = Object.fromEntries(proposal.intents.map((intent) => [
-    intent.intentKey.authoredId,
-    intent.contextRoots.filter((key) => key.startsWith("decision:")).map((key) => key.slice("decision:".length)),
-  ]));
-  const snapshot = buildResolutionContext(
-    project,
-    config,
-    proposal.intents.map((intent) => ({ ...intent, contextRoots: [], contextClosure: [] })),
-    new Map(proposal.decisions.map((decision) => [decision.intentKey.authoredId, decision])),
-    { dependencies, toolchain },
-  );
-  const expectedNodes = canonicalJson(snapshot.nodes);
-  const actualNodes = canonicalJson(proposal.context.nodes);
-  if (expectedNodes !== actualNodes) {
-    throw new ArtifactError("/context/nodes", "Context graph differs from the trusted extractor recomputation.", "MYL2213",
-      resolutionDigest("context-node", snapshot.nodes), resolutionDigest("context-node", proposal.context.nodes));
-  }
-  if (canonicalJson(snapshot.policyDigests) !== canonicalJson(proposal.policyDigests)) {
-    throw new ArtifactError("/policyDigests", "Policy digests differ from trusted inputs.", "MYL2213");
-  }
-  for (const intent of proposal.intents) {
-    const binding = snapshot.bindings.get(intent.intentKey.authoredId)!;
-    if (canonicalJson(binding.roots) !== canonicalJson(intent.contextRoots)
-      || canonicalJson(binding.closure) !== canonicalJson(intent.contextClosure)) {
-      throw new ArtifactError("/intents", "Intent context roots or closure differ from trusted recomputation.", "MYL2213");
-    }
-  }
+  const currentIntents = createIntentInventory(project, proposal.projectId);
+  const snapshot = await createResolutionWorkspaceSnapshot(project, config, root, currentIntents, {
+    resolver,
+    decisions: new Map(proposal.decisions.map((decision) => [decision.intentKey.authoredId, decision])),
+  });
+  assertWorkspaceMatchesProposal(snapshot, proposal);
   return snapshot;
 }
 
-export function assessProposalStaleness(
+export async function assessProposalStaleness(
   proposal: ResolutionProposalV2,
   project: MyelinProject,
   config: MyelinConfig,
+  root: string,
+  resolver: ResolverImplementationIdentity,
   sourceCurrent: boolean,
-  toolchain: ToolchainV2 = proposal.toolchain,
-): DecisionStaleness[] {
-  const dependencies = Object.fromEntries(proposal.intents.map((intent) => [
-    intent.intentKey.authoredId,
-    intent.contextRoots.filter((key) => key.startsWith("decision:")).map((key) => key.slice("decision:".length)),
-  ]));
+): Promise<DecisionStaleness[]> {
   const currentIntents = createIntentInventory(project, proposal.projectId);
   const currentById = new Map(currentIntents.map((intent) => [intent.intentKey.authoredId, intent]));
   const proposalById = new Map(proposal.intents.map((intent) => [intent.intentKey.authoredId, intent]));
   const decisions = new Map(proposal.decisions.map((decision) => [decision.intentKey.authoredId, decision]));
-  const presentDependencies = Object.fromEntries(Object.entries(dependencies)
-    .filter(([id, values]) => currentById.has(id) && values.every((dependency) => currentById.has(dependency))));
-  const snapshot = buildResolutionContext(project, config, currentIntents, decisions, {
-    dependencies: presentDependencies,
-    toolchain,
+  const snapshot = await createResolutionWorkspaceSnapshot(project, config, root, currentIntents, {
+    resolver,
+    decisions,
+    allowMissingDecisions: true,
   });
   const results = new Map<string, DecisionStaleness>();
-  const proposalOrder = createIntentDependencyGraph(proposal.intents, dependencies).order;
-  for (const id of proposalOrder) {
-    const oldIntent = proposalById.get(id)!;
+  for (const id of snapshot.dependencies.order) {
+    const oldIntent = proposalById.get(id);
     const currentIntent = currentById.get(id);
-    const oldDecision = decisions.get(id)!;
+    const oldDecision = decisions.get(id);
     const binding = snapshot.bindings.get(id);
+    if (!oldIntent || !oldDecision) continue;
     const reasons: DecisionStaleness["reasons"] = [];
     let dependencyPath: string[] = [];
     if (!currentIntent || !binding) {
@@ -226,7 +351,7 @@ export function assessProposalStaleness(
       if (currentIntent.schema !== oldIntent.schema || currentIntent.schemaDigest !== oldIntent.schemaDigest) reasons.push("schema-changed");
       if (binding.directContextDigest !== oldDecision.directContextDigest) reasons.push("direct-context-changed");
       if (binding.transitiveContextDigest !== oldDecision.transitiveContextDigest) reasons.push("transitive-context-changed");
-      for (const dependency of dependencies[id] ?? []) {
+      for (const dependency of snapshot.dependencies.dependencies.get(id) ?? []) {
         const stale = results.get(dependency);
         if (stale?.state === "stale") {
           reasons.push("dependency-stale");
@@ -244,165 +369,320 @@ export function assessProposalStaleness(
       currentTransitiveContextDigest: binding?.transitiveContextDigest ?? null,
     });
   }
-  return proposal.intents.map((intent) => results.get(intent.intentKey.authoredId)!);
+  return proposal.intents.map((intent) => results.get(intent.intentKey.authoredId) ?? {
+    intentKey: intent.intentKey,
+    state: "stale",
+    reasons: ["intent-removed"],
+    dependencyPath: [],
+    currentDirectContextDigest: null,
+    currentTransitiveContextDigest: null,
+  });
 }
 
-export function createContextState(
-  project: MyelinProject,
-  config: MyelinConfig,
-  intents: readonly IntentRecord[],
-  options: ContextBuildOptions,
-): ContextState {
-  const graph = createIntentDependencyGraph(intents, options.dependencies ?? config.resolution.dependencies);
-  const nodes = new Map<string, ContextNodeV1>();
-  const add = (node: ContextNodeV1): string => {
-    if (nodes.has(node.key)) throw new ArtifactError("/context/nodes", "Duplicate context node key.");
-    nodes.set(node.key, node);
-    return node.key;
-  };
-  const strictKey = add({
-    key: "strict:entry",
-    kind: "strict-source",
-    payloadDigest: resolutionDigest("context-node", strictDocumentProjection(project.entry)),
-    dependencies: [],
-  });
-  const importedRoots = project.graph.modules
-    .filter((module) => module.path !== project.graph.entry)
-    .sort((a, b) => compareUtf8(a.path, b.path))
-    .map((module) => add({
-      key: `source:${resolutionDigest("context-node", module.path).slice("sha256:".length)}`,
-      kind: "imported-source",
-      payloadDigest: module.sourceHash.startsWith("sha256:") ? module.sourceHash : `sha256:${module.sourceHash}`,
-      dependencies: [],
-    }));
-  const policyDigests = createPolicyDigests(project, config, options.policyInputs);
-  const policyRoots = (Object.keys(policyDigests) as Array<keyof PolicyDigests>).sort(compareUtf8).map((name) => add({
-    key: `policy:${name}`,
-    kind: "policy",
-    payloadDigest: policyDigests[name],
-    dependencies: [],
-  }));
-  const toolchainKey = add({
-    key: "toolchain:resolution",
-    kind: "toolchain",
-    payloadDigest: resolutionDigest("toolchain", options.toolchain),
-    dependencies: [],
-  });
-  const capabilityManifests = getTargetConfigs(config).map((target) => {
-    const result = validateCapabilityBindings(project, config, target);
-    if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error") || !result.manifest) {
-      throw new ArtifactError("/context/authority", "Capability authority cannot be projected from invalid bindings.", "MYL2203");
-    }
-    return {
-      version: result.manifest.version,
-      target: result.manifest.target,
-      capabilities: result.manifest.capabilities,
-      connectivity: result.manifest.connectivity,
-    };
-  });
-  const authorityDigest = resolutionDigest("authority", {
-    profile: "myelin-authority-context/1",
-    capabilities: capabilityManifests,
-    accessibility: project.entry.accessibility
-      ? { standard: project.entry.accessibility.standard ?? null, requirements: project.entry.accessibility.requirements }
-      : null,
-    targets: getTargetConfigs(config),
-  });
-  const authorityKey = add({
-    key: "authority:entry",
-    kind: "authority",
-    payloadDigest: authorityDigest,
-    dependencies: [...policyRoots, toolchainKey].sort(compareUtf8),
-  });
-  const schemaRoots = new Map<string, string>();
-  for (const intent of intents) {
-    if (schemaRoots.has(intent.schema)) continue;
-    schemaRoots.set(intent.schema, add({
-      key: `schema:${intent.schema.replace("/", ":")}`,
-      kind: "schema",
-      payloadDigest: intent.schemaDigest,
-      dependencies: [],
-    }));
-  }
+export function createPublicResolutionConfig(config: MyelinConfig): PublicConfigValue {
   return {
-    nodes,
-    bindings: new Map(),
-    graph,
-    commonRoots: [strictKey, ...importedRoots, ...policyRoots, toolchainKey, authorityKey].sort(compareUtf8),
-    schemaRoots,
-    policyDigests,
-    authorityDigest,
+    artifactVersion: config.resolution.artifactVersion ?? null,
+    projectId: config.resolution.projectId ?? null,
+    identityRegistry: config.resolution.identityRegistry as unknown as PublicConfigValue ?? null,
+    dependencies: config.resolution.dependencies ?? {},
+    contextPolicy: config.resolution.contextPolicy ?? null,
+    provider: {
+      adapter: config.resolution.provider.adapter,
+      module: config.resolution.provider.module ?? null,
+      options: clonePublicValue(config.resolution.provider.options ?? null),
+    },
+    harness: {
+      mode: config.resolution.harness.mode,
+      command: config.resolution.harness.command ?? null,
+    },
   };
 }
 
-export function bindContext(roots: readonly string[], nodes: ReadonlyMap<string, ContextNodeV1>): IntentContextBinding {
+export function bindContext(
+  roots: readonly string[],
+  nodes: ReadonlyMap<string, ContextNodeV1>,
+): IntentContextBinding {
   const closure = new Set<string>();
-  const visit = (key: string, path: string[]): void => {
+  const visit = (key: string, chain: string[]): void => {
     const node = nodes.get(key);
-    if (!node) throw new ArtifactError("/context/nodes", `Unknown context dependency: ${[...path, key].join(" -> ")}.`, "MYL2211",
-      null, null, [...path, key]);
-    if (path.includes(key)) throw new ArtifactError("/context/nodes", `Context dependency cycle: ${[...path, key].join(" -> ")}.`, "MYL2212",
-      null, null, [...path, key]);
+    if (!node) {
+      throw new ArtifactError("/context/nodes", "Unknown context dependency.", "MYL2211",
+        null, null, [...chain, key]);
+    }
+    if (chain.includes(key)) {
+      throw new ArtifactError("/context/nodes", `Context dependency cycle: ${[...chain, key].join(" -> ")}.`,
+        "MYL2212", null, null, [...chain, key]);
+    }
     if (closure.has(key)) return;
     closure.add(key);
-    for (const dependency of node.dependencies) visit(dependency, [...path, key]);
+    for (const dependency of node.dependencies) visit(dependency, [...chain, key]);
   };
   for (const root of roots) visit(root, []);
   const sortedRoots = [...roots].sort(compareUtf8);
   const sortedClosure = [...closure].sort(compareUtf8);
-  const bindings = (keys: readonly string[]) => keys.map((key) => ({
+  const digestBindings = (keys: readonly string[]) => keys.map((key) => ({
     key,
     nodeDigest: resolutionDigest("context-node", nodes.get(key)!),
   }));
   return {
     roots: sortedRoots,
     closure: sortedClosure,
-    directContextDigest: resolutionDigest("context-direct", bindings(sortedRoots)),
-    transitiveContextDigest: resolutionDigest("context-transitive", bindings(sortedClosure)),
+    directContextDigest: resolutionDigest("context-direct", digestBindings(sortedRoots)),
+    transitiveContextDigest: resolutionDigest("context-transitive", digestBindings(sortedClosure)),
   };
+}
+
+async function createWorkspaceToolchain(
+  config: MyelinConfig,
+  root: string,
+  resolver: ResolverImplementationIdentity,
+): Promise<ToolchainV2> {
+  let packageLock = Buffer.alloc(0);
+  try {
+    packageLock = await readFile(path.resolve(root, "package-lock.json"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  const packageLockDigest = rawDigest(packageLock);
+  const packageDependencies = packageLock.length ? extractPackageDependencies(JSON.parse(packageLock.toString("utf8"))) : [];
+  const implementation = (id: string, version: string, content: unknown) => ({
+    id,
+    version,
+    contentDigest: resolutionDigest("toolchain", content),
+  });
+  const capabilityAdapters = collectCapabilityAdapters(config).map((adapter) => ({
+    id: adapter.id,
+    version: adapter.version,
+    contentDigest: resolutionDigest("toolchain", adapter),
+  }));
+  return {
+    profile: "myelin-toolchain/2",
+    compiler: implementation("myelin-compiler", "0.1.0", { implementation: "compiler-v2" }),
+    checker: implementation("myelin-checker", "0.1.0", { implementation: "checker-v2" }),
+    languageSupport: ["0.5"],
+    schemas: Object.entries(RESOLUTION_SCHEMAS).map(([id, schema]) => ({
+      id,
+      digest: resolutionDigest("schema", schemaDocument(id, schema)),
+    })).sort((a, b) => compareUtf8(a.id, b.id)),
+    catalog: { id: PRESENTATION_CATALOG.id, digest: CATALOG_DIGEST },
+    materializer: implementation("myelin-presentation-materializer", "1", PRESENTATION_CATALOG),
+    contextExtractor: implementation("myelin-whole-source-context", "1", { profile: "whole-source/1" }),
+    targetRuntime: implementation("myelin-runtime", "0.1.0", { runtime: "vanilla" }),
+    targetBackend: implementation("myelin-vanilla", "0.1.0", normalizedTargets(config)),
+    capabilityAdapters,
+    packageLockDigest,
+    dependencies: [
+      ...packageDependencies,
+      {
+        name: `resolver-adapter/${resolver.id}`,
+        version: resolver.version,
+        integrity: resolver.contentDigest,
+      },
+    ].sort((a, b) => compareUtf8(a.name, b.name) || compareUtf8(a.version, b.version)),
+    runtime: implementation("node", process.versions.node, { major: Number(process.versions.node.split(".")[0]) }),
+    conformanceProfile: {
+      id: "myelin-rfc-0004-slice-2/1",
+      digest: resolutionDigest("toolchain", { profile: "myelin-rfc-0004-slice-2/1" }),
+    },
+  };
+}
+
+function assertWorkspaceMatchesProposal(
+  snapshot: ResolutionWorkspaceSnapshot,
+  proposal: ResolutionProposalV2,
+): void {
+  if (canonicalJson(snapshot.nodes) !== canonicalJson(proposal.context.nodes)
+    || canonicalJson(snapshot.inputs) !== canonicalJson(proposal.context.inputs)) {
+    throw new ArtifactError("/context", "Proposal context differs from the trusted workspace snapshot.", "MYL2213");
+  }
+  if (canonicalJson(snapshot.toolchain) !== canonicalJson(proposal.toolchain)) {
+    throw new ArtifactError("/toolchain", "Proposal toolchain differs from the trusted workspace snapshot.", "MYL2213");
+  }
+  if (canonicalJson(snapshot.policyDigests) !== canonicalJson(proposal.policyDigests)) {
+    throw new ArtifactError("/policyDigests", "Proposal policy digests differ from trusted configuration.", "MYL2213");
+  }
+  for (const intent of proposal.intents) {
+    const binding = snapshot.bindings.get(intent.intentKey.authoredId);
+    const decision = proposal.decisions.find((candidate) =>
+      candidate.intentKey.authoredId === intent.intentKey.authoredId);
+    if (!binding || !decision
+      || canonicalJson(binding.roots) !== canonicalJson(intent.contextRoots)
+      || canonicalJson(binding.closure) !== canonicalJson(intent.contextClosure)
+      || binding.directContextDigest !== decision.directContextDigest
+      || binding.transitiveContextDigest !== decision.transitiveContextDigest) {
+      throw new ArtifactError("/intents", "Proposal omitted or substituted trusted context/dependency bindings.", "MYL2213");
+    }
+  }
+}
+
+function validateExternalInputOwners(config: MyelinConfig, ids: Set<string>): void {
+  for (const id of Object.keys(config.resolution.externalInputs ?? {})) {
+    if (!ids.has(id)) {
+      throw new ArtifactError(`/resolution/externalInputs/${id}`,
+        "External context owner is not a current intent.", "MYL2211");
+    }
+  }
 }
 
 function createPolicyDigests(
   project: MyelinProject,
   config: MyelinConfig,
-  inputs: ContextBuildOptions["policyInputs"] = {},
+  publicResolutionConfig: PublicConfigValue,
 ): PolicyDigests {
-  const defaults: Record<keyof PolicyDigests, unknown> = {
-    resolution: {
-      profile: "myelin-resolution-policy/1",
-      artifactVersion: config.resolution.artifactVersion,
-      provider: config.resolution.provider.adapter,
-      harness: config.resolution.harness.mode,
+  return {
+    resolution: resolutionDigest("policy", publicResolutionConfig),
+    context: resolutionDigest("policy", {
+      profile: "myelin-context-policy/1",
+      contextProfile: "whole-source/1",
       dependencies: config.resolution.dependencies ?? {},
-    },
-    context: { profile: "myelin-context-policy/1", extractor: "conservative/1" },
-    approval: { profile: "myelin-approval-policy/1", status: "unavailable-slice-2" },
-    capability: { profile: "myelin-capability-policy/1", configuration: config.capabilities ?? null },
-    redaction: { profile: "myelin-redaction-policy/1", secrets: "reject-before-dispatch" },
-    accessibility: {
-      profile: "myelin-accessibility-policy/1",
-      declaration: project.entry.accessibility
-        ? { standard: project.entry.accessibility.standard ?? null, requirements: project.entry.accessibility.requirements }
-        : null,
-    },
-    target: { profile: "myelin-target-policy/1", targets: getTargetConfigs(config) },
+      policy: config.resolution.contextPolicy ?? null,
+    }),
+    approval: resolutionDigest("policy", { profile: "slice-2-unapproved/1" }),
+    capability: resolutionDigest("capability", config.capabilities ?? null),
+    redaction: resolutionDigest("policy", {
+      profile: "myelin-redaction/1",
+      publicConfigurationOnly: true,
+      secretValuesExcluded: true,
+    }),
+    accessibility: resolutionDigest("policy", accessibilityProjection(project)),
+    target: resolutionDigest("policy", normalizedTargets(config)),
   };
-  return Object.fromEntries((Object.keys(defaults) as Array<keyof PolicyDigests>).map((name) =>
-    [name, resolutionDigest("policy", inputs[name] ?? defaults[name])])) as unknown as PolicyDigests;
 }
 
-function strictDocumentProjection(document: MyelinDocument): unknown {
-  const strip = (value: unknown, key?: string): unknown => {
-    if (key === "span" || key === "idSpan" || key === "byteRange" || key === "sourceHash"
-      || key === "sourceFile" || key === "project" || key === "softIntents") return undefined;
-    if (Array.isArray(value)) return value.map((entry) => strip(entry)).filter((entry) => entry !== undefined);
-    if (!value || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).flatMap(([name, entry]) => {
-      const projected = strip(entry, name);
-      return projected === undefined ? [] : [[name, projected]];
-    }));
+function authorityProjection(project: MyelinProject, config: MyelinConfig): unknown {
+  const targets = normalizedTargets(config);
+  const manifests = getTargetConfigs(config).map((target) => {
+    const result = validateCapabilityBindings(project, config, target);
+    return {
+      target: { id: target.id, type: target.type },
+      manifest: result.manifest ? {
+        version: result.manifest.version,
+        target: result.manifest.target,
+        capabilities: result.manifest.capabilities,
+        connectivity: result.manifest.connectivity,
+      } : null,
+      diagnosticCodes: result.diagnostics.map(({ code }) => code),
+    };
+  });
+  const documentAuthority = (document: MyelinDocument) => ({
+    moduleKind: document.moduleKind,
+    name: document.name,
+    capabilities: stripSourceMetadata(document.capabilities),
+    capabilityRequirements: stripSourceMetadata(document.capabilityRequirements),
+    actions: stripSourceMetadata(document.actions),
+    accessibility: stripSourceMetadata(document.accessibility ?? null),
+    structure: authorityStructureProjection(document.structure),
+    components: document.components.map((component) => ({
+      name: component.name,
+      capabilityRequirements: stripSourceMetadata(component.capabilityRequirements),
+      actions: stripSourceMetadata(component.actions),
+      accessibility: stripSourceMetadata(component.accessibility ?? null),
+      structure: authorityStructureProjection(component.structure),
+    })),
+  });
+  return {
+    profile: "myelin-authority/1",
+    entry: documentAuthority(project.entry),
+    reachableModules: [...project.documents.entries()]
+      .filter(([modulePath]) => modulePath !== project.graph.entry)
+      .sort(([a], [b]) => compareUtf8(a, b))
+      .map(([modulePath, document]) => ({ modulePath, document: documentAuthority(document) })),
+    capabilityConfiguration: config.capabilities ?? null,
+    targets,
+    manifests,
   };
-  const projection = strip(document);
-  canonicalJson(projection);
-  return projection;
+}
+
+function authorityStructureProjection(nodes: StructuralNode[]): unknown[] {
+  return nodes.flatMap((node): unknown[] => {
+    const children = authorityStructureProjection(node.children);
+    if (node.nodeKind === "use") {
+      return [{
+        nodeKind: node.nodeKind,
+        component: node.component,
+        handlers: stripSourceMetadata(node.handlers),
+        capabilities: stripSourceMetadata(node.capabilities),
+        slots: node.slots.map((slot) => ({ name: slot.name, children: authorityStructureProjection(slot.children) })),
+        children,
+      }];
+    }
+    if (node.nodeKind === "condition" || node.nodeKind === "for") {
+      return [{ nodeKind: node.nodeKind, semantic: stripSourceMetadata(node), children }];
+    }
+    if (node.nodeKind === "element") {
+      const properties = node.properties.filter((property) =>
+        /^(?:action|aria|consent|focus|href|label|navigation|role|route|target)$/iu.test(property.name));
+      return properties.length || children.length
+        ? [{ nodeKind: node.nodeKind, kind: node.kind, id: node.id, properties: stripSourceMetadata(properties), children }]
+        : [];
+    }
+    return children.length ? [{ nodeKind: node.nodeKind, name: node.name, children }] : [];
+  });
+}
+
+function accessibilityProjection(project: MyelinProject): unknown {
+  return {
+    entry: stripSourceMetadata(project.entry.accessibility ?? null),
+    components: [...project.documents.entries()].sort(([a], [b]) => compareUtf8(a, b))
+      .flatMap(([modulePath, document]) => document.components.map((component) => ({
+        modulePath,
+        name: component.name,
+        accessibility: stripSourceMetadata(component.accessibility ?? null),
+      }))),
+  };
+}
+
+function stripSourceMetadata(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripSourceMetadata);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter(([key, child]) => child !== undefined
+      && !["span", "idSpan", "byteRange", "operatorSpan", "fieldSpan", "calleeSpan", "expressionSpan"].includes(key))
+    .map(([key, child]) => [key, stripSourceMetadata(child)]));
+}
+
+function normalizedTargets(config: MyelinConfig): PublicConfigValue[] {
+  return getTargetConfigs(config).map(({ outDir: _outDir, ...target }) => target);
+}
+
+function clonePublicValue(value: unknown): PublicConfigValue {
+  canonicalJson(value);
+  return JSON.parse(JSON.stringify(value)) as PublicConfigValue;
+}
+
+function collectCapabilityAdapters(config: MyelinConfig): Array<{
+  id: string;
+  version: string;
+  integrity: string;
+  targets: string[];
+}> {
+  const adapters = [
+    ...Object.values(config.capabilities?.bindings ?? {}).map((binding) => binding.adapter),
+    ...Object.values(config.capabilities?.policy?.customClasses ?? {}).flatMap((policy) => policy.adapters),
+  ];
+  const unique = new Map(adapters.map((adapter) =>
+    [`${adapter.id}\0${adapter.version}\0${adapter.integrity}`, adapter]));
+  return [...unique.values()].sort((a, b) =>
+    compareUtf8(a.id, b.id) || compareUtf8(a.version, b.version) || compareUtf8(a.integrity, b.integrity));
+}
+
+function extractPackageDependencies(value: unknown): ToolchainV2["dependencies"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const packages = (value as Record<string, unknown>).packages;
+  if (!packages || typeof packages !== "object" || Array.isArray(packages)) return [];
+  return Object.entries(packages as Record<string, unknown>).flatMap(([packagePath, entry]) => {
+    if (!packagePath || !entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const record = entry as Record<string, unknown>;
+    if (typeof record.version !== "string") return [];
+    return [{
+      name: packagePath,
+      version: record.version,
+      integrity: resolutionDigest("toolchain", {
+        packagePath,
+        version: record.version,
+        integrity: typeof record.integrity === "string" ? record.integrity : null,
+        resolved: typeof record.resolved === "string" ? record.resolved : null,
+      }),
+    }];
+  }).sort((a, b) => compareUtf8(a.name, b.name) || compareUtf8(a.version, b.version));
 }

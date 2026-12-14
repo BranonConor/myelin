@@ -21,6 +21,7 @@ import {
 } from "../resolution/artifact.js";
 import { resolutionDigest } from "../resolution/canonical.js";
 import type { ResolutionProposalV2 } from "../resolution/contracts.js";
+import { inspectResolution } from "../resolution/inspect.js";
 
 export type ReviewCategory =
   | "modules"
@@ -190,6 +191,7 @@ export interface ReviewTextInputs {
     lock?: ResolutionArtifact;
     config?: MyelinConfig;
     configFile?: string;
+    proposalContextCurrent?: boolean;
   };
   proposed: {
     source: string;
@@ -197,6 +199,7 @@ export interface ReviewTextInputs {
     lock?: ResolutionArtifact;
     config?: MyelinConfig;
     configFile?: string;
+    proposalContextCurrent?: boolean;
   };
 }
 
@@ -264,6 +267,25 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     inputs.baseConfig ? loadConfig(inputs.baseConfig) : undefined,
     inputs.proposedConfig ? loadConfig(inputs.proposedConfig) : undefined,
   ]);
+  const verifySide = async (
+    sourceFile: string,
+    lockFile: string | undefined,
+    config: MyelinConfig | undefined,
+  ): Promise<boolean> => {
+    if (!lockFile || !config) return false;
+    const root = path.dirname(sourceFile);
+    const inspection = await inspectResolution(
+      path.basename(sourceFile),
+      config,
+      root,
+      path.relative(root, lockFile),
+    );
+    return inspection.contextValid === true;
+  };
+  const [baseCurrent, proposedCurrent] = await Promise.all([
+    verifySide(inputs.baseSource, inputs.baseLock, baseConfig),
+    verifySide(inputs.proposedSource, inputs.proposedLock, proposedConfig),
+  ]);
   return createSemanticReview({
     base: {
       source: baseSource,
@@ -271,6 +293,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       lock: baseLock,
       config: baseConfig,
       configFile: inputs.baseConfig,
+      proposalContextCurrent: baseCurrent,
     },
     proposed: {
       source: proposedSource,
@@ -278,6 +301,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       lock: proposedLock,
       config: proposedConfig,
       configFile: inputs.proposedConfig,
+      proposalContextCurrent: proposedCurrent,
     },
   });
 }
@@ -319,9 +343,7 @@ function createSide(
   const artifact = input.lock ? validateResolutionArtifact(input.lock) : undefined;
   const lock = artifact && "lockVersion" in artifact ? artifact : undefined;
   const proposal = artifact && "artifactVersion" in artifact ? artifact : undefined;
-  const proposalSourceCurrent = proposal
-    ? proposal.sourceGraph.modules.find((module) => module.path === proposal.entry)?.sourceHash === `sha256:${document.sourceHash}`
-    : false;
+  const proposalSourceCurrent = proposal ? input.proposalContextCurrent === true : false;
   const validation = validateDocument(document, {
     resolution: lock,
     allowUnresolved: !lock,
@@ -343,8 +365,7 @@ function createSide(
         contextProfile: proposal?.contextProfile,
         dependencyGraph: proposal?.intents.map((intent) => ({
           intent: intent.intentKey.authoredId,
-          dependencies: intent.contextRoots.filter((key) => key.startsWith("decision:"))
-            .map((key) => key.slice("decision:".length)),
+          dependencies: [...input.config?.resolution.dependencies?.[intent.intentKey.authoredId] ?? []].sort(),
         })),
         v2Decisions: proposal?.decisions.map((decision) => {
           const digest = decisionDigest(decision);

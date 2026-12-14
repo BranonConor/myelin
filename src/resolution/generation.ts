@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { MyelinConfig } from "../config.js";
 import type { Literal, MyelinProject } from "../types.js";
 import { ArtifactError, canonicalJson, compareUtf8, rawDigest, resolutionDigest } from "./canonical.js";
@@ -14,8 +17,12 @@ import {
 } from "./contracts.js";
 import { decisionDigest, validateResolutionArtifact } from "./artifact.js";
 import { createIntentInventory, createSourceGraphV2 } from "./identity.js";
-import { bindContext, createContextState, type ContextBuildOptions } from "./context.js";
-import { parseSchema, schemaDocument } from "./schema.js";
+import {
+  createIntentDependencyGraph,
+  createResolutionWorkspaceSnapshot,
+  type ResolutionWorkspaceSnapshot,
+} from "./context.js";
+import { parseSchema } from "./schema.js";
 
 type PaletteDecision = Extract<ResolutionDecisionV2, { schema: "presentation.palette/1" }>;
 type TypographyDecision = Extract<ResolutionDecisionV2, { schema: "presentation.typography/1" }>;
@@ -49,9 +56,7 @@ export interface ModelProvenance {
 }
 
 export interface ProposalGenerationOptions {
-  dependencies?: ContextBuildOptions["dependencies"];
-  policyInputs?: ContextBuildOptions["policyInputs"];
-  toolchain?: ToolchainV2;
+  projectRoot: string;
   previous?: ResolutionProposalV2;
   verifyRetentionOrigin?: (proposal: ResolutionProposalV2) => boolean;
   initiatingActor?: string;
@@ -78,22 +83,17 @@ export async function generateResolutionProposalV2(
   project: MyelinProject,
   config: MyelinConfig,
   resolver: ResolutionResolverV2,
-  options: ProposalGenerationOptions = {},
+  options: ProposalGenerationOptions,
 ): Promise<ResolutionProposalV2> {
   if (project.entry.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2 || !config.resolution.projectId) {
     throw new ArtifactError("", "V2 proposal generation requires languageVersion 0.5 and artifactVersion 2.", "MYL2200");
   }
   const intents = createIntentInventory(project, config.resolution.projectId);
-  const toolchain = options.toolchain ?? createDefaultToolchain(resolver);
+  const graph = createIntentDependencyGraph(intents, config.resolution.dependencies);
   const model = options.model ?? resolver.model;
   if (!resolver.deterministic && !model) {
     throw new ArtifactError("/provenance/model", "Real resolver adapters require an immutable model provenance contract.", "MYL2209");
   }
-  const context = createContextState(project, config, intents, {
-    dependencies: options.dependencies,
-    policyInputs: options.policyInputs,
-    toolchain,
-  });
   const decisions = new Map<string, ResolutionDecisionV2>();
   const previous = validRetentionOrigin(options.previous, options.verifyRetentionOrigin);
   const previousDigest = previous ? resolutionDigest("proposal", previous) : undefined;
@@ -102,28 +102,14 @@ export async function generateResolutionProposalV2(
   const generated: ResolutionDecisionV2[] = [];
   const retained: Array<{ proposalDigest: string; invocationId: string; decisionDigest: string }> = [];
 
-  for (const id of context.graph.order) {
+  for (const id of graph.order) {
     const intent = intents.find((candidate) => candidate.intentKey.authoredId === id)!;
-    const dependencyRoots = (context.graph.dependencies.get(id) ?? []).map((dependency) => {
-      const decision = decisions.get(dependency);
-      const binding = context.bindings.get(dependency);
-      if (!decision || !binding) throw new ArtifactError(`/dependencies/${id}`, "Dependency decision is unavailable.", "MYL2211");
-      const key = `decision:${dependency}`;
-      context.nodes.set(key, {
-        key,
-        kind: "decision",
-        payloadDigest: resolutionDigest("decision", {
-          intentKey: decision.intentKey,
-          decisionDigest: decisionDigest(decision),
-          transitiveContextDigest: binding.transitiveContextDigest,
-        }),
-        dependencies: binding.closure,
-      });
-      return key;
+    const currentSnapshot = await createResolutionWorkspaceSnapshot(project, config, options.projectRoot, intents, {
+      resolver,
+      decisions,
+      allowMissingDecisions: true,
     });
-    const roots = [...context.commonRoots, context.schemaRoots.get(intent.schema)!, ...dependencyRoots].sort(compareUtf8);
-    const binding = bindContext(roots, context.nodes);
-    context.bindings.set(id, binding);
+    const binding = currentSnapshot.bindings.get(id)!;
     const old = previousDecisions.get(id);
     let decision: ResolutionDecisionV2;
     if (previous && previousDigest && old
@@ -177,8 +163,12 @@ export async function generateResolutionProposalV2(
     decisions.set(id, decision);
   }
 
+  const snapshot = await createResolutionWorkspaceSnapshot(project, config, options.projectRoot, intents, {
+    resolver,
+    decisions,
+  });
   const finalIntents = intents.map((intent) => {
-    const binding = context.bindings.get(intent.intentKey.authoredId)!;
+    const binding = snapshot.bindings.get(intent.intentKey.authoredId)!;
     return { ...intent, contextRoots: binding.roots, contextClosure: binding.closure };
   });
   const orderedDecisions = finalIntents.map((intent) => decisions.get(intent.intentKey.authoredId)!);
@@ -205,7 +195,7 @@ export async function generateResolutionProposalV2(
     profile: "myelin-provenance/1",
     invocationId,
     initiatingActor: options.initiatingActor ?? "local-user",
-    harness: toolchain.compiler,
+    harness: snapshot.toolchain.compiler,
     resolverAdapter: { id: resolver.id, version: resolver.version, contentDigest: resolver.contentDigest },
     producerPrincipal: options.producerPrincipal ?? "local-unattested-producer",
     model: resolver.deterministic
@@ -219,10 +209,7 @@ export async function generateResolutionProposalV2(
       topK: null,
       maxOutputTokens: null,
       stop: [],
-      publicConfigurationDigest: resolutionDigest("config", {
-        adapter: config.resolution.provider.adapter,
-        mode: config.resolution.harness.mode,
-      }),
+      publicConfigurationDigest: resolutionDigest("config", snapshot.publicResolutionConfig),
     },
     instructions: {
       system: rawDigest(Buffer.from("myelin-resolution-v2-system/1")),
@@ -241,14 +228,14 @@ export async function generateResolutionProposalV2(
     }),
     observations: [],
     allowedReads: [...new Set(generatedIntents.flatMap((intent) => intent.contextClosure))].sort(compareUtf8),
-    policyDigests: context.policyDigests,
+    policyDigests: snapshot.policyDigests,
     tools: [],
     sandboxProfile: { id: "myelin-resolver-sandbox/1", digest: rawDigest(Buffer.from("myelin-resolver-sandbox/1")) },
-    redactionProfile: { id: "myelin-redaction/1", digest: context.policyDigests.redaction },
+    redactionProfile: { id: "myelin-redaction/1", digest: snapshot.policyDigests.redaction },
     allowedDestinations: [],
     executionEnvironment: {
       profile: "myelin-execution-environment/1",
-      runtime: toolchain.runtime,
+      runtime: snapshot.toolchain.runtime,
       inputs: [],
     },
     startedAt: timestamps.startedAt,
@@ -261,31 +248,24 @@ export async function generateResolutionProposalV2(
       || compareUtf8(a.invocationId, b.invocationId)
       || compareUtf8(a.decisionDigest, b.decisionDigest)),
   };
-  const nodes = [...context.nodes.values()].sort((a, b) => compareUtf8(a.key, b.key));
   const proposal: ResolutionProposalV2 = {
     kind: "myelin-resolution-proposal",
     artifactVersion: 2,
     projectId: config.resolution.projectId,
     entry: project.graph.entry,
     languageVersion: "0.5",
-    contextProfile: "conservative/1",
+    contextProfile: "whole-source/1",
     sourceGraph: createSourceGraphV2(project.graph),
     catalog: { id: PRESENTATION_CATALOG.id, digest: CATALOG_DIGEST },
     intents: finalIntents,
     context: {
-      nodes,
-      inputs: nodes.map((node) => ({
-        key: node.key,
-        encoding: node.kind === "imported-source" ? "raw" as const : "jcs" as const,
-        digest: node.payloadDigest,
-        mediaType: node.kind === "imported-source" ? "text/plain" : "application/json",
-        storageId: `snapshot:${node.key}`,
-      })),
+      nodes: snapshot.nodes,
+      inputs: snapshot.inputs,
     },
     decisions: orderedDecisions,
     provenance: [provenance],
-    policyDigests: context.policyDigests,
-    toolchain,
+    policyDigests: snapshot.policyDigests,
+    toolchain: snapshot.toolchain,
     supersedes: previousDigest ? [previousDigest] : [],
   };
   return validateResolutionArtifact(proposal) as ResolutionProposalV2;
@@ -321,40 +301,6 @@ export function materializeResolutionV2(
   return { tokens, decisions: details };
 }
 
-export function createDefaultToolchain(
-  resolver: ResolutionResolverV2,
-  packageLockDigest = resolutionDigest("toolchain", { packageLock: "missing" }),
-): ToolchainV2 {
-  const implementation = (id: string, version = "1") => ({
-    id,
-    version,
-    contentDigest: rawDigest(Buffer.from(`${id}@${version}`)),
-  });
-  return {
-    profile: "myelin-toolchain/2",
-    compiler: implementation("myelin-compiler", "0.1.0"),
-    checker: implementation("myelin-checker", "0.1.0"),
-    languageSupport: ["0.5"],
-    schemas: Object.entries(RESOLUTION_SCHEMAS).map(([id, schema]) => ({
-      id,
-      digest: resolutionDigest("schema", schemaDocument(id, schema)),
-    })).sort((a, b) => compareUtf8(a.id, b.id)),
-    catalog: { id: PRESENTATION_CATALOG.id, digest: CATALOG_DIGEST },
-    materializer: implementation("myelin-presentation-materializer"),
-    contextExtractor: implementation("myelin-conservative-context"),
-    targetRuntime: implementation("myelin-runtime"),
-    targetBackend: implementation("myelin-vanilla"),
-    capabilityAdapters: [],
-    packageLockDigest,
-    dependencies: [],
-    runtime: implementation("node", process.versions.node),
-    conformanceProfile: {
-      id: "myelin-rfc-0004-slice-2/1",
-      digest: rawDigest(Buffer.from("myelin-rfc-0004-slice-2/1")),
-    },
-  };
-}
-
 export class MockResolverV2 implements ResolutionResolverV2 {
   readonly id = "mock";
   readonly version = "2";
@@ -376,6 +322,7 @@ export class MockResolverV2 implements ResolutionResolverV2 {
           : "Deterministic mock selected the bounded system sans category.",
       };
     }
+
     const calm = /calm|quiet|trust|editorial/.test(normalized);
     return {
       schema: "presentation.palette/1",
@@ -399,6 +346,40 @@ export class MockResolverV2 implements ResolutionResolverV2 {
         : "Deterministic mock selected the bounded neutral palette category.",
     };
   }
+}
+
+export async function loadConfiguredResolutionResolver(
+  config: MyelinConfig,
+  root: string,
+): Promise<ResolutionResolverV2> {
+  const provider = config.resolution.provider;
+  if (provider.adapter === "mock") return new MockResolverV2();
+  if (!provider.module) {
+    throw new ArtifactError("/resolution/provider/module",
+      "Real resolver adapter requires a configured module.", "MYL2209");
+  }
+  const absolute = path.resolve(root, provider.module);
+  const expectedDigest = rawDigest(await readFile(absolute));
+  const moduleUrl = new URL(pathToFileURL(absolute).href);
+  moduleUrl.searchParams.set("integrity", expectedDigest);
+  const loaded = await import(moduleUrl.href) as {
+    createResolutionResolverV2?: (options?: Record<string, unknown>) =>
+      Omit<ResolutionResolverV2, "contentDigest"> & { contentDigest?: string };
+  };
+  if (typeof loaded.createResolutionResolverV2 !== "function") {
+    throw new ArtifactError("/resolution/provider/module",
+      "V2 resolver modules must export createResolutionResolverV2(options).", "MYL2209");
+  }
+  const resolver = loaded.createResolutionResolverV2(provider.options);
+  if (!resolver
+    || resolver.id !== provider.adapter
+    || typeof resolver.version !== "string"
+    || typeof resolver.deterministic !== "boolean"
+    || typeof resolver.resolve !== "function") {
+    throw new ArtifactError("/resolution/provider/module",
+      "Resolver identity must match the configured adapter and bounded resolve contract.", "MYL2209");
+  }
+  return { ...resolver, contentDigest: expectedDigest };
 }
 
 function validRetentionOrigin(

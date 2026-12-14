@@ -9,6 +9,7 @@ import {
   createSourceGraphV2, formatMyelin, inspectResolution, loadConfig, loadIntentIndex, loadProject,
   materializeResolvedDocument, MockResolver, MyelinError, parseMyelin, resolutionDigest,
   validateDocument, checkProposalSource, canonicalJson, readResolutionArtifact, ArtifactError,
+  generateResolutionProposalV2, MockResolverV2,
 } from "../src/index.js";
 import { VanillaBackend } from "../src/targets/vanilla.js";
 import { fixtureConfig, fixtureSource, projectId, resolutionFixtures } from "./conformance/resolution-v2-fixture.js";
@@ -151,7 +152,9 @@ test("every v2 generation API fails before resolver calls or output, including s
 }));
 
 test("shared status and review disclose version and IDs without generating a preview or granting approval", async () => workspace(async (root) => {
-  await writeFile(path.join(root, "proposal.json"), canonicalJson(resolutionFixtures().proposal));
+  const project = await loadProject("app.myl", root, "0.5");
+  const proposal = await generateResolutionProposalV2(project, fixtureConfig, new MockResolverV2(), { projectRoot: root });
+  await writeFile(path.join(root, "proposal.json"), canonicalJson(proposal));
   const status = await inspectResolution("app.myl", fixtureConfig, root, "proposal.json");
   assert.equal(status.artifactVersion, 2);
   assert.equal(status.schemaValid, true);
@@ -160,7 +163,7 @@ test("shared status and review disclose version and IDs without generating a pre
   assert.equal(status.diagnostics[0]!.reason, "approval-missing");
   assert.equal(status.diagnostics[0]!.sourceSpan, null);
   assert.equal(status.diagnostics[0]!.artifactPointer, null);
-  const side = { source: fixtureSource, sourceFile: "app.myl", config: fixtureConfig, lock: resolutionFixtures().proposal };
+  const side = { source: fixtureSource, sourceFile: "app.myl", config: fixtureConfig, lock: proposal };
   const review = createSemanticReview({ base: side, proposed: side });
   assert.equal(review.proposed.lockReview.artifactVersion, 2);
   assert.deepEqual(review.proposed.lockReview.stableIds, ["journal-palette", "journal-type"]);

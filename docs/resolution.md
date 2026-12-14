@@ -7,7 +7,7 @@
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
 It is **accepted, with slices 1-2 implemented**: authored IDs, closed schemas,
-canonical hashing, conservative context/dependency digests, bounded typed
+canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
 proposal generation and safe selective decision retention. See the
 [v2 contract](resolution-v2-foundation.md). Trust, approval,
 exact build acceptance and migration remain deferred. V2 builds fail closed;

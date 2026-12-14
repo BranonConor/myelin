@@ -84,7 +84,7 @@ export const decisionSchema = union(
 );
 export const contextNodeSchema = object({
   key: opaque,
-  kind: union(...(["strict-source", "imported-source", "external-context", "decision", "schema", "policy", "toolchain", "authority"] as const).map(literal)),
+  kind: union(...(["strict-source", "imported-source", "import-edge", "external-context", "decision", "schema", "policy", "toolchain", "authority"] as const).map(literal)),
   payloadDigest: digestSchema,
   dependencies: set(opaque, 100000),
 });
