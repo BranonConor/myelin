@@ -6,6 +6,7 @@ import { buildDocument } from "./build.js";
 import { findConfig, loadConfig } from "./config-loader.js";
 import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
+import { formatMyelin } from "./formatter.js";
 import { parseMyelin } from "./parser.js";
 import {
   createResolutionLock,
@@ -41,6 +42,9 @@ async function main(): Promise<void> {
     case "check":
       await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"));
       break;
+    case "format":
+      await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"));
+      break;
     case "resolve":
       await resolveCommand(requiredFile(args), config, cwd, flagString(args, "lock"));
       break;
@@ -75,6 +79,33 @@ async function checkCommand(file: string, allowUnresolved: boolean): Promise<voi
   const validation = validateDocument(document, { allowUnresolved });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   console.log(`Checked ${file}: valid`);
+}
+
+async function formatCommand(file: string, write: boolean, check: boolean): Promise<void> {
+  if (write && check) {
+    throw new MyelinError("Choose either --write or --check.", [
+      errorDiagnostic("MYL0005", "`myelin format` cannot use `--write` and `--check` together."),
+    ]);
+  }
+  const absolute = path.resolve(file);
+  const source = await readFile(absolute, "utf8");
+  const result = formatMyelin(source, file);
+  if (!result.formatted) throw new MyelinError("Myelin formatting failed.", result.diagnostics);
+  if (check) {
+    if (result.changed) {
+      throw new MyelinError("Myelin formatting check failed.", [
+        errorDiagnostic("MYL4002", `${file} is not canonically formatted.`),
+      ]);
+    }
+    console.log(`Checked formatting: ${file}`);
+    return;
+  }
+  if (write) {
+    if (result.changed) await writeFile(absolute, result.formatted, "utf8");
+    console.log(`${result.changed ? "Formatted" : "Already formatted"} ${file}`);
+    return;
+  }
+  process.stdout.write(result.formatted);
 }
 
 async function resolveCommand(
@@ -217,6 +248,7 @@ function printHelp(): void {
 Usage:
   myelin parse <file> [--json]
   myelin check <file> [--allow-unresolved]
+  myelin format <file> [--check | --write]
   myelin resolve <file> [--config <file>] [--lock <file>]
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
 

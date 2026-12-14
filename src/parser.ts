@@ -1,5 +1,6 @@
 import { errorDiagnostic } from "./diagnostics.js";
 import { hashSource } from "./hash.js";
+import { UI_ELEMENT_KIND_SET } from "./language.js";
 import { lex, type Token, type TokenKind } from "./lexer.js";
 import type {
   AccessibilityDeclaration,
@@ -20,18 +21,6 @@ import type {
   UiElement,
   UiElementKind,
 } from "./types.js";
-
-const elementKinds = new Set<UiElementKind>([
-  "screen",
-  "section",
-  "group",
-  "heading",
-  "text",
-  "button",
-  "input",
-  "image",
-  "list",
-]);
 
 class Parser {
   private index = 0;
@@ -189,7 +178,7 @@ class Parser {
   private parseElement(): UiElement {
     const start = this.expect("identifier", "MYL1122", "Expected an element kind.") ?? this.peek();
     const kind = start.value as UiElementKind;
-    if (!elementKinds.has(kind)) {
+    if (!UI_ELEMENT_KIND_SET.has(kind)) {
       this.report("MYL1123", `Unknown element kind \`${start.value}\`.`, start.span);
     }
     const id = this.expect("identifier", "MYL1124", "Expected an element identifier.");

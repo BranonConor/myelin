@@ -51,12 +51,13 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - Strict structure, state, behavior, invariants, accessibility, responsive rules, and design tokens.
 - A typed AST that keeps soft intent separate from strict declarations.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
-- `parse`, `check`, `resolve`, and `build` CLI commands.
+- `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
 - A deterministic vanilla HTML/CSS/JavaScript backend that defines the reference semantics.
+- A language server and development-installable VS Code extension for `.myl` diagnostics, formatting, highlighting, completion, and hover.
 - Focused parser, validation, resolution, and generation tests.
 
-The CLI is what exists today. The intended product progression is language server diagnostics, an IDE extension, a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
+The CLI and initial text-authoring tools exist today. The intended product progression continues with a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
 
 ## Quickstart
 
@@ -71,6 +72,10 @@ node dist/cli.js parse examples/calm-journal.myl --json
 
 # Strict checks pass only when unresolved intent is permitted.
 node dist/cli.js check examples/calm-journal.myl --allow-unresolved
+
+# Check or write canonical two-space formatting.
+node dist/cli.js format examples/calm-journal.myl --check
+node dist/cli.js format examples/calm-journal.myl --write
 
 # Materialize soft intent with the deterministic mock resolver.
 node dist/cli.js resolve examples/calm-journal.myl
@@ -135,6 +140,7 @@ The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains
 |---|---|
 | `myelin parse <file> [--json]` | Parse source and inspect the unresolved AST. |
 | `myelin check <file> [--allow-unresolved]` | Validate strict semantics. By default, unresolved soft declarations are errors. |
+| `myelin format <file> [--check \| --write]` | Print, verify, or write canonical two-space Myelin formatting. |
 | `myelin resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
 | `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run the configured deterministic vanilla target. |
 
@@ -155,14 +161,16 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Target and agent configuration](docs/configuration.md)
 - [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
 - [Limitations and roadmap](docs/roadmap.md)
+- [Formatter, language server, and VS Code development guide](docs/authoring-tooling.md)
 - [Myelin-built RSVP tour](examples/myelin-tour/README.md)
 
 ## Development
 
 ```bash
 npm run check
-npm test
-npm run build
+npm run test:tooling
+npm run build:tooling
+npm run package:vscode
 ```
 
-The prototype intentionally favors a narrow coherent language over broad syntax. Invariants are preserved in the AST but not yet executable. Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend; future framework adapters must preserve its authored product semantics rather than becoming peer source models.
+The prototype intentionally favors a narrow coherent language over broad syntax. The current editor support is text-focused and single-file: it does not provide visual editing, previews, project-wide semantic navigation, or full context-aware intelligence. Invariants are preserved in the AST but not yet executable. Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend; future framework adapters must preserve its authored product semantics rather than becoming peer source models.
