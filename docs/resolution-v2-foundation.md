@@ -156,6 +156,16 @@ options never enter artifacts. Per-intent external snapshot descriptors are
 bound only to their owning intent, permitting selective retention when that
 intent's exact direct/transitive context is unchanged.
 
+Compiler, checker, context-extractor, materializer, vanilla runtime, and
+backend identities are canonical manifests of exact implementation source
+artifact digests plus package build metadata. The checked-in manifest is
+embedded in source, npm, and VSIX builds; conformance tests recompute every
+listed digest so an implementation change cannot retain an old identity.
+Node is separately bound by its complete release/build version inventory.
+Generation, status, and review reconstruct these identities through the same
+workspace snapshot, so implementation or runtime build changes invalidate an
+earlier proposal without build-format-dependent false staleness.
+
 `resolution.dependencies` is a closed map from authored intent IDs to authored
 intent IDs. Unknown IDs, duplicates and cycles fail before resolver invocation.
 Each dependency node binds the predecessor's typed decision digest and

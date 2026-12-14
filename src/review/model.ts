@@ -271,11 +271,13 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     sourceFile: string,
     lockFile: string | undefined,
     config: MyelinConfig | undefined,
+    configFile: string | undefined,
   ): Promise<boolean> => {
     if (!lockFile || !config) return false;
-    const root = path.dirname(sourceFile);
+    const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(sourceFile);
+    const entry = path.relative(root, sourceFile);
     const inspection = await inspectResolution(
-      path.basename(sourceFile),
+      entry,
       config,
       root,
       path.relative(root, lockFile),
@@ -283,8 +285,8 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     return inspection.contextValid === true;
   };
   const [baseCurrent, proposedCurrent] = await Promise.all([
-    verifySide(inputs.baseSource, inputs.baseLock, baseConfig),
-    verifySide(inputs.proposedSource, inputs.proposedLock, proposedConfig),
+    verifySide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
+    verifySide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
   ]);
   return createSemanticReview({
     base: {

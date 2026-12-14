@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
   ArtifactError,
   MockResolverV2,
+  TOOLCHAIN_IMPLEMENTATION_MANIFEST,
   buildDocument,
   canonicalJson,
   createIntentDependencyGraph,
   generateResolutionProposalV2,
+  implementationIdentityFromArtifacts,
   inspectResolution,
   loadConfig,
   loadConfiguredResolutionResolver,
@@ -53,6 +55,51 @@ test("v2 mock proposals are schema-bounded, deterministic, and byte-identical ac
     });
   }
   assert.equal(bytes[0], bytes[1]);
+});
+
+test("toolchain implementation identities bind exact artifact bytes and invalidate mismatches", async () => {
+  const packageDocument = JSON.parse(await readFile(path.resolve("package.json"), "utf8")) as { version: string };
+  assert.equal(TOOLCHAIN_IMPLEMENTATION_MANIFEST.version, packageDocument.version);
+  assert.equal(
+    rawDigest(await readFile(path.resolve("package.json"))),
+    TOOLCHAIN_IMPLEMENTATION_MANIFEST.packageBuildDigest,
+  );
+  for (const implementation of Object.values(TOOLCHAIN_IMPLEMENTATION_MANIFEST.implementations)) {
+    for (const [artifactPath, digest] of Object.entries(implementation.artifacts)) {
+      assert.equal(rawDigest(await readFile(path.resolve(artifactPath))), digest, artifactPath);
+    }
+  }
+
+  const first = implementationIdentityFromArtifacts(
+    "fixture-compiler",
+    "1",
+    rawDigest(Buffer.from("package-build")),
+    [{ path: "compiler.js", bytes: Buffer.from("export const version = 1;") }],
+  );
+  const changed = implementationIdentityFromArtifacts(
+    "fixture-compiler",
+    "1",
+    rawDigest(Buffer.from("package-build")),
+    [{ path: "compiler.js", bytes: Buffer.from("export const version = 2;") }],
+  );
+  assert.notEqual(first.contentDigest, changed.contentDigest);
+
+  await workspace(slice2Source, async (root) => {
+    const config = slice2Config();
+    const project = await loadProject("app.myl", root, "0.5");
+    const proposal = await generateResolutionProposalV2(project, config, new MockResolverV2(), { projectRoot: root });
+    const mismatched = {
+      ...structuredClone(proposal),
+      toolchain: {
+        ...proposal.toolchain,
+        compiler: { ...proposal.toolchain.compiler, contentDigest: changed.contentDigest },
+      },
+    };
+    await assert.rejects(
+      () => verifyProposalContext(mismatched, project, config, root, new MockResolverV2()),
+      (error: unknown) => error instanceof ArtifactError && error.code === "MYL2213",
+    );
+  });
 });
 
 test("selective retention keeps only unchanged exact context and never reuses approval", async () => {
@@ -281,6 +328,60 @@ test("real adapter generation and status share exact module and package-lock ide
     await writeFile(path.join(root, "resolver.mjs"), `${moduleSource}\n// changed bytes\n`);
     const stale = await inspectResolution("app.myl", config, root, "proposal.json");
     assert.equal(stale.contextValid, false);
+  });
+});
+
+test("nested-entry review uses the configured workspace root for graph and toolchain verification", async () => {
+  await workspace(slice2Source, async (root) => {
+    const nested = path.join(root, "src");
+    await mkdir(nested);
+    await writeFile(path.join(nested, "app.myl"), slice2Source);
+    const moduleSource = `export function createResolutionResolverV2() {
+    return {
+      id: "fixture-nested",
+      version: "1",
+      deterministic: true,
+      async resolve(request) {
+        return request.intent.schema === "presentation.typography/1"
+          ? { schema: request.intent.schema, values: { "font.body": "system-serif", "font.heading": "system-serif" }, rationale: "bounded" }
+          : { schema: request.intent.schema, values: { "color.background": "#f5f2ea", "color.surface": "#fffdf8", "color.text": "#24312b", "color.accent": "#365f4b", "radius.control": { unit: "px", value: 10 } }, rationale: "bounded" };
+      }
+    };
+  }
+  `;
+    await writeFile(path.join(root, "resolver.mjs"), moduleSource);
+    await writeFile(path.join(root, "package-lock.json"), '{"lockfileVersion":3,"packages":{"":{"name":"fixture-nested"}}}');
+    const config = slice2Config();
+    config.resolution.provider = { adapter: "fixture-nested", module: "resolver.mjs" };
+    const configFile = path.join(root, "myelin.config.json");
+    await writeFile(configFile, JSON.stringify(config));
+    const project = await loadProject("src/app.myl", root, "0.5");
+    const resolver = await loadConfiguredResolutionResolver(config, root);
+    const proposal = await generateResolutionProposalV2(project, config, resolver, { projectRoot: root });
+    const proposalFile = path.join(root, "proposal.json");
+    await writeFile(proposalFile, canonicalJson(proposal));
+
+    const review = await loadSemanticReview({
+      baseSource: path.join(nested, "app.myl"),
+      proposedSource: path.join(nested, "app.myl"),
+      baseLock: proposalFile,
+      proposedLock: proposalFile,
+      baseConfig: configFile,
+      proposedConfig: configFile,
+    });
+    assert.equal(review.base.lockReview.sourceStatus, "current");
+    assert.equal(review.proposed.lockReview.sourceStatus, "current");
+
+    await writeFile(path.join(root, "resolver.mjs"), `${moduleSource}\n// changed implementation\n`);
+    const stale = await loadSemanticReview({
+      baseSource: path.join(nested, "app.myl"),
+      proposedSource: path.join(nested, "app.myl"),
+      baseLock: proposalFile,
+      proposedLock: proposalFile,
+      baseConfig: configFile,
+      proposedConfig: configFile,
+    });
+    assert.equal(stale.proposed.lockReview.sourceStatus, "stale");
   });
 });
 

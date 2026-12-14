@@ -22,12 +22,18 @@ import {
   type ToolchainV2,
 } from "./contracts.js";
 import { createIntentInventory } from "./identity.js";
+import { IMPLEMENTATION_MANIFEST } from "./implementation-manifest.js";
 import { schemaDocument } from "./schema.js";
 
 export interface ResolverImplementationIdentity {
   id: string;
   version: string;
   contentDigest: string;
+}
+
+export interface ImplementationArtifact {
+  path: string;
+  bytes: Uint8Array;
 }
 
 export interface IntentDependencyGraph {
@@ -445,11 +451,7 @@ async function createWorkspaceToolchain(
   }
   const packageLockDigest = rawDigest(packageLock);
   const packageDependencies = packageLock.length ? extractPackageDependencies(JSON.parse(packageLock.toString("utf8"))) : [];
-  const implementation = (id: string, version: string, content: unknown) => ({
-    id,
-    version,
-    contentDigest: resolutionDigest("toolchain", content),
-  });
+  const implementations = readToolchainImplementationIdentities();
   const capabilityAdapters = collectCapabilityAdapters(config).map((adapter) => ({
     id: adapter.id,
     version: adapter.version,
@@ -457,18 +459,18 @@ async function createWorkspaceToolchain(
   }));
   return {
     profile: "myelin-toolchain/2",
-    compiler: implementation("myelin-compiler", "0.1.0", { implementation: "compiler-v2" }),
-    checker: implementation("myelin-checker", "0.1.0", { implementation: "checker-v2" }),
+    compiler: implementations.compiler,
+    checker: implementations.checker,
     languageSupport: ["0.5"],
     schemas: Object.entries(RESOLUTION_SCHEMAS).map(([id, schema]) => ({
       id,
       digest: resolutionDigest("schema", schemaDocument(id, schema)),
     })).sort((a, b) => compareUtf8(a.id, b.id)),
     catalog: { id: PRESENTATION_CATALOG.id, digest: CATALOG_DIGEST },
-    materializer: implementation("myelin-presentation-materializer", "1", PRESENTATION_CATALOG),
-    contextExtractor: implementation("myelin-whole-source-context", "1", { profile: "whole-source/1" }),
-    targetRuntime: implementation("myelin-runtime", "0.1.0", { runtime: "vanilla" }),
-    targetBackend: implementation("myelin-vanilla", "0.1.0", normalizedTargets(config)),
+    materializer: implementations.materializer,
+    contextExtractor: implementations.contextExtractor,
+    targetRuntime: implementations.targetRuntime,
+    targetBackend: implementations.targetBackend,
     capabilityAdapters,
     packageLockDigest,
     dependencies: [
@@ -479,11 +481,72 @@ async function createWorkspaceToolchain(
         integrity: resolver.contentDigest,
       },
     ].sort((a, b) => compareUtf8(a.name, b.name) || compareUtf8(a.version, b.version)),
-    runtime: implementation("node", process.versions.node, { major: Number(process.versions.node.split(".")[0]) }),
+    runtime: {
+      id: process.release.name,
+      version: process.versions.node,
+      contentDigest: resolutionDigest("toolchain", {
+        profile: "node-build/1",
+        release: process.release,
+        versions: Object.fromEntries(Object.entries(process.versions).sort(([a], [b]) => compareUtf8(a, b))),
+      }),
+    },
     conformanceProfile: {
       id: "myelin-rfc-0004-slice-2/1",
       digest: resolutionDigest("toolchain", { profile: "myelin-rfc-0004-slice-2/1" }),
     },
+  };
+}
+
+export function implementationIdentityFromArtifacts(
+  id: string,
+  version: string,
+  packageBuildDigest: string,
+  artifacts: readonly ImplementationArtifact[],
+): ResolverImplementationIdentity {
+  return {
+    id,
+    version,
+    contentDigest: resolutionDigest("toolchain", {
+      profile: "myelin-implementation-artifacts/1",
+      packageBuildDigest,
+      artifacts: [...artifacts]
+        .map((artifact) => ({ path: artifact.path, digest: rawDigest(artifact.bytes) }))
+        .sort((a, b) => compareUtf8(a.path, b.path)),
+    }),
+  };
+}
+
+export const TOOLCHAIN_IMPLEMENTATION_MANIFEST = IMPLEMENTATION_MANIFEST;
+
+function readToolchainImplementationIdentities(): {
+  compiler: ResolverImplementationIdentity;
+  checker: ResolverImplementationIdentity;
+  materializer: ResolverImplementationIdentity;
+  contextExtractor: ResolverImplementationIdentity;
+  targetRuntime: ResolverImplementationIdentity;
+  targetBackend: ResolverImplementationIdentity;
+} {
+  const load = (implementation: keyof typeof IMPLEMENTATION_MANIFEST.implementations): ResolverImplementationIdentity => {
+    const manifest = IMPLEMENTATION_MANIFEST.implementations[implementation];
+    return {
+      id: manifest.id,
+      version: IMPLEMENTATION_MANIFEST.version,
+      contentDigest: resolutionDigest("toolchain", {
+        profile: IMPLEMENTATION_MANIFEST.profile,
+        packageBuildDigest: IMPLEMENTATION_MANIFEST.packageBuildDigest,
+        artifacts: Object.entries(manifest.artifacts)
+          .map(([artifactPath, digest]) => ({ path: artifactPath, digest }))
+          .sort((a, b) => compareUtf8(a.path, b.path)),
+      }),
+    };
+  };
+  return {
+    compiler: load("compiler"),
+    checker: load("checker"),
+    materializer: load("materializer"),
+    contextExtractor: load("contextExtractor"),
+    targetRuntime: load("targetRuntime"),
+    targetBackend: load("targetBackend"),
   };
 }
 
