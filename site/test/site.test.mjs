@@ -84,6 +84,7 @@ test("renderer lifecycle releases GPU and observers", async () => {
   assert.match(main, /pagehide/);
   assert.match(main, /observer\.disconnect/);
   assert.match(main, /renderer\?\.destroy/);
+  assert.doesNotMatch(main, /heroObserver/);
   assert.match(webgl, /deleteProgram/);
   assert.match(webgpu, /device\.destroy/);
 });
