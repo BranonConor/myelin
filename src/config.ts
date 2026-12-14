@@ -129,9 +129,6 @@ export interface ResolutionExternalInput {
 }
 
 export interface ResolutionTrustConfig {
-  repositoryId: string;
-  policy: string;
-  verificationContext: string;
   producerAttestations?: string[];
   approvals?: string[];
   retainedOrigins?: Array<{

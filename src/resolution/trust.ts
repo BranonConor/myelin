@@ -22,6 +22,7 @@ import {
   approvalPayloadSchema,
   attestationSchema,
   producerPayloadSchema,
+  receiptSchema,
   trustPolicySchema,
   verificationContextSchema,
   type ApprovalNoteV1,
@@ -31,6 +32,7 @@ import {
   type ResolutionProposalV2,
   type TrustPolicy,
   type VerificationContextV1,
+  type VerificationReceipt,
 } from "./contracts.js";
 import { parseSchema } from "./schema.js";
 
@@ -59,6 +61,8 @@ export type TrustDiagnosticReason =
   | "missing-producer-attestation"
   | "invocation-mismatch"
   | "producer-as-approver"
+  | "baseline-unverified"
+  | "authority-changed"
   | "insufficient-quorum"
   | "replayed-artifact"
   | "slice-4-required";
@@ -95,6 +99,9 @@ export interface ResolutionAuthorization {
     satisfied: boolean;
     principals: string[];
   };
+  independence: {
+    blockedPrincipals: string[];
+  };
   acceptance: {
     ready: false;
     diagnostic: "MYL2229";
@@ -109,7 +116,8 @@ export interface AuthorizationInputs {
   approvals: readonly Attestation[];
   trustPolicy: TrustPolicy;
   verificationContext: VerificationContextV1;
-  capabilitySensitive?: boolean;
+  baselineReceipt?: VerificationReceipt | null;
+  currentAuthorityDigest: string;
   retainedOrigins?: readonly {
     proposal: ResolutionProposalV2;
     producerAttestations: readonly Attestation[];
@@ -214,6 +222,25 @@ function authorizeResolutionInternal(
   if (evaluationTime < parseTimestamp(policy.validFrom) || evaluationTime > parseTimestamp(policy.validUntil)) {
     diagnostics.push(diagnostic("MYL2221", "expired-trust", "Trust snapshot is not valid at the trusted evaluation time."));
   }
+  let baselineVerified = false;
+  if (context.baselineReceiptDigest !== null) {
+    try {
+      const receipt = parseSchema(receiptSchema, inputs.baselineReceipt);
+      baselineVerified = resolutionDigest("receipt", receipt) === context.baselineReceiptDigest
+        && receipt.result === "verified"
+        && receipt.repositoryId === context.repositoryId
+        && receipt.projectId === proposal.projectId
+        && receipt.trustSnapshotDigest === context.trustSnapshotDigest
+        && receipt.trustEpoch >= context.minimumEpoch
+        && parseTimestamp(receipt.verifiedAt) <= evaluationTime;
+    } catch {
+      baselineVerified = false;
+    }
+    if (!baselineVerified) {
+      diagnostics.push(diagnostic("MYL2226", "baseline-unverified",
+        "Protected baseline receipt is missing, malformed, rejected, or does not match the protected repository/project/digest."));
+    }
+  }
 
   const producerPrincipals = new Set<string>();
   const producerDigests: string[] = [];
@@ -293,6 +320,8 @@ function authorizeResolutionInternal(
       approvals: [],
       trustPolicy: policy,
       verificationContext: context,
+      baselineReceipt: inputs.baselineReceipt,
+      currentAuthorityDigest: inputs.currentAuthorityDigest,
       retainedOrigins: inputs.retainedOrigins,
     }, new Set(visitedProposals));
     if (!retained.producer.verified) {
@@ -302,13 +331,22 @@ function authorizeResolutionInternal(
     for (const entry of retained.diagnostics) {
       if (!["insufficient-quorum", "slice-4-required"].includes(entry.reason)) diagnostics.push(entry);
     }
-    retained.producer.principals.forEach((principal) => retainedAuthorPrincipals.add(principal));
-    proposalAuthorPrincipals(evidence.proposal, policy).forEach((principal) => retainedAuthorPrincipals.add(principal));
+    retained.independence.blockedPrincipals.forEach((principal) => retainedAuthorPrincipals.add(principal));
   }
 
+  const baselineAuthorityMatches = baselineVerified
+    && inputs.baselineReceipt!.authorityDigest === inputs.currentAuthorityDigest;
   const classification = context.baselineReceiptDigest === null
     ? "bootstrap" as const
-    : inputs.capabilitySensitive ? "capability-sensitive" as const : "design" as const;
+    : baselineAuthorityMatches ? "design" as const : "capability-sensitive" as const;
+  if (baselineVerified && !baselineAuthorityMatches) {
+    diagnostics.push(diagnostic("MYL2226", "authority-changed",
+      "Current independently derived authority differs from the protected baseline receipt."));
+  }
+  const producerVerified = missingInvocations.length === 0
+    && producerDigests.length > 0
+    && !diagnostics.some((entry) =>
+      entry.reason !== "baseline-unverified" && entry.reason !== "authority-changed");
   const sensitive = classification !== "design";
   const approvalResults: ResolutionAuthorization["approvals"] = [];
   const validByPrincipalRole = new Map<string, Set<ApprovalPayloadV1["role"]>>();
@@ -343,6 +381,9 @@ function authorizeResolutionInternal(
     }
     if (payload.baselineReceiptDigest !== context.baselineReceiptDigest) {
       diagnostics.push(diagnostic("MYL2223", "wrong-policy", "Approval names a different protected baseline receipt.", attestationDigest, payload.approverPrincipal));
+    }
+    if (payload.reviewedAuthorityDigest !== inputs.currentAuthorityDigest) {
+      diagnostics.push(diagnostic("MYL2223", "authority-changed", "Approval names a different current authority snapshot.", attestationDigest, payload.approverPrincipal));
     }
     const created = parseTimestamp(payload.createdAt);
     if (created > evaluationTime) {
@@ -408,14 +449,15 @@ function authorizeResolutionInternal(
   diagnostics.push(diagnostic("MYL2229", "slice-4-required",
     "Trust authorization is not final preview/materialize/build acceptance; exact input/output binding requires RFC 0004 slice 4."));
   diagnostics.sort(compareDiagnostics);
-  const trustFailures = diagnostics.some((entry) => entry.reason !== "slice-4-required");
+  const trustFailures = diagnostics.some((entry) =>
+    !["slice-4-required", "baseline-unverified", "authority-changed"].includes(entry.reason));
   return {
     profile: "myelin-resolution-authorization/1",
     disposition: trustFailures ? "rejected" : "authorized",
     proposalDigest,
     decisionSetDigest,
     producer: {
-      verified: missingInvocations.length === 0 && producerDigests.length > 0,
+      verified: producerVerified,
       principals: [...producerPrincipals].sort(compareUtf8),
       attestationDigests: producerDigests.sort(compareUtf8),
     },
@@ -424,6 +466,7 @@ function authorizeResolutionInternal(
       classification, required, satisfied: quorumSatisfied,
       principals: [...validByPrincipalRole.keys()].sort(compareUtf8),
     },
+    independence: { blockedPrincipals: [...blockedApprovers].sort(compareUtf8) },
     acceptance: { ready: false, diagnostic: "MYL2229", reason: "slice-4-required" },
     diagnostics,
   };
@@ -495,6 +538,7 @@ export function createApprovalNote(
 }
 
 export function signAttestationWithKey(payload: Attestation["payload"], privateKey: KeyObject): Attestation {
+  rejectUnsafeApprovalSigning(payload);
   const parsedPayload = parsePayload(payload);
   const publicKey = createPublicKey(privateKey);
   const raw = rawPublicKey(publicKey);
@@ -544,6 +588,7 @@ export async function signAttestationWithAgent(
   expectedKeyId: string,
   publicKey: string,
 ): Promise<Attestation> {
+  rejectUnsafeApprovalSigning(payload);
   const parsedPayload = parsePayload(payload);
   const bytes = attestationBytes(parsedPayload);
   const signature = await new Promise<string>((resolve, reject) => {
@@ -565,7 +610,16 @@ export async function signAttestationWithAgent(
     || !verify(null, bytes, publicKeyFromRaw(raw), Buffer.from(signature, "base64url"))) {
     throw new ArtifactError("/signature", "External signer returned an invalid signature.", "MYL2220");
   }
+
   return envelope;
+}
+
+function rejectUnsafeApprovalSigning(payload: Attestation["payload"]): void {
+  if (payload.type === "approval/1") {
+    throw new ArtifactError("/payload/type",
+      "Approval signing requires slice 4 to independently recompute exact input, output, preview, authority, source, context, toolchain and policy identities.",
+      "MYL2229");
+  }
 }
 
 export async function readAttestation(file: string): Promise<Attestation> {
@@ -589,6 +643,10 @@ export async function readTrustPolicySnapshot(file: string): Promise<TrustPolicy
 
 export async function readVerificationContext(file: string): Promise<VerificationContextV1> {
   return parseSchema(verificationContextSchema, parseStrictJson(await readFile(file)));
+}
+
+export async function readVerificationReceipt(file: string): Promise<VerificationReceipt> {
+  return parseSchema(receiptSchema, parseStrictJson(await readFile(file)));
 }
 
 export function createProducerPayload(

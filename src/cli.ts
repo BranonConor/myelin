@@ -23,23 +23,25 @@ import {
 } from "./resolver.js";
 import type { LanguageVersion } from "./types.js";
 import { validateDocument } from "./validate.js";
-import { ArtifactError, canonicalJson, parseStrictJson, resolutionDigest } from "./resolution/canonical.js";
+import { ArtifactError, canonicalJson, resolutionDigest } from "./resolution/canonical.js";
 import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
-import { inspectResolution } from "./resolution/inspect.js";
 import { analyzeProductMigration } from "./migration.js";
-import { approvalPayloadSchema, type Attestation, type ResolutionProposalV2 } from "./resolution/contracts.js";
-import { parseSchema } from "./resolution/schema.js";
+import { inspectResolution, type ProtectedResolutionVerification } from "./resolution/inspect.js";
+import { type Attestation, type ResolutionProposalV2 } from "./resolution/contracts.js";
+import { verifyProposalContext } from "./resolution/context.js";
+import { checkProposalSource } from "./resolution/identity.js";
 import {
   authorizeResolution,
-  createApprovalNote,
   createProducerPayload,
   loadPrivateSigningKey,
   parsePrivateKey,
   readAttestation,
   readTrustPolicySnapshot,
   readVerificationContext,
+  readVerificationReceipt,
   signAttestationWithAgent,
   signAttestationWithKey,
+  verifyTrustTransition,
 } from "./resolution/trust.js";
 import {
   generateResolutionProposalV2,
@@ -124,7 +126,7 @@ async function main(): Promise<void> {
       return;
     }
     if (operation === "approve") {
-      await approveProposal(args, config, cwd);
+      approveProposal();
       return;
     }
     if (operation === "migrate") {
@@ -132,7 +134,16 @@ async function main(): Promise<void> {
         errorDiagnostic("MYL2216", "V1 locks contain no independent approval and cannot be migrated into v2 attestations."),
       ]);
     }
-    const inspection = await inspectResolution(file, config, cwd, flagString(args, "proposal") ?? flagString(args, "lock"));
+    const protectedVerification = operation === "verify" || hasProtectedTrustInputs()
+      ? await loadProtectedVerificationInputs(cwd)
+      : undefined;
+    const inspection = await inspectResolution(
+      file,
+      config,
+      cwd,
+      flagString(args, "proposal") ?? flagString(args, "lock"),
+      protectedVerification,
+    );
     if (args.flags.has("json")) console.log(JSON.stringify(inspection, null, 2));
     else {
       console.log(`Resolution artifact: ${inspection.artifactVersion ?? "none"}; ${inspection.disposition}`);
@@ -163,9 +174,22 @@ async function main(): Promise<void> {
   }
 
   async function attestProposal(args: Arguments, config: MyelinConfig | undefined, cwd: string): Promise<void> {
+    if (!config || config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2) {
+      throw new MyelinError("V2 configuration required.", [
+        errorDiagnostic("MYL2200", "Producer attestation requires the current v2 source, context, and toolchain configuration."),
+      ]);
+    }
     const proposalPath = requiredFlag(args, "proposal", "Select the immutable proposal with `--proposal <file>`.");
     const proposal = await readProposal(path.resolve(cwd, proposalPath));
-    const { policy, context, repositoryId } = await loadTrustInputs(args, config, cwd);
+    const sourceFile = args.positional[0] ?? config.entries[0];
+    if (!sourceFile) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
+    const project = await loadProject(sourceFile, cwd, "0.5");
+    checkProposalSource(proposal, project, config.resolution.projectId ?? "");
+    const resolver = await loadConfiguredResolutionResolver(config, cwd);
+    const currentSnapshot = await verifyProposalContext(proposal, project, config, cwd, resolver);
+    const protectedVerification = await loadProtectedVerificationInputs(cwd);
+    const { trustPolicy: policy, verificationContext: context } = protectedVerification;
+    const repositoryId = context.repositoryId;
     const principal = requiredFlag(args, "principal", "Declare the producer principal with `--principal <id>`.");
     const actor = requiredFlag(args, "actor", "Declare the initiating actor with `--actor <id>`.");
     confirmActor(args, principal);
@@ -179,6 +203,8 @@ async function main(): Promise<void> {
       approvals: [],
       trustPolicy: policy,
       verificationContext: context,
+      baselineReceipt: protectedVerification.baselineReceipt,
+      currentAuthorityDigest: currentSnapshot.authorityDigest,
       retainedOrigins,
     });
     if (!authorization.producer.verified) throw trustFailure("Producer attestation is not authorized.", authorization);
@@ -191,70 +217,73 @@ async function main(): Promise<void> {
     printSignedResult(args, "producer attestation", output, attestation);
   }
 
-  async function approveProposal(args: Arguments, config: MyelinConfig | undefined, cwd: string): Promise<void> {
-    const proposalPath = requiredFlag(args, "proposal", "Select the immutable proposal with `--proposal <file>`.");
-    const payloadPath = requiredFlag(args, "payload", "Select an exact approval/1 payload with `--payload <file>`.");
-    const proposal = await readProposal(path.resolve(cwd, proposalPath));
-    const payload = parseSchema(approvalPayloadSchema, parseStrictJson(await readFile(path.resolve(cwd, payloadPath))));
-    confirmActor(args, payload.approverPrincipal);
-    const { policy, context } = await loadTrustInputs(args, config, cwd);
-    const attestation = await signPayload(args, payload, cwd);
-    const producerAttestations = await readConfiguredAttestations(
-      args, config, cwd, "producer-attestation", config?.resolution.trust?.producerAttestations ?? [],
-    );
-    const existingApprovals = await readConfiguredAttestations(
-      args, config, cwd, "approval", config?.resolution.trust?.approvals ?? [],
-    );
-    const retainedOrigins = await readRetainedOrigins(config, cwd);
-    const authorization = authorizeResolution({
-      proposal,
-      producerAttestations,
-      approvals: [...existingApprovals, attestation],
-      trustPolicy: policy,
-      verificationContext: context,
-      capabilitySensitive: Boolean(config?.capabilities && Object.keys(config.capabilities.grants).length),
-      retainedOrigins,
-    });
-    const digest = resolutionDigest("attestation", attestation);
-    const created = authorization.approvals.find((entry) => entry.attestationDigest === digest);
-    if (!authorization.producer.verified || !created?.valid) {
-      throw trustFailure("Approval is not independently authorized.", authorization);
-    }
-    const output = flagString(args, "output") ?? path.join(
-      path.dirname(proposalPath),
-      "approvals",
-      `${resolutionDigest("approval", payload).slice("sha256:".length)}.json`,
-    );
-    await writeCanonical(path.resolve(cwd, output), attestation);
-    const comment = flagString(args, "comment") ?? null;
-    const reason = flagString(args, "reason") ?? null;
-    if (comment !== null || reason !== null) {
-      const note = createApprovalNote(attestation, comment, reason);
-      const noteOutput = flagString(args, "note-output") ?? `${output}.note.json`;
-      await writeCanonical(path.resolve(cwd, noteOutput), note);
-    }
-    printSignedResult(args, "approval attestation", output, attestation);
+  function approveProposal(): never {
+    throw new MyelinError("Approval signing is not available in slice 3.", [
+      errorDiagnostic("MYL2229",
+        "Production approval creation requires slice 4 to independently recompute and bind the exact current input, output, preview, authority, source, context, toolchain, and policy identities. No caller-supplied approval payload was signed."),
+    ]);
   }
 
-  async function loadTrustInputs(args: Arguments, config: MyelinConfig | undefined, cwd: string) {
-    const policyFile = flagString(args, "trust-policy") ?? config?.resolution.trust?.policy;
-    const contextFile = flagString(args, "verification-context") ?? config?.resolution.trust?.verificationContext;
-    const repositoryId = flagString(args, "repository-id") ?? config?.resolution.trust?.repositoryId;
-    if (!policyFile || !contextFile || !repositoryId) {
+  async function loadProtectedVerificationInputs(
+    cwd: string,
+  ): Promise<ProtectedResolutionVerification> {
+    const policyFile = process.env.MYELIN_PROTECTED_TRUST_POLICY;
+    const contextFile = process.env.MYELIN_PROTECTED_VERIFICATION_CONTEXT;
+    const repositoryId = process.env.MYELIN_PROTECTED_REPOSITORY_ID;
+    const expectedPolicyDigest = process.env.MYELIN_PROTECTED_TRUST_DIGEST;
+    const expectedContextDigest = process.env.MYELIN_PROTECTED_VERIFICATION_CONTEXT_DIGEST;
+    const minimumEpochText = process.env.MYELIN_PROTECTED_MINIMUM_EPOCH;
+    if (!policyFile || !contextFile || !repositoryId || !expectedPolicyDigest || !expectedContextDigest
+      || minimumEpochText === undefined) {
       throw new MyelinError("Pinned trust inputs are required.", [
-        errorDiagnostic("MYL2221", "Configure resolution.trust or pass --trust-policy, --verification-context, and --repository-id."),
+        errorDiagnostic("MYL2221",
+          "Protected verification requires out-of-band MYELIN_PROTECTED_TRUST_POLICY, MYELIN_PROTECTED_TRUST_DIGEST, MYELIN_PROTECTED_VERIFICATION_CONTEXT, MYELIN_PROTECTED_VERIFICATION_CONTEXT_DIGEST, MYELIN_PROTECTED_REPOSITORY_ID, and MYELIN_PROTECTED_MINIMUM_EPOCH runner inputs; candidate configuration and CLI arguments are never a trust root."),
       ]);
     }
-    const [policy, context] = await Promise.all([
+    if (!/^(0|[1-9][0-9]*)$/u.test(minimumEpochText)) {
+      throw new MyelinError("Invalid protected minimum epoch.", [
+        errorDiagnostic("MYL2221", "`MYELIN_PROTECTED_MINIMUM_EPOCH` must be a non-negative integer."),
+      ]);
+    }
+    const minimumEpoch = Number(minimumEpochText);
+    const [pinnedPolicy, context] = await Promise.all([
       readTrustPolicySnapshot(path.resolve(cwd, policyFile)),
       readVerificationContext(path.resolve(cwd, contextFile)),
     ]);
-    if (policy.repositoryId !== repositoryId || context.repositoryId !== repositoryId) {
-      throw new MyelinError("Repository trust boundary mismatch.", [
-        errorDiagnostic("MYL2221", "Repository ID must match the trust policy and protected verification context."),
+    if (resolutionDigest("trust", pinnedPolicy) !== expectedPolicyDigest) {
+      throw new MyelinError("Protected trust-root mismatch.", [
+        errorDiagnostic("MYL2221", "The protected predecessor/bootstrap trust snapshot does not match its out-of-band digest pin."),
       ]);
     }
-    return { policy, context, repositoryId };
+    let policy = pinnedPolicy;
+    for (const transitionFile of (process.env.MYELIN_PROTECTED_TRUST_TRANSITIONS ?? "").split(",").filter(Boolean)) {
+      policy = verifyTrustTransition(
+        policy,
+        await readAttestation(path.resolve(cwd, transitionFile)),
+        context.evaluationTime,
+      );
+    }
+    if (resolutionDigest("verification-context", context) !== expectedContextDigest
+      || resolutionDigest("trust", policy) !== context.trustSnapshotDigest
+      || policy.repositoryId !== repositoryId
+      || context.repositoryId !== repositoryId
+      || policy.epoch < minimumEpoch
+      || context.minimumEpoch < minimumEpoch) {
+      throw new MyelinError("Repository trust boundary mismatch.", [
+        errorDiagnostic("MYL2221",
+          "Protected repository, verification-context digest, or minimum epoch does not match the verified trust chain."),
+      ]);
+    }
+    const baselineReceipt = context.baselineReceiptDigest === null
+      ? null
+      : await readVerificationReceipt(path.resolve(cwd,
+        requiredProtectedEnvironment("MYELIN_PROTECTED_BASELINE_RECEIPT")));
+    if (baselineReceipt !== null && resolutionDigest("receipt", baselineReceipt) !== context.baselineReceiptDigest) {
+      throw new MyelinError("Protected baseline receipt mismatch.", [
+        errorDiagnostic("MYL2226", "Protected baseline receipt does not match the pinned verification context."),
+      ]);
+    }
+    return { trustPolicy: policy, verificationContext: context, baselineReceipt };
   }
 
   async function signPayload(args: Arguments, payload: Attestation["payload"], cwd: string): Promise<Attestation> {
@@ -279,18 +308,6 @@ async function main(): Promise<void> {
       requiredFlag(args, "key-id", "External signing requires --key-id."),
       requiredFlag(args, "public-key", "External signing requires the raw base64url --public-key."),
     );
-  }
-
-  async function readConfiguredAttestations(
-    args: Arguments,
-    config: MyelinConfig | undefined,
-    cwd: string,
-    flag: string,
-    configured: string[],
-  ): Promise<Attestation[]> {
-    const explicit = flagString(args, flag);
-    const files = explicit ? explicit.split(",").filter(Boolean) : configured;
-    return Promise.all(files.map((file) => readAttestation(path.resolve(cwd, file))));
   }
 
   async function readRetainedOrigins(config: MyelinConfig | undefined, cwd: string) {
@@ -711,6 +728,18 @@ function resolveFlagPath(args: Arguments, cwd: string, name: string): string | u
   return value ? path.resolve(cwd, value) : undefined;
 }
 
+function hasProtectedTrustInputs(): boolean {
+  return Object.keys(process.env).some((name) => name.startsWith("MYELIN_PROTECTED_"));
+}
+
+function requiredProtectedEnvironment(name: string): string {
+  const value = process.env[name];
+  if (value) return value;
+  throw new MyelinError("Protected runner input required.", [
+    errorDiagnostic("MYL2226", `The protected verification context requires ${name}.`),
+  ]);
+}
+
 function printHelp(): void {
   console.log(`Myelin v0.1
 
@@ -727,15 +756,20 @@ Usage:
   myelin resolution status <file> [--proposal <file>] [--json]
   myelin resolution attest <file> --proposal <file> --principal <id> --actor <id>
     --created-at <RFC3339> --confirm-actor <principal> (--key-file <pkcs8> | --key-stdin | --signer <program>)
-  myelin resolution approve <file> --proposal <file> --payload <approval-payload.json>
-    --confirm-actor <principal> (--key-file <pkcs8> | --key-stdin | --signer <program>)
+    with protected MYELIN_PROTECTED_* runner environment
+  myelin resolution approve <file>
+    (fails closed until slice 4 can independently recompute exact approval bindings)
   myelin resolution verify <file> --proposal <file> [--json]
   myelin check <file> --artifact-version 2 [--proposal <file>] [--json]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
 uses backend defaults only in legacy mode and should only be used for exploration.
-V2/0.5 supports deterministic bounded proposal generation, detached producer and
-approval signing, offline trust/quorum verification, and context/status inspection.
+V2/0.5 supports deterministic bounded proposal generation, detached producer
+signing, offline trust/quorum verification, and context/status inspection.
+Trust roots and evaluation context must be supplied through protected
+MYELIN_PROTECTED_* runner environment and digest-pinned;
+candidate repository configuration may identify evidence but never establishes trust.
+Approval signing is disabled until slice 4 can independently recompute exact bindings.
 Preview, materialization, build, and acceptance remain fail-closed until slice 4.
 Build acceptance remains fail closed, including --allow-unresolved. V1 is not approval.
 If configuration omits targets, build uses the vanilla web target and writes to dist/.`);

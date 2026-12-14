@@ -219,9 +219,12 @@ preview/materialize/build acceptance with `MYL2210`/`MYL2229`.
 `MYL2211` reports unknown dependencies and `MYL2212` cycles in addition to the
 slice-1 diagnostic codes.
 
-V2 `resolution attest`, `resolution approve`, and `resolution verify` implement
-detached signing and offline trust authorization. Migration, preview acceptance
-and normal `build` remain unavailable. `--allow-unresolved`, a v1 file, an inline approval boolean, a
+V2 `resolution attest` and `resolution verify` implement detached producer
+signing and offline trust authorization. `resolution approve` is present only
+as a fail-closed boundary: slice 3 cannot safely recompute the exact output,
+preview and final authority identities, so it signs no caller-supplied payload.
+Migration, preview acceptance and normal `build` remain unavailable.
+`--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
 generation APIs. Review shows version/IDs and the unverified state, with **no
@@ -262,7 +265,7 @@ those raw bytes. Verification uses Node's audited platform crypto and checks
 the RFC 8032 TEST 1 vector. Signatures never carry public keys or self-asserted
 authorization.
 
-Repository-pinned `myelin-trust-policy/1` snapshots bind repository/project
+Protected `myelin-trust-policy/1` snapshots bind repository/project
 identity, epoch and parent policy, allowed algorithms and attestation versions,
 key validity, principal roles and repository/project/entry/enforcement scopes,
 producer harness/resolver allowlists, immutable model allowlists, quorum,
@@ -270,7 +273,12 @@ approval lifetime, and effective-time revocations. Trust transitions require
 the prior policy's independent human administrator quorum and cannot remove or
 postpone a revocation. A protected verification context pins trusted evaluation
 time, trust digest, minimum epoch, repository ID, baseline receipt and
-enforcement profile. Candidate artifacts cannot select those inputs.
+enforcement profile. Candidate configuration may locate proposal, producer,
+approval and retained-origin evidence, but cannot select repository identity,
+the trust root, minimum epoch, evaluation context or baseline. The CLI requires
+separate out-of-band policy/context digest pins. A bare snapshot is
+bootstrap-only under that explicit pin; later transitions are verified
+sequentially from the pinned predecessor under prior administrator quorum.
 
 Producer attestations bind the exact proposal digest, complete invocation ID
 set, producer principal, initiating actor and resolution-policy digest.
@@ -279,8 +287,9 @@ the current producer harness/resolver and model allowlists. Approval
 attestations remain separate and bind the proposal, complete decision set,
 approval policy, trust epoch, protected baseline, reviewed authority, exact
 input/output/preview digests, approver principal, role and lifetime. Slice 3
-checks all bindings available before build reconstruction; slice 4 will
-independently recompute the input/output/preview identities before acceptance.
+verifies externally produced approval evidence, but cannot safely create it:
+slice 4 must independently recompute the input/output/preview and final
+authority identities before signing or acceptance.
 
 Quorum counts principals, not signatures or keys. Normal exact-baseline review
 requires the configured independent human design quorum. Bootstrap,
@@ -292,24 +301,32 @@ proposal. Revoked keys, principals or approval digests stop counting
 immediately at the protected evaluation time.
 
 ```sh
+export MYELIN_PROTECTED_TRUST_POLICY=/protected/trust.json
+export MYELIN_PROTECTED_TRUST_DIGEST=sha256:<digest>
+export MYELIN_PROTECTED_VERIFICATION_CONTEXT=/protected/context.json
+export MYELIN_PROTECTED_VERIFICATION_CONTEXT_DIGEST=sha256:<digest>
+export MYELIN_PROTECTED_REPOSITORY_ID=repo-7f38c9
+export MYELIN_PROTECTED_MINIMUM_EPOCH=7
+export MYELIN_PROTECTED_BASELINE_RECEIPT=/protected/baseline-receipt.json
+
 myelin resolution attest app.myl --proposal proposal.json \
   --principal producer-service --actor alice --created-at 2026-01-01T00:00:00Z \
   --confirm-actor producer-service --key-file /secure/producer.pk8
 
-myelin resolution approve app.myl --proposal proposal.json \
-  --payload approval-payload.json --confirm-actor alice \
-  --key-file /secure/alice.pk8 --comment "Reviewed in design council"
-
 myelin resolution verify app.myl --proposal proposal.json --json
+
+# Fails with MYL2229 and produces no signature until slice 4.
+myelin resolution approve app.myl
 ```
 
-Signing accepts exactly one external key source: a permission-restricted PKCS#8
+Producer signing accepts exactly one external key source: a
+permission-restricted PKCS#8
 file, PKCS#8 bytes on standard input, or a no-shell external signer process
 that receives only the domain-separated bytes and returns a base64url
-signature. Private key material is never logged or written. Optional comments
-and reasons are emitted as an unsigned `myelin-approval-note/1` sidecar bound
-to the signed approval digest; changing notes cannot change signed content.
-Deterministic private keys exist only in tests.
+signature. Private key material is never logged or written. Approval comments
+and reasons remain unsigned `myelin-approval-note/1` sidecars bound to an
+externally produced approval digest; changing notes cannot change signed
+content. Deterministic private keys exist only in tests.
 
 Status, semantic review, CLI, LSP code lenses and VS Code expose producer
 verification, approval principals/roles, quorum classification, trust and

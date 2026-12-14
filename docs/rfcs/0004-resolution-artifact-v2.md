@@ -762,6 +762,10 @@ shows the permitted context, produces unapproved data, and cannot sign approval.
 state without a model call. `review` uses candidate generation and returns
 evidence, not permission. `approve` uses the protected signer boundary and
 fails if stale or otherwise invalid; it never fixes or re-resolves input.
+Slice 3 intentionally exposes `approve` as a fail-closed command because exact
+output, preview and authority identities cannot yet be independently
+recomputed. Production approval signing begins only with slice 4; slice 3 may
+verify externally produced approval attestations.
 
 `check`, `build`, review and IDE use one verifier API, one schema package and
 one deterministic diagnostic ordering (path bytes, source offset, code,

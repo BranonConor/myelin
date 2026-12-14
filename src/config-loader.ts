@@ -169,14 +169,12 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
     }
     if (value.resolution.trust !== undefined) {
       if (!isRecord(value.resolution.trust)
-        || typeof value.resolution.trust.repositoryId !== "string"
-        || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(value.resolution.trust.repositoryId)
-        || !isPortableConfigPath(value.resolution.trust.policy)
-        || !isPortableConfigPath(value.resolution.trust.verificationContext)
+        || Object.keys(value.resolution.trust).some((key) =>
+          !["producerAttestations", "approvals", "retainedOrigins"].includes(key))
         || !isPortableConfigPathArray(value.resolution.trust.producerAttestations)
         || !isPortableConfigPathArray(value.resolution.trust.approvals)
         || !isRetainedOriginPaths(value.resolution.trust.retainedOrigins)) {
-        throw configError(file, "`resolution.trust` must pin a repository ID and portable policy/context/attestation paths.");
+        throw configError(file, "`resolution.trust` may contain only candidate evidence paths; trust roots and verification context must be protected caller inputs.");
       }
     }
   }

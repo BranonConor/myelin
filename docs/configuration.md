@@ -291,9 +291,6 @@ protected verification inputs:
 resolution: {
   // ...artifactVersion, projectId, identityRegistry, provider, harness...
   trust: {
-    repositoryId: "repo-7f38c9",
-    policy: ".myelin/trust/current.json",
-    verificationContext: ".myelin/trust/verification-context.json",
     producerAttestations: [
       ".myelin/resolutions/<entry-key>/proposal-attestations/<digest>.json",
     ],
@@ -310,14 +307,20 @@ resolution: {
 }
 ```
 
-All paths are portable project-relative paths. The trust policy contains only
-public keys, principal mappings, scopes, quorum and revocation state. Private
-keys, credentials and signer-agent configuration are forbidden from committed
-configuration. CI must source the trust digest, minimum epoch and evaluation
-time from protected runner/base-revision configuration rather than a candidate
-branch. A bare current trust policy is valid only when its digest is pinned by
-that protected context; policy transitions are detached `trust/1` attestations
-authorized by the prior administrator quorum.
+These are candidate evidence locations only. All paths are portable
+project-relative paths. Candidate configuration cannot name the repository
+identity, trust policy, verification context, baseline receipt, trust digest or
+minimum epoch. The CLI/verifier receives those values separately from a
+protected runner or protected base revision through `MYELIN_PROTECTED_*`
+environment and checks explicit policy and verification-context digest pins.
+Command-line flags cannot establish those pins. A bare bootstrap/current policy is accepted
+only when its exact digest is protected. Every later `trust/1` transition is
+verified in order from that pinned predecessor using the predecessor's
+administrator quorum.
+
+Trust policies contain only public keys, principal mappings, scopes, quorum and
+revocation state. Private keys, credentials and signer-agent configuration are
+forbidden from committed configuration.
 
 ## Targets
 

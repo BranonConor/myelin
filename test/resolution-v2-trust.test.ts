@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -29,6 +29,7 @@ import type {
   ResolutionProposalV2,
   TrustPolicy,
   VerificationContextV1,
+  VerificationReceipt,
 } from "../src/resolution/contracts.js";
 import {
   fixturePublicKeyHex,
@@ -67,6 +68,25 @@ const design = fixtureKey("design-reviewer");
 const security = fixtureKey("security-reviewer");
 const release = fixtureKey("release-reviewer");
 const administrator = fixtureKey("administrator");
+const currentAuthorityDigest = resolutionFixtures().input.authorityDigest;
+
+function baselineReceipt(
+  proposal: ResolutionProposalV2,
+  policy: TrustPolicy,
+  authorityDigest = currentAuthorityDigest,
+): { receipt: VerificationReceipt; digest: string } {
+  const receipt: VerificationReceipt = {
+    ...resolutionFixtures().receipt,
+    repositoryId: policy.repositoryId,
+    projectId: proposal.projectId,
+    proposalDigest: resolutionDigest("proposal", proposal),
+    trustSnapshotDigest: resolutionDigest("trust", policy),
+    trustEpoch: policy.epoch,
+    authorityDigest,
+    result: "verified",
+  };
+  return { receipt, digest: resolutionDigest("receipt", receipt) };
+}
 
 function scope(proposal: ResolutionProposalV2) {
   return {
@@ -175,10 +195,23 @@ function approval(
   role: ApprovalPayloadV1["role"],
   baselineReceiptDigest: string | null,
 ): Attestation {
-  return signAttestationWithKey(
+  return signFixtureAttestation(
     approvalPayload(proposal, policy, signer.principal, role, baselineReceiptDigest),
-    signer.key,
+    signer,
   );
+}
+
+function signFixtureAttestation(payload: ApprovalPayloadV1, signer: FixtureKey): Attestation {
+  return {
+    kind: "myelin-attestation",
+    attestationVersion: 1,
+    payload,
+    signatures: [{
+      keyId: signer.keyId,
+      algorithm: "ed25519",
+      signature: sign(null, attestationBytes(payload), signer.key).toString("base64url"),
+    }],
+  };
 }
 
 test("official RFC 8032 public vector imports as the exact Ed25519 key", () => {
@@ -190,13 +223,15 @@ test("official RFC 8032 public vector imports as the exact Ed25519 key", () => {
 test("producer provenance and independent design approval authorize offline but remain slice-4 fail-closed", () => {
   const proposal = resolutionFixtures().proposal;
   const policy = trustPolicy(proposal);
-  const baseline = `sha256:${"a".repeat(64)}`;
+  const baseline = baselineReceipt(proposal, policy);
   const result = authorizeResolution({
     proposal,
     producerAttestations: [producerAttestation(proposal)],
-    approvals: [approval(proposal, policy, design, "design-reviewer", baseline)],
+    approvals: [approval(proposal, policy, design, "design-reviewer", baseline.digest)],
     trustPolicy: policy,
-    verificationContext: verificationContext(policy, baseline),
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest,
   });
   assert.equal(result.disposition, "authorized");
   assert.equal(result.producer.verified, true);
@@ -211,9 +246,11 @@ test("producer provenance and independent design approval authorize offline but 
   assert.equal(canonicalJson(result), canonicalJson(authorizeResolution({
     proposal,
     producerAttestations: [producerAttestation(proposal)],
-    approvals: [approval(proposal, policy, design, "design-reviewer", baseline)],
+    approvals: [approval(proposal, policy, design, "design-reviewer", baseline.digest)],
     trustPolicy: policy,
-    verificationContext: verificationContext(policy, baseline),
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest,
   })));
 });
 
@@ -230,6 +267,7 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
     ],
     trustPolicy: policy,
     verificationContext: context,
+    currentAuthorityDigest,
   });
   assert.equal(incomplete.quorum.classification, "bootstrap");
   assert.equal(incomplete.quorum.satisfied, false);
@@ -245,6 +283,7 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
     ],
     trustPolicy: policy,
     verificationContext: context,
+    currentAuthorityDigest,
   });
   assert.equal(complete.disposition, "authorized");
   assert.equal(complete.quorum.satisfied, true);
@@ -253,6 +292,60 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
     "release-reviewer",
     "security-reviewer",
   ]);
+});
+
+test("protected baseline authority comparison detects reductions, removals, and unverifiable baselines", () => {
+  const proposal = resolutionFixtures().proposal;
+  const policy = trustPolicy(proposal);
+  const baseline = baselineReceipt(proposal, policy);
+  const approvals = [
+    approval(proposal, policy, design, "design-reviewer", baseline.digest),
+    approval(proposal, policy, security, "security-reviewer", baseline.digest),
+    approval(proposal, policy, release, "release-reviewer", baseline.digest),
+  ];
+  const unchanged = authorizeResolution({
+    proposal,
+    producerAttestations: [producerAttestation(proposal)],
+    approvals: approvals.slice(0, 1),
+    trustPolicy: policy,
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest,
+  });
+  assert.equal(unchanged.quorum.classification, "design");
+
+  const changedAuthority = `sha256:${"7".repeat(64)}`;
+  const changedApprovals = approvals.map((envelope) => signFixtureAttestation({
+    ...(envelope.payload as ApprovalPayloadV1),
+    reviewedAuthorityDigest: changedAuthority,
+  }, envelope.payload.type === "approval/1" && envelope.payload.approverPrincipal === design.principal
+    ? design
+    : envelope.payload.type === "approval/1" && envelope.payload.approverPrincipal === security.principal
+      ? security : release));
+  const changed = authorizeResolution({
+    proposal,
+    producerAttestations: [producerAttestation(proposal)],
+    approvals: changedApprovals,
+    trustPolicy: policy,
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest: changedAuthority,
+  });
+  assert.equal(changed.quorum.classification, "capability-sensitive");
+  assert.equal(changed.disposition, "authorized");
+  assert.ok(changed.diagnostics.some((entry) => entry.reason === "authority-changed"));
+
+  const missing = authorizeResolution({
+    proposal,
+    producerAttestations: [producerAttestation(proposal)],
+    approvals,
+    trustPolicy: policy,
+    verificationContext: verificationContext(policy, baseline.digest),
+    currentAuthorityDigest,
+  });
+  assert.equal(missing.quorum.classification, "capability-sensitive");
+  assert.equal(missing.disposition, "authorized");
+  assert.ok(missing.diagnostics.some((entry) => entry.reason === "baseline-unverified"));
 });
 
 test("tampering, replay, wrong project/scope/role, expiration, and revocation produce precise deterministic diagnostics", () => {
@@ -272,7 +365,7 @@ test("tampering, replay, wrong project/scope/role, expiration, and revocation pr
     projectId: "11111111-2222-3333-4444-555555555555",
     expiresAt: "2025-12-31T00:00:00Z",
   };
-  const wrongProject = signAttestationWithKey(wrongProjectPayload, design.key);
+  const wrongProject = signFixtureAttestation(wrongProjectPayload, design);
   const revokedPolicy: TrustPolicy = {
     ...policy,
     revokedKeys: [{ keyId: design.keyId, effectiveAt: "2026-01-01T00:01:30Z" }],
@@ -284,6 +377,7 @@ test("tampering, replay, wrong project/scope/role, expiration, and revocation pr
     approvals: [validApproval, validApproval, tampered, wrongProject],
     trustPolicy: revokedPolicy,
     verificationContext: context,
+    currentAuthorityDigest,
   });
   const reasons = result.diagnostics.map((entry) => entry.reason);
   for (const reason of [
@@ -318,6 +412,7 @@ test("producer self-approval and delegated service self-approval never count", (
     approvals: [selfApproval],
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
+    currentAuthorityDigest,
   });
   assert.equal(result.quorum.satisfied, false);
   assert.ok(result.diagnostics.some((entry) => entry.reason === "producer-as-approver"));
@@ -343,6 +438,7 @@ test("self-asserted roles and out-of-bound repository entry scopes are rejected"
     approvals: [assertedRelease],
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
+    currentAuthorityDigest,
   });
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-role"));
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-scope"));
@@ -367,6 +463,7 @@ test("any signed proposal or decision change invalidates producer and approval e
     approvals: [approvalEnvelope],
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
+    currentAuthorityDigest,
   });
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-proposal"));
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-decision-set"));
@@ -403,15 +500,17 @@ test("selectively retained decisions require current origin producer evidence an
     })),
   };
   const policy = trustPolicy(retained);
-  const baseline = `sha256:${"9".repeat(64)}`;
+  const baseline = baselineReceipt(retained, policy);
   const currentProducer = producerAttestation(retained);
-  const freshApproval = approval(retained, policy, design, "design-reviewer", baseline);
+  const freshApproval = approval(retained, policy, design, "design-reviewer", baseline.digest);
   const missingOrigin = authorizeResolution({
     proposal: retained,
     producerAttestations: [currentProducer],
     approvals: [freshApproval],
     trustPolicy: policy,
-    verificationContext: verificationContext(policy, baseline),
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest,
   });
   assert.ok(missingOrigin.diagnostics.some((entry) => entry.reason === "missing-producer-attestation"));
 
@@ -420,7 +519,9 @@ test("selectively retained decisions require current origin producer evidence an
     producerAttestations: [currentProducer],
     approvals: [freshApproval],
     trustPolicy: policy,
-    verificationContext: verificationContext(policy, baseline),
+    verificationContext: verificationContext(policy, baseline.digest),
+    baselineReceipt: baseline.receipt,
+    currentAuthorityDigest,
     retainedOrigins: [{
       proposal: original,
       producerAttestations: [producerAttestation(original)],
@@ -428,6 +529,118 @@ test("selectively retained decisions require current origin producer evidence an
   });
   assert.equal(verified.disposition, "authorized");
   assert.deepEqual(verified.diagnostics.map((entry) => entry.reason), ["slice-4-required"]);
+});
+
+test("retained-origin independence blocks every producer through deep A-to-B-to-C chains", () => {
+  const producerB = fixtureKey("fixture-producer-b");
+  const producerC = fixtureKey("fixture-producer-c");
+  const producerD = fixtureKey("fixture-producer-d");
+  const original = resolutionFixtures().proposal;
+  const withProducer = (proposal: ResolutionProposalV2, signer: FixtureKey): ResolutionProposalV2 => ({
+    ...proposal,
+    provenance: proposal.provenance.map((entry) => ({
+      ...entry,
+      producerPrincipal: signer.principal,
+      initiatingActor: `${signer.principal}-actor`,
+    })),
+  });
+  const retainedFrom = (previous: ResolutionProposalV2, signer: FixtureKey): ResolutionProposalV2 => {
+    const previousProposalDigest = resolutionDigest("proposal", previous);
+    const { rationale: _rationale, lineage: _lineage, ...binding } = previous.decisions[0]!;
+    const retainedDecisionDigest = resolutionDigest("decision", binding);
+    return withProducer({
+      ...previous,
+      supersedes: [previousProposalDigest],
+      decisions: previous.decisions.map((decision, index) => index === 0
+        ? {
+            ...decision,
+            lineage: [{
+              proposalDigest: previousProposalDigest,
+              decisionDigest: retainedDecisionDigest,
+              reason: "retained" as const,
+            }],
+          }
+        : decision),
+      provenance: previous.provenance.map((entry) => ({
+        ...entry,
+        retainedOrigins: [{
+          proposalDigest: previousProposalDigest,
+          invocationId: previous.provenance[0]!.invocationId,
+          decisionDigest: retainedDecisionDigest,
+        }],
+      })),
+    }, signer);
+  };
+  const proposalA = withProducer(original, producer);
+  const proposalB = retainedFrom(proposalA, producerB);
+  const proposalC = retainedFrom(proposalB, producerC);
+  const proposalD = retainedFrom(proposalC, producerD);
+  const basePolicy = trustPolicy(proposalD);
+  const extraProducers = [producerB, producerC, producerD];
+  const policy: TrustPolicy = {
+    ...basePolicy,
+    keys: [
+      ...basePolicy.keys,
+      ...extraProducers.map((entry) => ({
+        keyId: entry.keyId,
+        algorithm: "ed25519" as const,
+        publicKey: entry.publicKey,
+        principal: entry.principal,
+        validFrom,
+        validUntil,
+      })),
+    ].sort((left, right) => left.keyId.localeCompare(right.keyId)),
+    principals: [
+      ...basePolicy.principals.map((entry) => entry.id === producer.principal
+        ? { ...entry, roles: ["design-reviewer" as const, "producer" as const] }
+        : entry),
+      ...extraProducers.map((entry) => ({
+        id: entry.principal,
+        kind: "service" as const,
+        roles: ["design-reviewer" as const, "producer" as const],
+        delegatedBy: null,
+        scopes: scope(proposalD),
+      })),
+    ].sort((left, right) => left.id.localeCompare(right.id)),
+    producers: [producer, ...extraProducers].map((entry) => ({
+      principal: entry.principal,
+      harness: proposalD.provenance[0]!.harness,
+      resolverAdapter: proposalD.provenance[0]!.resolverAdapter,
+    })).sort((left, right) => left.principal.localeCompare(right.principal)),
+  };
+  const attest = (proposal: ResolutionProposalV2, signer: FixtureKey) => signAttestationWithKey(
+    createProducerPayload(
+      proposal,
+      policy.repositoryId,
+      signer.principal,
+      proposal.provenance[0]!.initiatingActor,
+      "2026-01-01T00:00:02Z",
+    ),
+    signer.key,
+  );
+  const blockedApprovals = [producer, producerB, producerC].map((signer) =>
+    approval(proposalD, policy, signer, "design-reviewer", null));
+  const result = authorizeResolution({
+    proposal: proposalD,
+    producerAttestations: [attest(proposalD, producerD)],
+    approvals: blockedApprovals,
+    trustPolicy: policy,
+    verificationContext: verificationContext(policy, null),
+    currentAuthorityDigest,
+    retainedOrigins: [
+      { proposal: proposalA, producerAttestations: [attest(proposalA, producer)] },
+      { proposal: proposalB, producerAttestations: [attest(proposalB, producerB)] },
+      { proposal: proposalC, producerAttestations: [attest(proposalC, producerC)] },
+    ],
+  });
+  assert.deepEqual(result.independence.blockedPrincipals.filter((principal) =>
+    [producer.principal, producerB.principal, producerC.principal, producerD.principal].includes(principal)), [
+    producer.principal,
+    producerB.principal,
+    producerC.principal,
+    producerD.principal,
+  ].sort());
+  assert.equal(result.diagnostics.filter((entry) => entry.reason === "producer-as-approver").length, 3);
 });
 
 test("approval notes are unsigned advisory metadata bound only by approval digest", () => {
@@ -439,6 +652,18 @@ test("approval notes are unsigned advisory metadata bound only by approval diges
   assert.equal(note.approvalDigest, resolutionDigest("approval", envelope.payload));
   assert.equal(canonicalJson(envelope), before);
   assert.ok(!attestationBytes(envelope.payload).includes(Buffer.from(note.comment!)));
+});
+
+test("production key and agent signers reject caller-supplied approval payloads before key access", async () => {
+  const proposal = resolutionFixtures().proposal;
+  const policy = trustPolicy(proposal);
+  const payload = approvalPayload(proposal, policy, design.principal, "design-reviewer", null);
+  assert.throws(() => signAttestationWithKey(payload, design.key), (error: unknown) =>
+    error instanceof Error && "code" in error && error.code === "MYL2229");
+  await assert.rejects(
+    signAttestationWithAgent(payload, "/does/not/exist", design.keyId, design.publicKey),
+    (error: unknown) => error instanceof Error && "code" in error && error.code === "MYL2229",
+  );
 });
 
 test("external signer agents receive only domain-separated bytes and return verified signatures", async () => {
@@ -494,7 +719,7 @@ test("trust key rotation requires prior-policy administrator quorum and preserve
   assert.throws(() => validateTrustPolicy({ ...prior, validUntil: "2026-02-31T00:00:00Z" }), /calendar timestamp/u);
 });
 
-test("CLI signs with permission-restricted external keys and verifies repository trust offline", async () => {
+test("CLI uses protected trust pins, disables approval signing, and verifies repository trust offline", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-v2-trust-cli-"));
   try {
     const config = slice2Config();
@@ -508,29 +733,27 @@ test("CLI signs with permission-restricted external keys and verifies repository
       timestamps: { startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:00:01Z" },
     });
     const policy = trustPolicy(proposal);
-    const baseline = `sha256:${"8".repeat(64)}`;
-    const context = verificationContext(policy, baseline);
-    const payload = approvalPayload(proposal, policy, design.principal, "design-reviewer", baseline);
+    const generatedAuthorityDigest = proposal.context.inputs.find((entry) => entry.key === "authority:entry")!.digest;
+    const baseline = baselineReceipt(proposal, policy, generatedAuthorityDigest);
+    const context = verificationContext(policy, baseline.digest);
+    const approvalEnvelope = signFixtureAttestation({
+      ...approvalPayload(proposal, policy, design.principal, "design-reviewer", baseline.digest),
+      reviewedAuthorityDigest: generatedAuthorityDigest,
+    }, design);
     await Promise.all([
       writeFile(path.join(root, "proposal.json"), canonicalJson(proposal)),
       writeFile(path.join(root, "trust.json"), canonicalJson(policy)),
       writeFile(path.join(root, "verification-context.json"), canonicalJson(context)),
-      writeFile(path.join(root, "approval-payload.json"), canonicalJson(payload)),
+      writeFile(path.join(root, "baseline-receipt.json"), canonicalJson(baseline.receipt)),
+      writeFile(path.join(root, "approval.json"), canonicalJson(approvalEnvelope)),
       writeFile(path.join(root, "producer.pk8"), producer.key.export({ format: "der", type: "pkcs8" })),
-      writeFile(path.join(root, "design.pk8"), design.key.export({ format: "der", type: "pkcs8" })),
     ]);
-    await Promise.all([
-      chmod(path.join(root, "producer.pk8"), 0o600),
-      chmod(path.join(root, "design.pk8"), 0o600),
-    ]);
+    await chmod(path.join(root, "producer.pk8"), 0o600);
     const writeConfig = async (approvals: string[]) => writeFile(path.join(root, "myelin.config.json"), JSON.stringify({
       ...config,
       resolution: {
         ...config.resolution,
         trust: {
-          repositoryId: policy.repositoryId,
-          policy: "trust.json",
-          verificationContext: "verification-context.json",
           producerAttestations: ["producer.json"],
           approvals,
         },
@@ -539,10 +762,37 @@ test("CLI signs with permission-restricted external keys and verifies repository
     await writeConfig([]);
     const cli = path.resolve("src/cli.ts");
     const tsxLoader = path.resolve("node_modules/tsx/dist/loader.mjs");
+    const protectedEnvironment = {
+      MYELIN_PROTECTED_TRUST_POLICY: "trust.json",
+      MYELIN_PROTECTED_TRUST_DIGEST: resolutionDigest("trust", policy),
+      MYELIN_PROTECTED_VERIFICATION_CONTEXT: "verification-context.json",
+      MYELIN_PROTECTED_VERIFICATION_CONTEXT_DIGEST: resolutionDigest("verification-context", context),
+      MYELIN_PROTECTED_REPOSITORY_ID: policy.repositoryId,
+      MYELIN_PROTECTED_MINIMUM_EPOCH: String(policy.epoch),
+      MYELIN_PROTECTED_BASELINE_RECEIPT: "baseline-receipt.json",
+    };
     const run = (...args: string[]) => spawnSync(process.execPath, ["--import", tsxLoader, cli, ...args], {
       cwd: root,
       encoding: "utf8",
+      env: { ...process.env, ...protectedEnvironment },
     });
+    await writeFile(path.join(root, "myelin.config.json"), JSON.stringify({
+      ...config,
+      resolution: {
+        ...config.resolution,
+        trust: {
+          repositoryId: "attacker-controlled-repository",
+          policy: "trust.json",
+          verificationContext: "verification-context.json",
+          producerAttestations: ["producer.json"],
+          approvals: [],
+        },
+      },
+    }));
+    const selfEnrollment = run("resolution", "status", "app.myl", "--proposal", "proposal.json", "--json");
+    assert.equal(selfEnrollment.status, 1);
+    assert.match(selfEnrollment.stdout, /candidate evidence paths|never a trust root/u);
+    await writeConfig([]);
     const attest = run(
       "resolution", "attest", "app.myl",
       "--proposal", "proposal.json",
@@ -559,17 +809,12 @@ test("CLI signs with permission-restricted external keys and verifies repository
 
     const approve = run(
       "resolution", "approve", "app.myl",
-      "--proposal", "proposal.json",
-      "--payload", "approval-payload.json",
-      "--confirm-actor", design.principal,
-      "--key-file", "design.pk8",
       "--output", "approval.json",
-      "--comment", "Fixture review comment",
-      "--reason", "Fixture approval reason",
       "--json",
     );
-    assert.equal(approve.status, 0, approve.stderr || approve.stdout);
-    assert.equal((await readFile(path.join(root, "approval.json.note.json"), "utf8")).includes("Fixture review comment"), true);
+    assert.equal(approve.status, 1);
+    assert.match(approve.stdout, /slice 4|No caller-supplied approval payload was signed/u);
+    assert.equal(canonicalJson(JSON.parse(await readFile(path.join(root, "approval.json"), "utf8"))), canonicalJson(approvalEnvelope));
 
     await writeConfig(["approval.json"]);
     const verified = run(
@@ -590,14 +835,16 @@ test("CLI signs with permission-restricted external keys and verifies repository
       reason: "slice-4-required",
     });
 
-    await chmod(path.join(root, "design.pk8"), 0o644);
+    await chmod(path.join(root, "producer.pk8"), 0o644);
     const insecure = run(
-      "resolution", "approve", "app.myl",
+      "resolution", "attest", "app.myl",
       "--proposal", "proposal.json",
-      "--payload", "approval-payload.json",
-      "--confirm-actor", design.principal,
-      "--key-file", "design.pk8",
-      "--output", "second-approval.json",
+      "--principal", producer.principal,
+      "--actor", "fixture-author",
+      "--created-at", "2026-01-01T00:00:02Z",
+      "--confirm-actor", producer.principal,
+      "--key-file", "producer.pk8",
+      "--output", "second-producer.json",
       "--json",
     );
     assert.equal(insecure.status, 1);
