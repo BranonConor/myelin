@@ -46,6 +46,17 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 `myelin.config.ts` remains TypeScript intentionally. It is trusted project/build configuration, not Myelin product source, so TypeScript braces are unaffected by the indentation-only `.myl` grammar.
 
+## Language version
+
+The Current toolchain implements language version 0.1 and does not yet expose a
+`languageVersion` option.
+
+[RFC 0001](rfcs/0001-typed-semantic-core.md) specifies an explicit
+`languageVersion: "0.2"` project option for the typed semantic core. Until that
+RFC is implemented, adding the option is invalid configuration rather than a
+feature flag. Once implemented, omitting it continues to select 0.1 until a
+separate stabilization change updates the default.
+
 ## Targets
 
 Vanilla HTML/CSS/JavaScript is the only supported target and the semantic reference backend. A target has:

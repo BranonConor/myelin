@@ -109,6 +109,10 @@ invariant "Saving records an entry" assert action.save implies count >= 1
 
 The parser preserves the description and assertion text in the AST. v0.1 does **not** evaluate invariant expressions. This is intentionally visible rather than simulated: invariants are reviewable specification metadata today and are planned to become a typed expression language.
 
+The proposed 0.2 syntax and enforcement boundaries are specified by
+[RFC 0001](rfcs/0001-typed-semantic-core.md). They are not Current until the
+reference implementation and conformance suite land.
+
 ### Accessibility
 
 ```myelin

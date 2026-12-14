@@ -171,6 +171,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 ## Documentation
 
 - [Normative language specification](docs/specification.md)
+- [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

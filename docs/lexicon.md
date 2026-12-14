@@ -163,6 +163,10 @@ invariant "Confirming records one response" assert action.confirm implies count 
 
 The description and assertion tokens are stored in the AST. v0.1 does not parse or execute the expression after `assert`; do not rely on it for enforcement yet. A typed invariant expression language is **planned**.
 
+The proposed 0.2 invariant classes and expression grammar are specified by
+[RFC 0001](rfcs/0001-typed-semantic-core.md). They remain unavailable in the
+current 0.1 parser and runtime.
+
 ### `accessibility`
 
 **Strict metadata with selected validation/backend support**
