@@ -71,7 +71,9 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   for (const artifact of ["index.html", "styles.css", "main.js", "manifest.json"]) {
     assert.ok(html.includes(`<b>${artifact}</b>`), `compile output is missing ${artifact}`);
   }
-  assert.match(css, /\.source-pane pre \{[^}]*\/1\.42 var\(--mono\)/);
+  assert.match(css, /\.source-pane pre \{[^}]*\/1\.35 var\(--mono\)/);
+  assert.match(css, /\.source-pane pre > code \{[^}]*line-height: 0/);
+  assert.match(css, /\.source-line \{[^}]*line-height: 1\.35/);
   const showcaseText = html
     .slice(html.indexOf('<div class="source-workspace"'), html.indexOf("</section>", html.indexOf('<div class="source-workspace"')))
     .replace(/<[^>]+>/g, "");
