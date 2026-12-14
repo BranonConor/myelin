@@ -10,17 +10,6 @@
       <stop offset=".42" stop-color="#11121A"/>
       <stop offset="1" stop-color="#050508"/>
     </radialGradient>
-    <linearGradient id="glass-pearl" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset=".3" stop-color="#D7D7DC"/>
-      <stop offset=".62" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#B9BBC2"/>
-    </linearGradient>
-    <linearGradient id="glass-smoke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2B2B30"/>
-      <stop offset=".48" stop-color="#030304"/>
-      <stop offset="1" stop-color="#1A1A1E"/>
-    </linearGradient>
     <linearGradient id="glass-rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/>
       <stop offset=".28" stop-color="#FFFFFF" stop-opacity=".08"/>
@@ -31,28 +20,20 @@
       <stop offset="0" stop-color="#FFFFFF" stop-opacity=".28"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <filter id="glass-glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="1.8" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
     <filter id="glass-shadow" x="-30%" y="-30%" width="160%" height="170%">
       <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity=".65"/>
     </filter>
   </defs>
   <g clip-path="url(#glass-icon-clip)" filter="url(#glass-shadow)">
     <rect x="2" y="2" width="60" height="60" fill="url(#glass-bg)"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity=".72"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-smoke)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08090E" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity=".96"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="url(#glass-glow)"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-smoke)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="4" y="4" width="56" height="30" rx="11" fill="url(#glass-shine)"/>
     <path d="M8 20C19 7 43 4 57 13" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <rect x="2.8" y="2.8" width="58.4" height="58.4" rx="12.2" fill="none" stroke="url(#glass-rim)" stroke-width="2.4"/>
   <rect x="4.4" y="4.4" width="55.2" height="55.2" rx="10.6" fill="none" stroke="#FFFFFF" stroke-width=".8" opacity=".22"/>
