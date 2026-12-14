@@ -1,0 +1,87 @@
+{
+  "name": "myelin-vscode",
+  "displayName": "Myelin",
+  "description": "Language support for Myelin .myl files.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "myelin-lang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BranonConor/myelin.git",
+    "directory": "packages/vscode-extension"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters"
+  ],
+  "activationEvents": [
+    "onLanguage:myelin"
+  ],
+  "main": "./dist/extension.cjs",
+  "files": [
+    "dist/extension.cjs",
+    "dist/server.cjs",
+    "syntaxes",
+    "language-configuration.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "myelin",
+        "aliases": [
+          "Myelin",
+          "myelin"
+        ],
+        "extensions": [
+          ".myl"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "myelin",
+        "scopeName": "source.myelin",
+        "path": "./syntaxes/myelin.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Myelin",
+      "properties": {
+        "myelin.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Traces communication between VS Code and the Myelin language server."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.cjs && esbuild ../language-server/src/server.ts --bundle --platform=node --format=cjs --outfile=dist/server.cjs",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/**/*.test.mjs",
+    "package": "npm run build && vsce package --no-dependencies --out dist/myelin-vscode.vsix"
+  },
+  "dependencies": {
+    "@myelin/language-server": "file:../language-server",
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}

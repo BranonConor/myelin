@@ -1,0 +1,63 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Myelin",
+  "scopeName": "source.myelin",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "name": "keyword.control.myelin",
+      "match": "\\b(app|feel|prefer|structure|state|behavior|action|set|toggle|invariant|assert|accessibility|standard|require|responsive|breakpoint|max|stack|hide|show|design|token)\\b"
+    },
+    {
+      "name": "storage.type.myelin",
+      "match": "\\b(string|number|boolean)\\b"
+    },
+    {
+      "name": "constant.language.boolean.myelin",
+      "match": "\\b(true|false)\\b"
+    },
+    {
+      "name": "entity.name.type.element.myelin",
+      "match": "\\b(screen|section|group|heading|text|button|input|image|list)\\b"
+    },
+    {
+      "name": "constant.numeric.myelin",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    {
+      "name": "keyword.operator.myelin",
+      "match": "!=|>=|<=|=|>|<"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.myelin",
+          "begin": "#",
+          "end": "$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.myelin",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.myelin",
+              "match": "\\\\(?:[nrt\"\\\\]|.)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

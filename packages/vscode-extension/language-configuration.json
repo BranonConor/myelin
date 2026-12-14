@@ -1,0 +1,26 @@
+{
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [],
+  "autoClosingPairs": [
+    {
+      "open": "\"",
+      "close": "\"",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    }
+  ],
+  "surroundingPairs": [
+    [
+      "\"",
+      "\""
+    ]
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(?:app\\s+\"|structure\\s*$|state\\s*$|behavior\\s*$|action\\s+[A-Za-z_-][A-Za-z0-9_-]*\\s*$|accessibility\\s*$|responsive\\s*$|breakpoint\\s+.*\\s+max\\s+\\d+(?:\\.\\d+)?\\s*$|design\\s*$|(?:screen|section|group|heading|text|button|input|image|list)\\s+[A-Za-z_-][A-Za-z0-9_-]*(?:\\s+.*)?$)",
+    "decreaseIndentPattern": "^\\s*$"
+  }
+}

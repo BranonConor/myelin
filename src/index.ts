@@ -2,6 +2,8 @@ export * from "./build.js";
 export * from "./compiler.js";
 export * from "./config.js";
 export * from "./diagnostics.js";
+export * from "./formatter.js";
+export * from "./language.js";
 export * from "./parser.js";
 export * from "./resolved.js";
 export * from "./resolver.js";

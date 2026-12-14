@@ -1,0 +1,119 @@
+import {
+  findMyelinConstruct,
+  formatMyelin,
+  MYELIN_CONSTRUCTS,
+  parseMyelin,
+  validateDocument,
+  type Diagnostic as MyelinDiagnostic,
+  type SourceSpan,
+} from "myelin";
+import {
+  CompletionItemKind,
+  DiagnosticSeverity,
+  InsertTextFormat,
+  MarkupKind,
+  type CompletionItem,
+  type Diagnostic,
+  type Hover,
+  type Position,
+  type Range,
+  type TextEdit,
+} from "vscode-languageserver";
+import type { TextDocument } from "vscode-languageserver-textdocument";
+
+export function getDiagnostics(document: TextDocument): Diagnostic[] {
+  const parsed = parseMyelin(document.getText(), uriToFile(document.uri));
+  const diagnostics = [...parsed.diagnostics];
+  if (parsed.document) {
+    diagnostics.push(...validateDocument(parsed.document, { allowUnresolved: true }).diagnostics);
+  }
+  return diagnostics.map(toLspDiagnostic);
+}
+
+export function getCompletions(): CompletionItem[] {
+  return MYELIN_CONSTRUCTS.map((construct) => ({
+    label: construct.label,
+    kind: construct.snippet ? CompletionItemKind.Snippet : CompletionItemKind.Keyword,
+    detail: construct.detail,
+    documentation: { kind: MarkupKind.Markdown, value: construct.documentation },
+    insertText: construct.snippet ?? construct.label,
+    insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
+  }));
+}
+
+export function getHover(document: TextDocument, position: Position): Hover | null {
+  const range = wordRangeAt(document, position);
+  if (!range) return null;
+  const construct = findMyelinConstruct(document.getText(range));
+  if (!construct) return null;
+  return {
+    range,
+    contents: {
+      kind: MarkupKind.Markdown,
+      value: `**${construct.label}** — ${construct.detail}\n\n${construct.documentation}`,
+    },
+  };
+}
+
+export function getFormattingEdits(document: TextDocument): TextEdit[] {
+  const result = formatMyelin(document.getText(), uriToFile(document.uri));
+  if (!result.formatted || !result.changed) return [];
+  return [{
+    range: {
+      start: { line: 0, character: 0 },
+      end: document.positionAt(document.getText().length),
+    },
+    newText: result.formatted,
+  }];
+}
+
+function toLspDiagnostic(diagnostic: MyelinDiagnostic): Diagnostic {
+  return {
+    severity: diagnostic.severity === "error" ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
+    code: diagnostic.code,
+    source: "myelin",
+    message: diagnostic.hint ? `${diagnostic.message}\n${diagnostic.hint}` : diagnostic.message,
+    range: diagnostic.span ? spanToRange(diagnostic.span) : zeroRange(),
+  };
+}
+
+function spanToRange(span: SourceSpan): Range {
+  const start = {
+    line: Math.max(0, span.start.line - 1),
+    character: Math.max(0, span.start.column - 1),
+  };
+  const end = {
+    line: Math.max(start.line, span.end.line - 1),
+    character: span.end.line === span.start.line
+      ? Math.max(start.character, span.end.column - 1)
+      : Math.max(0, span.end.column - 1),
+  };
+  return { start, end };
+}
+
+function zeroRange(): Range {
+  return {
+    start: { line: 0, character: 0 },
+    end: { line: 0, character: 0 },
+  };
+}
+
+function wordRangeAt(document: TextDocument, position: Position): Range | undefined {
+  const text = document.getText();
+  const offset = document.offsetAt(position);
+  let start = offset;
+  let end = offset;
+  while (start > 0 && /[A-Za-z0-9_-]/u.test(text[start - 1]!)) start -= 1;
+  while (end < text.length && /[A-Za-z0-9_-]/u.test(text[end]!)) end += 1;
+  if (start === end) return undefined;
+  return { start: document.positionAt(start), end: document.positionAt(end) };
+}
+
+function uriToFile(uri: string): string {
+  try {
+    const url = new URL(uri);
+    return url.protocol === "file:" ? decodeURIComponent(url.pathname) : uri;
+  } catch {
+    return uri;
+  }
+}
