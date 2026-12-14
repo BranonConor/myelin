@@ -102,9 +102,14 @@ app "Application name"
 The file MUST begin with `app` followed by a quoted name and an indented body.
 Content after the application body is invalid.
 
-**Proposed.** Modules will allow multiple files while preserving one application
-entry point. A module file will contain declarations rather than a second
-application root.
+**Proposed by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md).** Modules
+preserve one `app` entry point. Imported files begin with `module`, contain
+static declarations, and cannot execute loading code. The proposed 0.3 design
+uses explicit relative `.myl` imports and exported components; the complete
+graph is acyclic, deterministic, and source-hash-bound. These semantics remain
+Proposed until the RFC is accepted and the 0.3 implementation and conformance
+suite land.
 
 ### 4.2 Lines, comments, and indentation
 
@@ -127,8 +132,13 @@ application root.
 **Current.** Identifiers begin with an ASCII letter, `_`, or `-`, followed by
 ASCII letters, digits, `_`, or `-`. Identifiers are case-sensitive.
 
-**Proposed.** Names introduced by modules and components will occupy explicit
-namespaces. The exact qualification syntax is unresolved.
+**Proposed by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md).** Modules have
+an explicit component namespace. Imports introduce only named components, with
+optional aliases. Component inputs, local state, derived values, action
+parameters, loop bindings, actions, events, slots, and structural IDs occupy
+the lexical namespaces proposed by the RFC. There is no ambient component or
+parent-state namespace.
 
 ### 4.4 Literals
 
@@ -424,6 +434,14 @@ to later RFCs.
 
 ## 7. Components, composition, and modules
 
+**Proposed for language version 0.3; not yet implemented.** The complete
+proposed syntax, transaction ordering, identity, module graph, diagnostics,
+tooling, and conformance contract is defined by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md). This section
+summarizes that contract for review. It MUST NOT be read as a claim that the
+RFC is accepted or that the current parser, checker, vanilla target, reviewer,
+formatter, or language server implements 0.3.
+
 ### 7.1 Components and inputs
 
 **Proposed.** A component is a reusable semantic UI declaration with:
@@ -438,41 +456,64 @@ to later RFCs.
 Component instances MUST pass type checking without inspecting target-specific
 implementation details. Inputs flow into a component; events flow out. Mutation
 of parent state occurs only through parent behavior responding to events.
+Each instance is identified by its application and enclosing component
+identities, component use site, and enclosing keyed-list keys. Input updates
+preserve local state; conditional or keyed removal tears the instance down.
+Components have one authored semantic root and no lifecycle hooks.
 
 ### 7.2 Slots
 
-**Proposed.** Slots are named, typed insertion points for child structure.
-Slot cardinality and allowed semantic content will be statically checked.
-Unfilled optional slots have no output; required slots are checker errors.
+**Proposed.** Slots are named `structure` insertion points
+with `one`, `optional`, or `many` cardinality. Projected nodes retain the
+caller's lexical ownership, actions, identity, and source mapping. The receiver
+controls placement but cannot inspect or mutate projected content. Unfilled
+optional and many slots have no output; missing required slots are checker
+errors.
 
 ### 7.3 Events
 
-**Proposed.** Events have names and typed payloads. Event delivery is
-synchronous and ordered. A component finishes the emitting action's synchronous
-state transition before the parent handler runs, unless an RFC defines a
-different transaction model.
+**Proposed.** Events have names and optional typed payloads.
+An emitting action buffers events until its RFC 0001 transaction commits and
+renders. Buffered events are then delivered synchronously FIFO to explicitly
+wired actions in the direct lexical parent. Each parent handler is a separate
+atomic transaction and render boundary. Emitter rollback discards its events;
+handler rollback does not roll back the committed emitter.
 
-**Unresolved.** Event bubbling across multiple component boundaries and whether
-events can be cancelled.
+Events do not bubble, cannot be cancelled, and have no return value. A parent
+component forwards an event only by explicitly handling and re-emitting a
+declared event.
 
 ### 7.4 Lists
 
-**Proposed.** List rendering iterates a typed list with an item binding and a
-stable key expression. Keys MUST be unique among siblings for a render. The
-semantic identity and local state of an item follow its key, not its index.
+**Proposed.** List rendering uses `for <item> in <list> key
+<expression>` and exactly one structural root. Keys are mandatory,
+non-optional strings or finite numbers, and unique among siblings for a
+render. Semantic identity, component local state, DOM nodes, focus, and
+browser-owned control state follow the key rather than position. Reorder moves
+retained nodes; removal tears them down.
 
-**Unresolved.** Empty-state syntax, keyed-fragment rules, and diagnostics for
-runtime duplicate keys.
+Runtime duplicate keys fail closed with `MYLR4001`. During an action they roll
+back the complete action and preserve the previously committed state and DOM.
+During initialization they prevent the first interactive render and dispatch
+the redacted evaluation-failure event with `action: "initialize"`.
+Empty states use ordinary conditions. Multi-root keyed fragments remain
+deferred.
 
 ### 7.5 Modules
 
-**Proposed.** Modules provide explicit imports and exports for components,
-types, tokens, and capability contracts. Imports are static and form an acyclic
-build graph unless an RFC specifies safe type-only cycles. Resolution is bound
-to the transitive source graph, not merely an entry file.
+**Proposed.** Modules provide explicit named imports and
+exports for components. Imports are static relative `.myl` paths and form an
+acyclic graph rooted at one application entry. Module loading executes no code.
+Canonical path resolution, project-boundary enforcement, deterministic
+topological checking, graph hashing, graph-aware source maps, and transitive
+resolution-lock binding are required.
 
-Modules MUST NOT execute code during loading. Package resolution, dependency
-locking, and canonical import syntax require an RFC.
+Version 0.3 intentionally does not export named types, tokens, or capability
+contracts and does not resolve bare packages. Package acquisition, versions,
+integrity, dependency locking, type-only imports, token packages, and
+capability contracts remain later RFC work. A future package model MUST
+preserve dependency direction: imported packages cannot reach into consumers,
+and imports never grant state, tokens, resolver authority, or capabilities.
 
 ## 8. Async effects and capabilities
 
@@ -601,6 +642,14 @@ represent approved design judgment.
 Current lock presence is treated as approval. This is a prototype limitation,
 not the 1.0 approval model.
 
+**Proposed for language version 0.3 by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md).** A multi-file
+program with soft intent requires lock version 2 to bind the canonical entry,
+complete reachable path/source-hash list, and transitive source-graph hash.
+Soft-intent IDs are qualified by canonical source path. This is the minimum
+graph-binding extension, not the complete provenance and approval artifact
+described below.
+
 ### 9.4 Proposed resolution artifact
 
 **Proposed.** The source-bound resolution artifact will additionally record:
@@ -616,6 +665,11 @@ not the 1.0 approval model.
   attestation;
 - preview/build input digest used during approval; and
 - staleness reasons when any binding no longer matches.
+
+RFC 0002's proposed lock version 2 supplies the concrete M2 fields for canonical
+transitive source binding. The remaining fields in this section are still M4
+work; implementing graph binding MUST NOT be presented as complete approval,
+attestation, or selective-staleness support.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a
@@ -799,20 +853,19 @@ SHOULD support clean-room rebuild comparison.
 
 The following questions block parts of the proposed 1.0 contract:
 
-1. What component, slot, event, and module syntax best preserves explicit data
-   flow without importing framework concepts?
-2. How do component event delivery and keyed local-state identity compose with
-   the synchronous action transaction defined by
-   [RFC 0001](rfcs/0001-typed-semantic-core.md)?
-3. What structured-concurrency and stale-write rules govern async actions?
-4. Which temporal and effect-aware invariant classes, if any, belong in 1.0?
-5. Which soft decision categories are safe, and what schemas bound each one?
-6. How are approval attestations represented across local, hosted, and regulated
+1. What structured-concurrency and stale-write rules govern async actions?
+2. Which temporal and effect-aware invariant classes, if any, belong in 1.0?
+3. Which soft decision categories are safe, and what schemas bound each one?
+4. How are approval attestations represented across local, hosted, and regulated
    repository workflows?
-7. What browser-observable test oracle proves adapter equivalence for focus,
-   history, forms, accessibility, and async cancellation?
-8. Which responsive and environment-query primitives are portable in 1.0?
-9. What package/module resolution and dependency-lock model does Myelin use?
+5. What browser-observable test oracle proves adapter equivalence for history,
+   forms, accessibility, async cancellation, and non-vanilla targets beyond the
+   keyed identity and focus oracle fixed by RFC 0002?
+6. Which responsive and environment-query primitives are portable in 1.0?
+7. What package acquisition, registry, version, integrity, and dependency-lock
+   model extends RFC 0002's relative-module graph?
+8. Which named-type, token-package, and capability-contract exports belong in
+   the module system?
 
 No implementation experiment answers these questions normatively without an
 accepted RFC and specification update.

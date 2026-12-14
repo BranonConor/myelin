@@ -201,6 +201,15 @@ Source may eventually declare portable capabilities, such as persistence or navi
 
 Vanilla HTML/CSS/JavaScript is the v0.x semantic reference backend because it exposes browser behavior directly and makes deterministic source-to-output correspondence easiest to prove. Framework adapters may be useful later for SSR, hydration, ecosystem integration, or native targets, but they must reproduce the vanilla-defined semantics rather than changing the language model.
 
+## Proposed 0.3 composition design
+
+[RFC 0002](rfcs/0002-components-composition-and-modules.md) defines the
+proposed language version 0.3 contract for components, typed inputs and events,
+named structural slots, private local state, mandatory keyed lists, and static
+modules. It preserves the 0.2 atomic action boundary: an emitter commits and
+renders before a separately atomic parent handler runs. The RFC is not yet
+accepted, and the current toolchain does not accept this syntax.
+
 ## Precedence
 
 Resolved values are materialized in this order:
