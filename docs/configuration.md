@@ -49,8 +49,8 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 ## Language version
 
-The Current toolchain implements language versions `0.1`, `0.2`, `0.3`, and
-explicit `0.4`. The 0.4 implementation includes contracts, trusted permission
+The Current toolchain implements language versions `0.1` through `0.6` as
+explicit compatibility selections. The 0.4 implementation includes contracts, trusted permission
 binding, queued async phases, structured concurrency, and trusted vanilla
 browser capability adapters.
 `languageVersion: "0.2"` enables the typed semantic core from
@@ -81,6 +81,18 @@ Every checker-approved 0.4 build also emits:
 - `myelin.csp.json`, defense-in-depth connectivity and form-action directives; and
 - `myelin.sources.json`, portable source mappings for contracts, operations,
   await sites, policies, outcomes, and generated entities.
+
+`languageVersion: "0.5"` selects the RFC 0004 authored-intent identity and
+resolution-v2 foundation. Its approval and build path remains fail-closed.
+
+`languageVersion: "0.6"` currently adds the RFC 0005 syntax/model foundation:
+application- and component-local `information` blocks, the `information`,
+`remembered`, `temporary`, and `derived` categories, and closed nominal
+`status` metadata with canonical string case values. This layer does not lower
+those declarations into runtime state. `check`, formatting, AST JSON, and
+editor syntax services are available; executable builds containing product
+information fail with `MYL6006` until the lowering layer lands. Later RFC 0005
+integrations, calls/outcomes, and rules are not accepted.
 
 ## Capability bindings and grants
 
@@ -179,7 +191,7 @@ effective grants and is explicitly defense in depth rather than authority.
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set
 `myelin.languageVersion` to match the project configuration when authoring a
-`0.2`, `0.3`, `0.4`, or experimental `0.5` project.
+`0.2`, `0.3`, `0.4`, `0.5`, or `0.6` project.
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.

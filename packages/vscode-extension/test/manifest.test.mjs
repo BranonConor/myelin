@@ -11,6 +11,7 @@ test("registers .myl and the bundled language client", async () => {
   assert.equal(manifest.contributes.grammars[0].scopeName, "source.myelin");
   assert.ok(manifest.contributes.configuration.properties["myelin.languageVersion"].enum.includes("0.4"));
   assert.ok(manifest.contributes.configuration.properties["myelin.languageVersion"].enum.includes("0.5"));
+  assert.ok(manifest.contributes.configuration.properties["myelin.languageVersion"].enum.includes("0.6"));
 });
 
 test("syntax grammar covers comments, strings, keywords, and element kinds", async () => {

@@ -24,6 +24,28 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "information",
+    detail: "Product information block or app-lifetime category (0.6)",
+    documentation: "In 0.6, an `information` block declares bounded product-facing information metadata. The `information` category records mutable app-lifetime intent without adding runtime lowering in the syntax/model foundation layer.",
+    snippet: "information\n  ${1:name}: information ${2:string} = ${3:\"\"}",
+  },
+  {
+    label: "remembered",
+    detail: "Durable product-information intent (0.6)",
+    documentation: "Marks information intended to survive through an explicitly named integration. This layer records metadata only and never selects ambient persistence.",
+  },
+  {
+    label: "temporary",
+    detail: "Owner-lifetime product information (0.6)",
+    documentation: "Marks interaction information that may be discarded with its application or component owner. This layer records lifecycle intent without changing runtime behavior.",
+  },
+  {
+    label: "status",
+    detail: "Closed product status metadata (0.6)",
+    documentation: "Declares an ordered, nominal set of product-visible cases. Each case has an identical canonical string representation; runtime lowering and exhaustive boundary checks are deferred.",
+    snippet: "information\n  ${1:view}: status ${2:ViewStatus} = ${3:ready} | ${4:loading}",
+  },
+  {
     label: "id",
     detail: "Authored intent identity (0.5)",
     documentation: "In 0.5, `feel` and `prefer` require a project-unique, committed authored ID. IDs survive formatting and entry moves, never imply approval, and cannot authorize module-local intent. Artifact v2 can generate bounded unapproved proposals; approval and build remain fail-closed.",

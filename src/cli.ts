@@ -128,7 +128,7 @@ async function main(): Promise<void> {
       await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config, configPath, flagString(args, "lock"));
       break;
     case "format":
-      await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"));
+      await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"), config?.languageVersion);
       break;
     case "resolve":
       await resolveCommand(requiredFile(args), config, cwd, flagString(args, "lock"));
@@ -186,6 +186,7 @@ async function parseCommand(file: string, json: boolean, languageVersion?: Langu
     console.log(`  app: ${document.name}`);
     console.log(`  soft intents: ${document.softIntents.length}`);
     console.log(`  root elements: ${document.structure.length}`);
+    console.log(`  information: ${document.information.length}`);
     console.log(`  state: ${document.state.length}`);
     console.log(`  actions: ${document.actions.length}`);
   }
@@ -207,7 +208,7 @@ async function checkCommand(
     throw new MyelinError("V2 acceptance unavailable.", inspection.diagnostics);
   }
   const languageVersion = config?.languageVersion;
-  if (languageVersion === "0.3" || languageVersion === "0.4") {
+  if (languageVersion === "0.3" || languageVersion === "0.4" || languageVersion === "0.6") {
     const project = await loadProject(file, process.cwd(), languageVersion);
     const diagnostics = [
       ...project.diagnostics,
@@ -215,7 +216,7 @@ async function checkCommand(
         validateDocument(document, { allowUnresolved, languageVersion, resolution: document === project.entry ? artifact : undefined }).diagnostics),
       ...validateProject(project).diagnostics,
     ];
-    if (languageVersion === "0.4") {
+    if (languageVersion === "0.4" || languageVersion === "0.6") {
       if (!config) {
         diagnostics.push(errorDiagnostic("MYL5005", "Myelin 0.4 capability checking requires trusted project configuration.", project.entry.span));
       } else {
@@ -237,7 +238,7 @@ async function checkCommand(
   console.log(`Checked ${file}: valid`);
 }
 
-async function formatCommand(file: string, write: boolean, check: boolean): Promise<void> {
+async function formatCommand(file: string, write: boolean, check: boolean, languageVersion?: LanguageVersion): Promise<void> {
   if (write && check) {
     throw new MyelinError("Choose either --write or --check.", [
       errorDiagnostic("MYL0005", "`myelin format` cannot use `--write` and `--check` together."),
@@ -245,7 +246,7 @@ async function formatCommand(file: string, write: boolean, check: boolean): Prom
   }
   const absolute = path.resolve(file);
   const source = await readFile(absolute, "utf8");
-  const result = formatMyelin(source, file);
+  const result = formatMyelin(source, file, languageVersion);
   if (!result.formatted) throw new MyelinError("Myelin formatting failed.", result.diagnostics);
   if (check) {
     if (result.changed) {
@@ -305,7 +306,7 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4"
+  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4" || config.languageVersion === "0.6"
     ? await readProject(file, cwd, config.languageVersion)
     : undefined;
   const document = project?.entry ?? await readDocument(file, config.languageVersion);

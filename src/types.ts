@@ -1,4 +1,4 @@
-export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4" | "0.5";
+export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6";
 
 export interface SourceLocation {
   file: string;
@@ -75,6 +75,38 @@ export interface DerivedDeclaration {
   expression: Expression;
   span: SourceSpan;
 }
+
+export type InformationCategory = "information" | "remembered" | "temporary" | "derived";
+
+export interface InformationValueDeclaration {
+  kind: "value";
+  name: string;
+  category: InformationCategory;
+  valueType: TypeNode;
+  value: Expression;
+  categorySpan: SourceSpan;
+  span: SourceSpan;
+}
+
+export interface StatusCaseDeclaration {
+  name: string;
+  canonicalValue: string;
+  span: SourceSpan;
+}
+
+export interface StatusInformationDeclaration {
+  kind: "status";
+  name: string;
+  statusType: string;
+  representation: "canonical-string";
+  initialCase: string;
+  cases: StatusCaseDeclaration[];
+  categorySpan: SourceSpan;
+  statusTypeSpan: SourceSpan;
+  span: SourceSpan;
+}
+
+export type InformationDeclaration = InformationValueDeclaration | StatusInformationDeclaration;
 
 export interface PropertyDeclaration {
   name: string;
@@ -373,7 +405,7 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 2 | 3 | 4 | 5;
+  version: 2 | 3 | 4 | 5 | 6;
   languageVersion: LanguageVersion;
   moduleKind: "app" | "module";
   name: string;
@@ -386,6 +418,7 @@ export interface MyelinDocument {
   project?: ProjectSourceIdentity;
   softIntents: SoftIntent[];
   structure: StructuralNode[];
+  information: InformationDeclaration[];
   state: StateDeclaration[];
   derived: DerivedDeclaration[];
   actions: ActionDeclaration[];
@@ -403,6 +436,7 @@ export interface ComponentDeclaration {
   slots: SlotDeclaration[];
   events: EventDeclaration[];
   capabilityRequirements: CapabilityRequirement[];
+  information: InformationDeclaration[];
   state: StateDeclaration[];
   derived: DerivedDeclaration[];
   structure: StructuralNode[];

@@ -12,8 +12,8 @@ import { createSourceGraphV2 } from "./resolution/identity.js";
 import { resolutionDigest } from "./resolution/canonical.js";
 
 export interface ProjectSourceMap {
-  version: 3 | 4 | 5;
-  languageVersion: "0.3" | "0.4" | "0.5";
+  version: 3 | 4 | 5 | 6;
+  languageVersion: "0.3" | "0.4" | "0.5" | "0.6";
   project: ProjectSourceIdentity;
   resolution?: { artifactVersion: 2; sourceGraphProfile: "myelin-source-graph/2"; sourceGraphDigest: string };
   modules: ProjectSourceMapModule[];
@@ -109,8 +109,8 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
   const identity = project.entry.project;
   if (!identity) throw new Error("Project source identity is unavailable.");
   return {
-    version: project.entry.languageVersion === "0.5" ? 5 : project.entry.languageVersion === "0.4" ? 4 : 3,
-    languageVersion: project.entry.languageVersion === "0.5" ? "0.5" : project.entry.languageVersion === "0.4" ? "0.4" : "0.3",
+    version: project.entry.languageVersion === "0.6" ? 6 : project.entry.languageVersion === "0.5" ? 5 : project.entry.languageVersion === "0.4" ? 4 : 3,
+    languageVersion: project.entry.languageVersion === "0.6" ? "0.6" : project.entry.languageVersion === "0.5" ? "0.5" : project.entry.languageVersion === "0.4" ? "0.4" : "0.3",
     project: identity,
     ...(project.entry.languageVersion === "0.5" ? {
       resolution: {

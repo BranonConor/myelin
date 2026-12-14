@@ -1,6 +1,6 @@
 import { errorDiagnostic } from "./diagnostics.js";
 import { parseMyelin } from "./parser.js";
-import type { Diagnostic } from "./types.js";
+import type { Diagnostic, LanguageVersion } from "./types.js";
 
 export interface FormatResult {
   formatted?: string;
@@ -13,7 +13,7 @@ interface SourceLine {
   ending: string;
 }
 
-export function formatMyelin(source: string, file = "<memory>"): FormatResult {
+export function formatMyelin(source: string, file = "<memory>", languageVersion: LanguageVersion = "0.5"): FormatResult {
   const lines = splitLines(source);
   const indentation = [0];
   const output: string[] = [];
@@ -41,7 +41,7 @@ export function formatMyelin(source: string, file = "<memory>"): FormatResult {
   if (diagnostics.length > 0) return { diagnostics, changed: false };
 
   const formatted = `${output.join("\n").replace(/\n+$/u, "")}\n`;
-  const parsed = parseMyelin(formatted, file, "0.5");
+  const parsed = parseMyelin(formatted, file, languageVersion);
   if (!parsed.document) {
     return { diagnostics: parsed.diagnostics, changed: false };
   }
@@ -132,7 +132,7 @@ function formatCodeLine(body: string): string {
     } else if (token === "{") {
       if (formatted && !formatted.endsWith(" ") && !formatted.endsWith("=")) formatted += " ";
       formatted += "{ ";
-    } else if (token === "=" || /^(?:==|!=|[<>]=?|\?\?|\+|-|\*)$/u.test(token)) {
+    } else if (token === "=" || /^(?:==|!=|[<>]=?|\?\?|\+|-|\*|\|)$/u.test(token)) {
       formatted = `${formatted.trimEnd()} ${token} `;
     } else {
       if (formatted && !formatted.endsWith(" ") && !formatted.endsWith(".") && !formatted.endsWith("?.") && !formatted.endsWith("(") && !formatted.endsWith("[")) formatted += " ";
@@ -207,7 +207,7 @@ function tokenize(code: string): string[] {
       index += 2;
       continue;
     }
-    if (".:=?,()[]{}+-*".includes(code[index]!)) {
+    if (".:=?,()[]{}+-*|".includes(code[index]!)) {
       tokens.push(code[index++]!);
       continue;
     }
@@ -217,7 +217,7 @@ function tokenize(code: string): string[] {
       tokens.push(code.slice(start, index));
       continue;
     }
-    while (index < code.length && !/\s|[.:=!<>?",()[\]{}+\-*]/u.test(code[index]!)) index += 1;
+    while (index < code.length && !/\s|[.:=!<>?",()[\]{}+\-*|]/u.test(code[index]!)) index += 1;
     tokens.push(code.slice(start, index));
   }
   return tokens;

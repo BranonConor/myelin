@@ -1,6 +1,6 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Proposal; not implemented
+**Status:** Accepted design; implementation layer 2 is current
 
 **Target:** Proposed language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
@@ -22,7 +22,17 @@ the default shown in tutorials, examples, semantic review, and agent-authoring
 guidance after implementation. Current 0.4 syntax remains valid during a
 migration period, language versions 0.1-0.5 retain their selected semantics,
 and 0.4 capability syntax remains available as explicit advanced syntax in
-0.6. This RFC does not claim that any example below parses today.
+0.6. Only the information/status forms identified in the implementation-status
+paragraph below parse today.
+
+**Implementation status.** Explicit language version 0.6 currently implements
+only the roadmap layer for the `information` block, its four closed value
+categories, and closed `status` metadata. The parser, formatter, AST,
+serialization, spans, diagnostics, syntax highlighting, completion, and hover
+surfaces are current for that layer. These declarations remain metadata-only:
+runtime lowering, integrations, product calls/outcomes, product rules,
+migration, semantic review, and trace-equivalence tooling are assigned to later
+roadmap layers and are rejected or fail closed rather than partially executed.
 
 The design has three layers:
 

@@ -19,7 +19,7 @@
     },
     {
       "name": "keyword.control.myelin",
-      "match": "\\b(app|module|import|from|as|export|component|capability|capabilities|permissions|effect|inputs|slots|events|use|require|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|derived|behavior|action|set|toggle|await|policy|latest|all|timeout|retry|max|backoff|outcome|success|failure|case|otherwise|finally|cancelled|cancel|idempotent|sensitive|retryable|invariant|assert|static|always|after|phase|start|next|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|responsive|breakpoint|stack|hide|show|design|token)\\b"
+      "match": "\\b(app|module|import|from|as|export|component|capability|capabilities|permissions|effect|inputs|slots|events|use|require|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|information|remembered|temporary|status|derived|behavior|action|set|toggle|await|policy|latest|all|timeout|retry|max|backoff|outcome|success|failure|case|otherwise|finally|cancelled|cancel|idempotent|sensitive|retryable|invariant|assert|static|always|after|phase|start|next|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|responsive|breakpoint|stack|hide|show|design|token)\\b"
     },
     {
       "name": "storage.type.myelin",
@@ -39,7 +39,7 @@
     },
     {
       "name": "keyword.operator.myelin",
-      "match": "\\?\\.|\\?\\?|==|!=|>=|<=|=|>|<|\\+|-|\\*|\\?"
+      "match": "\\?\\.|\\?\\?|==|!=|>=|<=|=|>|<|\\+|-|\\*|\\?|\\|"
     }
   ],
   "repository": {
