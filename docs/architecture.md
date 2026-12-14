@@ -1,18 +1,97 @@
 # Compiler architecture and trust boundary
 
-## Phases
+## Product architecture
+
+Myelin is a language/toolchain first. Its primary intended surface is an IDE and later a visual editor. The CLI is the current headless reference implementation of the same engine, suitable for local scripts and CI. An agent provider is a replaceable dependency of one command, `resolve`; it is not the compiler and is not part of `check` or `build`.
+
+If forced to choose between an IDE product and an agent-harness product, Myelin chooses the **IDE/visual editor**. Agent harnesses are interchangeable ways to propose resolutions for soft intent.
+
+```mermaid
+flowchart TB
+  subgraph ProductSurfaces[Product surfaces]
+    IDE[IDE extension\nfuture]
+    VIS[Visual editor and bidirectional canvas\nfuture]
+    CLI[CLI reference engine\ncurrent]
+    CI[CI and automation\ncurrent]
+  end
+
+  subgraph Core[Myelin language toolchain]
+    PARSE[Parser and AST]
+    CHECK[Deterministic checker]
+    MAT[Resolution materializer]
+    BUILD[Deterministic target compiler]
+  end
+
+  subgraph ResolveOnly[Replaceable resolve infrastructure]
+    ADAPTER[Resolver adapter]
+    MODEL[Agent or model provider]
+  end
+
+  SRC[.myl source] --> PARSE
+  PARSE --> CHECK
+  CHECK --> MAT
+  MAT --> BUILD
+  BUILD --> OUT[Generated application]
+
+  IDE --> PARSE
+  VIS --> PARSE
+  CLI --> PARSE
+  CI --> CHECK
+  CI --> BUILD
+
+  PARSE -->|soft intents, explicit resolve only| ADAPTER
+  ADAPTER --> MODEL
+  MODEL --> LOCK[Reviewable resolution lock]
+  LOCK --> MAT
+```
+
+The arrows to the resolver exist only during an explicit resolution operation. There is intentionally no path from `check` or `build` to an agent or model.
+
+## Where each component runs
+
+| Component | Status | Typical location | Calls an agent/model? |
+|---|---|---|---|
+| `.myl` source and resolution lock | Current | Repository/workspace | No |
+| Parser, AST, and semantic checker | Current | CLI process today; IDE language service and CI later | No |
+| CLI reference engine | Current | Developer machine or CI runner | Only when the user runs `resolve` |
+| Target compiler backends | Current | CLI process or CI runner | No |
+| Resolver adapter/provider | Current boundary; mock included | CLI, IDE host, or external harness | Yes, only for `resolve` |
+| Language server | Future | IDE extension host | No |
+| IDE extension | Future | Code editor | No, except when explicitly requesting resolution |
+| Visual review UI | Future | IDE or dedicated desktop/web surface | No |
+| Preview runtime | Future | Local browser or IDE preview panel | No |
+| Bidirectional canvas | Future | Visual editor backed by `.myl` source | No; it edits source and may explicitly request resolution |
+
+## Current prototype versus intended product
+
+**Current prototype**
+
+- Textual `.myl` language.
+- Headless CLI for parse, check, resolve, and build.
+- Typed AST, diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
+- Files and diffs as the review surface.
+
+**Future product**
+
+- Language server with completion, diagnostics, navigation, and formatting.
+- IDE extension that displays strict declarations and soft decisions distinctly.
+- Visual lock-diff and approval UI.
+- Deterministic preview runtime tied to exact source, lock, compiler, and target versions.
+- Bidirectional canvas that reads and writes the same `.myl` source.
+
+## Compiler phases
 
 ```mermaid
 flowchart LR
-  A[Myelin source] --> B[Lexer and bounded parser]
+  A[Myelin source] --> B[Parse]
   B --> C[Unresolved AST]
-  C --> D[Strict semantic validation]
-  C --> E[Agent resolver adapter]
-  E --> F[Resolution lock]
-  C --> G[Source hash check]
+  C --> D[Check strict semantics]
+  C -->|explicit resolve only| E[Resolve soft intent]
+  E --> F[Review and accept lock]
+  C --> G[Validate accepted lock]
   F --> G
-  G --> H[Resolved IR]
-  H --> I[Target backend]
+  G --> H[Materialize resolved IR]
+  H --> I[Build with target backend]
   I --> J[Generated files]
 ```
 
@@ -40,6 +119,8 @@ An `AgentResolver` receives the unresolved document and a `ResolutionContext`. I
 
 This is the only intentionally probabilistic phase when a real model-backed adapter is used. It may run in the CLI process, an IDE host, or an external agent harness. It must not write generated implementation files directly.
 
+Resolution is never implicit. `check` validates source without calling this phase. `build` consumes an already accepted lock or rejects unresolved source.
+
 ### 4. Materialization
 
 `src/resolved.ts` combines reviewed decisions with strict design tokens. Strict authored tokens win. The result is `ResolvedMyelin`, the input to all deterministic target backends.
@@ -49,6 +130,31 @@ This is the only intentionally probabilistic phase when a real model-backed adap
 Backends implement `TargetBackend<TConfig>` and return an in-memory list of paths and contents. `src/build.ts` writes those files. The vanilla backend emits HTML, CSS, JavaScript, and a generation manifest.
 
 The React backend exists as a typed adapter boundary but throws diagnostic `MYL4001`; the MVP does not pretend an unimplemented backend works.
+
+Generation is a compiler operation, not an agent-generation operation. The backend receives typed resolved data and emits files without model participation.
+
+## IDE-first and agent-first workflows
+
+Both workflows use the same `.myl` source, AST, checker, lock schema, and target compiler.
+
+### IDE-first
+
+1. A designer edits text or a future visual canvas.
+2. The language service parses continuously and shows deterministic diagnostics.
+3. Strict declarations can be checked immediately without an agent.
+4. The designer explicitly requests resolution for soft declarations.
+5. The IDE presents proposed concrete values and a lock diff for acceptance.
+6. Preview and build run from accepted source plus lock without a model call.
+
+### Agent-first
+
+1. An agent authors or edits ordinary `.myl` source through an external harness.
+2. The headless checker validates strict declarations.
+3. A resolver proposes concrete decisions only for soft declarations.
+4. A human reviews and accepts the lock artifact.
+5. The same deterministic checker and target compiler used by the IDE produce the application.
+
+The agent-first path changes who authors source and who invokes `resolve`; it does not replace the language or compiler.
 
 ## Determinism statement
 

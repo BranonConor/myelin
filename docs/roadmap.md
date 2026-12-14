@@ -27,6 +27,8 @@
 9. Add a visual resolved-IR inspector that shows source, decisions, and preview together.
 10. Version the language and backend capability contracts independently.
 
+The product sequence is intentionally IDE-first: language server, IDE extension, visual review and approval, embedded deterministic preview, then a bidirectional canvas over the same `.myl` source. Agent harness integrations can evolve in parallel but are not the primary product surface.
+
 ## Important open design questions
 
 - Should soft intents receive mandatory authored IDs, or can structural hashes make generated IDs stable enough?

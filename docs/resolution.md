@@ -1,5 +1,7 @@
 # Agent resolution lifecycle
 
+Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
+
 ## Lifecycle
 
 1. A designer authors strict declarations and optional soft declarations.
@@ -10,6 +12,8 @@
 6. Myelin writes a resolution lock bound to the exact source hash.
 7. A human reviews the lock diff.
 8. `build` verifies the hash and decision coverage, materializes a resolved IR, and invokes deterministic backends.
+
+Steps 2, 3, 6, 7, and 8 do not require a model. In particular, `check` and `build` never call a resolver implicitly.
 
 If source changes, the hash changes and the old lock is rejected with `MYL2101`. This deliberately forces re-resolution and review even when the change appears unrelated; finer-grained intent hashing is a roadmap item.
 
@@ -69,6 +73,8 @@ The resolver boundary is transport-agnostic:
 - **External agent session:** an agent can receive the unresolved AST and context, return `ResolutionDecision[]`, and hand the result to a trusted writer.
 
 In all cases, the deterministic compiler begins at an accepted source-plus-lock pair. The identity of the process that produced the proposal does not change the trust model.
+
+The IDE and external harness are not competing compilers. They are different clients of the same parser, checker, resolver contract, lock format, and build engine. The intended primary client is an IDE/visual editor; the external harness is replaceable infrastructure for agent-first authoring or resolution.
 
 ## Approval and policy
 

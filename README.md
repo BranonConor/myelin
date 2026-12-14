@@ -4,19 +4,28 @@ Myelin is an agent-oriented programming and specification language for people wh
 
 Its thesis is simple: **natural-language intent should not be mistaken for executable software**. Myelin separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
 
-```text
-authored .myl ──parse/check──> unresolved AST
-                                   │
-                          agent resolver (probabilistic)
-                                   │
-                                   ▼
-                         resolution lock (review boundary)
-                                   │
-                         validate + materialize
-                                   │
-                                   ▼
-                         resolved IR ──compile──> HTML/CSS/JS
-                                      deterministic
+## Product model
+
+Myelin is primarily a **real language and deterministic toolchain intended for an IDE and, eventually, a visual editor**. The current CLI is the headless reference engine and MVP surface: it proves the parser, diagnostics, resolution artifact, validation rules, and compiler can run locally and in CI.
+
+An agent harness is not the Myelin runtime and does not generate code on every build. It is replaceable infrastructure used only when the user explicitly runs `resolve` for soft declarations such as `feel`. The accepted result is saved as a reviewable lock artifact. After that:
+
+- `check` reads source, validates strict declarations, and reports unresolved soft intent unless `--allow-unresolved` is explicit; it never calls an agent or model.
+- `build` reads source, config, and the accepted lock; it never calls an agent or model.
+- Rebuilding the same accepted inputs is deterministic.
+
+If forced to choose one primary product surface, it is the **IDE/visual editor**, not the agent harness.
+
+```mermaid
+flowchart LR
+  U[Designer in IDE or visual editor] --> S[Myelin .myl source]
+  S --> C[Parse and check\nno agent]
+  S -->|soft intent only| R[Explicit resolve command]
+  R --> A[Replaceable agent provider]
+  A --> L[Reviewable resolution lock]
+  S --> B[Deterministic build]
+  L --> B
+  B --> O[Generated application]
 ```
 
 ## What the MVP includes
@@ -30,6 +39,8 @@ authored .myl ──parse/check──> unresolved AST
 - A working vanilla HTML/CSS/JS backend.
 - A typed React target configuration and backend boundary; React generation is deliberately an explicit not-implemented error in v0.1.
 - Focused parser, validation, resolution, and generation tests.
+
+The CLI is what exists today. The intended product progression is language server diagnostics, an IDE extension, a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
 
 ## Quickstart
 
@@ -48,7 +59,7 @@ node dist/cli.js check examples/calm-journal.myl --allow-unresolved
 # Materialize soft intent with the deterministic mock resolver.
 node dist/cli.js resolve examples/calm-journal.myl
 
-# Build deterministic assets from source + reviewed lock.
+# Build deterministic assets from source + reviewed lock. No model is called.
 node dist/cli.js build
 ```
 
@@ -123,7 +134,7 @@ The visual distinction is intentional:
 
 ## Where determinism begins
 
-Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and target generation are deterministic for the same Myelin version, source, lock, and configuration. An agent resolver is not deterministic merely because it is called by a compiler. Myelin therefore treats resolution as an external proposal phase and makes its output data rather than executable code.
+Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and target generation are deterministic for the same Myelin version, source, lock, and configuration. `check` and `build` never invoke a resolver. An agent resolver is not deterministic merely because it is callable from the toolchain, so Myelin isolates that call inside the explicit `resolve` phase and stores its result as data rather than executable code.
 
 The included mock resolver is deterministic so examples and tests are reproducible. A real model-backed resolver remains probabilistic and must produce the same `ResolutionDecision[]` contract for review.
 

@@ -127,6 +127,8 @@ Credentials belong in the adapter's environment or host credential system, never
 
 The MVP CLI invokes configured modules for all modes; mode is descriptive groundwork for policy enforcement. A future version can restrict which process is allowed to create or approve locks.
 
+Harness configuration affects only `resolve`. It does not configure an agent for `parse`, `check`, materialization, preview, or `build`; those phases remain deterministic and model-free.
+
 ## Why configuration owns targets
 
 Targets, output paths, and styling strategies are build topology. Putting them in source would couple product semantics to React or a styling library and make otherwise irrelevant infrastructure changes appear in the designer's specification diff.
