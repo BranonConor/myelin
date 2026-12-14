@@ -1,0 +1,4 @@
+app "Missing"
+  import { Missing } from "./missing.myl"
+  structure
+    screen home

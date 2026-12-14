@@ -1,0 +1,24 @@
+app "Invalid"
+  import { Broken, Recursive } from "./broken.myl"
+  structure
+    screen root
+      use Broken first
+        input required = 1
+        input required = 2
+        input unknown = "x"
+        on selected action badHandler
+        on missing action badHandler
+        slot requiredSlot
+          text one "One"
+          text two "Two"
+      use Missing second
+      use Broken missingRequired
+      for item in "not-a-list" key none
+        when true
+          text badRoot "Bad"
+      for item in [{ id: "same" }, { id: "same" }] key item.id
+        text duplicateKey content = item.id
+      use Recursive recursive
+  behavior
+    action badHandler(payload: string)
+      emit impossible

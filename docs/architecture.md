@@ -77,6 +77,21 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 - Typed AST, indentation-aware diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
 - Shared formatter, single-file language server, and development-installable VS Code extension.
 - Files and diffs as the review surface.
+- An explicit 0.3 project-graph and component AST foundation: exact relative
+  imports, normalized project-relative module identities, deterministic graph
+  ordering/hashing, graph-aware source identity, and parser/formatter/tooling
+  awareness for accepted component syntax.
+
+The 0.3 checker resolves the complete deterministic module graph and validates
+component contracts, lexical privacy, input/slot/event wiring, keyed-list
+identity rules, and composition cycles. `myelin build` executes deterministic
+static component composition, caller-owned slot projection, private
+instance-local state, conditional teardown/recreation, and committed FIFO event
+delivery through separate atomic parent transactions. Retained static DOM nodes
+are reconciled by source-derived identity. Dynamic keyed-list execution remains
+fail-closed with `MYL4090` until the following identity/reconciliation slice.
+Lock v1 remains the accepted approval artifact; graph-bound lock v2 is still
+required before 0.3 soft intent can build.
 
 **Future product expansion**
 
@@ -203,6 +218,8 @@ Generated JavaScript contains only compiler-owned runtime code plus serialized s
 |---|---|
 | `src/lexer.ts` | Tokenization, source positions, lexical diagnostics |
 | `src/parser.ts` | Bounded grammar and unresolved AST construction |
+| `src/project.ts` | Deterministic 0.3 module discovery, graph diagnostics, ordering, and hashing |
+| `src/source-map.ts` | Graph-aware 0.3 source identity and declaration/use-site mapping foundation |
 | `src/types.ts` | AST, resolved IR, diagnostics, and lock types |
 | `src/validate.ts` | Strict semantic and lock validation |
 | `src/resolver.ts` | Resolver contract, lock creation, deterministic mock |

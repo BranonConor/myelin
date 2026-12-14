@@ -1,4 +1,4 @@
-export type LanguageVersion = "0.1" | "0.2";
+export type LanguageVersion = "0.1" | "0.2" | "0.3";
 
 export interface SourceLocation {
   file: string;
@@ -80,6 +80,77 @@ export interface PropertyDeclaration {
   span: SourceSpan;
 }
 
+export interface ImportItem {
+  imported: string;
+  local: string;
+  span: SourceSpan;
+}
+
+export interface ImportDeclaration {
+  specifier: string;
+  items: ImportItem[];
+  span: SourceSpan;
+  specifierSpan: SourceSpan;
+}
+
+export interface ComponentInputDeclaration {
+  name: string;
+  valueType: TypeNode;
+  defaultValue?: Expression;
+  span: SourceSpan;
+}
+
+export interface SlotDeclaration {
+  name: string;
+  cardinality: "one" | "optional" | "many";
+  span: SourceSpan;
+}
+
+export interface EventDeclaration {
+  name: string;
+  payloadType?: TypeNode;
+  span: SourceSpan;
+}
+
+export interface SlotFill {
+  name: string;
+  children: StructuralNode[];
+  span: SourceSpan;
+}
+
+export interface EventHandlerBinding {
+  event: string;
+  action: string;
+  span: SourceSpan;
+}
+
+export interface ComponentUse {
+  nodeKind: "use";
+  component: string;
+  id: string;
+  inputs: Array<{ name: string; value: Expression; span: SourceSpan }>;
+  handlers: EventHandlerBinding[];
+  slots: SlotFill[];
+  children: StructuralNode[];
+  span: SourceSpan;
+}
+
+export interface SlotOutlet {
+  nodeKind: "slot";
+  name: string;
+  children: StructuralNode[];
+  span: SourceSpan;
+}
+
+export interface KeyedListDeclaration {
+  nodeKind: "for";
+  item: string;
+  source: Expression;
+  key: Expression;
+  children: StructuralNode[];
+  span: SourceSpan;
+}
+
 export type UiElementKind =
   | "screen"
   | "section"
@@ -110,7 +181,12 @@ export interface ConditionDeclaration {
   span: SourceSpan;
 }
 
-export type StructuralNode = UiElement | ConditionDeclaration;
+export type StructuralNode =
+  | UiElement
+  | ConditionDeclaration
+  | ComponentUse
+  | SlotOutlet
+  | KeyedListDeclaration;
 
 export interface ActionOperation {
   kind: "set" | "toggle";
@@ -121,8 +197,10 @@ export interface ActionOperation {
 
 export interface ActionDeclaration {
   name: string;
+  parameter?: { name: string; valueType: TypeNode; span: SourceSpan };
   guard?: { mode: "when" | "unless"; expression: Expression; span: SourceSpan };
   operations: ActionOperation[];
+  emissions: Array<{ event: string; value?: Expression; span: SourceSpan }>;
   span: SourceSpan;
 }
 
@@ -164,11 +242,15 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 2;
+  version: 2 | 3;
   languageVersion: LanguageVersion;
+  moduleKind: "app" | "module";
   name: string;
   sourceFile: string;
   sourceHash: string;
+  imports: ImportDeclaration[];
+  components: ComponentDeclaration[];
+  project?: ProjectSourceIdentity;
   softIntents: SoftIntent[];
   structure: StructuralNode[];
   state: StateDeclaration[];
@@ -179,6 +261,56 @@ export interface MyelinDocument {
   responsive: ResponsiveBreakpoint[];
   designTokens: DesignToken[];
   span: SourceSpan;
+}
+
+export interface ComponentDeclaration {
+  name: string;
+  exported: boolean;
+  inputs: ComponentInputDeclaration[];
+  slots: SlotDeclaration[];
+  events: EventDeclaration[];
+  state: StateDeclaration[];
+  derived: DerivedDeclaration[];
+  structure: StructuralNode[];
+  actions: ActionDeclaration[];
+  invariants: InvariantDeclaration[];
+  accessibility?: AccessibilityDeclaration;
+  span: SourceSpan;
+}
+
+export interface ProjectSource {
+  path: string;
+  sourceHash: string;
+}
+
+export interface ProjectSourceIdentity {
+  entryFile: string;
+  sourceGraphHash: string;
+  sources: ProjectSource[];
+}
+
+export interface ProjectImportEdge {
+  specifier: string;
+  resolvedPath: string;
+  names: Array<{ imported: string; local: string }>;
+}
+
+export interface ProjectModuleRecord extends ProjectSource {
+  imports: ProjectImportEdge[];
+}
+
+export interface ProjectGraph {
+  entry: string;
+  modules: ProjectModuleRecord[];
+  order: string[];
+  hash: string;
+}
+
+export interface MyelinProject {
+  entry: MyelinDocument;
+  documents: Map<string, MyelinDocument>;
+  graph: ProjectGraph;
+  diagnostics: Diagnostic[];
 }
 
 export interface ResolutionDecision {
@@ -203,6 +335,7 @@ export interface ResolutionLock {
 export interface ResolvedMyelin {
   kind: "ResolvedMyelin";
   document: MyelinDocument;
+  project?: MyelinProject;
   resolution?: ResolutionLock;
   tokens: Record<string, Literal>;
 }

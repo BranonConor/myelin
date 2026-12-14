@@ -1,0 +1,10 @@
+module
+  import { Button } from "./button.myl"
+  export component Card
+    inputs
+      title: string
+    structure
+      section root
+        heading title "${title}" level 2
+        use Button continue
+          input label = "Continue"

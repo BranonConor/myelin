@@ -23,6 +23,89 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "module",
+    detail: "Static module root",
+    documentation: "Declares a Myelin 0.3 module containing imports and component declarations.",
+    snippet: "module\n  $0",
+  },
+  {
+    label: "import",
+    detail: "Static component import",
+    documentation: "Imports explicitly named exported components from an exact relative `.myl` module.",
+    snippet: 'import { ${1:Component} } from "${2:./module.myl}"',
+  },
+  {
+    label: "export",
+    detail: "Component export",
+    documentation: "Exports a top-level component from a Myelin 0.3 module.",
+    snippet: "export component ${1:Name}\n  $0",
+  },
+  {
+    label: "component",
+    detail: "Component declaration",
+    documentation: "Declares a reusable component contract and private template in language version 0.3.",
+    snippet: "component ${1:Name}\n  structure\n    $0",
+  },
+  {
+    label: "inputs",
+    detail: "Immutable component inputs",
+    documentation: "Declares typed immutable component inputs, optionally with compile-time defaults.",
+    snippet: "inputs\n  ${1:name}: ${2:string}",
+  },
+  {
+    label: "slots",
+    detail: "Named component slots",
+    documentation: "Declares named structural projection slots with one, optional, or many cardinality.",
+    snippet: "slots\n  ${1:name}: structure ${2|one,optional,many|}",
+  },
+  {
+    label: "events",
+    detail: "Typed component events",
+    documentation: "Declares payloadless or typed events emitted by component actions.",
+    snippet: "events\n  ${1:name}",
+  },
+  {
+    label: "use",
+    detail: "Component use site",
+    documentation: "Instantiates a statically known component with a stable source identity.",
+    snippet: "use ${1:Component} ${2:useSite}\n  $0",
+  },
+  {
+    label: "input",
+    detail: "Component input wiring",
+    documentation: "Binds one component input to a caller-scope expression.",
+    snippet: "input ${1:name} = ${2:expression}",
+  },
+  {
+    label: "slot",
+    detail: "Slot outlet or fill",
+    documentation: "Declares a component slot outlet or supplies named projected content at a use site.",
+    snippet: "slot ${1:name}",
+  },
+  {
+    label: "on",
+    detail: "Component event wiring",
+    documentation: "Wires a declared child event to a direct-parent action.",
+    snippet: "on ${1:event} action ${2:handler}",
+  },
+  {
+    label: "emit",
+    detail: "Component event emission",
+    documentation: "Buffers a declared component event inside an action transaction.",
+    snippet: "emit ${1:event}",
+  },
+  {
+    label: "for",
+    detail: "Keyed list",
+    documentation: "Repeats one structural root over a list using an explicit stable key.",
+    snippet: "for ${1:item} in ${2:items} key ${3:item.id}\n  $0",
+  },
+  {
+    label: "key",
+    detail: "Keyed-list identity",
+    documentation: "Introduces the pure non-optional string or finite-number identity expression for a loop.",
+  },
+  {
     label: "app",
     detail: "Application declaration",
     documentation: "Declares the single application in a Myelin source file.",

@@ -14,11 +14,11 @@ import {
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
-let languageVersion: "0.1" | "0.2" = "0.1";
+let languageVersion: "0.1" | "0.2" | "0.3" = "0.1";
 
 connection.onInitialize((params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
-  if (selected === "0.2") languageVersion = "0.2";
+  if (selected === "0.2" || selected === "0.3") languageVersion = selected;
   return {
     capabilities: {
     textDocumentSync: TextDocumentSyncKind.Incremental,
@@ -42,7 +42,10 @@ documents.onDidClose((event) => {
   void connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
 });
 
-connection.onCompletion(() => getCompletions());
+connection.onCompletion((params) => {
+  const document = documents.get(params.textDocument.uri);
+  return getCompletions(document, params.position, languageVersion);
+});
 connection.onHover((params) => {
   const document = documents.get(params.textDocument.uri);
   return document ? getHover(document, params.position) : null;

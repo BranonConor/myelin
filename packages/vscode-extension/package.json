@@ -58,7 +58,8 @@
           "type": "string",
           "enum": [
             "0.1",
-            "0.2"
+            "0.2",
+            "0.3"
           ],
           "default": "0.1",
           "description": "Language version used for Myelin diagnostics. Match this to languageVersion in myelin.config.ts."

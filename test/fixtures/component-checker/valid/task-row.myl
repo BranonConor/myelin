@@ -1,0 +1,21 @@
+module
+  export component TaskRow
+    inputs
+      task: record { id: string, title: string }
+      initiallyExpanded: boolean = false
+    events
+      select: record { id: string }
+    state
+      expanded: boolean = initiallyExpanded
+    derived
+      label: string = if expanded then "Collapse" else "Expand"
+    structure
+      group root
+        button expand content = label action toggleExpanded
+        text title content = task.title
+        button choose "Select" action choose
+    behavior
+      action toggleExpanded
+        toggle expanded
+      action choose
+        emit select = { id: task.id }

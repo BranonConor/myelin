@@ -434,17 +434,22 @@ to later RFCs.
 
 ## 7. Components, composition, and modules
 
-**Proposed for language version 0.3; not yet implemented.** The complete
-proposed syntax, transaction ordering, identity, module graph, diagnostics,
-tooling, and conformance contract is defined by
-[RFC 0002](rfcs/0002-components-composition-and-modules.md). This section
-summarizes that contract for review. It MUST NOT be read as a claim that the
-RFC is accepted or that the current parser, checker, vanilla target, reviewer,
-formatter, or language server implements 0.3.
+**Current static semantics and static-composition runtime for language version
+0.3; keyed runtime deferred.** The
+complete accepted syntax, transaction ordering, identity, module graph,
+diagnostics, tooling, and conformance contract is defined by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md). The parser,
+deterministic project graph, static checker, formatter, language-service
+diagnostics, source maps, and semantic-review classification implement the
+statically decidable 0.3 contract. The vanilla runtime executes non-list/static
+component composition, private local state, input/default evaluation, named
+slot projection, conditional lifecycle, invariants, and typed FIFO events with
+separate atomic handler transactions. Compilation remains fail-closed with
+`MYL4090` only when dynamic keyed-list identity or reconciliation is required.
 
 ### 7.1 Components and inputs
 
-**Proposed.** A component is a reusable semantic UI declaration with:
+**Current for static composition.** A component is a reusable semantic UI declaration with:
 
 - typed required or defaulted inputs;
 - private local state;
@@ -463,7 +468,7 @@ Components have one authored semantic root and no lifecycle hooks.
 
 ### 7.2 Slots
 
-**Proposed.** Slots are named `structure` insertion points
+**Current for static composition.** Slots are named `structure` insertion points
 with `one`, `optional`, or `many` cardinality. Projected nodes retain the
 caller's lexical ownership, actions, identity, and source mapping. The receiver
 controls placement but cannot inspect or mutate projected content. Unfilled
@@ -472,7 +477,7 @@ errors.
 
 ### 7.3 Events
 
-**Proposed.** Events have names and optional typed payloads.
+**Current for static composition.** Events have names and optional typed payloads.
 An emitting action buffers events until its RFC 0001 transaction commits and
 renders. Buffered events are then delivered synchronously FIFO to explicitly
 wired actions in the direct lexical parent. Each parent handler is a separate
@@ -485,7 +490,7 @@ declared event.
 
 ### 7.4 Lists
 
-**Proposed.** List rendering uses `for <item> in <list> key
+**Current checker contract; runtime deferred.** List rendering uses `for <item> in <list> key
 <expression>` and exactly one structural root. Keys are mandatory,
 non-optional strings or finite numbers, and unique among siblings for a
 render. Semantic identity, component local state, DOM nodes, focus, and
@@ -501,7 +506,7 @@ deferred.
 
 ### 7.5 Modules
 
-**Proposed.** Modules provide explicit named imports and
+**Current.** Modules provide explicit named imports and
 exports for components. Imports are static relative `.myl` paths and form an
 acyclic graph rooted at one application entry. Module loading executes no code.
 Canonical path resolution, project-boundary enforcement, deterministic

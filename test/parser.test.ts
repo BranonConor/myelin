@@ -12,7 +12,8 @@ test("parses indentation-sensitive soft and strict declarations", async () => {
   assert.ok(result.document);
   assert.equal(result.document.softIntents.length, 2);
   assert.equal(result.document.softIntents[0]?.kind, "feel");
-  assert.equal(result.document.structure[0]?.kind, "screen");
+  assert.equal(result.document.structure[0]?.nodeKind, "element");
+  assert.equal(result.document.structure[0]?.nodeKind === "element" ? result.document.structure[0].kind : undefined, "screen");
   assert.equal(result.document.structure[0]?.children[0]?.children[2]?.children.length, 2);
   assert.equal(result.document.state.length, 2);
   assert.equal(result.document.actions[0]?.name, "saveEntry");
@@ -106,4 +107,61 @@ test("returns useful parser diagnostics for malformed source", () => {
   assert.equal(result.document, undefined);
   assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === "MYL1132"));
   assert.equal(result.diagnostics[0]?.span?.start.file, "broken.myl");
+});
+
+test("parses the accepted 0.3 component and composition AST with exact ranges", () => {
+  const source = `app "Components"
+  import { TaskRow as Row } from "./task-row.myl"
+  component Panel
+    inputs
+      title: string
+      tone: string = "neutral"
+    slots
+      body: structure many
+    events
+      dismiss
+      select: record { id: string }
+    state
+      open: boolean = true
+    structure
+      section root
+        slot body
+    behavior
+      action choose(payload: record { id: string })
+        emit select = payload
+      action close
+        emit dismiss
+  structure
+    screen home
+      for task in tasks key task.id
+        use Row row
+          input task = task
+          on select action selectTask
+          slot actions
+            button retry "Retry" action retrySave
+`;
+  const result = parseMyelin(source, "components.myl", "0.3");
+
+  assert.deepEqual(result.diagnostics, []);
+  assert.equal(result.document?.version, 3);
+  assert.equal(result.document?.imports[0]?.items[0]?.local, "Row");
+  const component = result.document?.components[0];
+  assert.equal(component?.inputs[1]?.defaultValue?.kind, "literal");
+  assert.equal(component?.slots[0]?.cardinality, "many");
+  assert.equal(component?.events[1]?.payloadType?.kind, "record");
+  assert.equal(component?.actions[0]?.parameter?.name, "payload");
+  assert.equal(component?.actions[0]?.emissions[0]?.event, "select");
+  assert.deepEqual(component?.span.start, { file: "components.myl", line: 3, column: 3, offset: 69 });
+
+  const loop = result.document?.structure[0]?.children[0];
+  assert.equal(loop?.nodeKind, "for");
+  if (loop?.nodeKind !== "for") assert.fail("expected keyed list");
+  assert.equal(loop.item, "task");
+  assert.equal(loop.key.kind, "member");
+  const use = loop.children[0];
+  assert.equal(use?.nodeKind, "use");
+  if (use?.nodeKind !== "use") assert.fail("expected component use");
+  assert.equal(use.handlers[0]?.action, "selectTask");
+  assert.equal(use.slots[0]?.children[0]?.span.start.line, 29);
+  assert.deepEqual(use.span.start, { file: "components.myl", line: 25, column: 9, offset: 540 });
 });

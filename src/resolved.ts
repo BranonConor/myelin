@@ -1,6 +1,7 @@
 import type {
   Literal,
   MyelinDocument,
+  MyelinProject,
   ResolutionLock,
   ResolvedMyelin,
 } from "./types.js";
@@ -8,6 +9,7 @@ import type {
 export function materializeResolvedDocument(
   document: MyelinDocument,
   resolution?: ResolutionLock,
+  project?: MyelinProject,
 ): ResolvedMyelin {
   const tokens: Record<string, Literal> = {};
   for (const decision of resolution?.decisions ?? []) {
@@ -19,6 +21,7 @@ export function materializeResolvedDocument(
   return {
     kind: "ResolvedMyelin",
     document,
+    project,
     resolution,
     tokens,
   };

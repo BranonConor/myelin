@@ -3,11 +3,13 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDocument } from "./build.js";
+import { validateProject } from "./component-checker.js";
 import { findConfig, loadConfig } from "./config-loader.js";
 import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { formatMyelin } from "./formatter.js";
 import { parseMyelin } from "./parser.js";
+import { loadProject, sortProjectDiagnostics } from "./project.js";
 import { loadSemanticReview } from "./review/model.js";
 import { startReviewServer } from "./review/server.js";
 import {
@@ -16,7 +18,7 @@ import {
   type AgentResolver,
   type ResolverFactory,
 } from "./resolver.js";
-import type { ResolutionLock } from "./types.js";
+import type { LanguageVersion, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
 
 interface Arguments {
@@ -95,7 +97,7 @@ async function main(): Promise<void> {
   }
 }
 
-async function parseCommand(file: string, json: boolean, languageVersion?: "0.1" | "0.2"): Promise<void> {
+async function parseCommand(file: string, json: boolean, languageVersion?: LanguageVersion): Promise<void> {
   const document = await readDocument(file, languageVersion);
   if (json) console.log(JSON.stringify(document, null, 2));
   else {
@@ -108,7 +110,21 @@ async function parseCommand(file: string, json: boolean, languageVersion?: "0.1"
   }
 }
 
-async function checkCommand(file: string, allowUnresolved: boolean, languageVersion?: "0.1" | "0.2"): Promise<void> {
+async function checkCommand(file: string, allowUnresolved: boolean, languageVersion?: LanguageVersion): Promise<void> {
+  if (languageVersion === "0.3") {
+    const project = await loadProject(file, process.cwd(), languageVersion);
+    const diagnostics = sortProjectDiagnostics([
+      ...project.diagnostics,
+      ...[...project.documents.values()].flatMap((document) =>
+        validateDocument(document, { allowUnresolved, languageVersion }).diagnostics),
+      ...validateProject(project).diagnostics,
+    ]);
+    if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+      throw new MyelinError("Myelin project validation failed.", diagnostics);
+    }
+    console.log(`Checked ${file}: valid project graph ${project.graph.hash}`);
+    return;
+  }
   const document = await readDocument(file, languageVersion);
   const validation = validateDocument(document, { allowUnresolved, languageVersion });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
@@ -183,19 +199,36 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const document = await readDocument(file, config.languageVersion);
+  const project = config.languageVersion === "0.3"
+    ? await readProject(file, cwd)
+    : undefined;
+  const document = project?.entry ?? await readDocument(file, config.languageVersion);
   const lockPath = options.lock
     ? path.resolve(cwd, options.lock)
     : defaultLockPath(file, config, cwd);
   const lock = await readLock(lockPath);
-  const outputs = await buildDocument(document, lock, config, cwd, options.allowUnresolved);
+  const outputs = await buildDocument(document, lock, config, cwd, options.allowUnresolved, project);
   for (const output of outputs) {
     console.log(`Built target ${output.targetId}:`);
     for (const generated of output.files) console.log(`  ${path.relative(cwd, generated)}`);
   }
+
+  async function readProject(file: string, cwd: string) {
+    const project = await loadProject(file, cwd, "0.3");
+    const diagnostics = sortProjectDiagnostics([
+      ...project.diagnostics,
+      ...[...project.documents.values()].flatMap((document) =>
+        validateDocument(document, { allowUnresolved: true, languageVersion: "0.3" }).diagnostics),
+      ...validateProject(project).diagnostics,
+    ]);
+    if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+      throw new MyelinError("Myelin project graph failed.", diagnostics);
+    }
+    return project;
+  }
 }
 
-async function readDocument(file: string, languageVersion: "0.1" | "0.2" = "0.1") {
+async function readDocument(file: string, languageVersion: LanguageVersion = "0.1") {
   const absolute = path.resolve(file);
   const source = await readFile(absolute, "utf8");
   const relative = path.relative(process.cwd(), absolute);

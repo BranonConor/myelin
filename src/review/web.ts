@@ -132,6 +132,9 @@ const title = document.querySelector("#review-title");
 title.textContent = review.title;
 
 const labels = {
+  modules: "Modules / imports",
+  components: "Component contracts",
+  composition: "Uses / slots / keyed lists",
   structure: "Structure",
   state: "State",
   behavior: "Behavior / actions / guards",

@@ -1,0 +1,4 @@
+app "Duplicate"
+  import { Card, Card as Card } from "./card.myl"
+  structure
+    screen home

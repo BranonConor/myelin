@@ -110,6 +110,7 @@ function commentDepth(width: number, levels: number[]): number {
 function formatCodeLine(body: string): string {
   const { code, comment } = splitComment(body.trimEnd());
   const tokens = tokenize(code);
+  const spacedClosingBrace = tokens[0] === "import";
   let formatted = "";
 
   for (const token of tokens) {
@@ -122,7 +123,10 @@ function formatCodeLine(body: string): string {
     } else if (token === ",") {
       formatted = `${formatted.trimEnd()}, `;
     } else if (token === ")" || token === "]" || token === "}") {
-      formatted = formatted.trimEnd() + (token === "}" && formatted.trimEnd().endsWith("{") ? "}" : token);
+      const current = formatted.trimEnd();
+      formatted = token === "}" && spacedClosingBrace && !current.endsWith("{")
+        ? `${current} }`
+        : current + token;
     } else if (token === "(" || token === "[") {
       formatted = formatted.trimEnd() + token;
     } else if (token === "{") {

@@ -1,0 +1,36 @@
+module
+  export component Counter
+    inputs
+      label: string
+      initiallyOpen: boolean = false
+    slots
+      extra: structure optional
+    events
+      changed: number
+    state
+      count: number = 0
+      open: boolean = initiallyOpen
+    derived
+      summary: string = label
+    structure
+      section counter
+        text summary content = summary
+        button increment "Increment" action increment
+        when open
+          group projected
+            slot extra
+    behavior
+      action increment
+        set count = count + 1
+        emit changed = count
+      action incrementTwice
+        set count = count + 1
+        emit changed = count
+        set count = count + 1
+        emit changed = count
+      action invalid
+        emit changed = count
+        set count = -1
+      action reveal
+        toggle open
+    invariant "count remains nonnegative" always assert count >= 0

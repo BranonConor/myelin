@@ -6,6 +6,7 @@ import { parseMyelin } from "../parser.js";
 import { materializeResolvedDocument } from "../resolved.js";
 import { VanillaBackend } from "../targets/vanilla.js";
 import type {
+  LanguageVersion,
   Literal,
   MyelinDocument,
   ResolutionDecision,
@@ -17,6 +18,9 @@ import type {
 import { validateDocument } from "../validate.js";
 
 export type ReviewCategory =
+  | "modules"
+  | "components"
+  | "composition"
   | "structure"
   | "state"
   | "behavior"
@@ -74,7 +78,7 @@ export interface ReviewSide {
 
 export interface ConfigReview {
   sourceFile: string;
-  languageVersion: "0.1" | "0.2";
+  languageVersion: LanguageVersion;
   targets: Array<{ id: string; type: string; styling: string; script: string }>;
   resolver: string;
   harness: string;
@@ -176,6 +180,9 @@ interface GeneratedSourceMap {
 }
 
 const categories: ReviewCategory[] = [
+  "modules",
+  "components",
+  "composition",
   "structure",
   "state",
   "behavior",
@@ -310,6 +317,33 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
   switch (category) {
+    case "modules":
+      return mapEntities(document.imports.map((declaration) => ({
+        key: declaration.specifier,
+        title: `import ${declaration.specifier}`,
+        value: declaration.items.map(({ imported, local }) => ({ imported, local })),
+        span: declaration.span,
+      })));
+    case "components":
+      return mapEntities(document.components.map((component) => ({
+        key: component.name,
+        title: `component ${component.name}`,
+        value: {
+          exported: component.exported,
+          inputs: component.inputs.map(({ name, valueType, defaultValue }) => ({ name, valueType, defaultValue })),
+          slots: component.slots.map(({ name, cardinality }) => ({ name, cardinality })),
+          events: component.events.map(({ name, payloadType }) => ({ name, payloadType })),
+          state: component.state.map(({ name, valueType, initial }) => ({ name, valueType, initial })),
+        },
+        span: component.span,
+      })));
+    case "composition": {
+      const nodes = [
+        ...flattenComposition(document.structure, "application"),
+        ...document.components.flatMap((component) => flattenComposition(component.structure, component.name)),
+      ];
+      return mapEntities(nodes);
+    }
     case "structure":
       return mapEntities(flattenElements(document.structure).map((element) => ({
         key: element.id,
@@ -400,7 +434,44 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       }));
       return mapEntities([...soft, ...resolved]);
     }
+
   }
+}
+
+function flattenComposition(nodes: StructuralNode[], owner: string): Entity[] {
+  return nodes.flatMap((node): Entity[] => {
+    const nested = flattenComposition(node.children, owner);
+    if (node.nodeKind === "use") {
+      return [{
+        key: `${owner}:use:${node.id}`,
+        title: `use ${node.component} ${node.id}`,
+        value: {
+          component: node.component,
+          inputs: node.inputs.map(({ name, value }) => ({ name, value })),
+          handlers: node.handlers.map(({ event, action }) => ({ event, action })),
+          slots: node.slots.map(({ name, children }) => ({ name, count: children.length })),
+        },
+        span: node.span,
+      }, ...nested];
+    }
+    if (node.nodeKind === "for") {
+      return [{
+        key: `${owner}:for:${node.span.start.offset}`,
+        title: `keyed list ${node.item}`,
+        value: { source: node.source, key: node.key },
+        span: node.span,
+      }, ...nested];
+    }
+    if (node.nodeKind === "slot") {
+      return [{
+        key: `${owner}:slot:${node.name}:${node.span.start.offset}`,
+        title: `slot outlet ${node.name}`,
+        value: node.name,
+        span: node.span,
+      }, ...nested];
+    }
+    return nested;
+  });
 }
 
 function createRelationships(document: MyelinDocument): SemanticReview["relationships"] {

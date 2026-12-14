@@ -1,0 +1,19 @@
+module
+  import { Counter } from "./counter.myl"
+  export component Panel
+    inputs
+      title: string
+    slots
+      body: structure one
+    events
+      changed: number
+    structure
+      section panel
+        heading title content = title level 2
+        slot body
+        use Counter nestedCounter
+          input label = title
+          on changed action forward
+    behavior
+      action forward(payload: number)
+        emit changed = payload

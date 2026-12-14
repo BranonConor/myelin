@@ -1,0 +1,6 @@
+app "Graph"
+  import { Card } from "./components/card.myl"
+  structure
+    screen home
+      use Card welcome
+        input title = "Welcome"

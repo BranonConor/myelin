@@ -46,6 +46,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   const names = new Map<string, TypeNode>();
 
   validateDuplicates(document, diagnostics);
+  validateCompositionVersion(document, languageVersion, diagnostics);
   for (const declaration of document.state) {
     validateType(declaration.valueType, languageVersion, diagnostics);
     names.set(declaration.name, declaration.valueType);
@@ -58,7 +59,37 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   if (languageVersion === "0.1") {
     validateLegacyLanguage(document, diagnostics);
   } else {
-    validateTypedLanguage(document, diagnostics, names, state, derived, actions);
+    validateTypedLanguage(document, diagnostics, names, state, derived, actions, languageVersion !== "0.3");
+  }
+
+  function validateCompositionVersion(
+    document: MyelinDocument,
+    languageVersion: LanguageVersion,
+    diagnostics: Diagnostic[],
+  ): void {
+    const compositionNodes: StructuralNode[] = [];
+    const compositionAction = document.actions.find((action) => action.parameter || action.emissions.length > 0);
+    visitNodes(document.structure, (node) => {
+      if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
+    });
+    if (languageVersion !== "0.3") {
+      if (document.moduleKind === "module") {
+        diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
+      }
+      if (document.imports.length) {
+        diagnostics.push(errorDiagnostic("MYL3018", "Imports require languageVersion 0.3.", document.imports[0]!.span));
+      }
+      if (document.components.length) {
+        diagnostics.push(errorDiagnostic("MYL3018", "Components require languageVersion 0.3.", document.components[0]!.span));
+      }
+      if (compositionNodes.length) {
+        diagnostics.push(errorDiagnostic("MYL3018", "Component uses, slots, and keyed lists require languageVersion 0.3.", compositionNodes[0]!.span));
+      }
+      if (compositionAction) {
+        diagnostics.push(errorDiagnostic("MYL3018", "Typed action parameters and event emission require languageVersion 0.3.", compositionAction.span));
+      }
+      return;
+    }
   }
 
   visitStructure(document.structure, (element) => {
@@ -123,7 +154,7 @@ function validateLegacyLanguage(document: MyelinDocument, diagnostics: Diagnosti
   if (document.derived.length) diagnostics.push(errorDiagnostic("MYL3018", "Derived values require languageVersion 0.2.", document.derived[0]!.span));
   visitNodes(document.structure, (node) => {
     if (node.nodeKind === "condition") diagnostics.push(errorDiagnostic("MYL3018", "Structural conditions require languageVersion 0.2.", node.span));
-    else {
+    else if (node.nodeKind === "element") {
       for (const property of node.properties) {
         if (property.expression) diagnostics.push(errorDiagnostic("MYL3018", "Expression bindings require languageVersion 0.2.", property.span));
       }
@@ -161,6 +192,7 @@ function validateTypedLanguage(
   state: Map<string, MyelinDocument["state"][number]>,
   derived: Map<string, MyelinDocument["derived"][number]>,
   actions: Map<string, MyelinDocument["actions"][number]>,
+  validateStructureBindings = true,
 ): void {
   const environment = { names, diagnostics };
   for (const declaration of document.state) {
@@ -178,13 +210,14 @@ function validateTypedLanguage(
     checkConstantFinite(declaration.expression, diagnostics);
   }
   validateDerivedCycles(document, derived, diagnostics);
-  visitNodes(document.structure, (node) => {
+  if (validateStructureBindings) visitNodes(document.structure, (node) => {
     if (node.nodeKind === "condition") {
       const type = checkExpression(node.expression, environment);
       if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Structural conditions must be boolean.", node.expression.span));
       checkConstantFinite(node.expression, diagnostics);
       return;
     }
+    if (node.nodeKind !== "element") return;
     const seen = new Set<string>();
     for (const property of node.properties) {
       if (seen.has(property.name)) diagnostics.push(errorDiagnostic("MYL3002", `Duplicate property \`${property.name}\`.`, property.span));
@@ -206,8 +239,11 @@ function validateTypedLanguage(
     }
   });
   for (const action of document.actions) {
+    const actionNames = new Map(names);
+    if (action.parameter) actionNames.set(action.parameter.name, action.parameter.valueType);
+    const actionEnvironment = { names: actionNames, diagnostics };
     if (action.guard) {
-      const type = checkExpression(action.guard.expression, environment);
+      const type = checkExpression(action.guard.expression, actionEnvironment);
       if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Action guards must be boolean.", action.guard.expression.span));
       checkConstantFinite(action.guard.expression, diagnostics);
     }
@@ -220,7 +256,7 @@ function validateTypedLanguage(
       if (operation.kind === "toggle") {
         if (!isBoolean(declaration.valueType)) diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${typeName(declaration.valueType)}.`, operation.span));
       } else if (operation.value) {
-        const type = checkExpression(operation.value, environment, declaration.valueType);
+        const type = checkExpression(operation.value, actionEnvironment, declaration.valueType);
         if (type && !assignable(type, declaration.valueType)) {
           diagnostics.push(errorDiagnostic("MYL3003", `Set expression has type ${typeName(type)}; expected ${typeName(declaration.valueType)}.`, operation.value.span));
         }

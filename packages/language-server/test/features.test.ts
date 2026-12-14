@@ -6,7 +6,9 @@ import {
   getDiagnostics,
   getFormattingEdits,
   getHover,
+  getProjectDiagnostics,
 } from "../src/features.js";
+import path from "node:path";
 
 test("publishes parser and checker diagnostics with zero-based accurate ranges", () => {
   const document = TextDocument.create(
@@ -79,6 +81,61 @@ test("returns a whole-document formatting edit only when needed", () => {
 
   const formatted = TextDocument.create("file:///workspace/format.myl", "myelin", 2, edits[0]!.newText);
   assert.deepEqual(getFormattingEdits(formatted), []);
+});
+
+test("recognizes statically checked 0.3 component syntax", () => {
+  const completions = getCompletions();
+  assert.ok(completions.some((item) => item.label === "component"));
+  assert.ok(completions.some((item) => item.label === "use"));
+  assert.ok(completions.some((item) => item.label === "key"));
+
+  const document = TextDocument.create(
+    "file:///workspace/component.myl",
+    "myelin",
+    1,
+    'module\n  export component Card\n    structure\n      text root "Card"\n',
+  );
+  const diagnostics = getDiagnostics(document, "0.3");
+  assert.deepEqual(diagnostics, []);
+
+  const hover = getHover(document, { line: 1, character: 11 });
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /reusable component contract/u);
+});
+
+test("offers component-contract completions and hover", () => {
+  const source = `app "Completions"
+  component Notice
+    inputs
+      message: string
+      tone: string = "neutral"
+    slots
+      actions: structure optional
+    events
+      dismiss
+    structure
+      section root
+        slot actions
+  structure
+    screen home
+      use Notice notice
+`;
+  const document = TextDocument.create("file:///workspace/completions.myl", "myelin", 1, source);
+  const completions = getCompletions(document, { line: 14, character: 23 }, "0.3");
+  assert.ok(completions.some((item) => item.label === "message" && item.detail?.includes("Required input")));
+  assert.ok(completions.some((item) => item.label === "dismiss" && item.detail?.includes("Event")));
+  assert.ok(completions.some((item) => item.label === "actions" && item.detail?.includes("Slot")));
+
+  const hover = getHover(document, { line: 14, character: 12 });
+  const value = String(hover && "value" in hover.contents ? hover.contents.value : "");
+  assert.match(value, /Inputs/u);
+  assert.match(value, /message: string/u);
+});
+
+test("shares project graph diagnostics with CLI tooling", async () => {
+  const root = path.resolve(import.meta.dirname, "../../../test/fixtures/project-graph/missing");
+  const diagnostics = await getProjectDiagnostics("app.myl", root);
+
+  assert.ok(diagnostics.get("app.myl")?.some((diagnostic) => diagnostic.code === "MYL4021"));
 });
 
 test("does not format malformed source", () => {

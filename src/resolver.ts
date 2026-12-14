@@ -1,9 +1,12 @@
 import type {
   MyelinDocument,
+  ProjectGraph,
+  ProjectSourceIdentity,
   ResolutionDecision,
   ResolutionLock,
   SoftIntent,
 } from "./types.js";
+import { graphIdentity } from "./project.js";
 
 export interface ResolutionContext {
   projectRoot: string;
@@ -30,6 +33,10 @@ export async function createResolutionLock(
     resolver: { id: resolver.id, version: resolver.version },
     decisions,
   };
+}
+
+export function createResolutionGraphInput(graph: ProjectGraph): ProjectSourceIdentity {
+  return graphIdentity(graph);
 }
 
 export class MockResolver implements AgentResolver {

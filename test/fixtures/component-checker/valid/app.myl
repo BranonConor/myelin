@@ -1,0 +1,15 @@
+app "Task board"
+  import { TaskList } from "./task-list.myl"
+  structure
+    screen board
+      use TaskList tasksView
+        input items = tasks
+        on select action selectTask
+        slot heading
+          heading title "Tasks" level 1
+  state
+    tasks: list<record { id: string, title: string }> = [{ id: "a", title: "First" }, { id: "b", title: "Second" }]
+    selectedId: string? = none
+  behavior
+    action selectTask(payload: record { id: string })
+      set selectedId = payload.id

@@ -1,0 +1,29 @@
+module
+  export component Broken
+    inputs
+      required: string
+    slots
+      requiredSlot: structure one
+      missingOutlet: structure optional
+    events
+      selected: record { id: string }
+    state
+      value: string = missingState
+    structure
+      section duplicate
+        text duplicate "Duplicate"
+        slot requiredSlot
+        slot undeclared
+        use Recursive child
+          on selected action wrongSignature
+      text secondRoot "Second"
+    behavior
+      action wrongSignature(payload: string)
+        emit selected = payload
+      action unused(payload: string)
+        set value = payload
+
+  export component Recursive
+    structure
+      group root
+        use Recursive child
