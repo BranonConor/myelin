@@ -28,6 +28,23 @@ flowchart LR
   B --> O[Generated application]
 ```
 
+## Try Myelin in 5 minutes
+
+```bash
+npm install
+npm run example:build
+npm run example:test
+npm run example:serve
+```
+
+Open [http://localhost:4173](http://localhost:4173).
+
+- Follow the [from-empty-file tutorial](docs/tutorial.md).
+- Explore the [Myelin RSVP Tour](examples/myelin-tour/README.md), a Myelin-authored dogfood app.
+- Look up exact implemented forms in the [v0.1 syntax lexicon](docs/lexicon.md).
+
+The dogfood app is a Myelin-built showcase and educational surface; the compiler itself remains implemented in TypeScript. A full docs-site framework would be premature for the MVP, so these Markdown documents are structured to become docs-site content later without making the repository harder to understand now.
+
 ## What the MVP includes
 
 - A bounded `.myl` language with soft `feel` and `prefer` declarations.
@@ -141,10 +158,13 @@ The included mock resolver is deterministic so examples and tests are reproducib
 ## Documentation
 
 - [Language overview and v0.1 specification](docs/language.md)
+- [Step-by-step tutorial](docs/tutorial.md)
+- [Syntax lexicon and lookup reference](docs/lexicon.md)
 - [Compiler architecture and trust boundary](docs/architecture.md)
 - [Target and agent configuration](docs/configuration.md)
 - [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
 - [Limitations and roadmap](docs/roadmap.md)
+- [Myelin-built RSVP tour](examples/myelin-tour/README.md)
 
 ## Development
 
