@@ -49,11 +49,13 @@
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08090E" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity=".96"/>
     <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#252735" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#BDEFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity=".34" filter="url(#glass-glow)"/>
-    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#BDEFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".25" filter="url(#glass-glow)"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="url(#glass-pearl)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="4" y="4" width="56" height="30" rx="11" fill="url(#glass-shine)"/>
     <path d="M8 20C19 7 43 4 57 13" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
   </g>
-  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="12.25" fill="none" stroke="url(#glass-rim)" stroke-width="1.5"/>
+  <rect x="2.8" y="2.8" width="58.4" height="58.4" rx="12.2" fill="none" stroke="url(#glass-rim)" stroke-width="2.4"/>
+  <rect x="4.4" y="4.4" width="55.2" height="55.2" rx="10.6" fill="none" stroke="#FFFFFF" stroke-width=".8" opacity=".22"/>
+  <path d="M8 4.2h40c5.8 0 10.5 4.7 10.5 10.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+  <path d="M56 59.2H16C9.6 59.2 4.8 54.4 4.8 48" fill="none" stroke="#6D72A0" stroke-width="1.2" stroke-linecap="round" opacity=".35"/>
 </svg>
