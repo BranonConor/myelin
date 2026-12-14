@@ -81,7 +81,7 @@ test("classifies static 0.4 capability and async-effect changes without executin
   assert.doesNotMatch(JSON.stringify(review), /must-not-enter-review/u);
   assert.equal(review.conformance.asyncRuntime?.tasks, "opaque-owned-records");
   assert.equal(review.conformance.asyncRuntime?.traces, "metadata-only");
-  assert.ok(review.conformance.unsupported.some((entry) => entry.includes("slice 6")));
+  assert.ok(review.conformance.unsupported.some((entry) => entry.includes("mock adapters")));
 });
 
 test("reports current, stale, and prototype approval state from lock v1", async () => {

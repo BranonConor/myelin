@@ -37,7 +37,14 @@
           "operations": ["read"],
           "resources": ["fixture"],
           "redaction": "metadata-only",
-          "targets": ["vanilla"]
+          "targets": ["vanilla"],
+          "enforcement": "runtime",
+          "adapters": [{
+            "id": "test.service",
+            "version": "1.0.0",
+            "integrity": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "targets": ["vanilla"]
+          }]
         }
       }
     }

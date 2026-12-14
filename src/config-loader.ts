@@ -138,9 +138,41 @@ function validateCapabilities(value: unknown, file: string): void {
   if (value.policy !== undefined && !isRecord(value.policy)) {
     throw configError(file, "`capabilities.policy` must be an object.");
   }
+  if (isRecord(value.policy) && value.policy.customClasses !== undefined) {
+    if (!isRecord(value.policy.customClasses)) {
+      throw configError(file, "`capabilities.policy.customClasses` must be an object.");
+    }
+    for (const [classId, policy] of Object.entries(value.policy.customClasses)) {
+      if (!isRecord(policy)
+        || !Array.isArray(policy.operations)
+        || !policy.operations.every((operation) => typeof operation === "string")
+        || !Array.isArray(policy.resources)
+        || !policy.resources.every((resource) => typeof resource === "string")
+        || !["metadata-only", "opaque"].includes(String(policy.redaction))
+        || !Array.isArray(policy.targets)
+        || !policy.targets.every((target) => typeof target === "string")
+        || policy.enforcement !== "runtime"
+        || !Array.isArray(policy.adapters)
+        || policy.adapters.length === 0) {
+        throw configError(file, `Custom capability class \`${classId}\` must declare operations, resources, redaction, targets, runtime enforcement, and registered adapters.`);
+      }
+      for (const adapter of policy.adapters) {
+        if (!isRecord(adapter)
+          || typeof adapter.id !== "string"
+          || typeof adapter.version !== "string"
+          || typeof adapter.integrity !== "string"
+          || !/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(adapter.integrity)
+          || !Array.isArray(adapter.targets)
+          || adapter.targets.length === 0
+          || !adapter.targets.every((target) => typeof target === "string" && target.length > 0)) {
+          throw configError(file, `Custom capability class \`${classId}\` has an invalid registered adapter identity.`);
+        }
+      }
+    }
+  }
 }
 
-const secretKeyPattern = /(?:api[-_]?key|auth|authorization|cookie|credential|header|password|private[-_]?key|secret|session|token)/iu;
+const secretKeyPattern = /^(?:api[-_]?key|auth|auth(?:orization)?[-_]?header|authorization|card|card[-_]?number|claim|claims|cookie|cookie[-_]?header|credential|headers?|password|payment[-_]?detail|private[-_]?key|provider[-_]?assertion|raw[-_]?assertion|refresh[-_]?token|secret|session|token|access[-_]?token)$/iu;
 
 function assertPublicConfig(value: unknown, file: string, location: string): void {
   const visit = (entry: unknown, path: string): void => {

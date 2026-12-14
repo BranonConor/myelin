@@ -86,8 +86,9 @@ Open [localhost:4173](http://localhost:4173), then explore:
 - Explicit language version 0.4 with nominal typed capabilities, deny-by-default
   grants, queued structured concurrency, and trusted vanilla adapters for
   accessible forms, typed navigation, canonical browser storage, and exact
-  allowlisted network operations. Analytics, authentication, payments, files,
-  and custom adapters remain fail-closed for the next implementation slice.
+  allowlisted network operations, consented typed analytics, safe authentication
+  sessions, confirmed payments, and user-mediated files. Custom classes require
+  exact registered policy and host-installed adapter identities.
 - A typed AST that keeps soft intent separate from strict declarations.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.

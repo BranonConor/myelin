@@ -229,8 +229,10 @@ Slice 4 implements deterministic `latest` supersession and stale suppression,
 typed keyed `all` holders, owned slot cancellation, teardown revocation,
 whole-sequence timeout, bounded idempotent retry with fresh adapter attempts,
 and FIFO one-winner race arbitration. Slice 5 adds trusted vanilla adapters
-for typed forms, navigation, storage, and network. Higher-risk and extensible
-capability classes remain fail-closed until slice 6.
+for typed forms, navigation, storage, and network. Slice 6 adds consented typed
+analytics, trusted-provider authentication, confirmed payments, user-mediated
+files, and registered custom class enforcement. Slice 7 remains the final
+product-surface and complete conformance closure.
 
 ## Precedence
 

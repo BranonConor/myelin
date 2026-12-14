@@ -53,6 +53,8 @@ export interface CustomCapabilityPolicy {
   resources: string[];
   redaction: "metadata-only" | "opaque";
   targets: string[];
+  enforcement: "runtime";
+  adapters: CapabilityAdapterIdentity[];
 }
 
 export interface CapabilityPolicyConfig {

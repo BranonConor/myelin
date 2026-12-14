@@ -301,25 +301,23 @@ test("validates every standard permission class and marks unreachable requiremen
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "myelin-permissions-")));
   try {
     const contracts = [
-      ["Network", "network", ['origin "https://api.example.test"', 'method "GET"']],
-      ["Storage", "storage", ['namespace "prefs"', 'key "theme"', 'operation "read"', 'persistence "local"', 'sensitivity "public"', "quota 1024"]],
-      ["Navigation", "navigation", ['route "home"', 'history "push"']],
-      ["Form", "form", ['form "profile"']],
-      ["Files", "files", ['operation "open"', 'accept "image/png"', "count 1", "size 1024"]],
-      ["Analytics", "analytics", ['event "opened"', 'purpose "product"']],
-      ["Authentication", "authentication", ['operation "sign-in"', 'provider "test"', 'redirectOrigin "https://app.example.test"', 'scope "profile"']],
-      ["Payments", "payments", ['operation "confirm"', 'currency "USD"', "amount 100", 'provider "test"', "confirmation true"]],
-      ["Custom", "custom", ['class "com.example.safe"', 'operation "read"', 'resource "catalog"', 'redaction "metadata-only"']],
+      ["Network", "network", ['origin "https://api.example.test"', 'method "GET"'], ["effect inspect(input: record {})", "  success record {}", "  failure denied"]],
+      ["Storage", "storage", ['namespace "prefs"', 'key "theme"', 'operation "read"', 'persistence "local"', 'sensitivity "public"', "quota 1024"], ["effect inspect(input: record {})", "  success record {}", "  failure denied"]],
+      ["Navigation", "navigation", ['route "home"', 'history "push"'], ["effect inspect(input: record {})", "  success record {}", "  failure denied"]],
+      ["Form", "form", ['form "profile"'], ["effect inspect(input: record {})", "  success record {}", "  failure denied"]],
+      ["Files", "files", ['operation "open"', 'accept "image/png"', "count 1", "size 1024"], ["effect open(input: record {})", "  success record { handle: string, mediaType: string, size: number }", "  failure denied", "  sensitive input", "  sensitive success", "  sensitive failure"]],
+      ["Analytics", "analytics", ['operation "record"', 'event "opened"', 'property "source"', 'purpose "product"', 'consent "required"'], ["effect record(input: record { event: string, purpose: string, consent: string, properties: record { source: string } })", "  success record {}", "  failure denied", "  sensitive input", "  sensitive success", "  sensitive failure"]],
+      ["Authentication", "authentication", ['operation "sign-in"', 'provider "test"', 'providerIntegrity "sha256-provider"', 'redirectOrigin "https://app.example.test"', 'scope "profile"'], ["effect sign-in(input: record { provider: string, redirectOrigin: string, scopes: list<string> })", "  success record { authenticated: boolean, provider: string, subject: string, scopes: list<string> }", "  failure denied", "  sensitive input", "  sensitive success", "  sensitive failure"]],
+      ["Payments", "payments", ['operation "confirm"', 'currency "USD"', "amount 100", 'provider "test"', 'providerIntegrity "sha256-provider"', "confirmation true"], ["effect confirm(input: record { provider: string, currency: string, amount: number, intent: string })", "  success record { confirmed: boolean, intent: string }", "  failure denied", "  sensitive input", "  sensitive success", "  sensitive failure"]],
+      ["Custom", "custom", ['class "com.example.safe"', 'operation "read"', 'resource "catalog"', 'redaction "metadata-only"'], ["effect read(input: record {})", "  success record {}", "  failure denied"]],
     ] as const;
     const contractsSource = [
       "module",
-      ...contracts.flatMap(([name, effectClass, permissions]) => [
+      ...contracts.flatMap(([name, effectClass, permissions, effect]) => [
         `  export capability ${name}: ${effectClass}`,
         "    permissions",
         ...permissions.map((permission) => `      ${permission}`),
-        "    effect inspect(input: record {})",
-        "      success record {}",
-        "      failure denied",
+        ...effect.map((line) => `    ${line}`),
       ]),
       "",
     ].join("\n");
@@ -447,6 +445,13 @@ function definePermissionConfig(
             resources: ["catalog"],
             redaction: "metadata-only" as const,
             targets: ["vanilla"],
+            enforcement: "runtime" as const,
+            adapters: [{
+              id: "test.custom",
+              version: "1.0.0",
+              integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              targets: ["vanilla"],
+            }],
           },
         },
       },

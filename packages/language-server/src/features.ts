@@ -160,6 +160,7 @@ function capabilityContractMarkdown(capability: import("myelin").CapabilityDecla
     + (effect.failures.length ? ` — failures: ${effect.failures.map((failure) => `\`${failure.name}\``).join(", ")}` : ""));
   return [
     `**capability ${capability.name}: ${capability.effectClass}**`,
+    highRiskCapabilityNote(capability.effectClass),
     capability.permissions.length
       ? `\n**Requested authority**\n${capability.permissions.map((permission) =>
         `- \`${permission.name}${permission.value === undefined ? "" : ` ${JSON.stringify(permission.value)}`}\``).join("\n")}`
@@ -167,6 +168,23 @@ function capabilityContractMarkdown(capability: import("myelin").CapabilityDecla
     operations.length ? `\n**Operations**\n${operations.join("\n")}` : "",
     "\nImporting this contract does not grant or bind authority. Trusted project configuration must bind an exact contract digest and grant no broader authority.",
   ].join("\n");
+}
+
+function highRiskCapabilityNote(effectClass: import("myelin").EffectClass): string {
+  switch (effectClass) {
+    case "analytics":
+      return "\nAnalytics requires enumerated events and properties plus explicit purpose and granted consent. Inputs, outcomes, and traces are redacted.";
+    case "authentication":
+      return "\nAuthentication requires a trusted provider identity/integrity, exact redirect origins, explicit scopes, safe public session shapes, and no token, cookie, claim, or provider-assertion fields.";
+    case "payments":
+      return "\nPayments require a trusted provider, exact amount/currency authority, an observable user-confirmation boundary, and no automatic retry of confirmation.";
+    case "files":
+      return "\nFiles are strictly user-mediated, bounded by accepted types/count/size, and return opaque handles rather than ambient paths.";
+    case "custom":
+      return "\nCustom authority is denied unless the class, operations, resources, redaction, target enforcement, and exact adapter identity are registered in trusted project policy.";
+    default:
+      return "";
+  }
 }
 
 function componentContractMarkdown(component: import("myelin").ComponentDeclaration): string {

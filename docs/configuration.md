@@ -51,7 +51,7 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 The Current toolchain implements language versions `0.1`, `0.2`, and `0.3`.
 The explicit `0.4` implementation includes contracts, trusted permission
-binding, queued async phases, structured concurrency, and the core vanilla
+binding, queued async phases, structured concurrency, and trusted vanilla
 browser capability adapters.
 `languageVersion: "0.2"` enables the typed semantic core from
 [RFC 0001](rfcs/0001-typed-semantic-core.md). Omitting the option continues to
@@ -69,8 +69,10 @@ deny-by-default grants, target enforceability checks, and canonical capability
 manifest preflight. `check` and `build` succeed only when all reachable
 authority is explicitly forwarded, bound, compatible, enforceable, and granted
 without broadening source. Trusted built-in adapters implement `form`,
-`navigation`, `storage`, and `network`; analytics, authentication, payments,
-files, and custom adapters remain fail-closed for slice 6.
+`navigation`, `storage`, `network`, `analytics`, `authentication`, `payments`,
+and `files`. Custom adapters remain denied unless trusted policy registers the
+class, exact adapter identity, operations, resources, redaction, runtime
+enforcement, and compatible targets.
 
 ## Capability bindings and grants
 
@@ -113,6 +115,21 @@ capabilities: {
   },
   policy: {
     allowLoopbackDevelopmentOrigins: false,
+    customClasses: {
+      "com.example.catalog": {
+        operations: ["read"],
+        resources: ["products"],
+        redaction: "opaque",
+        targets: ["vanilla"],
+        enforcement: "runtime",
+        adapters: [{
+          id: "company.catalog",
+          version: "1.0.0",
+          integrity: "sha256-<base64 digest>",
+          targets: ["vanilla"],
+        }],
+      },
+    },
   },
 }
 ```
@@ -127,6 +144,12 @@ host environment and must not appear in source or public artifacts.
 
 The exported `BUILT_IN_BROWSER_ADAPTERS` catalog provides the exact trusted
 ID, version, integrity digest, and target list for each built-in binding.
+Analytics additionally requires enumerated event/property authority and
+explicit granted consent. Authentication and payments require trusted provider
+integrity, exact redirect/origin and scope or amount/currency constraints, and
+never expose provider secrets. Payments cross an observable native user
+confirmation boundary. Files use only user-mediated open/save surfaces and
+return opaque handles bounded by accepted type, count, and size.
 Generated output embeds no project adapter source or credential. The vanilla
 target also emits `myelin.csp.json`, whose `connect-src` report is derived from
 effective grants and is explicitly defense in depth rather than authority.
