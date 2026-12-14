@@ -33,9 +33,11 @@ diagrammatic.
 
 [`assets/myelin-icon-glass.svg`](assets/myelin-icon-glass.svg) preserves the
 same contour geometry while exploring a more luxurious AI-product expression:
-smoked glass, pearl-chrome layers, a restrained blue-violet iridescence,
-specular highlights, depth, and a controlled central glow. The experiment is
-still entirely vector and contains no embedded raster data.
+smoked glass, evenly spaced pearl-chrome layers, a restrained blue-violet
+iridescence, a solid inner band, specular highlights, depth, and a controlled
+central glow. A two-stage reflective bevel gives the rounded tile a polished
+glass edge. The experiment is still entirely vector and contains no embedded
+raster data.
 
 Use the glass rendering only where gradients and SVG filters are reliable, such
 as product launch pages, app-store artwork, or high-resolution splash screens.
