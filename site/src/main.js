@@ -7,7 +7,6 @@ const motionToggle = document.querySelector("[data-motion-toggle]");
 const pointer = { x: .72, y: .24 };
 let renderer;
 let frame;
-let active = true;
 let lastFrame = 0;
 let profile = performanceProfile();
 
@@ -55,7 +54,7 @@ function resize() {
 }
 
 function loop(time) {
-  if (!active || document.hidden || !renderer) return;
+  if (document.hidden || !renderer) return;
   frame = requestAnimationFrame(loop);
   if (time - lastFrame < profile.frameInterval) return;
   lastFrame = time;
@@ -63,7 +62,7 @@ function loop(time) {
 }
 
 function start() {
-  if (!renderer || frame || document.hidden || !active) return;
+  if (!renderer || frame || document.hidden) return;
   frame = requestAnimationFrame(loop);
 }
 
@@ -131,12 +130,6 @@ document.querySelectorAll("[data-reveal]").forEach((element) => {
 });
 document.documentElement.classList.add("reveal-ready");
 
-const heroObserver = new IntersectionObserver(([entry]) => {
-  active = entry.isIntersecting;
-  active ? start() : stop();
-}, { rootMargin: "35% 0px 35%" });
-heroObserver.observe(document.querySelector(".hero"));
-
 document.querySelectorAll("[data-review-tab]").forEach((tab) => tab.addEventListener("click", () => {
   const mode = tab.dataset.reviewTab;
   document.querySelectorAll("[data-review-tab]").forEach((candidate) => candidate.setAttribute("aria-selected", String(candidate === tab)));
@@ -155,7 +148,6 @@ document.querySelector("[data-copy-command]").addEventListener("click", async (e
 addEventListener("pagehide", () => {
   stop();
   observer.disconnect();
-  heroObserver.disconnect();
   renderer?.destroy();
 }, { once: true });
 
