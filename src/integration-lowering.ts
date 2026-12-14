@@ -27,6 +27,7 @@ import type {
 } from "./types.js";
 
 export interface IntegrationManifestMetadata {
+  declarationDigest: string;
   authorityProfile: string;
   verbOperations: Array<{ verb: string; operation: string }>;
   implementation: {
@@ -45,6 +46,7 @@ export interface LoweredIntegrationContract {
   declaration: IntegrationDeclaration;
   contract?: CapabilityDeclaration;
   digest?: string;
+  capabilityDigest?: string;
   schemas: string[];
   diagnostics: Diagnostic[];
 }
@@ -75,12 +77,17 @@ export function lowerIntegrationDeclaration(
     return { module: modulePath, declaration, schemas: [], diagnostics };
   }
   const contract = lowerIntegrationContract(declaration, profile.permissions, config, schemas, diagnostics);
+  const capabilityDigest = contract ? capabilityContractDigest(modulePath, contract) : undefined;
+  const schemaAliases = [...schemas].sort(compareBytes);
   return {
     module: modulePath,
     declaration,
     contract,
-    digest: contract ? capabilityContractDigest(modulePath, contract) : undefined,
-    schemas: [...schemas].sort(compareBytes),
+    digest: contract && capabilityDigest
+      ? integrationDeclarationDigest(modulePath, declaration, capabilityDigest, profile.permissions, schemaAliases, config)
+      : undefined,
+    capabilityDigest,
+    schemas: schemaAliases,
     diagnostics: sortProjectDiagnostics(diagnostics),
   };
 }
@@ -129,26 +136,32 @@ export function validateIntegrationBindings(
       ));
       continue;
     }
+    if (binding.contract.module !== modulePath
+      || binding.contract.name !== declaration.name
+      || binding.contract.digest !== lowered.digest) {
+      diagnostics.push(errorDiagnostic(
+        "MYL5019",
+        `Integration binding \`${declaration.name}\` has a stale declaration identity; expected \`${modulePath}#${declaration.name}\` with digest \`${lowered.digest}\` in ${configFile}.`,
+        declaration.span,
+      ));
+      continue;
+    }
 
     const contract = lowered.contract;
     const digest = lowered.digest;
     const preflight = validateCapabilityBindings(
       singleIntegrationProject(project, modulePath, declaration, contract),
-      integrationCapabilityConfig(config, declaration, binding),
+      integrationCapabilityConfig(config, declaration, binding, lowered.capabilityDigest!),
       target,
       configFile,
     );
     diagnostics.push(...preflight.diagnostics);
     const entry = preflight.manifest?.capabilities[0];
     if (!entry || preflight.diagnostics.some((diagnostic) => diagnostic.severity === "error")) continue;
-    if (binding.contract.module !== modulePath
-      || binding.contract.name !== declaration.name
-      || binding.contract.digest !== digest) {
-      continue;
-    }
     entries.push({
       ...entry,
       integration: {
+        declarationDigest: digest,
         authorityProfile: declaration.authorityProfile,
         verbOperations: declaration.operations
           .map(({ verb, name }) => ({ verb, operation: name }))
@@ -290,7 +303,8 @@ function expandType(
       ));
       return undefined;
     }
-    const authorityField = findAuthorityBearingSchemaField(schema.type);
+    const expanded = configTypeToType(schema.type, type.span);
+    const authorityField = findAuthorityBearingField(expanded);
     if (authorityField) {
       diagnostics.push(errorDiagnostic(
         "MYL6020",
@@ -300,21 +314,7 @@ function expandType(
       return undefined;
     }
     schemas.add(type.name);
-    return configTypeToType(schema.type, type.span);
-  }
-
-  function findAuthorityBearingSchemaField(type: IntegrationSchemaTypeConfig): string | undefined {
-    if (typeof type === "string") return undefined;
-    if ("list" in type) return findAuthorityBearingSchemaField(type.list);
-    if ("optional" in type) return findAuthorityBearingSchemaField(type.optional);
-    for (const [name, fieldType] of Object.entries(type.record)) {
-      if (/^(?:adapter|authorization|credential|header|implementation|namespace|origin|permission|provider|route|secret|token|url)$/iu.test(name)) {
-        return name;
-      }
-      const nested = findAuthorityBearingSchemaField(fieldType);
-      if (nested) return nested;
-    }
-    return undefined;
+    return expanded;
   }
   if (type.kind === "list") {
     const element = expandType(type.element, config, schemas, diagnostics);
@@ -323,6 +323,15 @@ function expandType(
   if (type.kind === "optional") {
     const inner = expandType(type.inner, config, schemas, diagnostics);
     return inner ? { ...type, inner } : undefined;
+  }
+  const authorityField = findAuthorityBearingField(type);
+  if (authorityField) {
+    diagnostics.push(errorDiagnostic(
+      "MYL6020",
+      `Integration type contains authority-bearing field \`${authorityField}\`; authority must remain in the named profile and trusted binding.`,
+      type.span,
+    ));
+    return undefined;
   }
   const fields = type.fields.map((field) => ({
     ...field,
@@ -333,6 +342,54 @@ function expandType(
     ...type,
     fields: fields.map((field) => ({ ...field, type: field.type! })),
   };
+}
+
+function findAuthorityBearingField(type: TypeNode): string | undefined {
+  if (type.kind === "list") return findAuthorityBearingField(type.element);
+  if (type.kind === "optional") return findAuthorityBearingField(type.inner);
+  if (type.kind !== "record") return undefined;
+  for (const field of type.fields) {
+    const words = field.name
+      .replace(/([a-z0-9])([A-Z])/gu, "$1 $2")
+      .split(/[^A-Za-z0-9]+/u)
+      .map((word) => word.toLowerCase())
+      .filter(Boolean);
+    if (words.some((word) => new Set([
+      "adapter", "authorization", "credential", "endpoint", "header", "host",
+      "implementation", "namespace", "origin", "permission", "provider", "route",
+      "secret", "token", "uri", "url",
+    ]).has(word))) {
+      return field.name;
+    }
+    const nested = findAuthorityBearingField(field.type);
+    if (nested) return nested;
+  }
+  return undefined;
+}
+
+function integrationDeclarationDigest(
+  modulePath: string,
+  declaration: IntegrationDeclaration,
+  capabilityDigest: string,
+  permissions: Record<string, PublicConfigValue | PublicConfigValue[]>,
+  schemas: string[],
+  config: MyelinConfig,
+): string {
+  return hashValue({
+    module: modulePath,
+    name: declaration.name,
+    effectClass: declaration.effectClass,
+    authorityProfile: declaration.authorityProfile,
+    permissions,
+    capabilityDigest,
+    verbOperations: declaration.operations
+      .map(({ verb, name }) => ({ verb, operation: name }))
+      .sort((left, right) => compareBytes(left.operation, right.operation)),
+    schemas: schemas.map((alias) => {
+      const schema = config.integrations!.schemas![alias]!;
+      return { alias, module: schema.module, name: schema.name };
+    }),
+  });
 }
 
 function configTypeToType(type: IntegrationSchemaTypeConfig, span: TypeNode["span"]): TypeNode {
@@ -398,6 +455,7 @@ function integrationCapabilityConfig(
   config: MyelinConfig,
   declaration: IntegrationDeclaration,
   binding: IntegrationBindingConfig,
+  capabilityDigest: string,
 ): MyelinConfig {
   return {
     ...config,
@@ -405,7 +463,11 @@ function integrationCapabilityConfig(
     capabilities: {
       bindings: {
         [declaration.name]: {
-          contract: binding.contract,
+          contract: {
+            module: binding.contract.module,
+            name: binding.contract.name,
+            digest: capabilityDigest,
+          },
           adapter: binding.adapter,
           publicOptions: binding.publicOptions,
           source: binding.implementation,

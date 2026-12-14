@@ -233,22 +233,22 @@ function validateLocalDeclarations(document: MyelinDocument, diagnostics: Diagno
         capability.span,
       ));
     }
-    for (const integration of document.integrations) {
-      if (declarations.has(integration.name) || exports.has(integration.name)) {
-        diagnostics.push(errorDiagnostic(
-          "MYL6016",
-          `Duplicate component, capability, or integration declaration/export \`${integration.name}\`.`,
-          integration.span,
-        ));
-      }
-      declarations.add(integration.name);
-      if (document.moduleKind === "module") exports.add(integration.name);
-    }
     declarations.add(capability.name);
     if (capability.exported) exports.add(capability.name);
     if (capability.exported && document.moduleKind !== "module") {
       diagnostics.push(errorDiagnostic("MYL5001", "Application entries cannot export capability contracts.", capability.span));
     }
+  }
+  for (const integration of document.integrations) {
+    if (declarations.has(integration.name) || exports.has(integration.name)) {
+      diagnostics.push(errorDiagnostic(
+        "MYL6016",
+        `Duplicate component, capability, or integration declaration/export \`${integration.name}\`.`,
+        integration.span,
+      ));
+    }
+    declarations.add(integration.name);
+    if (document.moduleKind === "module") exports.add(integration.name);
   }
 }
 

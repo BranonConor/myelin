@@ -129,7 +129,7 @@ integrations: {
       contract: {
         module: "app.myl",
         name: "teamDirectory",
-        digest: "<lowered contract digest>",
+        digest: "<integration declaration digest>",
       },
       authorityProfile: "teamDirectoryRead",
       adapter: {
@@ -157,7 +157,13 @@ integrations: {
 ```
 
 `lowerIntegrationDeclaration(modulePath, declaration, config)` returns the
-canonical lowered contract and digest used by the binding. Schema entries are
+canonical lowered 0.4 contract, its exact capability digest, and an integration
+declaration digest used by the trusted binding. The declaration digest also
+pins the authority-profile name, domain-verb mapping, and imported nominal
+schema identities so candidate source cannot reuse a stale binding after
+changing those semantics. Emitted manifests retain the exact lowered
+capability digest and expose the declaration digest in integration metadata.
+Schema entries are
 trusted imported aliases and accept only finite closed `string`, `number`,
 `boolean`, `list`, `optional`, and `record` structures. Configuration rejects
 secret-shaped public options; credentials are referenced by non-secret ID and

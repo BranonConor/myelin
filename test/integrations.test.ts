@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -14,6 +14,7 @@ import {
 import { parseMyelin } from "../src/parser.js";
 import { loadProject } from "../src/project.js";
 import { createProjectSourceMap } from "../src/source-map.js";
+import { loadSemanticReview } from "../src/review/model.js";
 import { validateDocument } from "../src/validate.js";
 
 const source = `app "Directory"
@@ -109,6 +110,8 @@ test("deterministically lowers integrations to exact nominal 0.4 contracts and m
     assert.deepEqual(lowered.diagnostics, []);
     assert.ok(lowered.contract);
     assert.ok(lowered.digest);
+    assert.ok(lowered.capabilityDigest);
+    assert.notEqual(lowered.digest, lowered.capabilityDigest);
     assert.deepEqual(lowered.schemas, ["Person"]);
     assert.equal(lowered.contract!.name, "teamDirectory");
     assert.equal(lowered.contract!.effectClass, "network");
@@ -159,7 +162,8 @@ test("deterministically lowers integrations to exact nominal 0.4 contracts and m
     const entry = first.manifest!.capabilities[0]!;
     assert.equal(entry.contract.module, "app.myl");
     assert.equal(entry.contract.name, "teamDirectory");
-    assert.equal(entry.contract.digest, lowered.digest);
+    assert.equal(entry.contract.digest, lowered.capabilityDigest);
+    assert.equal(entry.integration?.declarationDigest, lowered.digest);
     assert.equal(entry.integration?.authorityProfile, "teamDirectoryRead");
     assert.equal(entry.integration?.implementation.module, "@example/team-directory-adapter");
     assert.equal(entry.integration?.credentialSource.id, "team-directory-service-account");
@@ -271,6 +275,76 @@ test("fails closed for missing, mismatched, widened, stale, and unsupported inte
     const missingSchema = structuredClone(valid);
     delete missingSchema.integrations!.schemas!.Person;
     assert.ok(validateIntegrationBindings(project, missingSchema, target).diagnostics.some(({ code }) => code === "MYL6020"));
+
+    const changedVerb = parseMyelin(source.replace("    load people", "    save people"), "app.myl", "0.6").document!;
+    const changedVerbProject = { ...project, entry: changedVerb, documents: new Map([["app.myl", changedVerb]]) };
+    assert.ok(validateIntegrationBindings(changedVerbProject, valid, target).diagnostics.some(({ code }) => code === "MYL5019"));
+
+    const changedProfile = structuredClone(valid);
+    changedProfile.integrations!.authorityProfiles.alternateRead = structuredClone(
+      changedProfile.integrations!.authorityProfiles.teamDirectoryRead!,
+    );
+    const alternateSource = source.replaceAll("teamDirectoryRead", "alternateRead");
+    const alternateDocument = parseMyelin(alternateSource, "app.myl", "0.6").document!;
+    const alternateProject = { ...project, entry: alternateDocument, documents: new Map([["app.myl", alternateDocument]]) };
+    changedProfile.integrations!.bindings.teamDirectory!.authorityProfile = "alternateRead";
+    assert.ok(validateIntegrationBindings(alternateProject, changedProfile, target).diagnostics.some(({ code }) => code === "MYL5019"));
+
+    const changedSchema = structuredClone(valid);
+    changedSchema.integrations!.schemas!.Person!.name = "DirectoryPerson";
+    assert.ok(validateIntegrationBindings(project, changedSchema, target).diagnostics.some(({ code }) => code === "MYL5019"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("rejects nested inline authority-shaped fields while allowing ordinary product data", () => {
+  for (const field of ["origin", "accessToken", "baseUrl", "redirectUri", "provider", "route"]) {
+    const parsed = parseMyelin(source.replace(
+      "accepts record { query: string }",
+      `accepts record { request: record { ${field}: string } }`,
+    ), "app.myl", "0.6");
+    const lowered = lowerIntegrationDeclaration("app.myl", parsed.document!.integrations[0]!, profileOnly);
+    assert.ok(lowered.diagnostics.some((diagnostic) =>
+      diagnostic.code === "MYL6020" && diagnostic.message.includes(field)));
+  }
+  const harmless = parseMyelin(source.replace(
+    "accepts record { query: string }",
+    "accepts record { query: string, displayName: string }",
+  ), "app.myl", "0.6");
+  assert.deepEqual(
+    lowerIntegrationDeclaration("app.myl", harmless.document!.integrations[0]!, profileOnly).diagnostics,
+    [],
+  );
+});
+
+test("semantic review includes integration changes in imported modules", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-integration-review-"));
+  try {
+    const makeSide = async (name: string, verb: string) => {
+      const side = path.join(root, name);
+      await mkdir(side);
+      await writeFile(path.join(side, "app.myl"), `app "Review"
+  import { teamDirectory } from "./directory.myl"
+`);
+      await writeFile(path.join(side, "directory.myl"), source
+        .replace('app "Directory"', "module")
+        .replace("    load people", `    ${verb} people`));
+      await writeFile(path.join(side, "myelin.config.json"), JSON.stringify(profileOnly));
+      return side;
+    };
+    const base = await makeSide("base", "load");
+    const proposed = await makeSide("proposed", "save");
+    const review = await loadSemanticReview({
+      baseSource: path.join(base, "app.myl"),
+      proposedSource: path.join(proposed, "app.myl"),
+      baseConfig: path.join(base, "myelin.config.json"),
+      proposedConfig: path.join(proposed, "myelin.config.json"),
+    });
+    const change = review.changes.find((entry) =>
+      entry.id.includes("directory.myl") && entry.title.includes("teamDirectory"));
+    assert.equal(change?.kind, "modified");
+    assert.equal(path.basename(change?.proposedMapping?.file ?? ""), "directory.myl");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -297,6 +371,10 @@ test("scans imported modules and rejects project-wide integration identity colli
     const colliding = await loadProject("app.myl", root, "0.6");
     const result = validateIntegrationBindings(colliding, profileOnly, { id: "web", type: "vanilla", outDir: "dist" });
     assert.ok(result.diagnostics.some(({ code }) => code === "MYL6016"));
+
+    await writeFile(path.join(root, "app.myl"), source + source.slice(source.indexOf("\n  integration")));
+    const localDuplicate = await loadProject("app.myl", root, "0.6");
+    assert.ok(localDuplicate.diagnostics.some(({ code }) => code === "MYL6016"));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
