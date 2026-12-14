@@ -31,10 +31,6 @@
       <stop offset=".72" stop-color="#A9A3FF" stop-opacity=".3"/>
       <stop offset="1" stop-color="#74E7FF" stop-opacity=".5"/>
     </linearGradient>
-    <filter id="crystal-app-shadow" x="-60%" y="-60%" width="220%" height="240%">
-      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000000" flood-opacity=".82"/>
-      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#B3C5FF" flood-opacity=".3"/>
-    </filter>
     <filter id="crystal-app-blur" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="20"/>
     </filter>
@@ -42,7 +38,7 @@
       <feGaussianBlur stdDeviation="9"/>
     </filter>
   </defs>
-  <rect x="16" y="16" width="480" height="480" rx="120" fill="#050506" filter="url(#crystal-app-shadow)"/>
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="#050506"/>
   <g clip-path="url(#crystal-app-clip)">
     <rect x="16" y="16" width="480" height="480" fill="url(#crystal-app-bg)"/>
     <ellipse cx="176" cy="56" rx="248" ry="120" fill="#FFFFFF" opacity=".14" filter="url(#crystal-app-blur)"/>
