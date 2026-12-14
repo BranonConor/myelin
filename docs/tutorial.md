@@ -183,3 +183,17 @@ npm run example:serve
 ```
 
 See [`examples/myelin-tour/README.md`](../examples/myelin-tour/README.md).
+
+## Explore all 0.4 capability classes safely
+
+The local capability workbench uses no real credentials or services:
+
+```bash
+npm run example:capabilities
+```
+
+See [`examples/capability-workbench/README.md`](../examples/capability-workbench/README.md)
+for forms, navigation, storage, network, consented analytics, safe mock
+authentication/payment/files/custom contracts, exhaustive outcomes,
+concurrency/cancellation, manifests, traces, effective authority, CSP, and
+source-map reports.

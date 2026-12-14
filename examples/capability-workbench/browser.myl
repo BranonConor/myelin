@@ -1,0 +1,156 @@
+app "Browser capability workbench"
+  capability ProfileForm: form
+    permissions
+      form "profile"
+      field "displayName"
+      field "email"
+      validation "native"
+    effect submit(input: record {})
+      success record { displayName: string, email: string }
+      failure invalid record { fields: list<record { field: string, message: string }> }
+      failure denied
+
+  capability AppNavigation: navigation
+    permissions
+      route "profile"
+      history "push"
+    effect go(input: record { route: string, params: record { name: string }, history: string })
+      success record {}
+      failure invalid
+      failure denied
+
+  capability Preferences: storage
+    permissions
+      namespace "prefs"
+      key "profile"
+      operation "write"
+      persistence "local"
+      sensitivity "private"
+      quota 256
+    effect write(input: record { namespace: string, key: string, value: record { name: string } })
+      success record {}
+      failure quota
+      failure denied
+      failure unavailable
+
+  capability Directory: network
+    permissions
+      origin "https://api.example.test"
+      method "GET"
+      path "/profile"
+      operation "load"
+      credential "omit"
+      requestBytes 0
+      responseBytes 128
+    effect load(input: record {})
+      success record { message: string }
+      failure offline retryable
+      failure http
+      failure schema
+      failure size
+      failure denied
+      idempotent
+
+  capabilities
+    use profile: ProfileForm
+    use navigation: AppNavigation
+    use preferences: Preferences
+    use directory: Directory
+
+  state
+    formStatus: string = "idle"
+    navigationStatus: string = "idle"
+    storageStatus: string = "idle"
+    networkStatus: string = "idle"
+
+  structure
+    screen home
+      heading title "Browser capability workbench" level 1
+      form profileForm form "profile" action submitProfile
+        input displayName label "Display name" field "displayName" required true
+        input email label "Email" field "email" type "email" required true
+        button save "Save profile" submit true
+      button navigate "Open profile" action navigateProfile
+      button persist "Persist preference" action savePreference
+      button load "Load directory" action loadDirectory
+      button cancel "Cancel directory task" action cancelDirectory
+      text formState content = formStatus
+      text navigationState content = navigationStatus
+      text storageState content = storageStatus
+      text networkState content = networkStatus
+
+  behavior
+    action submitProfile
+      await submission = profile.submit({})
+        policy latest
+        outcome
+          success value
+            set formStatus = value.displayName
+          failure
+            case invalid errors
+              set formStatus = "invalid"
+            case denied
+              set formStatus = "denied"
+          cancelled
+            set formStatus = "cancelled"
+
+    action navigateProfile
+      await navigationResult = navigation.go({ route: "profile", params: { name: "Ada" }, history: "push" })
+        policy latest
+        outcome
+          success value
+            set navigationStatus = "profile"
+          failure
+            case invalid
+              set navigationStatus = "invalid"
+            case denied
+              set navigationStatus = "denied"
+          cancelled
+            set navigationStatus = "cancelled"
+
+    action savePreference
+      await saved = preferences.write({ namespace: "prefs", key: "profile", value: { name: "Ada" } })
+        policy latest
+        outcome
+          success value
+            set storageStatus = "saved"
+          failure
+            case quota
+              set storageStatus = "quota"
+            case denied
+              set storageStatus = "denied"
+            case unavailable
+              set storageStatus = "unavailable"
+          cancelled
+            set storageStatus = "cancelled"
+
+    action loadDirectory
+      set networkStatus = "loading"
+      await loaded = directory.load({})
+        policy latest
+        timeout 1s
+        retry max 2 backoff 1ms on [offline]
+        outcome
+          success value
+            set networkStatus = value.message
+          failure
+            case offline
+              set networkStatus = "offline"
+            case http
+              set networkStatus = "http"
+            case schema
+              set networkStatus = "schema"
+            case size
+              set networkStatus = "size"
+            case denied
+              set networkStatus = "denied"
+          cancelled
+            set networkStatus = "cancelled"
+
+    action cancelDirectory
+      cancel loadDirectory.loaded
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "programmatic-input-labels"

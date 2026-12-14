@@ -4,21 +4,39 @@ import {
   TextDocumentSyncKind,
   TextDocuments,
 } from "vscode-languageserver/node.js";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { findConfig, loadConfig } from "myelin";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import {
   getCompletions,
+  getDefinition,
   getDiagnostics,
   getFormattingEdits,
   getHover,
+  getProjectCompletions,
+  getProjectDiagnostics,
+  getReferences,
 } from "./features.js";
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 let languageVersion: "0.1" | "0.2" | "0.3" | "0.4" = "0.1";
+let projectRoot: string | undefined;
+let projectEntry: string | undefined;
 
-connection.onInitialize((params) => {
+connection.onInitialize(async (params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
   if (selected === "0.2" || selected === "0.3" || selected === "0.4") languageVersion = selected;
+  projectRoot = params.rootUri ? fileURLToPath(params.rootUri) : params.rootPath ?? undefined;
+  if (projectRoot) {
+    const configFile = await findConfig(projectRoot);
+    if (configFile) {
+      const config = await loadConfig(configFile);
+      languageVersion = config.languageVersion ?? languageVersion;
+      projectEntry = config.entries[0];
+    }
+  }
   return {
     capabilities: {
     textDocumentSync: TextDocumentSyncKind.Incremental,
@@ -27,6 +45,8 @@ connection.onInitialize((params) => {
       triggerCharacters: [" "],
     },
     hoverProvider: true,
+    definitionProvider: true,
+    referencesProvider: true,
     documentFormattingProvider: true,
   },
     serverInfo: {
@@ -36,15 +56,18 @@ connection.onInitialize((params) => {
   };
 });
 
-documents.onDidOpen((event) => publishDiagnostics(event.document));
-documents.onDidChangeContent((event) => publishDiagnostics(event.document));
+documents.onDidOpen((event) => void publishDiagnostics(event.document));
+documents.onDidChangeContent((event) => void publishDiagnostics(event.document));
 documents.onDidClose((event) => {
   void connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
 });
 
-connection.onCompletion((params) => {
+connection.onCompletion(async (params) => {
   const document = documents.get(params.textDocument.uri);
-  return getCompletions(document, params.position, languageVersion);
+  if (!document) return getCompletions();
+  return projectRoot && projectEntry
+    ? getProjectCompletions(document, params.position, projectEntry, projectRoot, languageVersion)
+    : getCompletions(document, params.position, languageVersion);
 });
 connection.onHover((params) => {
   const document = documents.get(params.textDocument.uri);
@@ -54,8 +77,35 @@ connection.onDocumentFormatting((params) => {
   const document = documents.get(params.textDocument.uri);
   return document ? getFormattingEdits(document) : [];
 });
+connection.onDefinition((params) => {
+  const document = documents.get(params.textDocument.uri);
+  return document && projectRoot && projectEntry
+    ? getDefinition(document, params.position, projectEntry, projectRoot, languageVersion)
+    : [];
+});
+connection.onReferences((params) => {
+  const document = documents.get(params.textDocument.uri);
+  return document && projectRoot && projectEntry
+    ? getReferences(document, params.position, projectEntry, projectRoot, languageVersion)
+    : [];
+});
 
-function publishDiagnostics(document: TextDocument): void {
+async function publishDiagnostics(document: TextDocument): Promise<void> {
+  if (projectRoot && projectEntry) {
+    const diagnostics = await getProjectDiagnostics(projectEntry, projectRoot, languageVersion);
+    for (const [file, entries] of diagnostics) {
+      void connection.sendDiagnostics({
+        uri: pathToFileURL(path.resolve(projectRoot, file)).href,
+        diagnostics: entries,
+      });
+    }
+    void connection.sendDiagnostics({
+      uri: document.uri,
+      version: document.version,
+      diagnostics: getDiagnostics(document, languageVersion),
+    });
+    return;
+  }
   void connection.sendDiagnostics({
     uri: document.uri,
     version: document.version,

@@ -161,6 +161,22 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     if (capabilityManifest) {
       files.push({ path: "myelin.capabilities.json", content: serializeCapabilityManifest(capabilityManifest) });
       files.push({
+        path: "myelin.authority.json",
+        content: `${JSON.stringify({
+          version: 1,
+          authority: "effective",
+          manifestDigest: capabilityManifest.digest,
+          capabilities: capabilityManifest.capabilities.map((entry) => ({
+            alias: entry.alias,
+            contract: entry.contract,
+            adapter: entry.adapter,
+            operations: entry.operations,
+            permissions: entry.permissions.effective,
+            sensitivity: entry.sensitivity,
+          })),
+        }, null, 2)}\n`,
+      });
+      files.push({
         path: "myelin.csp.json",
         content: `${JSON.stringify({
           version: 1,

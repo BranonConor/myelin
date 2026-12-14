@@ -78,6 +78,11 @@ test("classifies static 0.4 capability and async-effect changes without executin
   });
   assert.ok(review.changes.some((change) => change.category === "capabilities"));
   assert.ok(review.changes.some((change) => change.title === "project grant orders"));
+  assert.ok(review.changes.some((change) =>
+    change.category === "capabilities"
+    && change.risk === "authority-expansion"));
+  assert.ok(review.authority.expansions.length > 0);
+  assert.deepEqual(review.authority.proposed[0]?.permissions, { origin: ["https://api.example.test"] });
   assert.doesNotMatch(JSON.stringify(review), /must-not-enter-review/u);
   assert.equal(review.conformance.asyncRuntime?.tasks, "opaque-owned-records");
   assert.equal(review.conformance.asyncRuntime?.traces, "metadata-only");
@@ -154,7 +159,11 @@ test("serves a backend-free review app and sandboxed interactive preview", async
   assert.match(previewHtml, /const state =/);
   assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
   assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);
-  assert.match(await script.text(), /myelin-highlight/);
+  const reviewScript = await script.text();
+  assert.match(reviewScript, /myelin-highlight/);
+  assert.match(reviewScript, /myelin-install-mock/);
+  assert.match(reviewScript, /myelin-advance-mock/);
+  assert.match(reviewScript, /Authority expansion requires explicit review/);
 });
 
 async function loadExampleReview() {

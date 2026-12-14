@@ -1,0 +1,167 @@
+app "Safe mock capability workbench"
+  capability ProductAnalytics: analytics
+    permissions
+      operation "record"
+      event "opened"
+      property "source"
+      purpose "product"
+      consent "required"
+    effect record(input: record { event: string, purpose: string, consent: string, properties: record { source: string } })
+      success record { recorded: boolean }
+      failure consent
+      failure denied
+      sensitive input
+      sensitive success
+      sensitive failure
+
+  capability Identity: authentication
+    permissions
+      operation "sign-in"
+      provider "local"
+      providerIntegrity "sha256-provider"
+      redirectOrigin "https://myelin.test"
+      scope "profile"
+    effect sign-in(input: record { provider: string, redirectOrigin: string, scopes: list<string> })
+      success record { authenticated: boolean, provider: string, subject: string, scopes: list<string> }
+      failure denied
+      failure invalid
+      failure provider
+      sensitive input
+      sensitive success
+      sensitive failure
+
+  capability Checkout: payments
+    permissions
+      operation "confirm"
+      currency "USD"
+      amount 1250
+      provider "local"
+      providerIntegrity "sha256-provider"
+      confirmation true
+    effect confirm(input: record { provider: string, currency: string, amount: number, intent: string })
+      success record { confirmed: boolean, intent: string }
+      failure denied
+      failure invalid
+      failure provider
+      sensitive input
+      sensitive success
+      sensitive failure
+
+  capability Documents: files
+    permissions
+      operation "open"
+      accept "text/plain"
+      accept ".txt"
+      count 1
+      size 8
+    effect open(input: record {})
+      success record { files: list<record { handle: string, mediaType: string, size: number, lastModified: number }> }
+      failure denied
+      failure invalid
+      failure size
+      failure type
+      sensitive input
+      sensitive success
+      sensitive failure
+
+  capability Catalog: custom
+    permissions
+      class "com.example.catalog"
+      operation "read"
+      resource "products"
+      redaction "opaque"
+    effect read(input: record { id: string })
+      success record { found: boolean }
+      failure denied
+
+  capabilities
+    use analytics: ProductAnalytics
+    use identity: Identity
+    use checkout: Checkout
+    use documents: Documents
+    use catalog: Catalog
+
+  state
+    analyticsStatus: string = "idle"
+    authStatus: string = "idle"
+    paymentStatus: string = "idle"
+    fileStatus: string = "idle"
+    customStatus: string = "idle"
+
+  structure
+    screen home
+      heading title "Safe mock capability workbench" level 1
+      button analyticsButton "Record consented event" action recordAllowed
+      button authButton "Sign in with local mock" action signIn
+      button paymentButton "Confirm mock payment" action confirmPayment
+      button fileButton "Open bounded text file" action openFile
+      button customButton "Read mock catalog" action readCatalog
+
+  behavior
+    action recordAllowed
+      await result = analytics.record({ event: "opened", purpose: "product", consent: "granted", properties: { source: "home" } })
+        policy latest
+        outcome
+          success value
+            set analyticsStatus = "recorded"
+          failure
+            case consent
+              set analyticsStatus = "consent"
+            case denied
+              set analyticsStatus = "denied"
+          cancelled
+            set analyticsStatus = "cancelled"
+
+    action signIn
+      await result = identity.sign-in({ provider: "local", redirectOrigin: "https://myelin.test", scopes: ["profile"] })
+        policy latest
+        outcome
+          success value
+            set authStatus = value.subject
+          failure
+            otherwise
+              set authStatus = "denied"
+          cancelled
+            set authStatus = "cancelled"
+
+    action confirmPayment
+      await result = checkout.confirm({ provider: "local", currency: "USD", amount: 1250, intent: "opaque-intent" })
+        policy latest
+        outcome
+          success value
+            set paymentStatus = "confirmed"
+          failure
+            otherwise
+              set paymentStatus = "denied"
+          cancelled
+            set paymentStatus = "cancelled"
+
+    action openFile
+      await result = documents.open({})
+        policy latest
+        outcome
+          success value
+            set fileStatus = "opened"
+          failure
+            case denied
+              set fileStatus = "denied"
+            case invalid
+              set fileStatus = "invalid"
+            case size
+              set fileStatus = "size"
+            case type
+              set fileStatus = "type"
+          cancelled
+            set fileStatus = "cancelled"
+
+    action readCatalog
+      await result = catalog.read({ id: "product-1" })
+        policy all key "product-1"
+        outcome
+          success value
+            set customStatus = "found"
+          failure
+            case denied
+              set customStatus = "denied"
+          cancelled
+            set customStatus = "cancelled"

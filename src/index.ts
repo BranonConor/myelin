@@ -4,6 +4,7 @@ export * from "./capability-checker.js";
 export * from "./component-checker.js";
 export * from "./compiler.js";
 export * from "./config.js";
+export * from "./config-loader.js";
 export * from "./diagnostics.js";
 export * from "./formatter.js";
 export * from "./language.js";

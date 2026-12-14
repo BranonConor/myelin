@@ -594,16 +594,28 @@ function validateResolution(document: MyelinDocument, resolution: ResolutionLock
   if (resolution.sourceHash !== document.sourceHash) {
     diagnostics.push(errorDiagnostic("MYL2101", "Resolution lock does not match the current source.", document.span, "Re-run `myelin resolve` and review the changed decisions."));
   }
-  const decisions = new Set(resolution.decisions.map((decision) => decision.softIntentId));
   for (const intent of document.softIntents) {
-    if (!decisions.has(intent.id)) diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
+    const matches = resolution.decisions.filter((decision) => decision.softIntentId === intent.id);
+    if (matches.length === 0) diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
+    if (matches.length > 1) diagnostics.push(errorDiagnostic("MYL2103", `Resolution lock contains duplicate decision \`${intent.id}\`.`, intent.span));
   }
   for (const decision of resolution.decisions) {
+    const intent = document.softIntents.find((candidate) => candidate.id === decision.softIntentId);
+    if (!intent) {
+      diagnostics.push(errorDiagnostic("MYL2104", `Resolution lock contains unknown decision \`${decision.softIntentId}\`.`, document.span));
+      continue;
+    }
+    if (decision.kind !== intent.kind || decision.prompt !== intent.prompt) {
+      diagnostics.push(errorDiagnostic("MYL2105", `Resolution decision \`${decision.softIntentId}\` does not match its source-bound kind and prompt.`, intent.span));
+    }
     for (const [name, value] of Object.entries(decision.values)) validateCssToken(name, value, document.span, diagnostics);
   }
 }
 
 function validateCssToken(name: string, value: Literal, span: MyelinDocument["span"], diagnostics: Diagnostic[]): void {
+  if (/(?:^|\.)(?:capabilit(?:y|ies)|grant|adapter|origin|scope|event|payment|file|operation|effect|permission|policy|retry|timeout|cancel)(?:\.|$)/iu.test(name)) {
+    diagnostics.push(errorDiagnostic("MYL2106", `Resolution decision \`${name}\` is security-relevant and cannot be created or widened by soft intent.`, span));
+  }
   if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/i.test(name)) diagnostics.push(errorDiagnostic("MYL2021", `Design token name \`${name}\` is not safe for CSS output.`, span));
   if (typeof value === "string" && (
     /[{};]/.test(value)

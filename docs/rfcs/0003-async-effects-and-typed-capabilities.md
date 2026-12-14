@@ -1,12 +1,12 @@
 # RFC 0003: Async effects and typed capability permissions
 
-**Status:** Accepted
+**Status:** Accepted and implemented
 
 **Target:** Myelin language version 0.4, roadmap M3
 
 **Issue:** [#6](https://github.com/BranonConor/myelin/issues/6)
 
-**Implementation:** Slices 1-6 are implemented. Slice 4 adds deterministic
+**Implementation:** Current in Myelin 0.4. Slices 1-7 are implemented. Slice 4 adds deterministic
 `latest` supersession, keyed `all` holders, explicit and lifecycle
 cancellation, whole-sequence timeout, bounded idempotent retry, one-winner race
 arbitration, and late-result suppression to slice 3's queued atomic phases,
@@ -14,7 +14,10 @@ checker-approved typed adapter dispatch, logical-turn mocks, and redacted task
 records. Slice 5 adds trusted vanilla form, navigation, storage, and network
 adapters. Slice 6 adds consented typed analytics, trusted-provider
 authentication, confirmed payments, user-mediated files, and exact registered
-custom class/adapter enforcement. Slice 7 product-surface closure remains.
+custom class/adapter enforcement. Slice 7 closes semantic review, deterministic
+preview scripting, project-aware capability intelligence, resolver authority
+restrictions, complete safe examples, effective-authority/CSP reports,
+packaging, and final cross-surface conformance.
 
 ## Summary
 

@@ -344,6 +344,7 @@ test("built-in browser adapters enforce authority and observable browser semanti
       "myelin.manifest.json",
       "myelin.sources.json",
       "myelin.capabilities.json",
+      "myelin.authority.json",
       "myelin.csp.json",
     ]) {
       assert.equal(

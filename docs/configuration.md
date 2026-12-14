@@ -49,8 +49,8 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 
 ## Language version
 
-The Current toolchain implements language versions `0.1`, `0.2`, and `0.3`.
-The explicit `0.4` implementation includes contracts, trusted permission
+The Current toolchain implements language versions `0.1`, `0.2`, `0.3`, and
+explicit `0.4`. The 0.4 implementation includes contracts, trusted permission
 binding, queued async phases, structured concurrency, and trusted vanilla
 browser capability adapters.
 `languageVersion: "0.2"` enables the typed semantic core from
@@ -73,6 +73,14 @@ without broadening source. Trusted built-in adapters implement `form`,
 and `files`. Custom adapters remain denied unless trusted policy registers the
 class, exact adapter identity, operations, resources, redaction, runtime
 enforcement, and compatible targets.
+
+Every checker-approved 0.4 build also emits:
+
+- `myelin.capabilities.json`, the canonical requested/effective capability manifest;
+- `myelin.authority.json`, a focused effective-authority export;
+- `myelin.csp.json`, defense-in-depth connectivity and form-action directives; and
+- `myelin.sources.json`, portable source mappings for contracts, operations,
+  await sites, policies, outcomes, and generated entities.
 
 ## Capability bindings and grants
 

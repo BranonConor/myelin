@@ -132,7 +132,7 @@ and browser-observable identity conformance are implemented.
 **Design contract:**
 [RFC 0003: Async effects and typed capability permissions](rfcs/0003-async-effects-and-typed-capabilities.md).
 
-**Status:** Accepted and partial for explicit language version 0.4. Contracts,
+**Status:** Current for explicit language version 0.4. Contracts,
 parser/formatter ASTs, static shape diagnostics, trusted permission binding,
 canonical manifests, graph/source-map/review foundations, and editor awareness
 are implemented. Slice 4 adds deterministic `latest` supersession, keyed
@@ -145,9 +145,10 @@ storage, exact network operations, CSP reporting, and browser conformance.
 Slice 6 adds consented typed analytics, trusted-provider authentication,
 confirmed payment operations, user-mediated files, and registered custom
 class/adapter enforcement with redacted deterministic conformance fixtures.
-
-M3 is not yet Current. Final product-surface and complete conformance closure
-remain slice 7.
+Slice 7 completes authority-aware semantic review and scripted mock previews,
+project-wide capability navigation/references and config-aware diagnostics,
+resolver authority restrictions, safe all-class examples, effective-authority
+and CSP reports, deterministic packaging, and clean-checkout conformance.
 
 **Scope**
 

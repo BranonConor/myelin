@@ -32,6 +32,18 @@ export const appHtml = `<!doctype html>
           <strong>Proposed preview</strong>
           <select id="action-select" aria-label="Inspect an action"><option value="">Run an interaction…</option></select>
         </div>
+        <div class="task-controls">
+          <label>Capability <select id="capability-select" aria-label="Mock capability"></select></label>
+          <label class="mock-script">Deterministic mock script
+            <textarea id="mock-script" rows="5" spellcheck="false">[]</textarea>
+          </label>
+          <div>
+            <button id="install-mock">Install mock</button>
+            <button id="advance-mock">Advance one turn</button>
+            <button id="cancel-tasks">Cancel application tasks</button>
+          </div>
+          <p id="mock-status" role="status">No mock script installed.</p>
+        </div>
         <iframe id="preview" title="Sandboxed proposed Myelin preview" sandbox="allow-scripts" src="/preview/proposed/index.html"></iframe>
         <pre id="runtime-state" class="runtime-state">Runtime state: waiting for preview…</pre>
         <div id="source-focus" class="source-focus"><p>Select a semantic change to inspect its mapped source.</p></div>
@@ -90,6 +102,8 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
 .change-card[data-kind="added"] { border-left-color: var(--accent); }
 .change-card[data-kind="removed"] { border-left-color: var(--orange); }
 .change-card[data-kind="modified"] { border-left-color: var(--blue); }
+.change-card[data-risk="authority-expansion"] { border-left-color: #b42318; background: #fff6f4; }
+.risk { color: #8a1c13; font-weight: 700; text-transform: uppercase; font-size: .68rem; }
 .change-card.selected { box-shadow: 0 0 0 3px rgba(49, 95, 80, .2); }
 .change-card header { display: flex; gap: .5rem; justify-content: space-between; }
 .change-card h3 { margin: 0; font-size: .95rem; }
@@ -98,6 +112,11 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
 .inspector { position: sticky; top: 1rem; overflow: hidden; }
 .preview-toolbar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .7rem .8rem; border-bottom: 1px solid var(--line); }
 .preview-toolbar select { max-width: 55%; }
+.task-controls { display: grid; gap: .55rem; padding: .7rem .8rem; border-bottom: 1px solid var(--line); background: #faf8f2; }
+.task-controls label { display: grid; gap: .25rem; font-size: .75rem; font-weight: 600; }
+.task-controls textarea { width: 100%; resize: vertical; font: .72rem/1.45 ui-monospace, monospace; }
+.task-controls button { border: 1px solid var(--line); border-radius: .4rem; background: white; padding: .4rem .55rem; cursor: pointer; }
+.task-controls p { margin: 0; color: var(--muted); font-size: .72rem; }
 #preview { width: 100%; height: 45vh; border: 0; background: white; }
 .runtime-state { margin: 0; padding: .65rem .8rem; background: #17211d; color: #dce9e3; font-size: .72rem; overflow: auto; }
 .source-focus { border-top: 1px solid var(--line); padding: .8rem; max-height: 28vh; overflow: auto; }
@@ -158,6 +177,10 @@ const escapeHtml = (value) => String(value)
 document.querySelector("#summary").innerHTML = \`
   <div class="panel">
     <h2>Semantic summary</h2>
+    \${review.authority.expansions.length ? \`
+      <div class="status fail"><strong>Authority expansion requires explicit review</strong></div>
+      <ul>\${review.authority.expansions.map((entry) => \`<li>\${escapeHtml(entry)}</li>\`).join("")}</ul>
+    \` : '<p><span class="status pass">No authority expansion detected</span></p>'}
     <div class="summary-grid">
       \${Object.entries(review.counts).map(([category, count]) => \`
         <button data-filter="\${category}"><strong>\${count}</strong>\${labels[category]}</button>
@@ -182,9 +205,10 @@ function renderChanges(filter) {
     const grouped = changes.filter((change) => change.category === category);
     if (!grouped.length) return "";
     return \`<h2 class="category-heading">\${labels[category]}</h2>\${grouped.map((change) => \`
-      <article class="change-card" tabindex="0" data-id="\${escapeHtml(change.id)}" data-kind="\${change.kind}">
+      <article class="change-card" tabindex="0" data-id="\${escapeHtml(change.id)}" data-kind="\${change.kind}" data-risk="\${change.risk}">
         <header><h3>\${escapeHtml(change.title)}</h3><span class="kind">\${change.kind}</span></header>
         <span class="badge \${change.strictness}">\${strictnessLabels[change.strictness]}</span>
+        \${change.risk === "authority-expansion" ? '<span class="risk">authority expansion</span>' : ""}
         <p>\${escapeHtml(change.summary)}</p>
       </article>\`).join("")}\`;
   }).join("") : '<div class="panel"><h2>No semantic changes</h2><p>The parsed semantics are equivalent.</p></div>';
@@ -232,7 +256,34 @@ document.querySelector("#action-select").addEventListener("change", (event) => {
   document.querySelector("#preview").contentWindow.postMessage({ type: "myelin-action", action: event.target.value }, "*");
   event.target.value = "";
 });
+const capabilitySelect = document.querySelector("#capability-select");
+const capabilityAliases = review.proposed.config?.capabilities?.map((entry) => entry.alias) || [];
+capabilitySelect.innerHTML = capabilityAliases.map((alias) =>
+  \`<option value="\${escapeHtml(alias)}">\${escapeHtml(alias)}</option>\`).join("");
+document.querySelector("#install-mock").addEventListener("click", () => {
+  try {
+    const script = JSON.parse(document.querySelector("#mock-script").value);
+    if (!Array.isArray(script)) throw new Error("Script must be a JSON array.");
+    document.querySelector("#preview").contentWindow.postMessage({
+      type: "myelin-install-mock",
+      alias: capabilitySelect.value,
+      script
+    }, "*");
+  } catch (error) {
+    document.querySelector("#mock-status").textContent = error.message;
+  }
+});
+document.querySelector("#advance-mock").addEventListener("click", () => {
+  document.querySelector("#preview").contentWindow.postMessage({ type: "myelin-advance-mock", turns: 1 }, "*");
+});
+document.querySelector("#cancel-tasks").addEventListener("click", () => {
+  document.querySelector("#preview").contentWindow.postMessage({ type: "myelin-cancel-tasks" }, "*");
+});
 addEventListener("message", (event) => {
+  if (event.data?.type === "myelin-mock-status") {
+    document.querySelector("#mock-status").textContent = event.data.message;
+    return;
+  }
   if (event.data?.type !== "myelin-preview-state") return;
   let state = event.data.state;
   try { state = JSON.stringify(JSON.parse(state), null, 2); } catch {}
@@ -279,6 +330,14 @@ document.querySelector("#conformance-view").innerHTML = \`
       \${review.conformance.browserCapabilities ? \`
         <p><strong>Browser capabilities:</strong> standard form, navigation, storage, network, analytics, authentication, payments, and files use trusted vanilla adapter semantics; registered custom adapters are host-installed. Review preview remains deterministic and mock-only.</p>
       \` : ""}
+    </div>
+    <div class="panel"><h2>Effective authority</h2>
+      \${review.authority.proposed.length ? review.authority.proposed.map((entry) => \`
+        <h3>\${escapeHtml(entry.alias)} · \${escapeHtml(entry.contract)}</h3>
+        <p><strong>Adapter:</strong> \${escapeHtml(entry.adapter)}</p>
+        <p><strong>Operations:</strong> \${entry.operations.map(escapeHtml).join(", ") || "none"}</p>
+        <pre>\${escapeHtml(JSON.stringify(entry.permissions, null, 2))}</pre>
+      \`).join("") : "<p>No capability authority.</p>"}
     </div>
     <div class="panel"><h2>Honest limitations</h2>
       <ul>\${review.conformance.unsupported.map((item) => \`<li>\${escapeHtml(item)}</li>\`).join("")}</ul>
