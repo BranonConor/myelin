@@ -66,10 +66,11 @@ component and DOM identity.
 `languageVersion: "0.4"` enables parsing, formatting, project-graph analysis,
 source maps, review ASTs, editor diagnostics, trusted adapter binding,
 deny-by-default grants, target enforceability checks, and canonical capability
-manifest preflight. `check` succeeds only when all reachable authority is
-explicitly forwarded, bound, compatible, enforceable, and granted without
-broadening source. `build` then remains fail-closed with `MYL5005` because
-async effect execution is the next implementation slice.
+manifest preflight. `check` and `build` succeed only when all reachable
+authority is explicitly forwarded, bound, compatible, enforceable, and granted
+without broadening source. The slice 4 runtime executes only such bindings;
+standard browser capability classes without slice 5 adapters remain
+fail-closed.
 
 ## Capability bindings and grants
 

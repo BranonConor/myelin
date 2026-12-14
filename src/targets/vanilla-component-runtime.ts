@@ -71,12 +71,16 @@ export function renderComponentRuntime(
   const adapterStartQueue = [];
   const installedAdapters = new Map();
   const internalTasks = new Map();
+  const activeSlots = new Map();
   const taskRecords = [];
   const mockCompletions = [];
+  const logicalWakeups = [];
   let running = false;
   let renderCount = 0;
   let currentHtml = "";
   let taskSequence = 0;
+  let ownerGenerationSequence = 0;
+  let scheduleSequence = 0;
   let traceSequence = 0;
   let logicalTurn = 0;
   const trace = [];
@@ -256,6 +260,7 @@ function initializeInstance(runtime, identity, key, component, inputs, parentOwn
     handlers: clone(handlers),
     capabilities: clone(capabilities),
     sourceId,
+    generation: ++ownerGenerationSequence,
   };
   runtime.instances[identity] = temporary;
   const scope = createScope(identity, component.module, component, identity, capabilities);
@@ -417,6 +422,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     seen: new Set(),
     seenLoops: new Set(),
     keyedOps: [],
+    removedOwners: [],
     beforeRuntime,
     slots: undefined,
   };
@@ -425,13 +431,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
   const html = renderNodes(program.app.structure, appScope, runtime, context);
   for (const identity of Object.keys(runtime.instances)) {
     if (!context.seen.has(identity)) {
-      const activeTask = taskRecords.find((task) => task.owner === identity && ["pending", "running", "ready"].includes(task.status));
-      if (activeTask) throw new CapabilityFailure("MYLR5005", "owner-teardown-cancellation-unsupported", {
-        capability: activeTask.capability,
-        operation: activeTask.operation,
-        action: activeTask.action,
-        site: activeTask.site,
-      });
+      context.removedOwners.push(identity);
       delete runtime.instances[identity];
     }
   }
@@ -439,7 +439,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     if (!context.seenLoops.has(identity)) delete runtime.keyed[identity];
   }
   evaluateAlwaysInvariants(runtime, beforeRuntime, actionName);
-  return { html, keyedOps: context.keyedOps };
+  return { html, keyedOps: context.keyedOps, removedOwners: context.removedOwners };
 }
 function dispatch(type, detail) {
   if (typeof root.dispatchEvent !== "function") return;
@@ -571,29 +571,9 @@ function capabilityFor(scope, step) {
   return { rootAlias, contract: resolved.contract, effect, manifest };
 }
 function prepareAwait(step, scope, working, before, parameter, actionName) {
-  if (step.policy?.kind !== "latest" || step.timeout || step.retry?.kind === "bounded") {
-    throw new CapabilityFailure("MYLR5005", "structured-concurrency-unsupported", {
-      capability: step.capability,
-      operation: step.operation,
-      action: actionName,
-      site: step.site,
-    });
-  }
-  const active = taskRecords.find((task) =>
-    task.owner === scope.ownerId
-    && task.action === actionName
-    && task.site === step.site
-    && ["pending", "running", "ready"].includes(task.status));
-  if (active) {
-    throw new CapabilityFailure("MYLR5005", "latest-supersession-unsupported", {
-      capability: step.capability,
-      operation: step.operation,
-      action: actionName,
-      site: step.site,
-    });
-  }
   const resolved = capabilityFor(scope, step);
-  const input = clone(evaluate(step.input, environmentFor(scope, working, before, working, parameter)));
+  const environment = environmentFor(scope, working, before, working, parameter);
+  const input = clone(evaluate(step.input, environment));
   if (!validType(input, resolved.effect.inputType)) {
     throw new CapabilityFailure("MYLR5004", "invalid-input-payload", {
       capability: resolved.rootAlias,
@@ -602,7 +582,22 @@ function prepareAwait(step, scope, working, before, parameter, actionName) {
       site: step.site,
     });
   }
-  return { step, input, ...resolved };
+  const slot = scope.ownerId + "\\u0000" + actionName + "\\u0000" + step.site;
+  let holderKey = null;
+  if (step.policy?.kind === "all") {
+    holderKey = canonicalKey(evaluate(step.policy.key, environment));
+    const duplicate = activeSlots.get(slot + "\\u0000" + holderKey);
+    if (duplicate) {
+      throw new CapabilityFailure("MYLR5002", "duplicate-active-all-key", {
+        capability: resolved.rootAlias,
+        operation: step.operation,
+        action: actionName,
+        site: step.site,
+      });
+    }
+  }
+  const superseded = step.policy?.kind === "latest" ? activeSlots.get(slot) : undefined;
+  return { step, input, slot, holderKey, superseded, ...resolved };
 }
 function phaseFor(steps, actionName) {
   const awaited = steps.find((step) => step.kind === "await");
@@ -632,6 +627,7 @@ function execute(request) {
   const steps = request.steps ?? resolved.action.steps;
   const phase = request.phase ?? phaseFor(steps, name);
   const buffered = [];
+  const cancellations = [];
   let launch;
   recordTrace({ type: "transaction-begin", owner: ownerId, action: name, phase });
   if (capabilityManifest) recordTrace({ type: "phase-begin", owner: ownerId, action: name, phase });
@@ -640,7 +636,7 @@ function execute(request) {
       const passes = Boolean(evaluate(resolved.action.guard.expression, environmentFor(resolved.scope, working, before, working, parameter)));
       if (passes !== (resolved.action.guard.mode === "when")) {
         recordTrace({ type: "transaction-skip", owner: ownerId, action: name, phase });
-        return false;
+        return { committed: false, launched: false };
       }
     }
     for (const step of steps) {
@@ -658,10 +654,7 @@ function execute(request) {
         launch = prepareAwait(step, resolved.scope, working, before, parameter, name);
         break;
       } else {
-        throw new CapabilityFailure("MYLR5005", "explicit-cancellation-unsupported", {
-          action: name,
-          site: step.site,
-        });
+        cancellations.push({ ownerId, action: step.action, site: step.site });
       }
     }
     const rendered = renderRuntime(working, before, name);
@@ -672,6 +665,7 @@ function execute(request) {
         throw new InvariantFailure("MYLR3002", invariant.id, name);
       }
     }
+    for (const removedOwner of rendered.removedOwners) revokeOwner(removedOwner, "owner-teardown");
     committed = working;
     applyRender(rendered.html);
     recordTrace({ type: "transaction-commit", owner: ownerId, action: name, phase });
@@ -681,8 +675,12 @@ function execute(request) {
       recordTrace({ type: "event-queued", emitter: event.emitter, event: event.event });
     }
     eventQueue.push(...buffered);
-    if (launch) createTask(ownerId, name, phase, launch);
-    return true;
+    for (const cancellation of cancellations) cancelSlot(cancellation.ownerId, cancellation.action, cancellation.site, "explicit", true);
+    if (launch) {
+      if (request.taskId) advanceTask(request.taskId, phase, launch);
+      else createTask(ownerId, name, phase, launch);
+    }
+    return { committed: true, launched: Boolean(launch) };
   } catch (error) {
     if (error instanceof InvariantFailure) {
       recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
@@ -694,13 +692,13 @@ function execute(request) {
       recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
       if (capabilityManifest) recordTrace({ type: "phase-rollback", owner: ownerId, action: name, phase, code: error.code });
       dispatch("myelin:evaluation-failure", { code: error.code, action: name });
-      return false;
+      return { committed: false, launched: false };
     }
     if (error instanceof CapabilityFailure) {
       recordTrace({ type: "transaction-rollback", owner: ownerId, action: name, phase, code: error.code });
       if (capabilityManifest) recordTrace({ type: "phase-rollback", owner: ownerId, action: name, phase, code: error.code });
       reportCapabilityFailure(error, name, phase);
-      return false;
+      return { committed: false, launched: false };
     }
     throw error;
   }
@@ -709,6 +707,7 @@ function createTask(ownerId, action, phase, launch) {
   const sequence = ++taskSequence;
   const id = "t-" + hashOpaque(ownerId + "\\u0000" + action + "\\u0000" + launch.step.site + "\\u0000" + sequence).slice(0, 20);
   const ownerSource = ownerId === "$app" ? "application" : committed.instances[ownerId]?.sourceId ?? "detached";
+  const ownerGeneration = ownerId === "$app" ? 0 : committed.instances[ownerId]?.generation;
   const sensitivity = {
     input: launch.effect.sensitive.includes("input"),
     success: launch.effect.sensitive.includes("success"),
@@ -733,14 +732,153 @@ function createTask(ownerId, action, phase, launch) {
     createdOrder: traceSequence + 1,
     startedOrder: null,
     settledOrder: null,
+    attempt: 0,
+    logicalOrder: sequence,
   };
-  const internal = { record, input: launch.input, effect: launch.effect, contract: launch.contract, manifest: launch.manifest, step: launch.step };
+  const internal = {
+    record,
+    ownerGeneration,
+    input: launch.input,
+    effect: launch.effect,
+    contract: launch.contract,
+    manifest: launch.manifest,
+    step: launch.step,
+    slot: launch.slot,
+    holderKey: launch.holderKey,
+    resumeAuthority: true,
+    adapterCancel: null,
+    timeoutHandle: null,
+    timeoutToken: null,
+    attemptToken: 0,
+  };
+  if (launch.superseded) cancelTask(launch.superseded, "superseded", true);
   taskRecords.push(record);
   internalTasks.set(id, internal);
+  claimSlot(internal);
   recordTrace({ type: "task-create", task: id, owner: ownerId, ownerSource, action, site: record.site, capability: record.capability, operation: record.operation, phase, status: record.status });
+  scheduleTimeout(internal);
   adapterStartQueue.push(id);
 }
+function advanceTask(id, phase, launch) {
+  const task = internalTasks.get(id);
+  if (!task) return;
+  releaseSlot(task);
+  task.record.site = launch.step.site;
+  task.record.capability = launch.rootAlias;
+  task.record.operation = launch.step.operation;
+  task.record.operationId = launch.step.operationEntityId;
+  task.record.taskEntityId = launch.step.taskEntityId;
+  task.record.phase = phase;
+  task.record.status = "pending";
+  task.record.outcome = null;
+  task.record.cancellationReason = null;
+  task.record.attempt = 0;
+  task.input = launch.input;
+  task.effect = launch.effect;
+  task.contract = launch.contract;
+  task.manifest = launch.manifest;
+  task.step = launch.step;
+  task.slot = launch.slot;
+  task.holderKey = launch.holderKey;
+  task.resumeAuthority = true;
+  task.adapterCancel = null;
+  task.attemptToken = 0;
+  if (launch.superseded && launch.superseded !== id) cancelTask(launch.superseded, "superseded", true);
+  claimSlot(task);
+  scheduleTimeout(task);
+  recordTrace({ type: "task-await", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, phase });
+  adapterStartQueue.push(id);
+}
+function slotKey(task) {
+  return task.holderKey === null ? task.slot : task.slot + "\\u0000" + task.holderKey;
+}
+function claimSlot(task) {
+  activeSlots.set(slotKey(task), task.record.id);
+}
+function releaseSlot(task) {
+  if (activeSlots.get(slotKey(task)) === task.record.id) activeSlots.delete(slotKey(task));
+}
+function ownsSlot(task) {
+  return activeSlots.get(slotKey(task)) === task.record.id;
+}
+function durationMilliseconds(duration) {
+  if (!duration) return 0;
+  return duration.value * (duration.unit === "s" ? 1000 : 1);
+}
+function scheduleLogical(task, kind, delay) {
+  const token = ++scheduleSequence;
+  logicalWakeups.push({
+    due: logicalTurn + Math.max(1, delay),
+    sequence: token,
+    taskId: task.record.id,
+    kind,
+    attemptToken: task.attemptToken,
+  });
+  logicalWakeups.sort((left, right) => left.due - right.due || left.sequence - right.sequence);
+  return token;
+}
+function scheduleTimeout(task) {
+  clearTaskTimeout(task);
+  const delay = durationMilliseconds(task.step.timeout);
+  if (!delay) return;
+  const adapter = installedAdapters.get(task.record.capability);
+  if (adapter?.mock) {
+    task.timeoutToken = scheduleLogical(task, "timeout", delay);
+  } else if (typeof setTimeout === "function") {
+    const token = ++scheduleSequence;
+    task.timeoutToken = token;
+    task.timeoutHandle = setTimeout(() => {
+      enqueueExternal({ kind: "task-control", taskId: task.record.id, control: "timeout", token });
+      pump();
+    }, delay);
+  }
+}
+function clearTaskTimeout(task) {
+  if (task.timeoutHandle !== null && typeof clearTimeout === "function") clearTimeout(task.timeoutHandle);
+  task.timeoutHandle = null;
+  task.timeoutToken = null;
+}
+function ownerAlive(task) {
+  return task.record.owner === "$app"
+    || committed.instances[task.record.owner]?.generation === task.ownerGeneration;
+}
+function cancelTask(id, reason, runBranch) {
+  const task = internalTasks.get(id);
+  if (!task || !["pending", "running", "retry-wait"].includes(task.record.status)) return false;
+  task.resumeAuthority = false;
+  releaseSlot(task);
+  clearTaskTimeout(task);
+  task.record.status = "ready";
+  task.record.outcome = "cancelled";
+  task.record.cancellationReason = reason;
+  task.record.settledOrder = traceSequence + 1;
+  task.adapterCancel?.(reason);
+  recordTrace({ type: "adapter-cancel", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, reason });
+  recordTrace({ type: "task-cancel", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, capability: task.record.capability, operation: task.record.operation, status: task.record.status, reason });
+  if (runBranch && ownerAlive(task)) enqueueExternal({ kind: "continuation", taskId: id, outcome: { kind: "cancelled", reason }, cancellation: true });
+  else {
+    task.record.status = "cancelled";
+    recordTrace({ type: "task-complete", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, phase: task.record.phase, status: task.record.status, outcome: "cancelled", cancellationReason: reason });
+  }
+  return true;
+}
+function cancelSlot(ownerId, action, site, reason, runBranch) {
+  for (const task of internalTasks.values()) {
+    if (task.record.owner === ownerId && task.record.action === action && task.record.site === site) {
+      cancelTask(task.record.id, reason, runBranch);
+    }
+  }
+}
+function revokeOwner(ownerId, reason) {
+  for (const task of internalTasks.values()) {
+    if (ownerId === "$app" || task.record.owner === ownerId) cancelTask(task.record.id, reason, false);
+  }
+}
 function protocolFailure(task, reason, code = "MYLR5001") {
+  if (!task.resumeAuthority && task.record.cancellationReason) {
+    suppressLate(task, { kind: "protocol" }, task.record.cancellationReason);
+    return;
+  }
   if (["succeeded", "failed", "cancelled", "runtime-failure", "protocol-failure"].includes(task.record.status)) {
     reportCapabilityFailure(new CapabilityFailure(code, reason, {
       capability: task.record.capability,
@@ -750,6 +888,10 @@ function protocolFailure(task, reason, code = "MYLR5001") {
     }), task.record.action, task.record.phase);
     return;
   }
+  task.resumeAuthority = false;
+  releaseSlot(task);
+  clearTaskTimeout(task);
+  task.adapterCancel?.("protocol-violation");
   task.record.status = "protocol-failure";
   task.record.outcome = "protocol-failure";
   task.record.settledOrder = traceSequence + 1;
@@ -772,21 +914,80 @@ function validateOutcome(task, outcome) {
   return outcome.kind === "cancelled"
     && ["adapter", "explicit", "target-shutdown"].includes(outcome.reason);
 }
-function completeTask(id, outcome) {
+function suppressLate(task, outcome, reason) {
+  recordTrace({
+    type: "task-suppress",
+    task: task.record.id,
+    owner: task.record.owner,
+    action: task.record.action,
+    site: task.record.site,
+    outcome: outcome?.kind ?? "invalid",
+    reason,
+  });
+}
+function completeTask(id, outcome, attemptToken) {
   const task = internalTasks.get(id);
   if (!task) return;
+  if (attemptToken !== task.attemptToken) {
+    suppressLate(task, outcome, "superseded-attempt");
+    return;
+  }
+  if (!task.resumeAuthority || !ownsSlot(task) || !ownerAlive(task)) {
+    suppressLate(task, outcome, task.record.cancellationReason ?? "lost-resume-authority");
+    return;
+  }
   if (task.record.status === "ready") {
     protocolFailure(task, "duplicate-settlement");
     return;
   }
   if (task.record.status !== "running") {
-    protocolFailure(task, "settlement-after-terminal");
+    suppressLate(task, outcome, "settlement-after-terminal");
     return;
   }
   if (!validateOutcome(task, outcome)) {
     protocolFailure(task, "invalid-terminal-payload", "MYLR5004");
     return;
   }
+  const retryFailure = outcome.kind === "failure"
+    ? task.effect.failures.find((candidate) => candidate.name === outcome.failure)
+    : undefined;
+  if (outcome.kind === "failure"
+    && task.step.retry?.kind === "bounded"
+    && task.step.retry.failures.includes(outcome.failure)) {
+    if (!task.effect.idempotent || !retryFailure?.retryable) {
+      protocolFailure(task, "unsafe-retry-policy");
+      return;
+    }
+    if (task.record.attempt >= task.step.retry.max) {
+      releaseSlot(task);
+      clearTaskTimeout(task);
+    } else {
+      task.record.status = "retry-wait";
+      recordTrace({
+        type: "task-retry",
+        task: id,
+        owner: task.record.owner,
+        action: task.record.action,
+        site: task.record.site,
+        attempt: task.record.attempt,
+        delay: durationMilliseconds(task.step.retry.backoff),
+        reason: outcome.failure,
+      });
+      const delay = durationMilliseconds(task.step.retry.backoff);
+      const adapter = installedAdapters.get(task.record.capability);
+      if (adapter?.mock) scheduleLogical(task, "retry", delay);
+      else if (typeof setTimeout === "function") {
+        const token = ++scheduleSequence;
+        setTimeout(() => {
+          enqueueExternal({ kind: "task-control", taskId: id, control: "retry", token, attemptToken: task.attemptToken });
+          pump();
+        }, delay);
+      }
+      return;
+    }
+  }
+  releaseSlot(task);
+  clearTaskTimeout(task);
   task.record.status = "ready";
   task.record.outcome = outcome.kind;
   task.record.cancellationReason = outcome.kind === "cancelled" ? outcome.reason : null;
@@ -813,8 +1014,11 @@ function dispatchAdapter(id) {
     return;
   }
   task.record.status = "running";
+  task.record.attempt += 1;
+  task.attemptToken += 1;
+  const attemptToken = task.attemptToken;
   task.record.startedOrder = traceSequence + 1;
-  recordTrace({ type: "adapter-start", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, capability: task.record.capability, operation: task.record.operation, status: task.record.status });
+  recordTrace({ type: "adapter-start", task: id, owner: task.record.owner, action: task.record.action, site: task.record.site, capability: task.record.capability, operation: task.record.operation, status: task.record.status, attempt: task.record.attempt });
   let settled = false;
   const complete = (outcome) => {
     if (settled) {
@@ -822,13 +1026,26 @@ function dispatchAdapter(id) {
       return;
     }
     settled = true;
-    completeTask(id, clone(outcome));
+    enqueueExternal({ kind: "adapter-terminal", taskId: id, outcome: clone(outcome), attemptToken });
     if (!running) pump();
+  };
+  const signal = { aborted: false, reason: null };
+  Object.defineProperty(signal, "addEventListener", {
+    enumerable: false,
+    value(_type, listener) { Object.defineProperty(signal, "listener", { configurable: true, writable: true, value: listener }); },
+  });
+  task.adapterCancel = (reason) => {
+    signal.aborted = true;
+    signal.reason = reason;
+    signal.listener?.({ type: "abort" });
   };
   const request = Object.freeze({
     contract: clone(task.manifest.contract),
     operation: task.record.operation,
-    invocationId: task.record.id,
+    invocationId: task.record.id + "-a" + task.record.attempt,
+    taskId: task.record.id,
+    attempt: task.record.attempt,
+    idempotencyKey: task.effect.idempotent ? task.record.id : null,
     input: clone(task.input),
     grant: clone(task.manifest.permissions.effective),
     signature: clone({
@@ -839,8 +1056,11 @@ function dispatchAdapter(id) {
         payload: failure.payloadType ?? null,
       })),
     }),
-    signal: Object.freeze({ aborted: false, reason: null }),
-    policy: { timeout: null, retry: null },
+    signal,
+    policy: {
+      timeout: task.step.timeout ? clone(task.step.timeout) : null,
+      retry: task.step.retry?.kind === "bounded" ? clone(task.step.retry) : null,
+    },
   });
   try {
     const result = adapter.invoke(request, complete);
@@ -871,23 +1091,36 @@ function continuationSteps(task, outcome) {
     phase: task.step.site + ".failure",
   };
 }
-function resumeTask(id, outcome) {
+function resumeTask(id, outcome, cancellation = false) {
   const task = internalTasks.get(id);
   if (!task || task.record.status !== "ready") return;
+  if ((!cancellation && (!task.resumeAuthority || !ownerAlive(task))) || (cancellation && !ownerAlive(task))) {
+    suppressLate(task, outcome, "stale-before-continuation");
+    task.record.status = "cancelled";
+    return;
+  }
   const continuation = continuationSteps(task, outcome);
   task.record.phase = continuation.phase;
-  const committedPhase = execute({
+  const result = execute({
     kind: "continuation",
     continuation: true,
+    taskId: id,
     ownerId: task.record.owner,
     name: task.record.action,
     steps: continuation.steps,
     bindings: continuation.bindings,
     phase: continuation.phase,
   });
-  task.record.status = committedPhase
+  if (result.committed && !result.launched) {
+    task.resumeAuthority = false;
+    clearTaskTimeout(task);
+  }
+  task.record.status = result.launched
+    ? task.record.status
+    : result.committed
     ? outcome.kind === "success" ? "succeeded" : outcome.kind === "failure" ? "failed" : "cancelled"
     : "runtime-failure";
+  if (result.launched) return;
   recordTrace({
     type: "task-complete",
     task: id,
@@ -915,6 +1148,24 @@ function enqueueExternal(request) {
   externalQueue.push(request);
   if (capabilityManifest) recordTrace({ type: "queue-insert", queue: "external", request: request.kind, task: request.taskId ?? null });
 }
+function handleTaskControl(request) {
+  const task = internalTasks.get(request.taskId);
+  if (!task) return;
+  if (request.control === "timeout") {
+    if (request.token !== task.timeoutToken) return;
+    cancelTask(task.record.id, "timeout", true);
+    return;
+  }
+  if (request.control === "retry"
+    && task.record.status === "retry-wait"
+    && (request.attemptToken === undefined || request.attemptToken === task.attemptToken)
+    && task.resumeAuthority
+    && ownsSlot(task)
+    && ownerAlive(task)) {
+    task.record.status = "pending";
+    adapterStartQueue.push(task.record.id);
+  }
+}
 function pump() {
   if (running) return;
   running = true;
@@ -923,7 +1174,10 @@ function pump() {
       if (externalQueue.length) {
         const request = externalQueue.shift();
         if (capabilityManifest) recordTrace({ type: "queue-dequeue", queue: "external", request: request.kind, task: request.taskId ?? null });
-        if (request.kind === "continuation") resumeTask(request.taskId, request.outcome);
+        if (request.kind === "continuation") resumeTask(request.taskId, request.outcome, request.cancellation === true);
+        else if (request.kind === "adapter-terminal") completeTask(request.taskId, request.outcome, request.attemptToken);
+        else if (request.kind === "task-control") handleTaskControl(request);
+        else if (request.kind === "owner-cancel") revokeOwner(request.ownerId, request.reason);
         else execute(request);
       }
     while (eventQueue.length) deliver(eventQueue.shift());
@@ -961,13 +1215,16 @@ function installMockAdapter(alias, script) {
   const entries = clone(script);
   return installAdapter(alias, {
     ...binding,
+    mock: true,
     invoke(request, complete) {
       const entry = entries.shift();
       if (!entry || entry.operation !== request.operation) throw new Error("mock-script-mismatch");
       if (entry.input !== undefined && !equal(entry.input, request.input)) throw new Error("mock-input-mismatch");
+      if (entry.attempt !== undefined && entry.attempt !== request.attempt) throw new Error("mock-attempt-mismatch");
+      if (entry.idempotencyKey === "required" && typeof request.idempotencyKey !== "string") throw new Error("mock-idempotency-key-missing");
       mockCompletions.push({
         due: logicalTurn + Math.max(0, Number(entry.afterTurns ?? 1)),
-        sequence: taskRecords.findIndex((task) => task.id === request.invocationId),
+        sequence: ++scheduleSequence,
         complete,
         outcome: clone(entry.outcome),
       });
@@ -983,9 +1240,22 @@ function advanceMockScheduler(turns = 1) {
   const count = Math.max(0, Number(turns));
   for (let index = 0; index < count; index += 1) {
     logicalTurn += 1;
-    const due = mockCompletions.filter((entry) => entry.due <= logicalTurn);
-    mockCompletions.splice(0, due.length);
-    for (const entry of due) entry.complete(entry.outcome);
+    const dueCompletions = mockCompletions.filter((entry) => entry.due <= logicalTurn)
+      .map((entry) => ({ ...entry, kind: "completion" }));
+    mockCompletions.splice(0, dueCompletions.length);
+    const dueWakeups = logicalWakeups.filter((entry) => entry.due <= logicalTurn);
+    logicalWakeups.splice(0, dueWakeups.length);
+    const due = [...dueCompletions, ...dueWakeups].sort((left, right) => left.due - right.due || left.sequence - right.sequence);
+    for (const entry of due) {
+      if (entry.kind === "completion") entry.complete(entry.outcome);
+      else enqueueExternal({
+        kind: "task-control",
+        taskId: entry.taskId,
+        control: entry.kind,
+        token: entry.kind === "timeout" ? entry.sequence : undefined,
+        attemptToken: entry.attemptToken,
+      });
+    }
     pump();
   }
 }
@@ -1007,6 +1277,13 @@ try {
 }
 globalThis.myelin = {
   invoke,
+  cancelOwner(ownerId = "$app", reason = "target-shutdown") {
+    const classification = ["navigation", "owner-teardown", "target-shutdown"].includes(reason)
+      ? reason
+      : "target-shutdown";
+    enqueueExternal({ kind: "owner-cancel", ownerId, reason: classification });
+    pump();
+  },
   installAdapter,
   installMockAdapter,
   advanceMockScheduler,
@@ -1122,6 +1399,7 @@ function serializeCapability(capability: CapabilityDeclaration, modulePath: stri
         payloadType: stripSpans(failure.payloadType),
         retryable: failure.retryable,
       })),
+      idempotent: effect.idempotent,
       sensitive: [...effect.sensitive],
     })),
   };

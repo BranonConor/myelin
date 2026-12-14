@@ -673,7 +673,13 @@ function validateScope(
     }
     aliases.set(requirement.alias, contract);
   }
-  for (const action of actions) validateAction(action, aliases, names, diagnostics);
+  const actionAwaitSites = new Map(actions.map((action) => [
+    action.name,
+    new Set(allActionSteps(action.steps)
+      .filter((step) => step.kind === "await")
+      .map((step) => step.site)),
+  ]));
+  for (const action of actions) validateAction(action, aliases, names, actionAwaitSites, diagnostics);
   validateOrdinaryCapabilityAccess(document, actions, structure, new Set(aliases.keys()), diagnostics);
   visitNodes(structure, (node) => {
     if (node.nodeKind !== "use") return;
@@ -714,14 +720,14 @@ function validateAction(
   action: ActionDeclaration,
   aliases: Map<string, CapabilityDeclaration>,
   scopeNames: Map<string, TypeNode>,
+  actionAwaitSites: Map<string, Set<string>>,
   diagnostics: Diagnostic[],
 ): void {
   const steps = allActionSteps(action.steps);
-  const sites = new Map(steps.filter((step) => step.kind === "await").map((step) => [step.site, step]));
   for (const step of steps) {
     if (step.kind === "cancel") {
-      if (step.action !== action.name || !sites.has(step.site)) {
-        diagnostics.push(errorDiagnostic("MYL5015", `Cancellation target \`${step.action}.${step.site}\` is unknown or not owned by this action.`, step.span));
+      if (!actionAwaitSites.get(step.action)?.has(step.site)) {
+        diagnostics.push(errorDiagnostic("MYL5015", `Cancellation target \`${step.action}.${step.site}\` is unknown or outside the current owner scope.`, step.span));
       }
 
       continue;

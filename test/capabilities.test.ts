@@ -13,7 +13,6 @@ import {
 import { validateProject } from "../src/component-checker.js";
 import { getTargetConfigs } from "../src/config.js";
 import { loadConfig } from "../src/config-loader.js";
-import { MyelinError } from "../src/diagnostics.js";
 import { formatMyelin } from "../src/formatter.js";
 import { parseMyelin } from "../src/parser.js";
 import { loadProject } from "../src/project.js";
@@ -124,19 +123,14 @@ test("records capability foundations in the version 4 project source map", async
   assert.equal(sourceMap.modules.find((module) => module.path === "app.myl")?.structure[0]?.children[0]?.capabilities?.[0]?.requirement, "orders");
 });
 
-test("keeps slice 4 timeout and retry execution fail-closed", async () => {
+test("builds checker-approved timeout and retry policies for slice 4", async () => {
   const project = await loadProject("app.myl", validRoot, "0.4");
   const config = await loadConfig(path.join(validRoot, "myelin.config.json"));
-
-  await assert.rejects(
-    buildDocument(project.entry, undefined, config, validRoot, true, project),
-    (error: unknown) => error instanceof MyelinError
-      && error.diagnostics.filter((diagnostic) => diagnostic.code === "MYL5012").length === 2
-      && error.diagnostics.every((diagnostic) => !diagnostic.message.includes("preflight passed")),
-  );
+  const output = await buildDocument(project.entry, undefined, config, validRoot, true, project);
+  assert.ok(output.some((target) => target.files.some((file) => file.endsWith("app.js"))));
 });
 
-test("passes CLI 0.4 permission preflight while unsupported slice 4 policies fail closed", () => {
+test("passes CLI 0.4 permission preflight and structured-concurrency build", () => {
   const cli = path.resolve(import.meta.dirname, "../src/cli.ts");
   const result = spawnSync(process.execPath, [
     "--import",
@@ -166,10 +160,8 @@ test("passes CLI 0.4 permission preflight while unsupported slice 4 policies fai
     cwd: validRoot,
     encoding: "utf8",
   });
-  assert.equal(build.status, 1);
-  assert.match(build.stderr, /MYL5012/u);
-  assert.match(build.stderr, /structured-concurrency runtime slice 4/u);
-  assert.doesNotMatch(build.stderr, /runtime slice 3/u);
+  assert.equal(build.status, 0, build.stderr);
+  assert.match(build.stdout, /Built target/u);
 });
 
 test("computes deterministic nominal contract digests and canonical manifests", async () => {

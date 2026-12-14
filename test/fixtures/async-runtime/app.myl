@@ -10,6 +10,7 @@ app "Async runtime"
     phase: string = "idle"
     workerEvents: number = 0
     showWorker: boolean = true
+    saveKey: string = "a"
 
   structure
     screen home
@@ -41,6 +42,94 @@ app "Async runtime"
               set phase = error.message
           cancelled
             set phase = "cancelled"
+
+    action chooseA
+      set saveKey = "a"
+
+    action chooseB
+      set saveKey = "b"
+
+    action chooseDuplicate
+      set saveKey = "private-key-42"
+
+    action save
+      await request = service.read({ request: saveKey })
+        policy all key saveKey
+        timeout 10ms
+        retry none
+        outcome
+          success value
+            set phase = value.message
+            set observed = observed + 1
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action timeout
+      set phase = "waiting"
+      await request = service.read({ request: "timeout" })
+        policy latest
+        timeout 2ms
+        outcome
+          success value
+            set phase = value.message
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "timed out"
+
+    action retry
+      set phase = "retrying"
+      await request = service.read({ request: "retry" })
+        policy latest
+        timeout 10ms
+        retry max 2 backoff 1ms on [offline]
+        outcome
+          success value
+            set phase = value.message
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action chain
+      await first = service.read({ request: "first" })
+        policy latest
+        outcome
+          success value
+            set phase = value.message
+            await second = service.read({ request: "second" })
+              policy latest
+              outcome
+                success next
+                  set phase = next.message
+                failure
+                  case offline
+                    set phase = "offline"
+                  case rejected error
+                    set phase = error.message
+                cancelled
+                  set phase = "cancelled"
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action stop
+      cancel load.request
 
     action failInvariant
       set phase = "pending-invalid"

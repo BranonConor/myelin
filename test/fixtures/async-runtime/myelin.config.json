@@ -10,7 +10,7 @@
         "contract": {
           "module": "service.myl",
           "name": "Service",
-          "digest": "d4eab0439a81499f0281b83ed4c35bbfbedd0897c146a64dd41139c4c8b78bac"
+          "digest": "05cf0bb7a468246d9d1079b407b2c30c370c816e9a0b558c80d518664324c3ec"
         },
         "adapter": {
           "id": "test.service",

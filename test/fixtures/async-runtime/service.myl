@@ -8,8 +8,9 @@ module
 
     effect read(input: record { request: string })
       success record { message: string }
-      failure offline
+      failure offline retryable
       failure rejected record { message: string }
+      idempotent
       sensitive input
       sensitive success
       sensitive failure
