@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { buildDocument } from "./build.js";
+import { findConfig, loadConfig } from "./config-loader.js";
+import type { PromptScriptConfig } from "./config.js";
+import { formatDiagnostic, PromptScriptError, errorDiagnostic } from "./diagnostics.js";
+import { parsePromptScript } from "./parser.js";
+import {
+  createResolutionLock,
+  MockResolver,
+  type AgentResolver,
+  type ResolverFactory,
+} from "./resolver.js";
+import type { ResolutionLock } from "./types.js";
+import { validateDocument } from "./validate.js";
+
+interface Arguments {
+  command?: string;
+  positional: string[];
+  flags: Map<string, string | boolean>;
+}
+
+async function main(): Promise<void> {
+  const args = parseArguments(process.argv.slice(2));
+  if (!args.command || args.flags.has("help") || args.command === "help") {
+    printHelp();
+    return;
+  }
+
+  const cwd = process.cwd();
+  const explicitConfig = flagString(args, "config");
+  const configPath = explicitConfig ? path.resolve(cwd, explicitConfig) : await findConfig(cwd);
+  const config = configPath ? await loadConfig(configPath) : undefined;
+
+  switch (args.command) {
+    case "parse":
+      await parseCommand(requiredFile(args), args.flags.has("json"));
+      break;
+    case "check":
+      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"));
+      break;
+    case "resolve":
+      await resolveCommand(requiredFile(args), config, cwd, flagString(args, "lock"));
+      break;
+    case "build":
+      await buildCommand(args.positional[0] ?? config?.entries[0], config, cwd, {
+        lock: flagString(args, "lock"),
+        allowUnresolved: args.flags.has("allow-unresolved"),
+      });
+      break;
+    default:
+      throw new PromptScriptError(`Unknown command: ${args.command}`, [
+        errorDiagnostic("PS0001", `Unknown command \`${args.command}\`.`),
+      ]);
+  }
+}
+
+async function parseCommand(file: string, json: boolean): Promise<void> {
+  const document = await readDocument(file);
+  if (json) console.log(JSON.stringify(document, null, 2));
+  else {
+    console.log(`Parsed ${file}`);
+    console.log(`  app: ${document.name}`);
+    console.log(`  soft intents: ${document.softIntents.length}`);
+    console.log(`  root elements: ${document.structure.length}`);
+    console.log(`  state: ${document.state.length}`);
+    console.log(`  actions: ${document.actions.length}`);
+  }
+}
+
+async function checkCommand(file: string, allowUnresolved: boolean): Promise<void> {
+  const document = await readDocument(file);
+  const validation = validateDocument(document, { allowUnresolved });
+  if (!validation.valid) throw new PromptScriptError("PromptScript validation failed.", validation.diagnostics);
+  console.log(`Checked ${file}: valid`);
+}
+
+async function resolveCommand(
+  file: string,
+  config: PromptScriptConfig | undefined,
+  cwd: string,
+  explicitLock?: string,
+): Promise<void> {
+  const document = await readDocument(file);
+  const strictValidation = validateDocument(document, { allowUnresolved: true });
+  if (!strictValidation.valid) {
+    throw new PromptScriptError("PromptScript validation failed.", strictValidation.diagnostics);
+  }
+  const resolver = await loadResolver(config, cwd);
+  const lock = await createResolutionLock(document, resolver, {
+    projectRoot: cwd,
+    targetIds: config?.targets.map((target) => target.id) ?? [],
+  });
+  const lockPath = explicitLock
+    ? path.resolve(cwd, explicitLock)
+    : defaultLockPath(file, config, cwd);
+  await mkdir(path.dirname(lockPath), { recursive: true });
+  await writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`, "utf8");
+  console.log(`Resolved ${document.softIntents.length} soft intent(s) with ${resolver.id}@${resolver.version}`);
+  console.log(`Wrote ${path.relative(cwd, lockPath)}`);
+}
+
+async function buildCommand(
+  file: string | undefined,
+  config: PromptScriptConfig | undefined,
+  cwd: string,
+  options: { lock?: string; allowUnresolved: boolean },
+): Promise<void> {
+  if (!file) {
+    throw new PromptScriptError("No build entry was provided.", [
+      errorDiagnostic("PS0003", "Pass a source file or declare `entries` in promptscript.config.ts."),
+    ]);
+  }
+  if (!config) {
+    throw new PromptScriptError("No PromptScript configuration found.", [
+      errorDiagnostic("PS0004", "Create promptscript.config.ts or pass `--config <path>`."),
+    ]);
+  }
+  const document = await readDocument(file);
+  const lockPath = options.lock
+    ? path.resolve(cwd, options.lock)
+    : defaultLockPath(file, config, cwd);
+  const lock = await readLock(lockPath);
+  const outputs = await buildDocument(document, lock, config, cwd, options.allowUnresolved);
+  for (const output of outputs) {
+    console.log(`Built target ${output.targetId}:`);
+    for (const generated of output.files) console.log(`  ${path.relative(cwd, generated)}`);
+  }
+}
+
+async function readDocument(file: string) {
+  const absolute = path.resolve(file);
+  const source = await readFile(absolute, "utf8");
+  const relative = path.relative(process.cwd(), absolute);
+  const sourceName = relative && !relative.startsWith("..") ? relative : absolute;
+  const result = parsePromptScript(source, sourceName);
+  if (!result.document) throw new PromptScriptError("PromptScript parsing failed.", result.diagnostics);
+  return result.document;
+}
+
+async function readLock(file: string): Promise<ResolutionLock | undefined> {
+  try {
+    return JSON.parse(await readFile(file, "utf8")) as ResolutionLock;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+async function loadResolver(config: PromptScriptConfig | undefined, cwd: string): Promise<AgentResolver> {
+  const provider = config?.resolution.provider;
+  if (!provider || provider.adapter === "mock") return new MockResolver();
+  if (!provider.module) {
+    throw new PromptScriptError("Resolver module is missing.", [
+      errorDiagnostic("PS3100", `Provider \`${provider.adapter}\` requires a module path.`),
+    ]);
+  }
+  const moduleUrl = pathToFileURL(path.resolve(cwd, provider.module)).href;
+  const loaded = await import(moduleUrl) as { createResolver?: ResolverFactory; default?: ResolverFactory };
+  const factory = loaded.createResolver ?? loaded.default;
+  if (typeof factory !== "function") {
+    throw new PromptScriptError("Resolver module is invalid.", [
+      errorDiagnostic("PS3101", "Resolver modules must export `createResolver(options)` or a default factory."),
+    ]);
+  }
+  return factory(provider.options);
+}
+
+function defaultLockPath(file: string, config: PromptScriptConfig | undefined, cwd: string): string {
+  const directory = config?.resolution.lockDirectory ?? ".promptscript";
+  const base = path.basename(file, path.extname(file));
+  return path.resolve(cwd, directory, `${base}.lock.json`);
+}
+
+function requiredFile(args: Arguments): string {
+  const file = args.positional[0];
+  if (!file) {
+    throw new PromptScriptError("A source file is required.", [
+      errorDiagnostic("PS0002", `Usage: promptscript ${args.command} <file>`),
+    ]);
+  }
+  return file;
+}
+
+function parseArguments(values: string[]): Arguments {
+  const [command, ...rest] = values;
+  const positional: string[] = [];
+  const flags = new Map<string, string | boolean>();
+  for (let index = 0; index < rest.length; index += 1) {
+    const value = rest[index]!;
+    if (!value.startsWith("--")) {
+      positional.push(value);
+      continue;
+    }
+    const name = value.slice(2);
+    const next = rest[index + 1];
+    if (next && !next.startsWith("--")) {
+      flags.set(name, next);
+      index += 1;
+    } else {
+      flags.set(name, true);
+    }
+  }
+  return { command, positional, flags };
+}
+
+function flagString(args: Arguments, name: string): string | undefined {
+  const value = args.flags.get(name);
+  return typeof value === "string" ? value : undefined;
+}
+
+function printHelp(): void {
+  console.log(`PromptScript v0.1
+
+Usage:
+  promptscript parse <file> [--json]
+  promptscript check <file> [--allow-unresolved]
+  promptscript resolve <file> [--config <file>] [--lock <file>]
+  promptscript build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
+
+Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
+uses backend defaults and should only be used for exploration.`);
+}
+
+main().catch((error: unknown) => {
+  if (error instanceof PromptScriptError) {
+    console.error(error.message);
+    for (const diagnostic of error.diagnostics) console.error(formatDiagnostic(diagnostic));
+  } else if (error instanceof Error) {
+    console.error(error.stack ?? error.message);
+  } else {
+    console.error(String(error));
+  }
+  process.exitCode = 1;
+});

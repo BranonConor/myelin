@@ -1,2 +1,144 @@
-# promptscript
-An agent-oriented programming language for reviewable, enforceable software intent.
+# PromptScript
+
+PromptScript is an agent-oriented programming and specification language for people who can direct software agents but cannot safely review ordinary React, HTML, CSS, or JavaScript output.
+
+Its thesis is simple: **natural-language intent should not be mistaken for executable software**. PromptScript separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
+
+```text
+authored .ps ──parse/check──> unresolved AST
+                                   │
+                          agent resolver (probabilistic)
+                                   │
+                                   ▼
+                         resolution lock (review boundary)
+                                   │
+                         validate + materialize
+                                   │
+                                   ▼
+                         resolved IR ──compile──> HTML/CSS/JS
+                                      deterministic
+```
+
+## What the MVP includes
+
+- A bounded `.ps` language with soft `feel` and `prefer` declarations.
+- Strict structure, state, behavior, invariants, accessibility, responsive rules, and design tokens.
+- A typed AST that keeps soft intent separate from strict declarations.
+- A JSON resolution lock that materializes agent choices and binds them to a source hash.
+- `parse`, `check`, `resolve`, and `build` CLI commands.
+- A deterministic mock resolver requiring no credentials.
+- A working vanilla HTML/CSS/JS backend.
+- A typed React target configuration and backend boundary; React generation is deliberately an explicit not-implemented error in v0.1.
+- Focused parser, validation, resolution, and generation tests.
+
+## Quickstart
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run build
+
+# Inspect the parsed unresolved representation.
+node dist/cli.js parse examples/calm-journal.ps --json
+
+# Strict checks pass only when unresolved intent is permitted.
+node dist/cli.js check examples/calm-journal.ps --allow-unresolved
+
+# Materialize soft intent with the deterministic mock resolver.
+node dist/cli.js resolve examples/calm-journal.ps
+
+# Build deterministic assets from source + reviewed lock.
+node dist/cli.js build
+```
+
+Generated files appear in `generated/calm-journal`. The resolution artifact appears at `.promptscript/calm-journal.lock.json`.
+
+During development, `npm run cli -- <command>` runs the TypeScript entrypoint directly:
+
+```bash
+npm run cli -- resolve examples/calm-journal.ps
+npm run cli -- build
+```
+
+## A small example
+
+```promptscript
+app "Calm Journal" {
+  feel "calm, trustworthy, and editorial"
+  prefer typography "serif-forward and readable"
+
+  structure {
+    screen home {
+      section hero {
+        heading title "A quieter place to think" level 1
+        input entry "Journal entry" label "Journal entry"
+        button save "Save entry" action saveEntry
+      }
+    }
+  }
+
+  state {
+    entrySaved: boolean = false
+  }
+
+  behavior {
+    action saveEntry {
+      set entrySaved = true
+    }
+  }
+
+  accessibility {
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "programmatic-input-labels"
+  }
+
+  responsive {
+    breakpoint compact max 640 {
+      stack hero
+    }
+  }
+}
+```
+
+The visual distinction is intentional:
+
+- `feel` and `prefer` are soft, generative declarations. They cannot reach a production build until a resolver has turned them into concrete values.
+- Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
+- The lockfile contains the resolver's concrete choices, rationale, identity, version, and source hash.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `promptscript parse <file> [--json]` | Parse source and inspect the unresolved AST. |
+| `promptscript check <file> [--allow-unresolved]` | Validate strict semantics. By default, unresolved soft declarations are errors. |
+| `promptscript resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
+| `promptscript build [file] [--config file] [--lock file]` | Validate source plus lock and run configured deterministic targets. |
+
+`--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.
+
+## Where determinism begins
+
+Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and target generation are deterministic for the same PromptScript version, source, lock, and configuration. An agent resolver is not deterministic merely because it is called by a compiler. PromptScript therefore treats resolution as an external proposal phase and makes its output data rather than executable code.
+
+The included mock resolver is deterministic so examples and tests are reproducible. A real model-backed resolver remains probabilistic and must produce the same `ResolutionDecision[]` contract for review.
+
+## Documentation
+
+- [Language overview and v0.1 specification](docs/language.md)
+- [Compiler architecture and trust boundary](docs/architecture.md)
+- [Target and agent configuration](docs/configuration.md)
+- [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
+- [Limitations and roadmap](docs/roadmap.md)
+
+## Development
+
+```bash
+npm run check
+npm test
+npm run build
+```
+
+The prototype intentionally favors a narrow coherent language over broad syntax. Invariants are preserved in the AST but not yet executable; React is a typed adapter stub; and only the vanilla backend is production-shaped enough to demonstrate the complete trust boundary.

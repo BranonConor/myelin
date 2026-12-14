@@ -1,0 +1,34 @@
+{
+  "lockVersion": 1,
+  "sourceFile": "examples/calm-journal.ps",
+  "sourceHash": "972c44ddda05619c01b1d209384bb7570f54838627a099dcb696b9a615f469e2",
+  "resolver": {
+    "id": "mock",
+    "version": "1"
+  },
+  "decisions": [
+    {
+      "softIntentId": "soft-1",
+      "kind": "feel",
+      "prompt": "calm, trustworthy, and editorial",
+      "values": {
+        "color.background": "#f5f2ea",
+        "color.surface": "#fffdf8",
+        "color.text": "#24312b",
+        "color.accent": "#365f4b",
+        "radius.control": "10px"
+      },
+      "rationale": "The deterministic mock selected its calm editorial preset."
+    },
+    {
+      "softIntentId": "soft-2",
+      "kind": "prefer",
+      "prompt": "serif-forward, readable, and unhurried",
+      "values": {
+        "font.body": "Georgia, serif",
+        "font.heading": "Georgia, serif"
+      },
+      "rationale": "The deterministic mock maps editorial typography language to a system serif stack."
+    }
+  ]
+}
