@@ -1,5 +1,9 @@
 # Agent resolution lifecycle
 
+> **Current lifecycle guide.** The normative staged model, allowed decision
+> boundaries, provenance, approval, and staleness contracts are defined in the
+> [language specification](specification.md#9-soft-intent-and-staged-resolution).
+
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
 
 ## Lifecycle
@@ -78,7 +82,9 @@ The IDE and external harness are not competing compilers. They are different cli
 
 ## Approval and policy
 
-v0.1 treats presence of a valid lock as approval. Production systems will likely need:
+v0.1 treats presence of a valid lock as approval. This is a prototype limitation,
+not the 1.0 approval contract. The proposed artifact requires proposal/approval
+separation and bound provenance. Production systems will need:
 
 - Signatures or provenance for locks.
 - Policy checks on allowed resolver IDs and versions.

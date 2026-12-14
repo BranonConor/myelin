@@ -1,0 +1,777 @@
+# Myelin language specification
+
+**Status:** Normative foundation for the current prototype and the Myelin 1.0 design.
+
+This document is the authoritative language and semantic specification for Myelin.
+The [syntax lexicon](lexicon.md) is a quick reference for implemented forms; the
+[governance policy](governance.md) controls changes; and the [roadmap](roadmap.md)
+orders work toward 1.0. If another document conflicts with this specification,
+this specification wins.
+
+## 1. Status vocabulary
+
+Every semantic contract in this document has one of these statuses:
+
+- **Current:** implemented by the reference toolchain and normative for the
+  current language version.
+- **Proposed:** designed as the intended 1.0 contract but not necessarily
+  implemented. Proposed syntax is illustrative until accepted by an RFC and
+  released.
+- **Unresolved:** a decision is deliberately open. Implementations must not
+  infer a portable contract from examples or experiments.
+
+An implementation may expose experimental proposed features only behind an
+explicit feature flag or prerelease language version. It must not report them as
+stable Myelin semantics.
+
+Normative terms **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY**
+are interpreted as requirements on conforming implementations.
+
+## 2. Language domain
+
+### 2.1 Myelin 1.0 goal
+
+**Proposed 1.0 contract.** Myelin is an indentation-sensitive domain-specific
+language for production-quality, stateful web interfaces. A complete 1.0 program
+can define:
+
+- semantic UI structure and reusable components;
+- typed local state, derived values, conditions, and lists;
+- ordered synchronous behavior and bounded asynchronous effects;
+- forms, navigation, storage, and network operations through typed capabilities;
+- invariants and testable constraints;
+- accessibility requirements and responsive behavior;
+- strict design tokens and human-authored product constraints;
+- soft intent that an agent may elaborate only into reviewable typed data; and
+- deterministic vanilla HTML, CSS, and JavaScript output from accepted inputs.
+
+For 1.0, **feature-complete** means a team can build and maintain a
+production-quality stateful web interface without editing generated output.
+Generated output remains inspectable and replaceable, but it is not an authored
+source surface.
+
+### 2.2 Explicit non-goals
+
+Myelin 1.0 is not:
+
+- a general-purpose programming language;
+- a backend, database, job-processing, or infrastructure language;
+- an unrestricted JavaScript escape hatch;
+- a framework-specific component syntax;
+- a model prompt that generates arbitrary application code;
+- a guarantee of aesthetic quality or complete accessibility conformance;
+- a replacement for target-platform security controls; or
+- a mechanism for preserving manual edits to generated files.
+
+Server APIs, authentication services, database schemas, and deployment systems
+are external dependencies. Myelin may call declared capabilities exposed by
+those systems, but does not define their implementations.
+
+## 3. Core terminology
+
+| Term | Definition |
+|---|---|
+| **Source** | Human-reviewable `.myl` text. |
+| **Strict declaration** | A declaration with deterministic parsing, checking, and compilation semantics. |
+| **Soft intent** | A bounded request for agent judgment that cannot directly affect a normal build until materialized and approved. |
+| **Elaboration** | The probabilistic process that proposes typed decisions for soft intent. |
+| **Resolution artifact** | Source-bound data containing concrete elaboration decisions and provenance. The current representation is called a resolution lock. |
+| **Approval** | A human or authorized policy decision accepting a specific resolution artifact for a specific source input. |
+| **Stale artifact** | A resolution artifact whose source binding, schema, compiler compatibility, or approval requirements no longer match the build inputs. |
+| **Unresolved program** | Parsed source before all required soft intent has an accepted resolution. |
+| **Resolved IR** | Checked strict source plus accepted resolution data, after precedence and capability checks. |
+| **Reference target** | The normative vanilla HTML/CSS/JavaScript realization of Myelin semantics. |
+| **Adapter** | A non-normative target implementation that must prove equivalence to the reference target. |
+| **Capability** | A typed, explicitly granted interface for an external effect such as network access or storage. |
+| **Deterministic build** | A build whose declared inputs fully determine diagnostics and output bytes. |
+
+## 4. Source and parsing
+
+### 4.1 Files and application root
+
+**Current.** Myelin source uses the `.myl` extension. A source file contains one
+application:
+
+```myelin
+app "Application name"
+  structure
+    screen home
+```
+
+The file MUST begin with `app` followed by a quoted name and an indented body.
+Content after the application body is invalid.
+
+**Proposed.** Modules will allow multiple files while preserving one application
+entry point. A module file will contain declarations rather than a second
+application root.
+
+### 4.2 Lines, comments, and indentation
+
+**Current.**
+
+- Declarations are line-oriented.
+- `#` starts a comment through the end of the physical line, except inside a
+  string.
+- Blank and comment-only lines do not affect nesting.
+- Each nesting level is exactly two ASCII spaces.
+- Tabs are invalid anywhere in source.
+- An indent MUST increase by exactly one level.
+- A dedent MUST return to a previously established indentation level.
+- Block headers end at the newline and do not use braces or a trailing colon.
+- The lexer emits `NEWLINE`, `INDENT`, and `DEDENT`; indentation is syntax, not
+  a formatting convention.
+
+### 4.3 Identifiers
+
+**Current.** Identifiers begin with an ASCII letter, `_`, or `-`, followed by
+ASCII letters, digits, `_`, or `-`. Identifiers are case-sensitive.
+
+**Proposed.** Names introduced by modules and components will occupy explicit
+namespaces. The exact qualification syntax is unresolved.
+
+### 4.4 Literals
+
+**Current.** Literal forms are:
+
+- strings delimited by `"`, with `\n`, `\r`, `\t`, `\"`, and `\\` escapes;
+- non-negative numeric tokens containing digits and `.` characters, converted
+  to JavaScript numbers by the reference parser;
+- booleans `true` and `false`; and
+- bare identifiers, represented as strings where a current declaration accepts
+  a literal reference.
+
+The current numeric lexer is intentionally prototype-level: malformed sequences
+such as multiple dots are not yet specified as a stable numeric grammar.
+
+**Proposed.** The typed expression grammar will define decimal numbers,
+negative numbers, optional integer refinement, typed references, collection
+literals, and `none`/optional values. Bare identifiers will no longer be a
+generic substitute for typed references.
+
+## 5. Declarations and current program model
+
+### 5.1 Top-level declarations
+
+**Current.** The application body accepts `feel`, `prefer`, `structure`, `state`,
+`behavior`, `invariant`, `accessibility`, `responsive`, and `design`.
+Declarations are accumulated by category. Except where this specification says
+order is meaningful, category order does not change semantics.
+
+Unknown top-level declarations are errors.
+
+### 5.2 Structure
+
+**Current.** `structure` defines a tree:
+
+```myelin
+structure
+  screen home
+    section hero
+      heading title "Welcome" level 1
+      input email "Email" label "Email address"
+      button submit "Continue" action submitForm
+```
+
+The general current form is:
+
+```text
+<kind> <id> ["content"] [<property> <literal> ...]
+  [children]
+```
+
+Current kinds are `screen`, `section`, `group`, `heading`, `text`, `button`,
+`input`, `image`, and `list`. Element IDs MUST be globally unique in the file.
+Current checked properties are:
+
+- `heading level`: required number from 1 through 6;
+- `action`: string naming a declared action;
+- `input label`: required non-empty string;
+- `image src` and `image alt`: consumed by the vanilla target.
+
+Image sources MUST use an allowed HTTP(S), root-relative, path-relative,
+fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,
+encoded character references, control characters, and unsupported schemes are
+rejected.
+
+Unknown properties are preserved by the parser but are not portable semantics
+and MAY be ignored by the current target. Authors MUST NOT rely on them.
+
+The reference target maps current elements to semantic browser primitives:
+`screen` to `main`, `section` to `section`, `group` to `div`, headings to their
+declared heading level, `text` to `p`, `button` to a non-submitting button,
+`input` to a labeled input, `image` to `img`, and `list` to `ul`.
+
+### 5.3 State
+
+**Current.**
+
+```myelin
+state
+  confirmed: boolean = false
+  count: number = 0
+  message: string = ""
+```
+
+Current types are `boolean`, `number`, and `string`. State names MUST be unique.
+Initial values MUST match the declared type. State is initialized once when the
+generated application starts.
+
+The current runtime exposes state for inspection through
+`document.documentElement.dataset.myelinState`. This is a prototype observation
+surface, not the future binding API.
+
+### 5.4 Behavior and action ordering
+
+**Current.**
+
+```myelin
+behavior
+  action confirm
+    set confirmed = true
+    set count = 1
+    toggle expanded
+```
+
+Action names MUST be unique. Current operations are `set` and `toggle`.
+Operations execute synchronously and sequentially in source order. Each `set`
+MUST name existing state and provide a literal matching its type. Each `toggle`
+MUST name existing boolean state.
+
+An element with an `action` property invokes the named action for the reference
+target's click activation. All operations complete before the current runtime's
+single render observation update. No current operation can fail, suspend,
+cancel, navigate, access storage, or perform network I/O.
+
+### 5.5 Conditions and view bindings
+
+**Current.** There is no condition expression, conditional rendering, computed
+value, state-to-content binding, state-to-attribute binding, or iteration
+syntax. State changes are observable but do not otherwise update authored view
+structure.
+
+**Proposed.** Conditions will be typed boolean expressions used by `when`,
+`unless`, conditional properties, guards, and invariants. View bindings will be
+pure expressions over component inputs, local state, and loop bindings.
+
+**Unresolved.** Whether conditions are declarations, element modifiers, or both;
+and whether hidden conditions retain DOM identity and local state.
+
+### 5.6 Invariants
+
+**Current.**
+
+```myelin
+invariant "Saving records an entry" assert action.save implies count >= 1
+```
+
+The parser records the description and remaining assertion tokens as text.
+Current checking and runtime behavior do not parse or enforce the assertion.
+An invariant is therefore specification metadata, not a current safety claim.
+
+**Proposed.** Invariants will use the typed expression language. Static
+invariants will be checked when provable; runtime invariants will be evaluated
+at defined transaction boundaries and fail the build or runtime according to
+their declared scope.
+
+**Unresolved.** The 1.0 set of trace assertions, quantifiers, and effect-aware
+invariant boundaries.
+
+### 5.7 Accessibility
+
+**Current.**
+
+```myelin
+accessibility
+  standard "WCAG 2.2 AA"
+  require "keyboard-navigation"
+```
+
+`standard` and `require` values are recorded. The checker independently requires
+non-empty input labels. The vanilla target uses native controls and emits visible
+focus styling. These checks do not prove conformance with the named standard.
+
+**Proposed.** The checker will enforce a versioned catalog of structural
+requirements covering names, roles, landmarks, heading order, keyboard
+operation, focus movement, error association, live regions, and contrast inputs
+that are statically knowable. Requirements that need human or runtime testing
+will produce explicit evidence obligations rather than false success.
+
+### 5.8 Responsive rules
+
+**Current.**
+
+```myelin
+responsive
+  breakpoint compact max 640
+    stack actions
+    hide supportingText
+    show compactNav
+```
+
+Breakpoint widths MUST be positive numbers. Rules MUST reference existing
+element IDs. Current operations are `stack`, `hide`, and `show`. The vanilla
+target emits `@media (max-width: <width>px)` and maps the operations to column
+flex layout, `display: none`, and `display: revert` respectively.
+
+**Proposed.** Responsive conditions will use strict named tokens and a portable
+environment-query model. Layout primitives will define semantics rather than
+raw CSS declarations.
+
+**Unresolved.** Ordering when breakpoints overlap, container-query support, and
+whether responsive declarations remain a separate block or become scoped rules.
+
+### 5.9 Strict design tokens
+
+**Current.**
+
+```myelin
+design
+  token color.background = "#f5f2ea"
+  token radius.control = "12px"
+```
+
+Token names are dot-separated identifier segments. Current values are literals.
+Strict tokens override resolver-produced values with the same name. The vanilla
+target merges values in this order:
+
+1. target defaults;
+2. resolution decisions in artifact order, with later decisions winning; and
+3. strict authored tokens in source order, with later duplicate names winning.
+
+Generated CSS custom properties are sorted by token name for stable output.
+Token names and values are validated before CSS generation. Values containing
+declaration/block delimiters, comments, `url()`, `expression()`, `@import`, or
+control characters are rejected. The same validation applies to token values
+from a resolution lock.
+
+**Proposed.** Token schemas will define type, units, inheritance, aliases, and
+allowed resolver ownership. Duplicate strict tokens will become errors unless
+an explicit override construct is accepted.
+
+## 6. Typed values and expressions
+
+### 6.1 Current contract
+
+**Current.** Type checking is limited to declared scalar state, initial values,
+literal `set` operations, boolean `toggle`, and selected structural properties.
+There is no general expression AST.
+
+### 6.2 Proposed 1.0 contract
+
+**Proposed.** Values will include:
+
+- `boolean`, `number`, and `string`;
+- optional values;
+- records with named fields;
+- homogeneous lists;
+- closed enums or tagged variants;
+- typed references to elements, actions, events, and capabilities; and
+- opaque capability-defined values such as URL, date/time, and response types.
+
+Expressions will be pure and total unless they occur inside an effect operation.
+They will support literals, references, field access, list indexing with an
+optional result, boolean operators, comparisons, arithmetic on compatible
+numeric types, string interpolation, conditionals, and calls to a small
+versioned set of pure standard functions.
+
+The checker MUST reject implicit narrowing, ambiguous coercion, access to
+undeclared names, and effects in pure expression positions. Evaluation order
+will be left-to-right and deterministic.
+
+**Unresolved.** Numeric unit types, user-defined record/type declarations,
+pattern matching syntax, exhaustiveness rules, and the exact optional-value
+operators.
+
+## 7. Components, composition, and modules
+
+### 7.1 Components and inputs
+
+**Proposed.** A component is a reusable semantic UI declaration with:
+
+- typed required or defaulted inputs;
+- private local state;
+- named slots;
+- declared outbound events;
+- structure, behavior, conditions, invariants, and accessibility requirements;
+- no ambient access to parent state or capabilities.
+
+Component instances MUST pass type checking without inspecting target-specific
+implementation details. Inputs flow into a component; events flow out. Mutation
+of parent state occurs only through parent behavior responding to events.
+
+### 7.2 Slots
+
+**Proposed.** Slots are named, typed insertion points for child structure.
+Slot cardinality and allowed semantic content will be statically checked.
+Unfilled optional slots have no output; required slots are checker errors.
+
+### 7.3 Events
+
+**Proposed.** Events have names and typed payloads. Event delivery is
+synchronous and ordered. A component finishes the emitting action's synchronous
+state transition before the parent handler runs, unless an RFC defines a
+different transaction model.
+
+**Unresolved.** Event bubbling across multiple component boundaries and whether
+events can be cancelled.
+
+### 7.4 Lists
+
+**Proposed.** List rendering iterates a typed list with an item binding and a
+stable key expression. Keys MUST be unique among siblings for a render. The
+semantic identity and local state of an item follow its key, not its index.
+
+**Unresolved.** Empty-state syntax, keyed-fragment rules, and diagnostics for
+runtime duplicate keys.
+
+### 7.5 Modules
+
+**Proposed.** Modules provide explicit imports and exports for components,
+types, tokens, and capability contracts. Imports are static and form an acyclic
+build graph unless an RFC specifies safe type-only cycles. Resolution is bound
+to the transitive source graph, not merely an entry file.
+
+Modules MUST NOT execute code during loading. Package resolution, dependency
+locking, and canonical import syntax require an RFC.
+
+## 8. Async effects and capabilities
+
+### 8.1 Effect boundary
+
+**Current.** Myelin has no effects.
+
+**Proposed.** Effects are typed operations available only through capabilities
+declared by the application and granted by project policy. An action may perform
+pure synchronous transitions and may start or await explicit effects. Capability
+implementations are target configuration, not `.myl` executable code.
+
+The checker MUST know each effect's input, success value, failure value,
+cancellation behavior, and permission requirements.
+
+### 8.2 Success, failure, and cancellation
+
+**Proposed.** Every async effect has three explicit terminal outcomes:
+
+- **success** with a typed value;
+- **failure** with a typed, capability-defined error; and
+- **cancelled** with no success value.
+
+Source MUST handle every reachable outcome or explicitly propagate it to a
+declared component/application boundary. Cancellation is not failure. Late
+results from a cancelled operation MUST NOT mutate state.
+
+Within one action, synchronous operations run in source order. An `await`
+establishes a suspension point. Other events may run while suspended; therefore
+state read after an await must be re-evaluated, and stale-write policy must be
+explicit.
+
+**Unresolved.** The concrete syntax, structured concurrency model, default
+supersession policy, transaction/rollback behavior, and whether parallel effects
+are in 1.0.
+
+### 8.3 Forms
+
+**Proposed.** Forms provide typed fields, values, validation results, touched and
+submission state, accessible errors, and a submit event. Native browser form
+semantics are the reference where compatible. A form does not gain network or
+storage access without a capability.
+
+**Unresolved.** Schema declaration syntax, async validation ordering, file
+inputs, and progressive enhancement requirements.
+
+### 8.4 Navigation
+
+**Proposed.** Navigation is a typed capability for internal routes and external
+URLs. Internal routes have declared parameter schemas. The reference target
+defines history, focus restoration, title updates, and cancellation semantics.
+
+**Unresolved.** Router ownership, nested route syntax, loaders, and server
+rendering.
+
+### 8.5 Storage
+
+**Proposed.** Storage capabilities expose typed key/value namespaces with
+declared persistence and sensitivity classes. Source cannot choose a browser
+storage mechanism directly. Reads can fail; writes can fail or be denied.
+
+**Unresolved.** Serialization schema evolution, quotas, cross-tab behavior, and
+secret-storage support. Myelin 1.0 will not treat browser storage as secure
+secret storage.
+
+### 8.6 Network
+
+**Proposed.** Network access requires a named capability with an allowlisted
+origin or service, typed request shape, typed success response, typed failure,
+and explicit cancellation. Arbitrary URL construction and arbitrary response
+decoding are not portable 1.0 semantics.
+
+### 8.7 Permission model
+
+**Proposed.** Capabilities are denied by default. Source declares what it needs;
+project policy grants a compatible implementation; the build records the grant
+set. A resolver cannot add capabilities, broaden permissions, change origins,
+or suppress required outcome handling.
+
+## 9. Soft intent and staged resolution
+
+### 9.1 Current soft declarations
+
+**Current.**
+
+```myelin
+feel "calm, trustworthy, and editorial"
+prefer typography "serif-forward and readable"
+```
+
+The parser assigns source-order IDs (`soft-1`, `soft-2`, ...). A resolver returns
+literal token maps for every intent. The deterministic mock resolver is an
+example provider, not a semantic authority.
+
+### 9.2 Normative staged model
+
+Myelin separates probabilistic judgment from deterministic compilation:
+
+1. **Elaboration:** an explicitly invoked agent receives only the declared soft
+   intent, permitted context, schemas, and decision boundaries. It proposes
+   typed data. This stage may be probabilistic.
+2. **Approval:** a human reviews the source diff, proposed resolution, provenance,
+   rationale, and deterministic preview. Approval binds a specific artifact to
+   specific source and toolchain inputs.
+3. **Check/build:** deterministic tooling validates source, artifact, approval,
+   policy, and capabilities; materializes resolved IR; and emits target output.
+   This stage MUST NOT invoke an agent.
+
+### 9.3 Current resolution lock
+
+**Current.** Lock version 1 records:
+
+- lock version;
+- source file and whole-source SHA-256 hash;
+- resolver ID and version;
+- one decision per soft-intent ID;
+- copied kind and prompt;
+- literal values; and
+- optional rationale.
+
+The checker rejects a mismatched source hash and missing decisions. A normal
+check/build rejects unresolved soft intent. `--allow-unresolved` is an explicit
+prototype escape hatch that permits deterministic target defaults and does not
+represent approved design judgment.
+
+Current lock presence is treated as approval. This is a prototype limitation,
+not the 1.0 approval model.
+
+### 9.4 Proposed resolution artifact
+
+**Proposed.** The source-bound resolution artifact will additionally record:
+
+- language, schema, checker, and target-contract versions;
+- canonical transitive source digest and per-intent stable identity/digest;
+- resolver provider, model, model version, configuration digest, and invocation
+  timestamp;
+- context and policy digests, including any external design-system inputs;
+- typed decision category, schema version, exact value, and rationale;
+- superseded decision lineage;
+- approval identity, role, timestamp, scope, and signature or repository-backed
+  attestation;
+- preview/build input digest used during approval; and
+- staleness reasons when any binding no longer matches.
+
+Approval MUST be distinguishable from proposal authorship. Regenerating a
+proposal invalidates approval even if values happen to compare equal, unless a
+policy explicitly reuses approval based on canonical equality.
+
+### 9.5 Staleness
+
+**Current.** Any source-byte change invalidates the whole lock.
+
+**Proposed.** An artifact is stale when a bound source declaration, imported
+dependency, decision schema, allowed context, capability policy, resolver policy,
+compiler compatibility requirement, or approval requirement changes.
+Unrelated source edits MAY preserve decisions through per-intent digests, but
+the checker MUST explain why each decision is retained or stale.
+
+### 9.6 Allowed decision boundaries
+
+Resolvers MAY choose only values permitted by the soft declaration's typed
+decision schema. Resolver-owned decisions may include bounded presentation
+tokens, content variants explicitly delegated by source, asset selection from
+an allowlist, and layout choices from a strict catalog.
+
+Resolvers MUST NOT:
+
+- emit executable target code or raw HTML/CSS/JavaScript;
+- create or mutate strict state, behavior, invariants, permissions, capabilities,
+  routes, network origins, storage sensitivity, or accessibility obligations;
+- weaken checker diagnostics or target conformance requirements;
+- introduce undeclared dependencies;
+- alter approval metadata; or
+- make decisions outside the source-authorized scope.
+
+The exact catalog of resolver-owned decision kinds is **unresolved** and requires
+individual RFCs.
+
+## 10. Checking
+
+### 10.1 Current checks
+
+**Current.** The reference checker validates:
+
+- lexical and indentation correctness;
+- recognized declarations and element kinds;
+- unique element, state, and action names;
+- action references;
+- heading levels and non-empty input labels;
+- scalar state initializers;
+- `set` and `toggle` state references and types;
+- positive responsive widths, rule operations, and element references;
+- safe image URL forms;
+- safe CSS token names and inert token values from source and resolution;
+- presence of resolution unless explicitly allowed;
+- whole-source lock hash; and
+- decision coverage for current soft-intent IDs.
+
+Current checking does not validate unknown element properties, duplicate design
+token names, invariant expressions, decision kind/prompt/value equality, extra
+lock decisions, accessibility requirement names, or complete WCAG conformance.
+Behavior guards are explicitly unsupported and rejected by the parser rather
+than silently approximated.
+
+### 10.2 Proposed check phases
+
+**Proposed.** A 1.0 checker will run deterministic phases for parsing, name
+resolution, type checking, purity/effect checking, capability and permission
+checking, invariant/accessibility analysis, resolution schema and provenance,
+target capability compatibility, and build reproducibility.
+
+Diagnostics MUST have stable codes, source spans when applicable, severity, and
+actionable explanation. A conforming build MUST fail on errors and MUST NOT
+silently replace invalid semantics with target defaults.
+
+## 11. Compilation and vanilla reference semantics
+
+### 11.1 Current compilation
+
+**Current.** Materialization overlays resolution values and strict tokens, then
+the vanilla target emits:
+
+- `index.html`;
+- `app.js`;
+- `styles.css` unless inline styling is configured; and
+- `myelin.manifest.json`.
+
+The target owns HTML escaping and compiler runtime code. Source literals cannot
+inject arbitrary JavaScript. Target configuration chooses output topology,
+styling placement, and script mode; it does not change authored product
+semantics.
+
+The current vanilla target emits source identity attributes for elements and a
+`myelin.sources.json` mapping for elements, state, actions, operations, and
+invariants. Its manifest records:
+
+- compiler name and version;
+- semantic backend name and version;
+- portable source file name and source hash;
+- full resolution-artifact hash when present;
+- target ID and target-configuration hash; and
+- explicit semantic support metadata, including declarative-only invariants,
+  unsupported behavior guards, and recorded accessibility declarations.
+
+Absolute build-machine paths MUST NOT appear in these artifacts.
+
+### 11.2 Normative target
+
+Vanilla HTML/CSS/JavaScript is the normative semantic reference target for
+Myelin 1.x. Specification text defines the contract; the vanilla conformance
+suite provides executable examples and browser-observable expectations.
+
+**Current.** `test/conformance` contains typed fixtures for parse/check outcomes,
+generated structure and styling, escaping and unsafe-input rejection,
+accessibility metadata, runtime action traces, unsupported semantics, source
+traceability, compiler identity, and byte-identical clean builds. This is the
+executable baseline for the current prototype, not yet the complete 1.0 suite.
+
+When specification prose and the current vanilla implementation disagree, a
+released specification erratum or compatibility ruling determines the required
+behavior. An accidental implementation behavior does not silently become
+language semantics.
+
+### 11.3 Future adapters
+
+Framework, server-rendered, native, or other adapters are compatibility
+implementations. They MUST prove semantic equivalence for every supported
+language feature, including:
+
+- initial and subsequent accessible tree;
+- event and action ordering;
+- state transitions and keyed identity;
+- focus, navigation, form, failure, and cancellation behavior;
+- capability permission enforcement;
+- responsive behavior at defined observation points;
+- diagnostics for unsupported target capabilities; and
+- deterministic output or deterministic build artifacts under the adapter's
+  declared model.
+
+An adapter MUST NOT claim conformance by snapshotting markup alone. It must pass
+the versioned target-adapter conformance suite and publish its unsupported
+capability matrix. See [governance](governance.md#8-target-adapter-conformance).
+
+## 12. Build determinism
+
+### 12.1 Current guarantee
+
+**Current.** For fixed compiler version, source byte sequence, accepted lock,
+configuration, vanilla target version, and filesystem-independent options,
+parsing, checking, materialization, and generated file contents are
+deterministic. A model call is outside this guarantee.
+
+The current manifest records compiler/backend identity, source hash, full
+resolution hash, target ID, target-configuration hash, and explicit semantic
+support metadata. `myelin.sources.json` records portable source traceability.
+The conformance harness builds each successful fixture in two independent
+temporary directories and requires byte-identical files. These are meaningful
+current reproducibility guarantees, but not yet a complete 1.0 attestation:
+external assets, a transitive module graph, capability grants, and approval do
+not yet exist.
+
+### 12.2 Proposed 1.0 guarantee
+
+**Proposed.** The build input identity will include:
+
+- canonical source/module graph;
+- language and compiler versions;
+- accepted resolution artifact and approval;
+- project configuration and capability grants;
+- target adapter and contract versions;
+- external asset digests; and
+- declared environment inputs.
+
+Given equal canonical inputs, a conforming deterministic target MUST produce
+byte-identical declared outputs or a canonical artifact digest specified by the
+target contract. Time, randomness, network state, ambient environment variables,
+filesystem enumeration order, and resolver calls MUST NOT influence output
+unless represented as explicit, hashed inputs.
+
+Generated files MUST identify their input digest in a manifest. Build systems
+SHOULD support clean-room rebuild comparison.
+
+## 13. Unresolved RFC questions
+
+The following questions block parts of the proposed 1.0 contract:
+
+1. What is the final typed expression grammar and optional-value model?
+2. What component, slot, event, and module syntax best preserves explicit data
+   flow without importing framework concepts?
+3. What transaction model governs component events and synchronous state updates?
+4. What structured-concurrency and stale-write rules govern async actions?
+5. Which invariant classes are static, runtime, trace-based, or outside 1.0?
+6. Which soft decision categories are safe, and what schemas bound each one?
+7. How are approval attestations represented across local, hosted, and regulated
+   repository workflows?
+8. What browser-observable test oracle proves adapter equivalence for focus,
+   history, forms, accessibility, and async cancellation?
+9. Which responsive and environment-query primitives are portable in 1.0?
+10. What package/module resolution and dependency-lock model does Myelin use?
+
+No implementation experiment answers these questions normatively without an
+accepted RFC and specification update.

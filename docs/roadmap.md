@@ -1,40 +1,258 @@
-# Myelin limitations and roadmap
+# Myelin roadmap to 1.0
 
-## Deliberate MVP limitations
+**Status:** Official implementation roadmap.
 
-- The grammar is line-oriented and supports one application per file.
-- Soft decisions currently materialize as literal token values only.
-- Invariant expressions are preserved but not parsed or evaluated.
-- Accessibility declarations are metadata plus a few structural checks, not a conformance proof.
-- Behavior supports only `set` and `toggle`; there are no effects, navigation, persistence, async operations, or computed expressions.
-- The vanilla runtime exposes state through a document data attribute but has no declarative state-to-view bindings.
-- Lists have no dedicated item syntax.
-- Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend.
-- TypeScript configuration is intended to be data-oriented.
-- Resolution locks bind to the whole source hash and use source-order soft-intent IDs.
-- There is no formatter, language server, source-map from generated code, or visual review UI.
+This roadmap orders work from the current prototype to a production-ready 1.0.
+It references the [normative specification](specification.md) rather than
+repeating semantic designs. Milestones are dependency gates, not date promises.
 
-## Near-term roadmap
+## Success definition
 
-1. Add explicit stable IDs for soft intents and hash individual intent inputs.
-2. Define schemas for typed resolution categories beyond design tokens.
-3. Implement a small invariant and condition expression grammar.
-4. Add state-dependent visibility, text, attributes, and repeated data.
-5. Expand accessibility validation with semantic heading and landmark checks.
-6. Define a semantics-conformance suite for future framework compatibility adapters.
-7. Add `myelin format` and a language server with diagnostics.
-8. Define lock provenance, approval, and CI policy.
-9. Add a visual resolved-IR inspector that shows source, decisions, and preview together.
-10. Version the language and backend capability contracts independently.
+Myelin 1.0 is complete when a team can author, review, test, and ship a
+production-quality stateful web interface without editing generated output.
+The language remains bounded to UI structure, state, behavior, constraints,
+accessibility, responsive design, declared capabilities, and approved soft
+intent. General-purpose and backend programming remain non-goals.
 
-The product sequence is intentionally IDE-first: language server, IDE extension, visual review and approval, embedded deterministic preview, then a bidirectional canvas over the same `.myl` source. Agent harness integrations can evolve in parallel but are not the primary product surface.
+## Dependency order
 
-## Important open design questions
+```mermaid
+flowchart LR
+  M0[M0 Prototype baseline] --> M1[M1 Semantic core]
+  M1 --> M2[M2 Composition and reactive UI]
+  M2 --> M3[M3 Effects and application capabilities]
+  M1 --> M4[M4 Resolution governance]
+  M2 --> M5[M5 Accessibility and conformance]
+  M3 --> M5
+  M4 --> M5
+  M5 --> M6[M6 Authoring product]
+  M6 --> M7[M7 1.0 stabilization]
+```
 
-- Should soft intents receive mandatory authored IDs, or can structural hashes make generated IDs stable enough?
-- Which decisions are safe as resolver-owned data, and which must always remain strict source?
-- Should invariants constrain only generated structure, or also runtime traces and external effects?
-- How should reusable components and multi-file composition work without exposing framework concepts?
-- What is the smallest portable model for navigation, persistence, data loading, and failures?
-- Should lock approval be embedded metadata, a signed artifact, or enforced entirely by repository workflow?
-- How can a visual review tool prove that its preview corresponds exactly to the source, lock, compiler, and target versions under review?
+Work may proceed in parallel only where the graph allows. Syntax implementation
+must follow an accepted semantic contract and conformance plan.
+
+## M0 — Prototype baseline
+
+**Status:** Current.
+
+**Scope**
+
+- indentation-aware parser and typed prototype AST;
+- strict scalar state and ordered `set`/`toggle` actions;
+- semantic structure, accessibility metadata, responsive rules, and tokens;
+- explicit soft intent and source-hash-bound lock;
+- parse/check/resolve/build CLI;
+- deterministic vanilla target;
+- compiler/backend identity, source and configuration hashes, resolution hash,
+  portable `myelin.sources.json` traceability, and explicit unsupported-semantics
+  metadata;
+- security validation for output-bound image URLs and CSS token values; and
+- typed semantic conformance fixtures covering generated output, runtime action
+  traces, accessibility metadata, unsupported semantics, escaping, security, and
+  byte-identical clean builds.
+
+**Exit criteria**
+
+- `npm run test:all` passes;
+- current syntax and limitations are accurately marked in the specification;
+- check/build never invoke an agent;
+- same accepted current inputs produce identical generated files; and
+- conformance fixtures pass for validation, runtime traces, security boundaries,
+  source traceability, and reproducibility;
+- existing docs defer normative claims to the specification.
+
+## M1 — Typed semantic core
+
+**Depends on:** M0.
+
+**Scope**
+
+- accepted RFC for typed values and pure expressions;
+- expression AST, name resolution, type checker, and stable diagnostics;
+- conditions, derived values, state-to-view bindings, and enforceable invariants;
+- precise synchronous transaction and render observation points;
+- strict token schemas and validation;
+- language-version selection and formatter.
+
+**Measurable exit criteria**
+
+- all proposed scalar/expression operators have positive and negative fixtures;
+- ill-typed programs cannot reach target generation;
+- condition and binding tests assert browser-observable vanilla behavior;
+- invariant enforcement boundaries are tested and documented;
+- formatter output is idempotent and preserves parsed semantics;
+- every M1 diagnostic has a stable code and source span; and
+- clean rebuilds pass byte-for-byte comparison.
+
+## M2 — Components, lists, and modules
+
+**Depends on:** M1.
+
+**Scope**
+
+- accepted RFCs for components, inputs, slots, events, keyed lists, and modules;
+- explicit component data flow and local-state isolation;
+- conditional and repeated semantic structure;
+- static import/export graph and transitive source identity;
+- component accessibility contracts.
+
+**Measurable exit criteria**
+
+- a multi-file application compiles without source duplication;
+- required/defaulted inputs, slot cardinality, and event payloads are type-checked;
+- keyed reorder tests preserve semantic identity and local state;
+- module graph diagnostics cover missing exports, cycles per policy, and duplicate
+  names;
+- transitive source changes correctly invalidate build and resolution inputs; and
+- no component can access parent state or undeclared capabilities.
+
+## M3 — Async effects and application capabilities
+
+**Depends on:** M2.
+
+**Scope**
+
+- accepted structured-concurrency and capability RFCs;
+- explicit success, failure, and cancellation handling;
+- forms and validation;
+- navigation;
+- typed storage;
+- allowlisted typed network operations;
+- permission grants and capability manifests.
+
+**Measurable exit criteria**
+
+- every effect fixture proves success, typed failure, cancellation, and late-result
+  suppression;
+- the checker rejects unhandled reachable outcomes;
+- permissions are denied by default and recorded in the build manifest;
+- form fixtures meet native keyboard, labeling, error, and submission semantics;
+- navigation fixtures cover history, focus, title, parameters, and cancellation;
+- storage and network fixtures cannot exceed declared namespaces/origins; and
+- a representative production-style application uses no generated-file edits or
+  arbitrary JavaScript escape hatch.
+
+## M4 — Resolution provenance and approval
+
+**Depends on:** M1. May proceed in parallel with M2 and M3.
+
+**Scope**
+
+- stable authored or structural intent identities;
+- per-intent and transitive-context digests;
+- typed decision schemas and allowed-decision catalog;
+- complete provenance;
+- proposal/approval separation and attestation;
+- precise staleness and selective re-resolution;
+- deterministic review and preview identity.
+
+**Measurable exit criteria**
+
+- resolvers cannot emit code, permissions, strict behavior, or undeclared values;
+- every artifact decision validates against a versioned schema;
+- source, context, compiler, policy, and schema changes produce specific staleness
+  diagnostics;
+- unrelated edits retain only decisions proven unaffected;
+- proposal authors cannot self-approve under enforced policy;
+- approved preview/build inputs have a verifiable digest; and
+- CI can reject unapproved, stale, untrusted, or non-reproducible artifacts.
+
+## M5 — Accessibility and target conformance expansion
+
+**Depends on:** M2, M3, and M4.
+
+**Scope**
+
+- expand the current typed fixture harness into a browser-observation harness;
+- versioned accessibility rule catalog and evidence obligations;
+- complete vanilla conformance coverage for all stable features;
+- adapter capability/deviation report format;
+- one experimental non-vanilla adapter used to validate the conformance process,
+  not to redefine semantics.
+
+**Measurable exit criteria**
+
+- stable features have normative vanilla fixtures and browser-observable tests;
+- existing compiler/backend identity, hashes, source maps, unsupported-semantics
+  metadata, security fixtures, runtime traces, and reproducibility checks remain
+  mandatory regression coverage;
+- automated checks cover names, roles, states, focus, keyboard flows, form errors,
+  landmarks, headings, and declared contrast inputs where statically knowable;
+- manual/runtime evidence obligations are explicit and cannot be reported as
+  automatically proven;
+- the experimental adapter passes the declared supported subset and fails closed
+  for unsupported features;
+- event, state, navigation, effect, and cancellation traces match vanilla; and
+- conformance results are machine-readable and version-bound.
+
+## M6 — IDE and visual approval workflow
+
+**Depends on:** M5.
+
+**Scope**
+
+- language server for incremental parse/check, completion, navigation, rename, and
+  formatting;
+- IDE source/resolution distinction;
+- resolution proposal, provenance, diff, and approval UI;
+- exact-input deterministic preview;
+- generated-output diagnostics/source mapping;
+- initial bidirectional visual editing over `.myl` source.
+
+**Measurable exit criteria**
+
+- diagnostics match CLI codes and semantics;
+- preview identifies exact source, artifact, compiler, capability, and target
+  digests;
+- approval UI cannot approve stale or policy-invalid proposals;
+- text and visual edits round-trip without a second design format;
+- common structure/state/behavior edits need no generated-code inspection; and
+- CLI, IDE, and CI consume the same parser/checker/artifact contracts.
+
+## M7 — 1.0 stabilization
+
+**Depends on:** M6.
+
+**Scope**
+
+- specification closure and unresolved-question disposition;
+- compatibility, deprecation, and migration rehearsal;
+- security, accessibility, determinism, and performance hardening;
+- representative application suite;
+- release and adapter certification process.
+
+**Measurable exit criteria**
+
+- all 1.0 specification sections are Current or explicitly deferred beyond 1.0;
+- no open P0/P1 correctness, permission, determinism, data-loss, or accessibility
+  defects;
+- at least three representative applications cover forms, navigation, storage,
+  network failure/cancellation, responsive behavior, and approved soft intent;
+- applications rebuild in clean environments with matching artifact digests;
+- a previous prerelease source/artifact corpus has documented automated or
+  deterministic manual migration;
+- the vanilla target passes the full conformance suite on supported browsers;
+- release artifacts publish complete version and capability metadata; and
+- generated output is never a required authoring surface.
+
+## Recommended dependent branch order
+
+After this specification foundation merges, implementation branches should be
+stacked in this order:
+
+1. expression/type-system RFC and conformance fixtures;
+2. expression AST, checker, and formatter foundation;
+3. conditions, bindings, and enforceable invariants;
+4. component/input/slot/event RFC;
+5. components and keyed lists;
+6. module graph and transitive identity;
+7. async/effect and capability RFC;
+8. forms/navigation/storage/network implementations;
+9. resolution artifact v2 and approval policy;
+10. accessibility and target-conformance harness;
+11. language server and IDE approval workflow; and
+12. 1.0 stabilization applications and release hardening.
+
+Resolution artifact design may run beside composition work after M1 semantics are
+stable, but capability-sensitive approval must land after the capability model.

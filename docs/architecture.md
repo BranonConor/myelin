@@ -1,5 +1,10 @@
 # Compiler architecture and trust boundary
 
+> **Informative architecture.** The
+> [normative language specification](specification.md) defines language and
+> target semantics. The [governance policy](governance.md) defines compatibility
+> and adapter conformance.
+
 ## Product architecture
 
 Myelin is a language/toolchain first. Its primary intended surface is an IDE and later a visual editor. The CLI is the current headless reference implementation of the same engine, suitable for local scripts and CI. An agent provider is a replaceable dependency of one command, `resolve`; it is not the compiler and is not part of `check` or `build`.

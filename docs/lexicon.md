@@ -1,6 +1,6 @@
 # Myelin v0.1 syntax lexicon
 
-This is a lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. Anything marked **planned** is not accepted or enforced today.
+This is a non-normative lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. The [normative language specification](specification.md) controls semantics. Anything marked **planned** is not accepted or enforced today.
 
 ## Classification
 
