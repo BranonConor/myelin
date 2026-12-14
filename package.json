@@ -32,7 +32,8 @@
     "example:test": "npm run example:build && node scripts/verify-example.mjs examples/myelin-tour/dist confirmAttendance confirmed true confirmationCount 1",
     "example:serve": "node scripts/serve-static.mjs examples/myelin-tour/dist 4173",
     "serve": "node scripts/serve-static.mjs",
-    "test": "node --import tsx --test test/**/*.test.ts",
+    "test": "node --import tsx --test test/*.test.ts test/**/*.test.ts",
+    "test:conformance": "node --import tsx --test test/conformance/*.test.ts",
     "test:all": "npm run check && npm test && npm run build"
   },
   "engines": {

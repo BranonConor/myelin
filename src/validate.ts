@@ -100,6 +100,23 @@ export function validateDocument(
     }
   }
 
+  for (const token of document.designTokens) {
+    validateCssToken(token.name, token.value, token.span, diagnostics);
+  }
+
+  visitElements(document.structure, (element) => {
+    if (element.kind !== "image") return;
+    const source = element.properties.find((property) => property.name === "src");
+    if (source && (typeof source.value !== "string" || !isSafeUrl(source.value))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2020",
+        `Image \`${element.id}\` has an unsafe or unsupported URL.`,
+        source.span,
+        "Use an http(s), root-relative, path-relative, or fragment URL.",
+      ));
+    }
+  });
+
   if (document.softIntents.length > 0) {
     if (!options.resolution && !options.allowUnresolved) {
       diagnostics.push(errorDiagnostic(
@@ -138,6 +155,11 @@ function validateResolution(
       diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
     }
   }
+  for (const decision of resolution.decisions) {
+    for (const [name, value] of Object.entries(decision.values)) {
+      validateCssToken(name, value, document.span, diagnostics);
+    }
+  }
 }
 
 function matchesType(value: Literal | undefined, type: "string" | "number" | "boolean"): boolean {
@@ -149,4 +171,42 @@ function visitElements(elements: UiElement[], visitor: (element: UiElement) => v
     visitor(element);
     visitElements(element.children, visitor);
   }
+}
+
+function validateCssToken(
+  name: string,
+  value: Literal,
+  span: MyelinDocument["span"],
+  diagnostics: Diagnostic[],
+): void {
+  if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/i.test(name)) {
+    diagnostics.push(errorDiagnostic("MYL2021", `Design token name \`${name}\` is not safe for CSS output.`, span));
+  }
+  if (typeof value === "string" && (
+    /[{};]/.test(value)
+    || /\/\*|\*\//.test(value)
+    || /url\s*\(/i.test(value)
+    || /expression\s*\(|@import/i.test(value)
+    || /[\u0000-\u001f\u007f]/.test(value)
+  )) {
+    diagnostics.push(errorDiagnostic(
+      "MYL2022",
+      `Design token \`${name}\` contains unsupported CSS syntax.`,
+      span,
+      "Token values must be inert CSS values and cannot contain declarations, blocks, comments, or url().",
+    ));
+  }
+}
+
+function isSafeUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (
+    !trimmed
+    || trimmed.startsWith("//")
+    || trimmed.includes("\\")
+    || /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(trimmed)
+    || /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) return false;
+  if (/^(?:https?:|\/|\.{1,2}\/|#)/i.test(trimmed)) return true;
+  return !trimmed.includes(":");
 }

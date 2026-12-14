@@ -1,4 +1,7 @@
+import path from "node:path";
+import { compilerIdentity } from "../compiler.js";
 import type { VanillaTargetConfig } from "../config.js";
+import { hashValue } from "../hash.js";
 import type {
   ActionDeclaration,
   Literal,
@@ -50,11 +53,34 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       {
         path: "myelin.manifest.json",
         content: `${JSON.stringify({
+          generatedBy: compilerIdentity.name,
           sourceHash: program.document.sourceHash,
-          resolutionHash: program.resolution?.sourceHash ?? null,
+          compiler: compilerIdentity,
+          source: {
+            file: portableSourceName(program.document.sourceFile),
+            hash: program.document.sourceHash,
+          },
+          resolutionHash: program.resolution ? hashValue(program.resolution) : null,
           target: config.id,
-          generatedBy: "myelin",
+          targetConfigHash: hashValue(config),
+          semantics: {
+            invariants: {
+              mode: "declarative-only",
+              declarations: program.document.invariants.map(({ description, expression }) => ({ description, expression })),
+            },
+            behaviorGuards: "unsupported",
+            accessibility: program.document.accessibility
+              ? {
+                  standard: program.document.accessibility.standard ?? null,
+                  requirements: program.document.accessibility.requirements,
+                }
+              : null,
+          },
         }, null, 2)}\n`,
+      },
+      {
+        path: "myelin.sources.json",
+        content: `${JSON.stringify(createSourceMap(program), null, 2)}\n`,
       },
     ];
     if (!inline) files.push({ path: "styles.css", content: css });
@@ -64,7 +90,11 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
 
 function renderElement(element: UiElement): string {
   const properties = Object.fromEntries(element.properties.map((property) => [property.name, property.value]));
-  const attributes = [`id="${escapeHtml(element.id)}"`, `data-myelin-kind="${element.kind}"`];
+  const attributes = [
+    `id="${escapeHtml(element.id)}"`,
+    `data-myelin-kind="${element.kind}"`,
+    `data-myelin-source="element:${escapeHtml(element.id)}"`,
+  ];
   if (properties.action) attributes.push(`data-action="${escapeHtml(String(properties.action))}"`);
   if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
 
@@ -188,4 +218,54 @@ function escapeHtml(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function portableSourceName(file: string): string {
+  if (path.isAbsolute(file)) return path.basename(file);
+  if (path.win32.isAbsolute(file)) return path.win32.basename(file);
+  return file.replaceAll("\\", "/");
+}
+
+function createSourceMap(program: ResolvedMyelin): object {
+  const elements: Record<string, object> = {};
+  const visit = (element: UiElement): void => {
+    elements[element.id] = { kind: element.kind, span: sourceSpan(element.span) };
+    element.children.forEach(visit);
+  };
+  program.document.structure.forEach(visit);
+  return {
+    version: 1,
+    source: {
+      file: portableSourceName(program.document.sourceFile),
+      hash: program.document.sourceHash,
+    },
+    elements,
+    state: Object.fromEntries(program.document.state.map((declaration) => [
+      declaration.name,
+      { type: declaration.valueType, span: sourceSpan(declaration.span) },
+    ])),
+    actions: Object.fromEntries(program.document.actions.map((action) => [
+      action.name,
+      {
+        span: sourceSpan(action.span),
+        operations: action.operations.map((operation) => ({
+          kind: operation.kind,
+          state: operation.state,
+          span: sourceSpan(operation.span),
+        })),
+      },
+    ])),
+    invariants: program.document.invariants.map((invariant) => ({
+      description: invariant.description,
+      expression: invariant.expression,
+      span: sourceSpan(invariant.span),
+    })),
+  };
+}
+
+function sourceSpan(span: UiElement["span"]): object {
+  return {
+    start: { line: span.start.line, column: span.start.column, offset: span.start.offset },
+    end: { line: span.end.line, column: span.end.column, offset: span.end.offset },
+  };
 }

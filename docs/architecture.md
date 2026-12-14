@@ -136,6 +136,12 @@ Framework adapters may be valuable later for SSR, hydration, established compone
 
 Generation is a compiler operation, not an agent-generation operation. The backend receives typed resolved data and emits files without model participation. The adapter boundary remains clean so future integrations do not contaminate authored product semantics.
 
+### Semantic conformance suite
+
+`test/conformance` defines backend-neutral fixtures containing Myelin source, an optional approved resolution, expected validation diagnostics, generated artifacts, and observable runtime state transitions. Every successful fixture is built twice in separate directories and compared byte-for-byte. The vanilla backend is the only current consumer and remains the semantic reference.
+
+Future target adapters must run these same fixtures through their backend and demonstrate equivalent structure, styling tokens, accessibility metadata, state transitions, and event behavior. Adapter-specific serialization may differ, but the fixture's observable assertions may not be weakened. This is a compatibility requirement for future adapters, not a claim that any non-vanilla adapter exists today.
+
 ## IDE-first and agent-first workflows
 
 Both workflows use the same `.myl` source, AST, checker, lock schema, and vanilla compiler.
