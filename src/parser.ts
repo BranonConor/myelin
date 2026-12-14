@@ -216,6 +216,7 @@ class Parser {
         structure: [],
         actions: [],
         invariants: [],
+        accessibility: undefined,
         span: this.spanFrom(start, name),
       };
     }
@@ -227,6 +228,7 @@ class Parser {
     const structure: StructuralNode[] = [];
     const actions: ActionDeclaration[] = [];
     const invariants: InvariantDeclaration[] = [];
+    let accessibility: AccessibilityDeclaration | undefined;
     while (!this.at("dedent") && !this.at("eof")) {
       this.skipNewlines();
       if (this.at("dedent") || this.at("eof")) break;
@@ -245,6 +247,7 @@ class Parser {
         case "structure": structure.push(...this.parseStructure()); break;
         case "behavior": actions.push(...this.parseBehavior()); break;
         case "invariant": invariants.push(this.parseInvariant()); break;
+        case "accessibility": accessibility = this.parseAccessibility(); break;
         default:
           this.report("MYL1104", `Unknown component declaration \`${keyword.value}\`.`, keyword.span);
           this.recoverLine();
@@ -263,6 +266,7 @@ class Parser {
       structure,
       actions,
       invariants,
+      accessibility,
       span: this.spanFrom(start, end),
     };
   }

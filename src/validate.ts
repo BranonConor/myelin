@@ -59,7 +59,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   if (languageVersion === "0.1") {
     validateLegacyLanguage(document, diagnostics);
   } else {
-    validateTypedLanguage(document, diagnostics, names, state, derived, actions);
+    validateTypedLanguage(document, diagnostics, names, state, derived, actions, languageVersion !== "0.3");
   }
 
   function validateCompositionVersion(
@@ -89,29 +89,6 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
         diagnostics.push(errorDiagnostic("MYL3018", "Typed action parameters and event emission require languageVersion 0.3.", compositionAction.span));
       }
       return;
-    }
-    for (const component of document.components) {
-      diagnostics.push(errorDiagnostic(
-        "MYL4090",
-        `Component \`${component.name}\` parsed successfully, but static component checking is not implemented by this slice.`,
-        component.span,
-        "This slice implements the project graph and component AST only.",
-      ));
-    }
-    for (const node of compositionNodes) {
-      diagnostics.push(errorDiagnostic(
-        "MYL4090",
-        `\`${node.nodeKind}\` parsed successfully, but component execution semantics are not implemented by this slice.`,
-        node.span,
-        "The 0.3 build fails closed until the static component checker and runtime slices land.",
-      ));
-    }
-    if (compositionAction) {
-      diagnostics.push(errorDiagnostic(
-        "MYL4090",
-        `Action \`${compositionAction.name}\` uses component event syntax, but event checking and delivery are not implemented by this slice.`,
-        compositionAction.span,
-      ));
     }
   }
 
@@ -215,6 +192,7 @@ function validateTypedLanguage(
   state: Map<string, MyelinDocument["state"][number]>,
   derived: Map<string, MyelinDocument["derived"][number]>,
   actions: Map<string, MyelinDocument["actions"][number]>,
+  validateStructureBindings = true,
 ): void {
   const environment = { names, diagnostics };
   for (const declaration of document.state) {
@@ -232,7 +210,7 @@ function validateTypedLanguage(
     checkConstantFinite(declaration.expression, diagnostics);
   }
   validateDerivedCycles(document, derived, diagnostics);
-  visitNodes(document.structure, (node) => {
+  if (validateStructureBindings) visitNodes(document.structure, (node) => {
     if (node.nodeKind === "condition") {
       const type = checkExpression(node.expression, environment);
       if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Structural conditions must be boolean.", node.expression.span));
@@ -261,8 +239,11 @@ function validateTypedLanguage(
     }
   });
   for (const action of document.actions) {
+    const actionNames = new Map(names);
+    if (action.parameter) actionNames.set(action.parameter.name, action.parameter.valueType);
+    const actionEnvironment = { names: actionNames, diagnostics };
     if (action.guard) {
-      const type = checkExpression(action.guard.expression, environment);
+      const type = checkExpression(action.guard.expression, actionEnvironment);
       if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Action guards must be boolean.", action.guard.expression.span));
       checkConstantFinite(action.guard.expression, diagnostics);
     }
@@ -275,7 +256,7 @@ function validateTypedLanguage(
       if (operation.kind === "toggle") {
         if (!isBoolean(declaration.valueType)) diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${typeName(declaration.valueType)}.`, operation.span));
       } else if (operation.value) {
-        const type = checkExpression(operation.value, environment, declaration.valueType);
+        const type = checkExpression(operation.value, actionEnvironment, declaration.valueType);
         if (type && !assignable(type, declaration.valueType)) {
           diagnostics.push(errorDiagnostic("MYL3003", `Set expression has type ${typeName(type)}; expected ${typeName(declaration.valueType)}.`, operation.value.span));
         }

@@ -274,6 +274,7 @@ export interface ComponentDeclaration {
   structure: StructuralNode[];
   actions: ActionDeclaration[];
   invariants: InvariantDeclaration[];
+  accessibility?: AccessibilityDeclaration;
   span: SourceSpan;
 }
 

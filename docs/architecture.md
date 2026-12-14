@@ -82,14 +82,14 @@ The arrows to the resolver exist only during an explicit resolution operation. T
   ordering/hashing, graph-aware source identity, and parser/formatter/tooling
   awareness for accepted component syntax.
 
-The 0.3 foundation deliberately fails closed with `MYL4090` before static
-component checking or runtime generation. It does not claim support for slot
-projection, event delivery, keyed reconciliation, or component execution. The
-next dependent slice is the static component checker: lexical namespaces,
-inputs/defaults, local state, component uses, root rules, privacy, and
-composition-cycle checks. Lock v1 remains the accepted approval artifact; the
-graph identity exposed by this slice is only an input for the later lock-v2
-approval work.
+The 0.3 checker resolves the complete deterministic module graph and validates
+component contracts, lexical privacy, input/slot/event wiring, keyed-list
+identity rules, and composition cycles. `myelin check` accepts statically valid
+0.3 projects. `myelin build` deliberately remains fail-closed with `MYL4090`
+for executable component composition because slot projection, event delivery,
+component-local runtime state, and keyed DOM reconciliation land in later
+slices. Lock v1 remains the accepted approval artifact; graph-bound lock v2 is
+still required before 0.3 soft intent can build.
 
 **Future product expansion**
 
