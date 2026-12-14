@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Nested Core concept</title>
+  <path d="M7 51V13h9l16 21 16-21h9v38H47V29L32 48 17 29v22H7Z" fill="#382B73"/>
+  <path d="M17 51V29l15 19 15-19v22h-7V46l-8 10-8-10v5h-7Z" fill="#7559C7"/>
+  <path d="m27.5 42 4.5 6 4.5-6-4.5-6-4.5 6Z" fill="#F2A65A"/>
+</svg>
