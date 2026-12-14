@@ -2,14 +2,14 @@ import { pathToFileURL } from "node:url";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ts from "typescript";
-import type { PromptScriptConfig, TargetConfig } from "./config.js";
-import { PromptScriptError, errorDiagnostic } from "./diagnostics.js";
+import type { MyelinConfig, TargetConfig } from "./config.js";
+import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 
 const configNames = [
-  "promptscript.config.ts",
-  "promptscript.config.mjs",
-  "promptscript.config.js",
-  "promptscript.config.json",
+  "myelin.config.ts",
+  "myelin.config.mjs",
+  "myelin.config.js",
+  "myelin.config.json",
 ];
 
 export async function findConfig(cwd: string): Promise<string | undefined> {
@@ -25,7 +25,7 @@ export async function findConfig(cwd: string): Promise<string | undefined> {
   return undefined;
 }
 
-export async function loadConfig(configPath: string): Promise<PromptScriptConfig> {
+export async function loadConfig(configPath: string): Promise<MyelinConfig> {
   const absolute = path.resolve(configPath);
   let value: unknown;
   if (absolute.endsWith(".json")) {
@@ -43,8 +43,8 @@ export async function loadConfig(configPath: string): Promise<PromptScriptConfig
     });
     const errors = transpiled.diagnostics?.filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error) ?? [];
     if (errors.length > 0) {
-      throw new PromptScriptError("Invalid TypeScript configuration.", errors.map((diagnostic) =>
-        errorDiagnostic("PS3001", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))));
+      throw new MyelinError("Invalid TypeScript configuration.", errors.map((diagnostic) =>
+        errorDiagnostic("MYL3001", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))));
     }
     const url = `data:text/javascript;base64,${Buffer.from(transpiled.outputText).toString("base64")}`;
     value = (await import(url)).default;
@@ -54,12 +54,12 @@ export async function loadConfig(configPath: string): Promise<PromptScriptConfig
   return validateConfig(value, absolute);
 }
 
-function validateConfig(value: unknown, file: string): PromptScriptConfig {
+function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!isRecord(value)) {
     throw configError(file, "Configuration must export a default object.");
   }
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
-    throw configError(file, "`entries` must be an array of PromptScript file paths.");
+    throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
   if (!Array.isArray(value.targets) || !value.targets.every(isTarget)) {
     throw configError(file, "`targets` must contain valid vanilla or React target objects.");
@@ -73,7 +73,7 @@ function validateConfig(value: unknown, file: string): PromptScriptConfig {
   if (!["cli", "ide", "external"].includes(String(value.resolution.harness.mode))) {
     throw configError(file, "`resolution.harness.mode` must be cli, ide, or external.");
   }
-  return value as unknown as PromptScriptConfig;
+  return value as unknown as MyelinConfig;
 }
 
 function isTarget(value: unknown): value is TargetConfig {
@@ -87,8 +87,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function configError(file: string, message: string): PromptScriptError {
-  return new PromptScriptError("Invalid PromptScript configuration.", [
-    errorDiagnostic("PS3000", `${file}: ${message}`),
+function configError(file: string, message: string): MyelinError {
+  return new MyelinError("Invalid Myelin configuration.", [
+    errorDiagnostic("MYL3000", `${file}: ${message}`),
   ]);
 }

@@ -1,5 +1,5 @@
 import type {
-  PromptScriptDocument,
+  MyelinDocument,
   ResolutionDecision,
   ResolutionLock,
   SoftIntent,
@@ -14,11 +14,11 @@ export interface ResolutionContext {
 export interface AgentResolver {
   readonly id: string;
   readonly version: string;
-  resolve(document: PromptScriptDocument, context: ResolutionContext): Promise<ResolutionDecision[]>;
+  resolve(document: MyelinDocument, context: ResolutionContext): Promise<ResolutionDecision[]>;
 }
 
 export async function createResolutionLock(
-  document: PromptScriptDocument,
+  document: MyelinDocument,
   resolver: AgentResolver,
   context: ResolutionContext,
 ): Promise<ResolutionLock> {
@@ -36,7 +36,7 @@ export class MockResolver implements AgentResolver {
   readonly id = "mock";
   readonly version = "1";
 
-  async resolve(document: PromptScriptDocument): Promise<ResolutionDecision[]> {
+  async resolve(document: MyelinDocument): Promise<ResolutionDecision[]> {
     return document.softIntents.map((intent) => this.resolveIntent(intent));
   }
 

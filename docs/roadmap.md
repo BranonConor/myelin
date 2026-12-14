@@ -1,4 +1,4 @@
-# Limitations and roadmap
+# Myelin limitations and roadmap
 
 ## Deliberate MVP limitations
 
@@ -22,7 +22,7 @@
 4. Add state-dependent visibility, text, attributes, and repeated data.
 5. Expand accessibility validation with semantic heading and landmark checks.
 6. Add a deterministic React/TSX backend with golden tests.
-7. Add `promptscript format` and a language server with diagnostics.
+7. Add `myelin format` and a language server with diagnostics.
 8. Define lock provenance, approval, and CI policy.
 9. Add a visual resolved-IR inspector that shows source, decisions, and preview together.
 10. Version the language and backend capability contracts independently.

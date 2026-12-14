@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { parsePromptScript } from "../src/parser.js";
+import { parseMyelin } from "../src/parser.js";
 
 test("parses soft and strict declarations into separate AST fields", async () => {
-  const source = await readFile(new URL("../examples/calm-journal.ps", import.meta.url), "utf8");
-  const result = parsePromptScript(source, "calm-journal.ps");
+  const source = await readFile(new URL("../examples/calm-journal.myl", import.meta.url), "utf8");
+  const result = parseMyelin(source, "calm-journal.myl");
 
   assert.deepEqual(result.diagnostics, []);
   assert.ok(result.document);
@@ -19,9 +19,9 @@ test("parses soft and strict declarations into separate AST fields", async () =>
 });
 
 test("returns useful parser diagnostics for malformed source", () => {
-  const result = parsePromptScript('app "Broken" {\nstate { count number = 0 }\n}', "broken.ps");
+  const result = parseMyelin('app "Broken" {\nstate { count number = 0 }\n}', "broken.myl");
 
   assert.equal(result.document, undefined);
-  assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === "PS1132"));
-  assert.equal(result.diagnostics[0]?.span?.start.file, "broken.ps");
+  assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === "MYL1132"));
+  assert.equal(result.diagnostics[0]?.span?.start.file, "broken.myl");
 });

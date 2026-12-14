@@ -1,16 +1,18 @@
-# PromptScript language overview (v0.1)
+# Myelin language overview (v0.1)
 
 ## Goals and non-goals
 
-PromptScript is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics.
+Myelin is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics.
 
 The MVP is not a general-purpose language, a replacement for JavaScript, or a claim that visual quality can be made deterministic. It is a bounded declarative language with an explicit phase where an agent may exercise judgment.
 
 ## Source model
 
+Myelin files use the `.myl` extension. It is concise, unambiguously tied to the language name, and unlikely to be confused with a general-purpose implementation language.
+
 Each file contains one application:
 
-```promptscript
+```myelin
 app "Application name" {
   # declarations
 }
@@ -22,7 +24,7 @@ Comments begin with `#` and continue to the end of the line. Declarations are li
 
 Soft declarations are proposals for an agent resolver, not compiler instructions.
 
-```promptscript
+```myelin
 feel "calm, trustworthy, and editorial"
 prefer typography "serif-forward, readable, and unhurried"
 ```
@@ -37,7 +39,7 @@ The MVP resolver contract emits design-token-like values because that is enough 
 
 `structure` defines a portable semantic UI tree:
 
-```promptscript
+```myelin
 structure {
   screen home {
     section hero {
@@ -63,7 +65,7 @@ Element IDs are globally unique within a file.
 
 ### State
 
-```promptscript
+```myelin
 state {
   submitted: boolean = false
   count: number = 0
@@ -75,7 +77,7 @@ The supported types are `boolean`, `number`, and `string`. Initial values are ty
 
 ### Behavior
 
-```promptscript
+```myelin
 behavior {
   action submitForm {
     set submitted = true
@@ -91,7 +93,7 @@ The behavior model is deliberately small: no arbitrary code, network requests, l
 
 ### Invariants
 
-```promptscript
+```myelin
 invariant "Saving records an entry" assert action.save implies count >= 1
 ```
 
@@ -99,7 +101,7 @@ The parser preserves the description and assertion text in the AST. v0.1 does **
 
 ### Accessibility
 
-```promptscript
+```myelin
 accessibility {
   standard "WCAG 2.2 AA"
   require "keyboard-navigation"
@@ -112,7 +114,7 @@ The block records the target standard and named requirements. The strict validat
 
 ### Responsive layout
 
-```promptscript
+```myelin
 responsive {
   breakpoint compact max 640 {
     stack hero
@@ -126,7 +128,7 @@ Breakpoint widths must be positive. Rules must reference existing element IDs. T
 
 ### Design tokens
 
-```promptscript
+```myelin
 design {
   token color.background = "#f5f2ea"
   token radius.control = "12px"
@@ -137,11 +139,11 @@ Strict authored tokens override values proposed by a resolver. This lets a desig
 
 ## Why targets are not source syntax
 
-Compiler targets live in project configuration, not `.ps` files. The authored source describes product semantics; React, vanilla DOM, styling strategy, and output directories are deployment concerns.
+Compiler targets live in project configuration, not `.myl` files. The authored source describes product semantics; React, vanilla DOM, styling strategy, and output directories are deployment concerns.
 
 Keeping those concerns separate provides:
 
-1. Portability: the same `.ps` file can be compiled by multiple backends.
+1. Portability: the same `.myl` file can be compiled by multiple backends.
 2. Review clarity: a framework migration does not rewrite product semantics.
 3. Agent discipline: resolvers cannot hide framework code inside product intent.
 4. Testing: target backends can be compared against one resolved IR.

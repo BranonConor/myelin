@@ -4,9 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDocument } from "./build.js";
 import { findConfig, loadConfig } from "./config-loader.js";
-import type { PromptScriptConfig } from "./config.js";
-import { formatDiagnostic, PromptScriptError, errorDiagnostic } from "./diagnostics.js";
-import { parsePromptScript } from "./parser.js";
+import type { MyelinConfig } from "./config.js";
+import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
+import { parseMyelin } from "./parser.js";
 import {
   createResolutionLock,
   MockResolver,
@@ -24,7 +24,7 @@ interface Arguments {
 
 async function main(): Promise<void> {
   const args = parseArguments(process.argv.slice(2));
-  if (!args.command || args.flags.has("help") || args.command === "help") {
+  if (!args.command || args.command === "--help" || args.flags.has("help") || args.command === "help") {
     printHelp();
     return;
   }
@@ -51,8 +51,8 @@ async function main(): Promise<void> {
       });
       break;
     default:
-      throw new PromptScriptError(`Unknown command: ${args.command}`, [
-        errorDiagnostic("PS0001", `Unknown command \`${args.command}\`.`),
+      throw new MyelinError(`Unknown command: ${args.command}`, [
+        errorDiagnostic("MYL0001", `Unknown command \`${args.command}\`.`),
       ]);
   }
 }
@@ -73,20 +73,20 @@ async function parseCommand(file: string, json: boolean): Promise<void> {
 async function checkCommand(file: string, allowUnresolved: boolean): Promise<void> {
   const document = await readDocument(file);
   const validation = validateDocument(document, { allowUnresolved });
-  if (!validation.valid) throw new PromptScriptError("PromptScript validation failed.", validation.diagnostics);
+  if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   console.log(`Checked ${file}: valid`);
 }
 
 async function resolveCommand(
   file: string,
-  config: PromptScriptConfig | undefined,
+  config: MyelinConfig | undefined,
   cwd: string,
   explicitLock?: string,
 ): Promise<void> {
   const document = await readDocument(file);
   const strictValidation = validateDocument(document, { allowUnresolved: true });
   if (!strictValidation.valid) {
-    throw new PromptScriptError("PromptScript validation failed.", strictValidation.diagnostics);
+    throw new MyelinError("Myelin validation failed.", strictValidation.diagnostics);
   }
   const resolver = await loadResolver(config, cwd);
   const lock = await createResolutionLock(document, resolver, {
@@ -104,18 +104,18 @@ async function resolveCommand(
 
 async function buildCommand(
   file: string | undefined,
-  config: PromptScriptConfig | undefined,
+  config: MyelinConfig | undefined,
   cwd: string,
   options: { lock?: string; allowUnresolved: boolean },
 ): Promise<void> {
   if (!file) {
-    throw new PromptScriptError("No build entry was provided.", [
-      errorDiagnostic("PS0003", "Pass a source file or declare `entries` in promptscript.config.ts."),
+    throw new MyelinError("No build entry was provided.", [
+      errorDiagnostic("MYL0003", "Pass a source file or declare `entries` in myelin.config.ts."),
     ]);
   }
   if (!config) {
-    throw new PromptScriptError("No PromptScript configuration found.", [
-      errorDiagnostic("PS0004", "Create promptscript.config.ts or pass `--config <path>`."),
+    throw new MyelinError("No Myelin configuration found.", [
+      errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
   const document = await readDocument(file);
@@ -135,8 +135,8 @@ async function readDocument(file: string) {
   const source = await readFile(absolute, "utf8");
   const relative = path.relative(process.cwd(), absolute);
   const sourceName = relative && !relative.startsWith("..") ? relative : absolute;
-  const result = parsePromptScript(source, sourceName);
-  if (!result.document) throw new PromptScriptError("PromptScript parsing failed.", result.diagnostics);
+  const result = parseMyelin(source, sourceName);
+  if (!result.document) throw new MyelinError("Myelin parsing failed.", result.diagnostics);
   return result.document;
 }
 
@@ -149,27 +149,27 @@ async function readLock(file: string): Promise<ResolutionLock | undefined> {
   }
 }
 
-async function loadResolver(config: PromptScriptConfig | undefined, cwd: string): Promise<AgentResolver> {
+async function loadResolver(config: MyelinConfig | undefined, cwd: string): Promise<AgentResolver> {
   const provider = config?.resolution.provider;
   if (!provider || provider.adapter === "mock") return new MockResolver();
   if (!provider.module) {
-    throw new PromptScriptError("Resolver module is missing.", [
-      errorDiagnostic("PS3100", `Provider \`${provider.adapter}\` requires a module path.`),
+    throw new MyelinError("Resolver module is missing.", [
+      errorDiagnostic("MYL3100", `Provider \`${provider.adapter}\` requires a module path.`),
     ]);
   }
   const moduleUrl = pathToFileURL(path.resolve(cwd, provider.module)).href;
   const loaded = await import(moduleUrl) as { createResolver?: ResolverFactory; default?: ResolverFactory };
   const factory = loaded.createResolver ?? loaded.default;
   if (typeof factory !== "function") {
-    throw new PromptScriptError("Resolver module is invalid.", [
-      errorDiagnostic("PS3101", "Resolver modules must export `createResolver(options)` or a default factory."),
+    throw new MyelinError("Resolver module is invalid.", [
+      errorDiagnostic("MYL3101", "Resolver modules must export `createResolver(options)` or a default factory."),
     ]);
   }
   return factory(provider.options);
 }
 
-function defaultLockPath(file: string, config: PromptScriptConfig | undefined, cwd: string): string {
-  const directory = config?.resolution.lockDirectory ?? ".promptscript";
+function defaultLockPath(file: string, config: MyelinConfig | undefined, cwd: string): string {
+  const directory = config?.resolution.lockDirectory ?? ".myelin";
   const base = path.basename(file, path.extname(file));
   return path.resolve(cwd, directory, `${base}.lock.json`);
 }
@@ -177,8 +177,8 @@ function defaultLockPath(file: string, config: PromptScriptConfig | undefined, c
 function requiredFile(args: Arguments): string {
   const file = args.positional[0];
   if (!file) {
-    throw new PromptScriptError("A source file is required.", [
-      errorDiagnostic("PS0002", `Usage: promptscript ${args.command} <file>`),
+    throw new MyelinError("A source file is required.", [
+      errorDiagnostic("MYL0002", `Usage: myelin ${args.command} <file>`),
     ]);
   }
   return file;
@@ -212,20 +212,20 @@ function flagString(args: Arguments, name: string): string | undefined {
 }
 
 function printHelp(): void {
-  console.log(`PromptScript v0.1
+  console.log(`Myelin v0.1
 
 Usage:
-  promptscript parse <file> [--json]
-  promptscript check <file> [--allow-unresolved]
-  promptscript resolve <file> [--config <file>] [--lock <file>]
-  promptscript build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
+  myelin parse <file> [--json]
+  myelin check <file> [--allow-unresolved]
+  myelin resolve <file> [--config <file>] [--lock <file>]
+  myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
 uses backend defaults and should only be used for exploration.`);
 }
 
 main().catch((error: unknown) => {
-  if (error instanceof PromptScriptError) {
+  if (error instanceof MyelinError) {
     console.error(error.message);
     for (const diagnostic of error.diagnostics) console.error(formatDiagnostic(diagnostic));
   } else if (error instanceof Error) {

@@ -1,21 +1,21 @@
 # Target and agent configuration
 
-PromptScript discovers these files in order:
+Myelin discovers these files in order:
 
-1. `promptscript.config.ts`
-2. `promptscript.config.mjs`
-3. `promptscript.config.js`
-4. `promptscript.config.json`
+1. `myelin.config.ts`
+2. `myelin.config.mjs`
+3. `myelin.config.js`
+4. `myelin.config.json`
 
 An explicit `--config` path overrides discovery.
 
 ## Typed configuration
 
 ```ts
-import type { PromptScriptConfig } from "./src/config.js";
+import type { MyelinConfig } from "./src/config.js";
 
 export default {
-  entries: ["examples/calm-journal.ps"],
+  entries: ["examples/calm-journal.myl"],
   targets: [
     {
       id: "web",
@@ -33,7 +33,7 @@ export default {
     },
   ],
   resolution: {
-    lockDirectory: ".promptscript",
+    lockDirectory: ".myelin",
     provider: {
       adapter: "mock",
     },
@@ -41,7 +41,7 @@ export default {
       mode: "cli",
     },
   },
-} satisfies PromptScriptConfig;
+} satisfies MyelinConfig;
 ```
 
 The TypeScript loader supports data-oriented config files. Type-only imports are erased before evaluation. Runtime relative imports from a transpiled TypeScript data URL are intentionally not supported in v0.1; use a JavaScript config if runtime composition is necessary.
@@ -66,7 +66,7 @@ All targets have:
 }
 ```
 
-The vanilla backend is implemented. It emits `index.html`, `app.js`, `promptscript.manifest.json`, and optionally `styles.css`.
+The vanilla backend is implemented. It emits `index.html`, `app.js`, `myelin.manifest.json`, and optionally `styles.css`.
 
 ### React
 
@@ -80,7 +80,7 @@ The vanilla backend is implemented. It emits `index.html`, `app.js`, `promptscri
 }
 ```
 
-The type and adapter exist to establish the configuration shape. Generation fails explicitly with `PS4001` in v0.1.
+The type and adapter exist to establish the configuration shape. Generation fails explicitly with `MYL4001` in v0.1.
 
 ## Resolution provider
 
@@ -95,7 +95,7 @@ An external provider names a local module:
 ```ts
 provider: {
   adapter: "company-design-agent",
-  module: "./tools/promptscript-resolver.mjs",
+  module: "./tools/myelin-resolver.mjs",
   options: {
     model: "configured-outside-source",
   },
@@ -109,19 +109,19 @@ interface AgentResolver {
   readonly id: string;
   readonly version: string;
   resolve(
-    document: PromptScriptDocument,
+    document: MyelinDocument,
     context: ResolutionContext,
   ): Promise<ResolutionDecision[]>;
 }
 ```
 
-Credentials belong in the adapter's environment or host credential system, never in `.ps` source or committed configuration.
+Credentials belong in the adapter's environment or host credential system, never in `.myl` source or committed configuration.
 
 ## Harness mode
 
 `resolution.harness.mode` documents the execution owner:
 
-- `cli`: the PromptScript CLI loads and invokes the adapter.
+- `cli`: the Myelin CLI loads and invokes the adapter.
 - `ide`: an IDE integration presents intents and writes a contract-compatible lock.
 - `external`: an agent session or automation resolves intents outside the compiler process.
 

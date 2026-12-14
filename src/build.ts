@@ -1,12 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { PromptScriptConfig, TargetConfig } from "./config.js";
-import { PromptScriptError, errorDiagnostic } from "./diagnostics.js";
+import type { MyelinConfig, TargetConfig } from "./config.js";
+import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
 import { ReactBackend } from "./targets/react.js";
 import type { GeneratedFile } from "./targets/types.js";
 import { VanillaBackend } from "./targets/vanilla.js";
-import type { PromptScriptDocument, ResolutionLock } from "./types.js";
+import type { MyelinDocument, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
 
 export interface BuildOutput {
@@ -15,14 +15,14 @@ export interface BuildOutput {
 }
 
 export async function buildDocument(
-  document: PromptScriptDocument,
+  document: MyelinDocument,
   resolution: ResolutionLock | undefined,
-  config: PromptScriptConfig,
+  config: MyelinConfig,
   root: string,
   allowUnresolved = false,
 ): Promise<BuildOutput[]> {
   const validation = validateDocument(document, { resolution, allowUnresolved });
-  if (!validation.valid) throw new PromptScriptError("PromptScript validation failed.", validation.diagnostics);
+  if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   const program = materializeResolvedDocument(document, resolution);
   const outputs: BuildOutput[] = [];
 
@@ -50,8 +50,8 @@ function generateTarget(
     case "react":
       return new ReactBackend().generate(program, target);
     default:
-      throw new PromptScriptError("Unknown compiler target.", [
-        errorDiagnostic("PS4000", `Unknown target type: ${(target as TargetConfig).type}`),
+      throw new MyelinError("Unknown compiler target.", [
+        errorDiagnostic("MYL4000", `Unknown target type: ${(target as TargetConfig).type}`),
       ]);
   }
 }

@@ -1,14 +1,14 @@
 import type {
   Literal,
-  PromptScriptDocument,
+  MyelinDocument,
   ResolutionLock,
-  ResolvedPromptScript,
+  ResolvedMyelin,
 } from "./types.js";
 
 export function materializeResolvedDocument(
-  document: PromptScriptDocument,
+  document: MyelinDocument,
   resolution?: ResolutionLock,
-): ResolvedPromptScript {
+): ResolvedMyelin {
   const tokens: Record<string, Literal> = {};
   for (const decision of resolution?.decisions ?? []) {
     Object.assign(tokens, decision.values);
@@ -17,7 +17,7 @@ export function materializeResolvedDocument(
     tokens[token.name] = token.value;
   }
   return {
-    kind: "ResolvedPromptScript",
+    kind: "ResolvedMyelin",
     document,
     resolution,
     tokens,

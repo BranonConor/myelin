@@ -2,7 +2,7 @@ import type { VanillaTargetConfig } from "../config.js";
 import type {
   ActionDeclaration,
   Literal,
-  ResolvedPromptScript,
+  ResolvedMyelin,
   UiElement,
 } from "../types.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
@@ -21,7 +21,7 @@ const defaultTokens: Record<string, Literal> = {
 export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
   readonly type = "vanilla" as const;
 
-  generate(program: ResolvedPromptScript, config: VanillaTargetConfig): GeneratedFile[] {
+  generate(program: ResolvedMyelin, config: VanillaTargetConfig): GeneratedFile[] {
     const tokens = { ...defaultTokens, ...program.tokens };
     const body = program.document.structure.map(renderElement).join("\n");
     const css = renderCss(program, tokens);
@@ -48,12 +48,12 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       { path: "index.html", content: html },
       { path: "app.js", content: js },
       {
-        path: "promptscript.manifest.json",
+        path: "myelin.manifest.json",
         content: `${JSON.stringify({
           sourceHash: program.document.sourceHash,
           resolutionHash: program.resolution?.sourceHash ?? null,
           target: config.id,
-          generatedBy: "promptscript",
+          generatedBy: "myelin",
         }, null, 2)}\n`,
       },
     ];
@@ -64,7 +64,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
 
 function renderElement(element: UiElement): string {
   const properties = Object.fromEntries(element.properties.map((property) => [property.name, property.value]));
-  const attributes = [`id="${escapeHtml(element.id)}"`, `data-ps-kind="${element.kind}"`];
+  const attributes = [`id="${escapeHtml(element.id)}"`, `data-myelin-kind="${element.kind}"`];
   if (properties.action) attributes.push(`data-action="${escapeHtml(String(properties.action))}"`);
   if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
 
@@ -86,7 +86,7 @@ function renderElement(element: UiElement): string {
     case "button":
       return `<button type="button" ${attributes.join(" ")}>${content}</button>`;
     case "input":
-      return `<label class="ps-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} name="${escapeHtml(element.id)}"></label>`;
+      return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} name="${escapeHtml(element.id)}"></label>`;
     case "image":
       return `<img ${attributes.join(" ")} src="${escapeHtml(String(properties.src ?? ""))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
     case "list":
@@ -94,10 +94,10 @@ function renderElement(element: UiElement): string {
   }
 }
 
-function renderCss(program: ResolvedPromptScript, tokens: Record<string, Literal>): string {
+function renderCss(program: ResolvedMyelin, tokens: Record<string, Literal>): string {
   const customProperties = Object.entries(tokens)
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([name, value]) => `  --ps-${name.replaceAll(".", "-")}: ${String(value)};`)
+    .map(([name, value]) => `  --myelin-${name.replaceAll(".", "-")}: ${String(value)};`)
     .join("\n");
   const responsive = program.document.responsive.map((breakpoint) => {
     const rules = breakpoint.rules.map((rule) => {
@@ -116,37 +116,37 @@ ${customProperties}
 
 body {
   margin: 0;
-  color: var(--ps-color-text);
-  background: var(--ps-color-background);
-  font-family: var(--ps-font-body);
+  color: var(--myelin-color-text);
+  background: var(--myelin-color-background);
+  font-family: var(--myelin-font-body);
   line-height: 1.5;
 }
 
-[data-ps-kind="screen"] {
+[data-myelin-kind="screen"] {
   min-height: 100vh;
-  padding: var(--ps-space-page);
+  padding: var(--myelin-space-page);
 }
 
-[data-ps-kind="section"] {
+[data-myelin-kind="section"] {
   max-width: 72rem;
   margin: 0 auto;
   padding: 2rem;
-  background: var(--ps-color-surface);
+  background: var(--myelin-color-surface);
   border-radius: 18px;
 }
 
-h1, h2, h3, h4, h5, h6 { font-family: var(--ps-font-heading); }
-button, input { font: inherit; border-radius: var(--ps-radius-control); }
-button { padding: 0.7rem 1rem; border: 0; color: white; background: var(--ps-color-accent); cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--ps-color-accent); outline-offset: 3px; }
-.ps-field { display: grid; gap: 0.35rem; }
-.ps-field input { padding: 0.65rem; border: 1px solid color-mix(in srgb, var(--ps-color-text) 30%, transparent); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--myelin-font-heading); }
+button, input { font: inherit; border-radius: var(--myelin-radius-control); }
+button { padding: 0.7rem 1rem; border: 0; color: white; background: var(--myelin-color-accent); cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--myelin-color-accent); outline-offset: 3px; }
+.myelin-field { display: grid; gap: 0.35rem; }
+.myelin-field input { padding: 0.65rem; border: 1px solid color-mix(in srgb, var(--myelin-color-text) 30%, transparent); }
 
 ${responsive}
 `;
 }
 
-function renderScript(actions: ActionDeclaration[], stateDeclarations: ResolvedPromptScript["document"]["state"]): string {
+function renderScript(actions: ActionDeclaration[], stateDeclarations: ResolvedMyelin["document"]["state"]): string {
   const state = Object.fromEntries(stateDeclarations.map((declaration) => [declaration.name, declaration.initial]));
   const handlers = actions.map((action) => {
     const operations = action.operations.map((operation) => operation.kind === "toggle"
@@ -161,14 +161,14 @@ ${handlers}
 };
 
 function render() {
-  document.documentElement.dataset.promptscriptState = JSON.stringify(state);
+  document.documentElement.dataset.myelinState = JSON.stringify(state);
 }
 
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-action]");
   if (!trigger) return;
   const action = actions[trigger.dataset.action];
-  if (!action) throw new Error(\`Unknown PromptScript action: \${trigger.dataset.action}\`);
+  if (!action) throw new Error(\`Unknown Myelin action: \${trigger.dataset.action}\`);
   action();
 });
 

@@ -1,10 +1,18 @@
 {
-  "name": "promptscript",
+  "name": "myelin",
   "version": "0.1.0",
   "description": "An agent-oriented language for reviewable, deterministic software generation.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BranonConor/myelin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BranonConor/myelin/issues"
+  },
+  "homepage": "https://github.com/BranonConor/myelin#readme",
   "type": "module",
   "bin": {
-    "promptscript": "./dist/cli.js"
+    "myelin": "./dist/cli.js"
   },
   "exports": {
     ".": "./dist/index.js",

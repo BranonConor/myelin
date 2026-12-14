@@ -107,7 +107,7 @@ export function lex(source: string, file: string): LexResult {
         }
       }
       if (!closed) {
-        diagnostics.push(errorDiagnostic("PS1001", "Unterminated string literal.", { start, end: location() }));
+        diagnostics.push(errorDiagnostic("MYL1001", "Unterminated string literal.", { start, end: location() }));
       }
       emit("string", value, start);
       continue;
@@ -130,7 +130,7 @@ export function lex(source: string, file: string): LexResult {
     }
 
     const start = location();
-    diagnostics.push(errorDiagnostic("PS1002", `Unexpected character ${JSON.stringify(char)}.`, { start, end: location() }));
+    diagnostics.push(errorDiagnostic("MYL1002", `Unexpected character ${JSON.stringify(char)}.`, { start, end: location() }));
     advance();
   }
 

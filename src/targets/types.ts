@@ -1,5 +1,5 @@
 import type { TargetConfig } from "../config.js";
-import type { ResolvedPromptScript } from "../types.js";
+import type { ResolvedMyelin } from "../types.js";
 
 export interface GeneratedFile {
   path: string;
@@ -8,5 +8,5 @@ export interface GeneratedFile {
 
 export interface TargetBackend<TConfig extends TargetConfig = TargetConfig> {
   readonly type: TConfig["type"];
-  generate(program: ResolvedPromptScript, config: TConfig): GeneratedFile[];
+  generate(program: ResolvedMyelin, config: TConfig): GeneratedFile[];
 }

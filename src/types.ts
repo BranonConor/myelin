@@ -105,8 +105,8 @@ export interface DesignToken {
   span: SourceSpan;
 }
 
-export interface PromptScriptDocument {
-  kind: "PromptScriptDocument";
+export interface MyelinDocument {
+  kind: "MyelinDocument";
   version: 1;
   name: string;
   sourceFile: string;
@@ -141,15 +141,15 @@ export interface ResolutionLock {
   decisions: ResolutionDecision[];
 }
 
-export interface ResolvedPromptScript {
-  kind: "ResolvedPromptScript";
-  document: PromptScriptDocument;
+export interface ResolvedMyelin {
+  kind: "ResolvedMyelin";
+  document: MyelinDocument;
   resolution?: ResolutionLock;
   tokens: Record<string, Literal>;
 }
 
 export interface ParseResult {
-  document?: PromptScriptDocument;
+  document?: MyelinDocument;
   diagnostics: Diagnostic[];
 }
 

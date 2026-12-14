@@ -2,7 +2,7 @@ import { errorDiagnostic } from "./diagnostics.js";
 import type {
   Diagnostic,
   Literal,
-  PromptScriptDocument,
+  MyelinDocument,
   ResolutionLock,
   UiElement,
   ValidationResult,
@@ -14,26 +14,26 @@ export interface ValidationOptions {
 }
 
 export function validateDocument(
-  document: PromptScriptDocument,
+  document: MyelinDocument,
   options: ValidationOptions = {},
 ): ValidationResult {
   const diagnostics: Diagnostic[] = [];
   const elementIds = new Map<string, UiElement>();
-  const state = new Map<string, PromptScriptDocument["state"][number]>();
+  const state = new Map<string, MyelinDocument["state"][number]>();
   const actions = new Set<string>();
 
   for (const declaration of document.state) {
     if (state.has(declaration.name)) {
-      diagnostics.push(errorDiagnostic("PS2012", `Duplicate state name \`${declaration.name}\`.`, declaration.span));
+      diagnostics.push(errorDiagnostic("MYL2012", `Duplicate state name \`${declaration.name}\`.`, declaration.span));
     }
     state.set(declaration.name, declaration);
     if (!["string", "number", "boolean"].includes(declaration.valueType)) {
-      diagnostics.push(errorDiagnostic("PS2013", `Unsupported state type \`${declaration.valueType}\`.`, declaration.span));
+      diagnostics.push(errorDiagnostic("MYL2013", `Unsupported state type \`${declaration.valueType}\`.`, declaration.span));
     }
   }
   for (const action of document.actions) {
     if (actions.has(action.name)) {
-      diagnostics.push(errorDiagnostic("PS2014", `Duplicate action name \`${action.name}\`.`, action.span));
+      diagnostics.push(errorDiagnostic("MYL2014", `Duplicate action name \`${action.name}\`.`, action.span));
     }
     actions.add(action.name);
   }
@@ -41,24 +41,24 @@ export function validateDocument(
   visitElements(document.structure, (element) => {
     const existing = elementIds.get(element.id);
     if (existing) {
-      diagnostics.push(errorDiagnostic("PS2001", `Duplicate element id \`${element.id}\`.`, element.span));
+      diagnostics.push(errorDiagnostic("MYL2001", `Duplicate element id \`${element.id}\`.`, element.span));
     } else {
       elementIds.set(element.id, element);
     }
     const action = element.properties.find((property) => property.name === "action");
     if (action && (typeof action.value !== "string" || !actions.has(action.value))) {
-      diagnostics.push(errorDiagnostic("PS2002", `Element \`${element.id}\` references unknown action \`${String(action.value)}\`.`, action.span));
+      diagnostics.push(errorDiagnostic("MYL2002", `Element \`${element.id}\` references unknown action \`${String(action.value)}\`.`, action.span));
     }
     if (element.kind === "heading") {
       const level = element.properties.find((property) => property.name === "level");
       if (!level || typeof level.value !== "number" || level.value < 1 || level.value > 6) {
-        diagnostics.push(errorDiagnostic("PS2003", `Heading \`${element.id}\` requires a numeric level from 1 to 6.`, element.span));
+        diagnostics.push(errorDiagnostic("MYL2003", `Heading \`${element.id}\` requires a numeric level from 1 to 6.`, element.span));
       }
     }
     if (element.kind === "input") {
       const label = element.properties.find((property) => property.name === "label");
       if (!label || typeof label.value !== "string" || !label.value.trim()) {
-        diagnostics.push(errorDiagnostic("PS2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
+        diagnostics.push(errorDiagnostic("MYL2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
       }
     }
   });
@@ -66,7 +66,7 @@ export function validateDocument(
   for (const declaration of document.state) {
     if (!matchesType(declaration.initial, declaration.valueType)) {
       diagnostics.push(errorDiagnostic(
-        "PS2005",
+        "MYL2005",
         `Initial value for \`${declaration.name}\` does not match type \`${declaration.valueType}\`.`,
         declaration.span,
       ));
@@ -77,25 +77,25 @@ export function validateDocument(
     for (const operation of action.operations) {
       const declaration = state.get(operation.state);
       if (!declaration) {
-        diagnostics.push(errorDiagnostic("PS2006", `Action \`${action.name}\` references unknown state \`${operation.state}\`.`, operation.span));
+        diagnostics.push(errorDiagnostic("MYL2006", `Action \`${action.name}\` references unknown state \`${operation.state}\`.`, operation.span));
       } else if (operation.kind === "toggle" && declaration.valueType !== "boolean") {
-        diagnostics.push(errorDiagnostic("PS2007", `Only boolean state can be toggled; \`${operation.state}\` is ${declaration.valueType}.`, operation.span));
+        diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${declaration.valueType}.`, operation.span));
       } else if (operation.kind === "set" && !matchesType(operation.value, declaration.valueType)) {
-        diagnostics.push(errorDiagnostic("PS2008", `Set value for \`${operation.state}\` does not match type \`${declaration.valueType}\`.`, operation.span));
+        diagnostics.push(errorDiagnostic("MYL2008", `Set value for \`${operation.state}\` does not match type \`${declaration.valueType}\`.`, operation.span));
       }
     }
   }
 
   for (const breakpoint of document.responsive) {
     if (breakpoint.maxWidth <= 0) {
-      diagnostics.push(errorDiagnostic("PS2009", `Breakpoint \`${breakpoint.name}\` must have a positive max width.`, breakpoint.span));
+      diagnostics.push(errorDiagnostic("MYL2009", `Breakpoint \`${breakpoint.name}\` must have a positive max width.`, breakpoint.span));
     }
     for (const rule of breakpoint.rules) {
       if (!elementIds.has(rule.element)) {
-        diagnostics.push(errorDiagnostic("PS2010", `Responsive rule references unknown element \`${rule.element}\`.`, rule.span));
+        diagnostics.push(errorDiagnostic("MYL2010", `Responsive rule references unknown element \`${rule.element}\`.`, rule.span));
       }
       if (!["stack", "hide", "show"].includes(rule.operation)) {
-        diagnostics.push(errorDiagnostic("PS2011", `Unknown responsive operation \`${rule.operation}\`.`, rule.span));
+        diagnostics.push(errorDiagnostic("MYL2011", `Unknown responsive operation \`${rule.operation}\`.`, rule.span));
       }
     }
   }
@@ -103,10 +103,10 @@ export function validateDocument(
   if (document.softIntents.length > 0) {
     if (!options.resolution && !options.allowUnresolved) {
       diagnostics.push(errorDiagnostic(
-        "PS2100",
+        "MYL2100",
         `${document.softIntents.length} soft intent declaration(s) remain unresolved.`,
         document.softIntents[0]?.span,
-        "Run `promptscript resolve <file>` and review the generated resolution lock before building.",
+        "Run `myelin resolve <file>` and review the generated resolution lock before building.",
       ));
     } else if (options.resolution) {
       validateResolution(document, options.resolution, diagnostics);
@@ -120,22 +120,22 @@ export function validateDocument(
 }
 
 function validateResolution(
-  document: PromptScriptDocument,
+  document: MyelinDocument,
   resolution: ResolutionLock,
   diagnostics: Diagnostic[],
 ): void {
   if (resolution.sourceHash !== document.sourceHash) {
     diagnostics.push(errorDiagnostic(
-      "PS2101",
+      "MYL2101",
       "Resolution lock does not match the current source.",
       document.span,
-      "Re-run `promptscript resolve` and review the changed decisions.",
+      "Re-run `myelin resolve` and review the changed decisions.",
     ));
   }
   const decisions = new Set(resolution.decisions.map((decision) => decision.softIntentId));
   for (const intent of document.softIntents) {
     if (!decisions.has(intent.id)) {
-      diagnostics.push(errorDiagnostic("PS2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
+      diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
     }
   }
 }

@@ -1,7 +1,7 @@
-import type { PromptScriptConfig } from "./src/config.js";
+import type { MyelinConfig } from "./src/config.js";
 
 export default {
-  entries: ["examples/calm-journal.ps"],
+  entries: ["examples/calm-journal.myl"],
   targets: [
     {
       id: "web",
@@ -12,7 +12,7 @@ export default {
     },
   ],
   resolution: {
-    lockDirectory: ".promptscript",
+    lockDirectory: ".myelin",
     provider: {
       adapter: "mock",
     },
@@ -20,4 +20,4 @@ export default {
       mode: "cli",
     },
   },
-} satisfies PromptScriptConfig;
+} satisfies MyelinConfig;

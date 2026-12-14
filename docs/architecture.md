@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  A[PromptScript source] --> B[Lexer and bounded parser]
+  A[Myelin source] --> B[Lexer and bounded parser]
   B --> C[Unresolved AST]
   C --> D[Strict semantic validation]
   C --> E[Agent resolver adapter]
@@ -18,7 +18,7 @@ flowchart LR
 
 ### 1. Parse
 
-`src/lexer.ts` and `src/parser.ts` convert text into `PromptScriptDocument`. The AST has separate `softIntents` and strict fields rather than representing all declarations as generic nodes.
+`src/lexer.ts` and `src/parser.ts` convert text into `MyelinDocument`. The AST has separate `softIntents` and strict fields rather than representing all declarations as generic nodes.
 
 ### 2. Strict validation
 
@@ -42,19 +42,19 @@ This is the only intentionally probabilistic phase when a real model-backed adap
 
 ### 4. Materialization
 
-`src/resolved.ts` combines reviewed decisions with strict design tokens. Strict authored tokens win. The result is `ResolvedPromptScript`, the input to all deterministic target backends.
+`src/resolved.ts` combines reviewed decisions with strict design tokens. Strict authored tokens win. The result is `ResolvedMyelin`, the input to all deterministic target backends.
 
 ### 5. Generation
 
 Backends implement `TargetBackend<TConfig>` and return an in-memory list of paths and contents. `src/build.ts` writes those files. The vanilla backend emits HTML, CSS, JavaScript, and a generation manifest.
 
-The React backend exists as a typed adapter boundary but throws diagnostic `PS4001`; the MVP does not pretend an unimplemented backend works.
+The React backend exists as a typed adapter boundary but throws diagnostic `MYL4001`; the MVP does not pretend an unimplemented backend works.
 
 ## Determinism statement
 
 For a fixed:
 
-- PromptScript compiler version,
+- Myelin compiler version,
 - source byte sequence,
 - accepted resolution lock,
 - configuration,
@@ -63,7 +63,7 @@ For a fixed:
 
 the parse, validation, materialization, and vanilla generation outputs are deterministic.
 
-A model invocation is outside that statement. Re-running a model may produce a different proposal even with the same prompt. PromptScript handles this by requiring the proposal to become a reviewable lock before deterministic compilation.
+A model invocation is outside that statement. Re-running a model may produce a different proposal even with the same prompt. Myelin handles this by requiring the proposal to become a reviewable lock before deterministic compilation.
 
 The mock resolver is deterministic by construction and is intended for tests, examples, and offline prototyping. It is not evidence that model-backed resolution is deterministic.
 
@@ -71,7 +71,7 @@ The mock resolver is deterministic by construction and is intended for tests, ex
 
 Resolution decisions are plain literals, not source code. The current backend only consumes known token values. External resolver modules are executable project configuration and therefore belong to the same trust category as build plugins; projects should pin and review them.
 
-TypeScript configuration loading transpiles a local config file and evaluates its default export. For a data-only configuration, use `promptscript.config.json`. The TypeScript form is useful for editor checks but should be treated as trusted build configuration.
+TypeScript configuration loading transpiles a local config file and evaluates its default export. For a data-only configuration, use `myelin.config.json`. The TypeScript form is useful for editor checks but should be treated as trusted build configuration.
 
 Generated JavaScript contains only compiler-owned runtime code plus serialized strict literal values. The behavior language cannot inject arbitrary JavaScript.
 

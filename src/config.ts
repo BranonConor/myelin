@@ -28,7 +28,7 @@ export interface AgentHarnessConfig {
   command?: string;
 }
 
-export interface PromptScriptConfig {
+export interface MyelinConfig {
   entries: string[];
   targets: TargetConfig[];
   resolution: {
@@ -38,6 +38,6 @@ export interface PromptScriptConfig {
   };
 }
 
-export function defineConfig(config: PromptScriptConfig): PromptScriptConfig {
+export function defineMyelinConfig(config: MyelinConfig): MyelinConfig {
   return config;
 }
