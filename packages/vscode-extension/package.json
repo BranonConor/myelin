@@ -64,7 +64,7 @@
             "0.5"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and v2 schema inspection only; resolve/approval/build remain unavailable."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs, v2 context/dependency inspection, typed unapproved proposals, and retention visibility; approval/materialization/build remain unavailable."
         },
         "myelin.trace.server": {
           "type": "string",

@@ -19,6 +19,7 @@ import { validateDocument } from "../validate.js";
 import { readResolutionArtifact, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "../resolution/artifact.js";
 import { resolutionDigest } from "../resolution/canonical.js";
 import type { ResolutionProposalV2 } from "../resolution/contracts.js";
+import { effectivePresentationValues } from "../resolved.js";
 
 export type ReviewCategory =
   | "modules"
@@ -67,6 +68,16 @@ export interface LockReview {
   provenance: string;
   unsupportedMetadata: string[];
   decisions: ResolutionDecision[];
+  contextGraph: Array<{ key: string; kind: string; dependencies: string[]; payloadDigest: string }>;
+  decisionDetails: Array<{
+    intentId: string;
+    schema: string;
+    directContextDigest: string;
+    transitiveContextDigest: string;
+    lineage: unknown[];
+  }>;
+  effectiveValues: ReturnType<typeof effectivePresentationValues>;
+  provenanceDetails: Array<{ invocationId: string; resolver: string; model: string; allowedReads: string[]; retainedOrigins: number }>;
 }
 
 export interface ReviewSide {
@@ -319,9 +330,28 @@ function createSide(
         present: Boolean(artifact), artifactVersion: proposal ? 2 : lock ? 1 : null,
         stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
         proposalDigest: proposal ? resolutionDigest("proposal", proposal) : undefined,
-        sourceStatus: "missing", approval: "Unapproved. V2 schema inspection is not source/context/trust verification.",
-        provenance: "Not verified; slice 1 is data-only.",
-        unsupportedMetadata: ["context verification", "producer trust", "approval", "exact preview/build"], decisions: [],
+        sourceStatus: proposal ? "current" : "missing",
+        approval: "Unapproved. Retention and schema validity never imply approval.",
+        provenance: proposal ? "Observed non-cryptographic slice-2 provenance; producer trust is not verified." : "No proposal provenance.",
+        unsupportedMetadata: ["producer authentication", "approval", "exact preview/build"], decisions: [],
+        contextGraph: proposal?.context.nodes ?? [],
+        decisionDetails: proposal?.decisions.map((decision) => ({
+          intentId: decision.intentKey.authoredId,
+          schema: decision.schema,
+          directContextDigest: decision.directContextDigest,
+          transitiveContextDigest: decision.transitiveContextDigest,
+          lineage: decision.lineage,
+        })) ?? [],
+        effectiveValues: proposal ? effectivePresentationValues(document, proposal.decisions) : [],
+        provenanceDetails: proposal?.provenance.map((entry) => ({
+          invocationId: entry.invocationId,
+          resolver: `${entry.resolverAdapter.id}@${entry.resolverAdapter.version}`,
+          model: entry.model.kind === "model"
+            ? `${entry.model.provider}:${entry.model.modelId}@${entry.model.revision}`
+            : `deterministic:${entry.model.implementationDigest}`,
+          allowedReads: entry.allowedReads,
+          retainedOrigins: entry.retainedOrigins.length,
+        })) ?? [],
       },
       diagnostics: [...validation.diagnostics, v2Unavailable("preview")],
       config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
@@ -690,6 +720,7 @@ function reviewLock(document: MyelinDocument, lock?: ResolutionLock): LockReview
         : "No soft intent requires approval.",
       provenance: "No resolver provenance.",
       unsupportedMetadata: ["reviewer identity", "signature", "approval timestamp"],
+      contextGraph: [], decisionDetails: [], effectiveValues: [], provenanceDetails: [],
       decisions: [],
     };
   }
@@ -704,6 +735,7 @@ function reviewLock(document: MyelinDocument, lock?: ResolutionLock): LockReview
       : "Lock is stale and cannot approve this source.",
     provenance: `${lock.resolver.id}@${lock.resolver.version}`,
     unsupportedMetadata: ["reviewer identity", "signature", "approval timestamp"],
+    contextGraph: [], decisionDetails: [], effectiveValues: [], provenanceDetails: [],
     decisions: lock.decisions,
   };
 }

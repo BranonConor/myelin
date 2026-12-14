@@ -178,11 +178,11 @@ test("artifact files are bounded and malformed versions never leak payload value
     error instanceof ArtifactError && !error.message.includes("SENTINEL-PRIVATE-VALUE"));
 }));
 
-test("packaged CLI v2 check/status/resolve/approve/build are read-only and fail closed", async () => workspace(async (root) => {
+test("packaged CLI v2 resolve writes only an unapproved proposal; acceptance remains fail closed", async () => workspace(async (root) => {
   const cli = path.resolve("dist/cli.js");
   await writeFile(path.join(root, "proposal.json"), canonicalJson(resolutionFixtures().proposal));
   for (const args of [
-    ["check", "app.myl"], ["resolve", "app.myl", "--artifact-version", "2"],
+    ["check", "app.myl"],
     ["build", "app.myl", "--allow-unresolved"], ["resolution", "approve", "app.myl"],
     ["resolution", "status", "app.myl"], ["review", "app.myl"],
   ]) {
@@ -192,6 +192,17 @@ test("packaged CLI v2 check/status/resolve/approve/build are read-only and fail 
     assert.equal(status.artifactVersion, 2);
     assert.ok(status.diagnostics.some(({ code }) => code === "MYL2210"));
   }
+  const resolved = spawnSync(process.execPath, [
+    cli, "resolve", "app.myl", "--artifact-version", "2", "--proposal", "generated.json", "--json",
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(resolved.status, 0, resolved.stderr);
+  const resolution = JSON.parse(resolved.stdout) as {
+    artifactVersion: number; disposition: string; retentionPlan: unknown[];
+  };
+  assert.equal(resolution.artifactVersion, 2);
+  assert.equal(resolution.disposition, "unapproved");
+  assert.equal(resolution.retentionPlan.length, 2);
+  assert.equal((await readFile(path.join(root, "generated.json"), "utf8")).endsWith("\n"), false);
   assert.ok(!(await readdir(root)).includes("dist"));
   assert.ok(!(await readdir(root)).includes(".myelin"));
   const badVersion = spawnSync(process.execPath, [cli, "resolve", "app.myl", "--artifact-version", "999", "--json"], { cwd: root, encoding: "utf8" });

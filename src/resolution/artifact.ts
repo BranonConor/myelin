@@ -10,6 +10,7 @@ import {
   type IntentRecord, type ResolutionDecisionV2, type ResolutionProposalV2, type WireArtifact,
   type SourceGraphV2,
 } from "./contracts.js";
+import { contextNodeDigest, validateContextGraph } from "./context.js";
 import { parseSchema } from "./schema.js";
 
 export type ResolutionArtifact = ResolutionLock | ResolutionProposalV2;
@@ -38,8 +39,8 @@ export function artifactDiagnostic(error: ArtifactError): ArtifactDiagnostic {
 
 export function v2Unavailable(operation: string): Diagnostic {
   return errorDiagnostic("MYL2210",
-    `Resolution artifact v2 ${operation} is unavailable in slice 1; schema validity and authored IDs are not approval.`,
-    undefined, "Context/provenance, independent trust/approval, and exact preview/build verification require later RFC 0004 slices. Do not downgrade to v1.");
+    `Resolution artifact v2 ${operation} is unavailable in slice 2; proposal validity and retention are not approval.`,
+    undefined, "Cryptographic producer trust, independent approval, and exact preview/build verification require later RFC 0004 slices. Do not downgrade to v1.");
 }
 
 export function refuseV2(operation: string): never {
@@ -188,6 +189,37 @@ function validateProposalBindings(proposal: ResolutionProposalV2): void {
   for (const node of proposal.context.nodes) {
     edges += node.dependencies.length;
     if (edges > 1000000) throw new ArtifactError("/context/nodes", "Context edge limit exceeded.");
+  }
+  validateContextGraph(proposal.context.nodes);
+  const nodes = new Map(proposal.context.nodes.map((node) => [node.key, node]));
+  const inputs = new Map(proposal.context.inputs.map((input) => [input.key, input]));
+  if (inputs.size !== proposal.context.inputs.length || inputs.size !== nodes.size) {
+    throw new ArtifactError("/context", "Context nodes and payload inventory must have exact one-to-one coverage.", "MYL2202");
+  }
+  for (const [key, node] of nodes) {
+    const input = inputs.get(key);
+    if (!input || input.digest !== node.payloadDigest) {
+      throw new ArtifactError("/context/inputs", "Context payload inventory does not match node payload digests.", "MYL2213");
+    }
+  }
+  for (const [index, intent] of proposal.intents.entries()) {
+    const closure = new Set<string>();
+    const visit = (key: string): void => {
+      if (closure.has(key)) return;
+      const node = nodes.get(key);
+      if (!node) throw new ArtifactError(`/intents/${index}/contextRoots`, "Intent references an unknown context node.", "MYL2205");
+      closure.add(key);
+      for (const dependency of node.dependencies) visit(dependency);
+    };
+    for (const root of intent.contextRoots) visit(root);
+    if (canonicalJson([...closure].sort(compareUtf8)) !== canonicalJson(intent.contextClosure)) {
+      throw new ArtifactError(`/intents/${index}/contextClosure`, "Intent context closure is not the exact graph closure.", "MYL2205");
+    }
+    const direct = resolutionDigest("context-direct", intent.contextRoots.map((key) => ({ key, nodeDigest: contextNodeDigest(nodes.get(key)!) })));
+    const transitive = resolutionDigest("context-transitive", intent.contextClosure.map((key) => ({ key, nodeDigest: contextNodeDigest(nodes.get(key)!) })));
+    const decision = proposal.decisions[index]!;
+    assertDigest(direct, decision.directContextDigest, `/decisions/${index}/directContextDigest`);
+    assertDigest(transitive, decision.transitiveContextDigest, `/decisions/${index}/transitiveContextDigest`);
   }
   const decisions = new Map(proposal.decisions.map((decision) => [decisionDigest(decision), decision]));
   const produced = new Set<string>();

@@ -21,9 +21,14 @@ import {
 } from "./resolver.js";
 import type { LanguageVersion } from "./types.js";
 import { validateDocument } from "./validate.js";
-import { ArtifactError } from "./resolution/canonical.js";
+import { ArtifactError, canonicalJson, resolutionDigest } from "./resolution/canonical.js";
 import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 import { inspectResolution } from "./resolution/inspect.js";
+import {
+  DeterministicV2MockResolver,
+  generateResolutionProposal,
+  type V2ResolverAdapter,
+} from "./resolution/proposal.js";
 
 interface Arguments {
   command?: string;
@@ -50,6 +55,18 @@ async function main(): Promise<void> {
     throw new MyelinError("Ambiguous artifact selection.", [errorDiagnostic("MYL2200", "Select one explicit artifact; v2 configuration cannot fall back to v1.")]);
   }
   const v2 = artifactVersion === "2" || config?.resolution.artifactVersion === 2 || args.flags.has("proposal");
+  if (v2 && args.command === "resolve") {
+    const file = args.positional[0] ?? config?.entries[0];
+    if (!file || !config) throw new MyelinError("V2 source and configuration required.", [
+      errorDiagnostic("MYL0002", "Select a configured 0.5 application entry and declarative v2 configuration."),
+    ]);
+    await resolveV2Command(file, config, cwd, {
+      output: flagString(args, "proposal"),
+      previous: flagString(args, "previous-proposal"),
+      json: args.flags.has("json"),
+    });
+    return;
+  }
   if (args.command === "resolution" || (v2 && ["check", "resolve", "build", "review"].includes(args.command))) {
     const operation = args.command === "resolution" ? args.positional.shift() : args.command;
     if (!operation || !["status", "approve", "verify", "migrate", "check", "resolve", "build", "review"].includes(operation)) {
@@ -62,8 +79,11 @@ async function main(): Promise<void> {
     else {
       console.log(`Resolution artifact: ${inspection.artifactVersion ?? "none"}; ${inspection.disposition}; approval not verified`);
       for (const intent of inspection.intents) console.log(`  ${intent.intentKey.authoredId}: ${intent.intentDigest} (${intent.locator.path}:${intent.locator.startOffset}-${intent.locator.endOffset})`);
+      for (const entry of inspection.retentionPlan) console.log(`  ${entry.intentKey.authoredId}: ${entry.disposition} (${entry.reason})${entry.dependencyPath.length ? ` via ${entry.dependencyPath.join(" -> ")}` : ""}`);
+      for (const value of inspection.effectiveValues) console.log(`  ${value.token}: proposed=${JSON.stringify(value.proposed)} effective=${JSON.stringify(value.effective)}${value.strictOverride ? " (strict override)" : ""}`);
       for (const diagnostic of inspection.diagnostics) console.error(formatDiagnostic(diagnostic));
     }
+
     process.exitCode = 1;
     return;
   }
@@ -292,6 +312,62 @@ async function readDocument(file: string, languageVersion: LanguageVersion = "0.
   return result.document;
 }
 
+async function resolveV2Command(
+  file: string,
+  config: MyelinConfig,
+  cwd: string,
+  options: { output?: string; previous?: string; json: boolean },
+): Promise<void> {
+  if (config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2) {
+    throw new MyelinError("V2 configuration required.", [
+      errorDiagnostic("MYL2200", "V2 proposal generation requires languageVersion 0.5 and resolution.artifactVersion 2."),
+    ]);
+  }
+  const project = await loadProject(file, cwd, "0.5");
+  const diagnostics = sortProjectDiagnostics([
+    ...project.diagnostics,
+    ...[...project.documents.values()].flatMap((document) =>
+      validateDocument(document, { allowUnresolved: true, languageVersion: "0.5" }).diagnostics),
+    ...validateProject(project).diagnostics,
+    ...getTargetConfigs(config).flatMap((target) => validateCapabilityBindings(project, config, target).diagnostics),
+  ]);
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    throw new MyelinError("V2 proposal source is invalid.", diagnostics);
+  }
+  const previousArtifact = options.previous
+    ? await readResolutionArtifact(path.resolve(cwd, options.previous))
+    : undefined;
+  if (previousArtifact && "lockVersion" in previousArtifact) {
+    throw new MyelinError("Legacy retention is unavailable.", [
+      errorDiagnostic("MYL2216", "A v1 lock cannot supply retained v2 decisions or provenance."),
+    ]);
+  }
+  const adapter = await loadV2Resolver(config, cwd);
+  const result = await generateResolutionProposal(project, config, cwd, adapter, {
+    previous: previousArtifact,
+  });
+  const entryKey = resolutionDigest("entry", { projectId: config.resolution.projectId, entry: project.graph.entry }).slice(7);
+  const relativeOutput = options.output
+    ?? path.join(config.resolution.lockDirectory ?? ".myelin", "resolutions", entryKey, "proposal.json");
+  const output = path.resolve(cwd, relativeOutput);
+  await mkdir(path.dirname(output), { recursive: true });
+  await writeFile(output, canonicalJson(result.proposal), "utf8");
+  const summary = {
+    artifactVersion: 2,
+    disposition: "unapproved",
+    proposalDigest: resolutionDigest("proposal", result.proposal),
+    proposal: path.relative(cwd, output),
+    retentionPlan: result.plan,
+    diagnostics: [{ code: "MYL2210", reason: "approval-missing", disposition: "unapproved" }],
+  };
+  if (options.json) console.log(JSON.stringify(summary, null, 2));
+  else {
+    console.log(`Wrote unapproved v2 proposal ${summary.proposal}`);
+    console.log(`Proposal digest: ${summary.proposalDigest}`);
+    for (const entry of result.plan) console.log(`  ${entry.intentKey.authoredId}: ${entry.disposition} (${entry.reason})`);
+  }
+}
+
 async function readLock(file: string): Promise<ResolutionArtifact | undefined> {
   try {
     return await readResolutionArtifact(file);
@@ -309,6 +385,7 @@ async function loadResolver(config: MyelinConfig | undefined, cwd: string): Prom
       errorDiagnostic("MYL3100", `Provider \`${provider.adapter}\` requires a module path.`),
     ]);
   }
+
   const moduleUrl = pathToFileURL(path.resolve(cwd, provider.module)).href;
   const loaded = await import(moduleUrl) as { createResolver?: ResolverFactory; default?: ResolverFactory };
   const factory = loaded.createResolver ?? loaded.default;
@@ -317,7 +394,29 @@ async function loadResolver(config: MyelinConfig | undefined, cwd: string): Prom
       errorDiagnostic("MYL3101", "Resolver modules must export `createResolver(options)` or a default factory."),
     ]);
   }
+
   return factory(provider.options);
+}
+
+async function loadV2Resolver(config: MyelinConfig, cwd: string): Promise<V2ResolverAdapter> {
+  const provider = config.resolution.provider;
+  if (provider.adapter === "mock") return new DeterministicV2MockResolver();
+  if (!provider.module) {
+    throw new MyelinError("V2 resolver module is missing.", [
+      errorDiagnostic("MYL3100", `Provider \`${provider.adapter}\` requires a pinned local module path.`),
+    ]);
+  }
+  const loaded = await import(pathToFileURL(path.resolve(cwd, provider.module)).href) as {
+    createV2Resolver?: (options?: Record<string, unknown>) => V2ResolverAdapter;
+  };
+  const adapter = loaded.createV2Resolver?.(provider.options);
+  if (!adapter || typeof adapter.resolve !== "function" || !adapter.id || !adapter.version
+    || !/^sha256:[0-9a-f]{64}$/u.test(adapter.contentDigest)) {
+    throw new MyelinError("V2 resolver module is invalid.", [
+      errorDiagnostic("MYL3101", "V2 modules must export createV2Resolver(options) with a pinned content digest and bounded resolve(request) adapter."),
+    ]);
+  }
+  return adapter;
 }
 
 function defaultLockPath(file: string, config: MyelinConfig | undefined, cwd: string): string {
@@ -384,8 +483,9 @@ Usage:
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
 uses backend defaults only in legacy mode and should only be used for exploration.
-V2/0.5 supports schema and authored identity inspection only. Resolve, approval,
-verification and build fail closed, including --allow-unresolved. V1 is not approval.
+V2/0.5 resolve produces an unapproved schema-bounded proposal with context,
+dependency, provenance, and retention data. Approval, verification, materialization,
+and build remain fail closed, including --allow-unresolved. V1 is not approval.
 If configuration omits targets, build uses the vanilla web target and writes to dist/.`);
 }
 

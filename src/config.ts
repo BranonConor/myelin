@@ -79,6 +79,18 @@ export interface AgentHarnessConfig {
   command?: string;
 }
 
+export interface ResolutionContextConfig {
+  dependencies?: Record<string, string[]>;
+  externalInputs?: Record<string, Array<{
+    id: string;
+    mediaType: string;
+    storageId: string;
+    encoding: "raw" | "jcs";
+    digest: string;
+  }>>;
+  policy?: PublicConfigValue;
+}
+
 export interface MyelinConfig {
   languageVersion?: import("./types.js").LanguageVersion;
   entries: string[];
@@ -90,6 +102,7 @@ export interface MyelinConfig {
     lockDirectory?: string;
     provider: AgentProviderConfig;
     harness: AgentHarnessConfig;
+    context?: ResolutionContextConfig;
   };
   capabilities?: CapabilityConfig;
 }

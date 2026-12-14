@@ -23,4 +23,6 @@ export * from "./resolution/contracts.js";
 export * from "./resolution/artifact.js";
 export * from "./resolution/identity.js";
 export * from "./resolution/inspect.js";
+export * from "./resolution/context.js";
+export * from "./resolution/proposal.js";
 export { parseSchema, schemaDocument } from "./resolution/schema.js";

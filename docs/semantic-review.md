@@ -109,8 +109,10 @@ does not claim full self-hosting.
 ## Current limitations
 
 V2/0.5 review exposes artifact version, authored IDs, proposal digest and an
-explicit unapproved state. It produces no preview files in slice 1. Schema
-validity is not provenance, context or approval verification; exact preview
+explicit unapproved state. It produces no preview files in slice 2. Schema,
+context, dependency, decision, strict-override, retention, and observed
+provenance data are review evidence only. Schema/context validity is not
+producer authentication or approval verification; exact preview
 and signing remain later [RFC 0004 slices](resolution-v2-foundation.md).
 
 - Lock v1 contains resolver identity and version but no reviewer identity,

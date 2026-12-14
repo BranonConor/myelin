@@ -1,14 +1,16 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slice 1 foundation implemented, M4 incomplete
+**Status:** Accepted; slices 1-2 implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
-**Implementation:** [Slice 1 contract and limitations](../resolution-v2-foundation.md).
-Closed wire schemas, canonical hashes/vectors, source graph profile and
-authored-ID authoring/indexing are implemented. Context retention, trust,
-approval, exact preview/build, full migration and production CI remain
-unimplemented. V2 generation and acceptance fail closed.
+**Implementation:** [Slices 1-2 contract and limitations](../resolution-v2-foundation.md).
+Closed wire schemas, canonical hashes/vectors, source graph profile,
+authored-ID indexing, conservative context/dependency hashing, bounded typed
+proposal generation, observed provenance and selective retention are
+implemented. Cryptographic producer trust, approval, exact preview/build,
+full migration and production CI remain unimplemented. V2 acceptance fails
+closed.
 
 **Issue:** [#9](https://github.com/BranonConor/myelin/issues/9)
 

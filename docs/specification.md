@@ -723,7 +723,7 @@ repository-verifiable approval.
 ### 9.4 Proposed resolution artifact
 
 **Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slice 1 foundations implemented,
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-2 implemented,
 later acceptance protocols Proposed.** The source-bound resolution
 artifact will additionally record:
 
@@ -748,7 +748,7 @@ uses `kind: "myelin-resolution-proposal"` and `artifactVersion: 2`; it is not
 RFC 0002's graph-only `lockVersion: 2`. The proposed 0.5 intent-ID syntax is
 not accepted in 0.1-0.4. Explicit 0.5 now supports authored-ID syntax, closed
 schemas, canonical hashes and read-only inspection under the
-[slice 1 contract](resolution-v2-foundation.md). Resolve, approval, preview and
+[slices 1-2 contract](resolution-v2-foundation.md). Approval, preview and
 build remain fail-closed for v2. RFC acceptance does not implement all of M4.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a

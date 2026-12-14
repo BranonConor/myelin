@@ -198,6 +198,10 @@ const lockCard = (side) => \`
     \${side.lockReview.proposalDigest ? '<p><strong>Proposal digest:</strong> ' + escapeHtml(side.lockReview.proposalDigest) + '</p>' : ''}
     <p><strong>Provenance:</strong> \${escapeHtml(side.lockReview.provenance)}</p>
     <p><strong>Not verified:</strong> \${side.lockReview.unsupportedMetadata.join(", ")}</p>
+    \${side.lockReview.contextGraph.length ? '<p><strong>Context graph:</strong> ' + side.lockReview.contextGraph.map((node) => escapeHtml(node.key + ' [' + node.kind + '] ← ' + (node.dependencies.join(', ') || 'root'))).join('<br>') + '</p>' : ''}
+    \${side.lockReview.decisionDetails.length ? '<p><strong>Typed decisions:</strong> ' + side.lockReview.decisionDetails.map((decision) => escapeHtml(decision.intentId + ': ' + decision.schema + ' direct=' + decision.directContextDigest + ' transitive=' + decision.transitiveContextDigest + ' lineage=' + decision.lineage.length)).join('<br>') + '</p>' : ''}
+    \${side.lockReview.effectiveValues.length ? '<p><strong>Proposed/effective values:</strong> ' + side.lockReview.effectiveValues.map((value) => escapeHtml(value.token + ': ' + JSON.stringify(value.proposed) + ' → ' + JSON.stringify(value.effective) + (value.strictOverride ? ' (strict override)' : ''))).join('<br>') + '</p>' : ''}
+    \${side.lockReview.provenanceDetails.length ? '<p><strong>Resolver observations:</strong> ' + side.lockReview.provenanceDetails.map((entry) => escapeHtml(entry.invocationId + ' ' + entry.resolver + ' ' + entry.model + ' reads=' + entry.allowedReads.join(', ') + ' retained=' + entry.retainedOrigins)).join('<br>') + '</p>' : ''}
   </div>\`;
 document.querySelector("#lock-summary").innerHTML = lockCard(review.base) + lockCard(review.proposed);
 

@@ -1,6 +1,7 @@
-# Resolution artifact v2: slice 1
+# Resolution artifact v2: slices 1-2
 
-RFC 0004 is accepted; **only its schema/identity/canonical foundation is
+RFC 0004 is accepted; its schema/identity/canonical foundation plus
+**context hashing, typed proposal generation, and selective retention are
 implemented**. Language 0.5 is an explicit authoring/checking opt-in, not a
 deployable language release. Existing 0.1-0.4 syntax, v1 resolution and generated
 packages remain supported. A v1 lock records choices, **not independent approval**.
@@ -63,8 +64,44 @@ deferred. Do not opt a deployable project into 0.5 expecting builds to work.
 Formatting, reordering and entry moves preserve authored identity and the
 declaration digest when the decoded declaration is unchanged. Prompt, schema,
 kind, authorization or ID changes change that digest. The exact source graph
-still changes on whitespace, path, alias or reachable-source changes. No
-context-equivalence, retention or approval inference follows identity.
+still changes on whitespace, path, alias or reachable-source changes. Slice 2
+separately recomputes context equivalence; identity alone never implies it.
+
+## Context, dependencies, and retention
+
+`conservative/1` builds trusted per-intent context from the complete span-free
+strict entry AST, exact reachable import bytes and edges, strict design tokens,
+catalog/schema identities, resolution/context policy, pinned toolchain identity,
+external snapshot descriptors, and an authority projection. Soft declarations
+are isolated by authored ID, so editing one independent prompt can retain another
+decision. Broad strict-source edits conservatively invalidate every intent.
+
+Configured `resolution.context.dependencies` form a closed authored-ID DAG.
+Decision nodes bind the predecessor decision digest and transitive context
+digest. Unknown IDs and cycles fail with `MYL2205`; reverse invalidation reports
+the dependency path. Capability, permission, route, accessibility, adapter,
+redaction, and related authority changes use `MYL2212` and invalidate every
+decision for the entry.
+
+Retention compares intent, schema, direct-context, and transitive-context
+digests, then propagates stale predecessors to a fixed point. Retained values
+keep their original decision digest, add `retained` lineage, and are referenced
+by non-cryptographic observed provenance. Retention constructs a new proposal
+and **never transfers or implies approval**.
+
+## Typed proposal generation
+
+`myelin resolve app.myl --artifact-version 2 --proposal proposal.json` uses a
+bounded resolver adapter and writes canonical proposal bytes without a trailing
+newline. The deterministic mock maps only the closed palette/radius/system-font
+catalog. Real adapters must expose a pinned implementation digest and return the
+closed response shape; unknown fields, raw CSS, URLs, code, behavior, routes,
+permissions, capabilities, or accessibility exceptions are rejected.
+
+Proposal provenance records the adapter/model identity, exact context digests,
+allowed reads, instruction digests, public settings, policy identities, runtime,
+generated decision digests, and retained origins. This is observed
+non-cryptographic provenance only.
 
 ## Closed wire contract
 
@@ -80,8 +117,9 @@ are identifiers, not resources fetched during validation.
 
 The initial catalog owns only palette and typography values. It cannot
 describe code, raw CSS, external fonts, URLs, capability changes, accessibility
-exceptions or arbitrary token owners. This slice validates the catalog and
-decision shapes; it **does not materialize v2 values**.
+exceptions or arbitrary token owners. Slice 2 exposes the pure catalog
+materialization and strict-token override view for review, but normal v2
+materialization/build remains unavailable.
 
 `x-myelin-sort` in the published schemas describes additional canonical-array
 constraints enforced by the runtime. An empty field list sorts by UTF-8 bytes
@@ -144,16 +182,20 @@ myelin check app.myl --artifact-version 2 --proposal proposal.json --json
 ```
 
 Status/check disclose artifact version, authored keys, declaration and proposal
-digests, byte locators and deterministic diagnostics. `schemaValid` reports
-wire/binding validation, **not approval**. A schema-valid proposal is
+digests, context graph, decisions, proposed/effective strict overrides,
+retention/re-elaboration reasons, dependency paths, and provenance.
+`schemaValid` reports wire/binding validation, **not approval**. A schema-valid proposal is
 `unapproved`; v2 acceptance exits nonzero with `MYL2210` explaining the missing
 later slices. `MYL2200` reports schema/JSON pointers, `MYL2201` identity errors,
 `MYL2202` coverage, `MYL2203` forbidden authorization, `MYL2209` missing
 producing references, `MYL2213` digest mismatch and `MYL2216` legacy input.
+Slice 2 adds `MYL2204` intent changes, `MYL2205` context/dependency changes,
+`MYL2207` toolchain changes, `MYL2208` policy changes, and `MYL2212` global
+authority changes.
 
-V2 `resolve`, `resolution approve`, migration/verification and normal `build`
-remain unavailable. They do not invoke a provider, signer, network service or
-generator. `--allow-unresolved`, a v1 file, an inline approval boolean, a
+V2 `resolution approve`, migration/verification, normal materialization and
+`build` remain unavailable. V2 `resolve` produces unapproved proposal data only;
+it never invokes a signer or generator. `--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
 generation APIs. Review shows version/IDs and the unverified state, with **no
@@ -184,7 +226,7 @@ different-root/locale artifact-byte checks complement the existing clean-build
 conformance suite. Golden regeneration is an explicit maintainer operation:
 `node --import tsx scripts/resolution-v2-vectors.ts`; tests never update goldens.
 
-Context extraction/retention, producer authentication, protected trust roots,
-signature authorization, independent approval/quorum/revocation, exact build
+Producer authentication, protected trust roots, signature authorization,
+independent approval/quorum/revocation, exact build
 and preview acceptance, migration workflows and production CI remain later
 slices. **M4 is not complete.**

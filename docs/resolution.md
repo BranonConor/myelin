@@ -6,11 +6,13 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with only slice 1 implemented**: authored IDs, closed schemas,
-canonical hashing and read-only inspection. See the
-[foundation contract](resolution-v2-foundation.md). Trust, approval, retention,
-exact build acceptance and migration remain deferred. V2 builds fail closed;
-v1 lock presence is not independent approval.
+It is **accepted, with slices 1-2 implemented**: authored IDs, closed schemas,
+canonical hashing, conservative context/dependency graphs, bounded typed
+proposal generation, observed provenance, selective retention, and shared
+inspection. See the [foundation contract](resolution-v2-foundation.md).
+Cryptographic producer trust, independent approval, exact build acceptance and
+migration remain deferred. V2 builds fail closed; retained values and v1 lock
+presence are not independent approval.
 
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
 

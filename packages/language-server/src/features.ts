@@ -234,7 +234,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     const intent = parsed.document?.softIntents.find((intent) => intent.authoredId === document.getText(range));
     if (intent) return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Context and approval do not follow identity. V2 resolve/approval/build is unavailable in slice 1. Unsaved buffers are candidates only.` },
+      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Slice 2 binds a conservative direct/transitive context graph, typed presentation decisions, provenance and selective-retention lineage. Retained never means approved; approval/materialization/build remain fail-closed. Unsaved buffers are candidates only.` },
     };
   }
   const construct = findMyelinConstruct(document.getText(range));

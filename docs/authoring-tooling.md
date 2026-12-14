@@ -76,7 +76,7 @@ npm run package:vscode
 
 ## Current limitations
 
-Explicit 0.5 supports [authored intent IDs and v2 schema foundations](resolution-v2-foundation.md):
+Explicit 0.5 supports [authored intent IDs, v2 context graphs, typed proposals, and retention](resolution-v2-foundation.md):
 ID completion, hover, definition ranges, formatting and project-wide registry
 diagnostics, including unsaved candidate buffers. Artifact v2 resolve,
 approval and generation are unavailable. IDs are entry-only; imports and

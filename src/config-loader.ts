@@ -110,11 +110,43 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
       if (!(error instanceof ArtifactError)) throw error;
       throw new MyelinError("Invalid v2 project identity.", [artifactDiagnostic(error)]);
     }
+    validateResolutionContext(value.resolution.context, file);
   }
   if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5") {
     throw new MyelinError("Invalid Myelin configuration.", [
       errorDiagnostic("MYL3018", `${file}: trusted capability bindings require \`languageVersion: "0.4"\`.`),
     ]);
+  }
+
+  function validateResolutionContext(value: unknown, file: string): void {
+    if (value === undefined) return;
+    if (!isRecord(value)) throw configError(file, "`resolution.context` must be an object.");
+    if (value.dependencies !== undefined) {
+      if (!isRecord(value.dependencies)) throw configError(file, "`resolution.context.dependencies` must be an object.");
+      for (const [intent, dependencies] of Object.entries(value.dependencies)) {
+        if (!Array.isArray(dependencies) || !dependencies.every((dependency) => typeof dependency === "string")) {
+          throw configError(file, `Decision dependencies for \`${intent}\` must be an array of authored IDs.`);
+        }
+      }
+    }
+    if (value.externalInputs !== undefined) {
+      if (!isRecord(value.externalInputs)) throw configError(file, "`resolution.context.externalInputs` must be an object.");
+      for (const [intent, inputs] of Object.entries(value.externalInputs)) {
+        if (!Array.isArray(inputs)) throw configError(file, `External inputs for \`${intent}\` must be an array.`);
+        for (const input of inputs) {
+          if (!isRecord(input)
+            || typeof input.id !== "string"
+            || typeof input.mediaType !== "string"
+            || typeof input.storageId !== "string"
+            || (input.encoding !== "raw" && input.encoding !== "jcs")
+            || typeof input.digest !== "string"
+            || !/^sha256:[0-9a-f]{64}$/u.test(input.digest)) {
+            throw configError(file, `External inputs for \`${intent}\` must be pinned non-secret snapshot descriptors.`);
+          }
+        }
+      }
+    }
+    if (value.policy !== undefined) assertPublicConfig(value.policy, file, "resolution.context.policy");
   }
   validateCapabilities(value.capabilities, file);
   return value as unknown as MyelinConfig;
