@@ -33,22 +33,24 @@
 ---
 
 Myelin lets people and AI agents build interfaces together without hiding
-product decisions inside generated code. You write screens, state, actions,
-validation, accessibility, and permissions in readable `.myl` source. Agents
-can suggest only the creative choices you deliberately leave open. You review
-those choices before the compiler produces standard HTML, CSS, and JavaScript.
+product decisions inside generated code. You write what people see, what the
+interface knows or remembers, what happens, visible outcomes, and product rules
+in readable `.myl` source. Agents can suggest only the creative choices you
+deliberately leave open. You review those choices before the compiler produces
+ordinary portable HTML, CSS, and JavaScript, including a small generated runtime
+where behavior needs it. No React or framework runtime is required.
 
 ## From idea to interface
 
 | 01 · Describe the product | 02 · Review every choice | 03 · Compile with confidence |
 | --- | --- | --- |
-| Write concise `.myl` source for structure, state, behavior, constraints, accessibility, and responsive rules. | See the exact values and reasoning an agent proposes before approving anything. | `check` and `build` never call a model. The same approved inputs reproduce the same output. |
+| Write concise `.myl` source for what people see, remember, do, and experience. | See the exact values and reasoning an agent proposes before accepting them into the current prototype lock. | `check` and `build` never call a model. The same source and reviewed lock reproduce the same output. |
 
 ```mermaid
 flowchart LR
   I[Describe] --> S[Readable Myelin source]
   S --> R[Review agent suggestions]
-  R --> C[Compile approved inputs]
+  R --> C[Compile source plus reviewed inputs]
   C --> O[Standard web application]
 ```
 
@@ -112,6 +114,36 @@ The CLI, text-authoring tools, and first local source-and-resolution review UI
 exist today. The intended product progression continues toward a bidirectional
 canvas that edits the same `.myl` source rather than creating a separate design
 format.
+
+Independent cryptographic proposal approval is not shipped. The current lock is
+a reviewable prototype input, not proof that a separate trusted person or system
+approved it. RFC 0004 defines that future boundary, and its deployable
+approval/build workflow remains fail-closed until the unfinished slices land.
+
+## Product source and engineering boundaries
+
+Myelin separates three kinds of work:
+
+1. **Product source** is ordinary product/design-facing `.myl`. It describes
+   what people see, what the interface knows or remembers, what happens, visible
+   outcomes, and product rules.
+2. **Integration definitions** are small named bridges such as
+   `teamDirectory`. An engineer or technically inclined product developer
+   defines what information a bridge accepts, what it returns, and the safe
+   named ways it can fail. The definition may be written as a Myelin
+   declaration, generated from an API schema, or supplied by a package.
+   Provider implementation remains normal JavaScript/TypeScript or another host
+   language outside product source.
+3. **Trusted project setup** connects those names to real services and
+   permissions: which URL, provider, SDK, route, or storage area implements the
+   bridge; where credentials come from; and which operational defaults apply.
+   It is reviewed infrequently, stays out of ordinary product diffs, and fails
+   closed when a binding or grant is missing.
+
+Yes, real external systems require some engineering setup. It is one-time
+boundary work, not engineers rewriting the product UI in Myelin or designers
+managing HTTP, SDKs, databases, auth tokens, promises, or adapters. Pure and
+local interfaces require little or none.
 
 ## Quickstart
 
@@ -213,6 +245,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [RFC 0004: Resolution artifact v2 (slices 1-2; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0005: Product vocabulary surface (proposal, not implemented)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)
@@ -242,7 +275,9 @@ The prototype intentionally favors a narrow coherent language over broad syntax.
 Editor support is text-focused but project-aware for configured diagnostics,
 cross-module capability/component navigation and references, completions, and
 authority hover. The local semantic reviewer provides deterministic sandboxed
-preview and mock task controls; visual editing remains deferred. Vanilla
-HTML/CSS/JavaScript is the sole supported target and semantic reference backend;
-future framework adapters must preserve its authored product semantics rather
-than becoming peer source models.
+preview and mock task controls; visual editing remains deferred. Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference
+backend. It emits ordinary portable web files plus compiler-owned runtime code
+where needed; generated JavaScript is derived implementation, not a promise of
+hand-written-looking or one-to-one source translation. Future framework
+adapters must preserve authored product semantics rather than becoming peer
+source models.

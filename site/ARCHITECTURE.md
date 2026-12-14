@@ -8,6 +8,18 @@ The site deliberately separates semantic product authorship from specialized ren
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
 
+All visible code surfaces share the same editorial code-card system: identical
+Myelin token vocabulary, monochrome palette, mono typography, spacing, border,
+chrome, and line rhythm. Semantic review keeps green/red diff meaning, and
+generated output remains visibly derived, but neither surface invents a second
+IDE theme. The dogfood showcase uses only current implemented syntax; proposed
+product vocabulary lives in RFC 0005 and is labeled as such.
+
+The compiled reference emits ordinary portable HTML, CSS, and JavaScript with a
+small generated runtime where behavior needs it. It has no React/framework
+runtime dependency. Generated JavaScript is compiler-owned output, not a claim
+of hand-written-looking or one-to-one translation.
+
 This boundary pressures the language in useful ways: richer semantic document elements, links, code blocks, tabs, content projection, host-capability declarations, and presentation attachment are concrete future language/backend requirements rather than features the site pretends already exist.
 
 ## Performance and lifecycle budget

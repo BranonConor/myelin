@@ -14,7 +14,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="contour-fallback" aria-hidden="true"></div>
   <canvas id="signal-field" aria-hidden="true"></canvas>
-  <header class="site-header" data-reveal>
+  <header class="site-header">
     <a class="brand" href="#top" aria-label="Myelin home">
       <img src="./assets/myelin-icon.svg" alt="" width="32" height="32">
       <span>Myelin</span>
@@ -34,7 +34,7 @@
         Myelin <span aria-hidden="true">/</span> Agentic UI programming language
       </div>
       <h1 id="hero-title" data-reveal><span>Build UIs</span><br><em>with agents.</em></h1>
-      <p class="hero-lede" data-reveal>Myelin is a programming language for building user interfaces with AI agents. Write readable product rules, let agents propose the open-ended parts, review their choices, and compile standard HTML, CSS, and JavaScript.</p>
+      <p class="hero-lede" data-reveal>Myelin is a programming language for building user interfaces with AI agents. Write readable product rules, let agents propose the open-ended parts, review their choices, and compile portable HTML, CSS, and JavaScript with a small generated runtime where behavior needs it—no React or framework runtime required.</p>
       <div class="hero-actions" data-reveal>
         <a class="button button-light" href="#review">See how review works <span aria-hidden="true">↓</span></a>
         <a class="button button-ghost" href="https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md">Start the tutorial <span aria-hidden="true">↗</span></a>
@@ -68,8 +68,8 @@
       <ol class="path-list">
         <li data-reveal><span class="path-number">01</span><div><h3>Describe the product</h3><p>Write the screens, state, actions, rules, and accessibility requirements in readable <code>.myl</code>.</p></div><b>You write it</b></li>
         <li data-reveal><span class="path-number">02</span><div><h3>Let an agent suggest</h3><p>The agent can fill in only the creative choices you deliberately leave open, such as visual feel or typography.</p></div><b>AI proposes</b></li>
-        <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>See the exact values, reasoning, and source they belong to before approving anything.</p></div><b>You approve</b></li>
-        <li data-reveal><span class="path-number">04</span><div><h3>Compile the approved source</h3><p>The compiler uses only reviewed inputs. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
+        <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>See the exact values, reasoning, and source they belong to before accepting them into the current prototype lock. Enforced independent approval is planned, not shipped.</p></div><b>You review</b></li>
+        <li data-reveal><span class="path-number">04</span><div><h3>Compile reviewed inputs</h3><p>The compiler uses source plus the checked-in resolution lock. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
         <li data-reveal><span class="path-number">05</span><div><h3>Ship standard web files</h3><p>Get portable HTML, CSS, JavaScript, manifests, and source maps you can inspect and host anywhere.</p></div><b>Ready to audit</b></li>
       </ol>
     </section>
@@ -96,31 +96,57 @@
       button pay <span class="str">"Pay securely"</span> action submit
 
   <span class="strict-token">state</span>
-    status: PaymentStatus = ready
+    status: string = <span class="str">"ready"</span>
 
   <span class="strict-token">behavior</span>
-    action submit
-      require status = ready
-      call billing.confirm
-      set status = complete
+    action submit when status = <span class="str">"ready"</span>
+      set status = <span class="str">"complete"</span>
 
-  <span class="strict-token">invariant</span> <span class="str">"Never charge twice"</span>
-    assert status = complete implies receipt != none
+  <span class="strict-token">invariant</span> <span class="str">"Checkout ends complete"</span> after submit assert after.status = <span class="str">"complete"</span>
 
   <span class="strict-token">accessibility</span>
     standard <span class="str">"WCAG 2.2 AA"</span></code></pre>
-        <div class="code-caption"><span>14 semantic lines</span><span>Structure + state + authority</span></div>
+        <div class="code-caption"><span>13 semantic lines</span><span>Structure + state + behavior</span></div>
+      </div>
+    </section>
+
+    <section class="layers section-shell" id="layers" aria-labelledby="layers-title">
+      <div class="section-copy">
+        <p class="section-index">04 / THREE LAYERS</p>
+        <h2 id="layers-title" data-reveal>Product language<br>on top. Engineering<br>at the boundary.</h2>
+        <p data-reveal>Real services need engineering setup, but not in every product diff. Myelin keeps ordinary product work readable while making the external boundary explicit and fail-closed.</p>
+      </div>
+      <div class="layer-list" data-reveal>
+        <article>
+          <span>01</span>
+          <h3>Product source</h3>
+          <p>Ordinary <code>.myl</code> says what people see, what the interface knows or remembers, what happens, the visible outcomes, and the product rules.</p>
+          <strong>Written and reviewed often</strong>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Integration definition</h3>
+          <p>An engineer or technically inclined product developer defines a small named bridge such as <code>teamDirectory</code> once: what it accepts, what it returns, and safe named ways it can fail. Product authors use the name; they do not write HTTP, SDK, database, auth-token, promise, or adapter code.</p>
+          <strong>Declared once or supplied by a package/schema</strong>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Trusted project setup</h3>
+          <p>An engineer or admin connects the bridge to a real URL, provider, SDK, route, storage area, credential source, and operational defaults. Candidate source cannot broaden those permissions, and missing setup fails closed.</p>
+          <strong>Reviewed infrequently</strong>
+        </article>
+        <p class="layer-answer"><b>Practical answer:</b> yes, external systems require one-time boundary work. That is not engineers rewriting the product UI in Myelin or designers managing transport details. Pure and local interfaces require little or none.</p>
       </div>
     </section>
 
     <section class="review" id="review" aria-labelledby="review-title">
       <div class="section-heading section-shell">
-        <p class="section-index">04 / DIFF</p>
+        <p class="section-index">05 / DIFF</p>
         <h2 id="review-title" data-reveal>See the decision.<br>Skip the code churn.</h2>
         <p data-reveal>Generated code can turn one small product decision into a large technical diff. Myelin shows the decision directly, in language a product team can review.</p>
       </div>
-      <div class="review-console" data-review-mode="semantic" data-reveal>
-        <div class="review-toolbar">
+      <div class="code-window review-console" data-review-mode="semantic" data-reveal>
+        <div class="code-chrome review-toolbar">
           <div class="review-tabs" role="tablist" aria-label="Review representation">
             <button type="button" role="tab" aria-selected="true" data-review-tab="semantic">Semantic diff</button>
             <button type="button" role="tab" aria-selected="false" data-review-tab="generated">Generated diff</button>
@@ -129,14 +155,13 @@
         </div>
         <div class="review-body">
           <div class="diff semantic-diff" role="tabpanel">
-            <p><span class="line">18</span><span class="context">button submit "Place order" action checkout</span></p>
-            <p class="removed"><span class="line">19</span><span>- require cart.total &gt; 0</span></p>
-            <p class="added"><span class="line">19</span><span>+ require cart.total &gt;= minimumOrder</span></p>
-            <p class="added"><span class="line">20</span><span>+ announce "Minimum order not met" when blocked</span></p>
-            <p><span class="line">21</span><span class="context">call payments.confirm order</span></p>
+            <p><span class="line">18</span><span class="context"><span class="kw">button</span> submit <span class="str">"Place order"</span> action checkout</span></p>
+            <p class="removed"><span class="line">19</span><span>- action checkout when cart.total &gt; <span class="num">0</span></span></p>
+            <p class="added"><span class="line">19</span><span>+ action checkout when cart.total &gt;= minimumOrder</span></p>
+            <p><span class="line">20</span><span class="context"><span class="kw">await</span> payment = payments.confirm(order)</span></p>
             <div class="review-verdict">
               <span class="diamond" aria-hidden="true"></span>
-              <div><strong>One behavioral rule changed</strong><p>Minimum-order validation is now explicit and includes an accessible announcement.</p></div>
+              <div><strong>One behavioral rule changed</strong><p>The checkout entry guard now enforces the named minimum-order threshold before any payment task can start.</p></div>
               <span class="verdict-tag">Reviewable</span>
             </div>
           </div>
@@ -162,9 +187,9 @@
         <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit orbit-three"></span>
       </div>
       <div class="boundary-copy">
-        <p class="section-index">05 / SECURITY</p>
-        <h2 id="boundary-title" data-reveal>Approve access.<br>Deny everything else.</h2>
-        <p data-reveal>Network requests, storage, navigation, analytics, sign-in, payments, and files are blocked by default. Each app must declare the exact operation and destination it needs, and trusted integrations enforce those limits at runtime.</p>
+        <p class="section-index">06 / TRUSTED BOUNDARY</p>
+        <h2 id="boundary-title" data-reveal>Name the access.<br>Deny everything else.</h2>
+        <p data-reveal>Current source requests nominal typed capabilities; RFC 0005 proposes product wording such as loading a directory, saving a preference, signing in, or paying. In both surfaces, network, storage, navigation, analytics, identity, payments, and files remain blocked until trusted project setup binds and grants the exact operation and destination.</p>
         <dl class="authority-list" data-reveal>
           <div><dt>Default</dt><dd>No access</dd></div>
           <div><dt>Permission</dt><dd>One exact action and destination</dd></div>
@@ -177,7 +202,7 @@
 
     <section class="dogfood-section" aria-labelledby="dogfood-title">
       <div class="dogfood-intro" data-reveal>
-        <p class="section-index">06 / BUILT IN MYELIN</p>
+        <p class="section-index">07 / BUILT IN MYELIN</p>
         <h2 id="dogfood-title">This website<br>explains itself.</h2>
         <p>The product intent behind this page lives in <code>site/app.myl</code>. Its structure, behavior, accessibility, responsive rules, and visual tokens are readable in one place.</p>
         <div class="dogfood-actions">
@@ -185,30 +210,13 @@
           <a class="button button-ghost" href="./myelin-reference/">View compiled reference <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="source-workspace" data-reveal>
-        <div class="source-titlebar">
-          <span class="source-product"><img src="./assets/myelin-icon.svg" alt="" width="20" height="20"> Myelin</span>
-          <span class="source-status"><i></i> Compiled</span>
-        </div>
-        <div class="source-editor">
-          <aside class="source-sidebar" aria-label="Source outline">
-            <span>EXPLORER</span>
-            <strong><i aria-hidden="true">⌄</i> SITE</strong>
-            <b class="is-active"><i aria-hidden="true">M</i> app.myl</b>
-            <b><i aria-hidden="true">◇</i> myelin.config.ts</b>
-            <small>OUTLINE</small>
-            <a href="#source-hero">hero</a>
-            <a href="#source-dogfood">dogfood</a>
-            <a href="#source-design">design</a>
-          </aside>
-          <div class="source-pane">
-            <div class="source-tab"><span>app.myl</span><i>×</i></div>
-            <pre aria-label="The Myelin source for this website"><code><span class="source-line" id="source-hero"><i>1</i><b class="kw">app</b> <span class="str">"Myelin — The programming language for agent-built UIs"</span></span>
+      <div class="code-window source-workspace" data-reveal>
+        <div class="code-chrome"><span>Current source</span><span>site/app.myl</span><span>Myelin 0.4</span></div>
+        <pre aria-label="The Myelin source for this website"><code><span class="source-line" id="source-hero"><i>1</i><b class="kw">app</b> <span class="str">"Myelin — The programming language for agent-built UIs"</span></span>
 <span class="source-line"><i>2</i>  <b class="strict-token">structure</b></span>
 <span class="source-line"><i>3</i>    screen home</span>
 <span class="source-line"><i>4</i>      section hero</span>
 <span class="source-line"><i>5</i>        heading title <span class="str">"Build UIs with agents."</span> level <span class="num">1</span></span>
-<span class="source-line"><i>6</i>        text introduction <span class="str">"Myelin is a programming language for building user interfaces with AI agents. People write readable product rules, review the choices an agent proposes, and compile approved source into standard HTML, CSS, and JavaScript."</span></span>
 <span class="source-line source-ellipsis"><i>⋮</i></span>
 <span class="source-line" id="source-dogfood"><i>30</i>      section dogfood</span>
 <span class="source-line"><i>31</i>        heading dogfoodTitle <span class="str">"This website explains itself in Myelin."</span> level <span class="num">2</span></span>
@@ -217,13 +225,8 @@
 <span class="source-line" id="source-design"><i>58</i>  <b class="strict-token">design</b></span>
 <span class="source-line"><i>59</i>    token color.background = <span class="str">"#08080A"</span></span>
 <span class="source-line"><i>60</i>    token color.surface = <span class="str">"#111114"</span></span>
-<span class="source-line"><i>61</i>    token color.text = <span class="str">"#F5F5F2"</span></span>
-<span class="source-line"><i>62</i>    token color.accent = <span class="str">"#F5F5F2"</span></span>
-<span class="source-line"><i>63</i>    token radius.control = <span class="str">"999px"</span></span>
-<span class="source-line"><i>64</i>    token space.page = <span class="str">"clamp(20px, 5vw, 72px)"</span></span></code></pre>
-            <div class="source-statusbar"><span>Myelin 0.4</span><span>UTF-8</span><span>Ln 64, Col 61</span></div>
-          </div>
-        </div>
+<span class="source-line"><i>61</i>    token color.text = <span class="str">"#F5F5F2"</span></span></code></pre>
+        <div class="code-caption"><span>Readable product source</span><span>Current implemented syntax</span></div>
         <div class="compile-output" aria-label="Myelin compilation output">
           <div class="compile-stage">
             <span>Source</span>
@@ -239,14 +242,14 @@
             <span>Standard web output</span>
             <div><b>index.html</b><b>styles.css</b><b>main.js</b><b>manifest.json</b></div>
           </div>
-          <p>Generated automatically. Inspect it, test it, and host it anywhere.</p>
+          <p>Generated automatically as ordinary portable web files. The JavaScript includes compiler-owned runtime support where behavior needs it; it is derived output, not a hand-written-looking or one-to-one translation.</p>
         </div>
       </div>
     </section>
 
     <section class="try-section" aria-labelledby="try-title">
       <img class="try-logo" src="./assets/myelin-icon.svg" alt="Myelin" width="72" height="72">
-      <p class="section-index">07 / RUN IT</p>
+      <p class="section-index">08 / RUN IT</p>
       <h2 id="try-title" data-reveal>Try Myelin locally.<br><em>See what it builds.</em></h2>
       <div class="terminal-command" data-reveal>
         <code><span>$</span> git clone https://github.com/BranonConor/myelin.git<br><span>$</span> cd myelin &amp;&amp; npm install<br><span>$</span> npm run example:build</code>
@@ -259,10 +262,10 @@
     </section>
 
     <section class="status-section section-shell" aria-labelledby="status-title">
-      <p class="section-index">08 / TODAY</p>
+      <p class="section-index">09 / TODAY</p>
       <div>
         <h2 id="status-title" data-reveal>Ready to try.<br>Built to evolve.</h2>
-        <p class="large-copy" data-reveal>Myelin already includes a parser, checker, formatter, compiler, language server, VS Code extension, review UI, reusable components, and controlled browser access.</p>
+        <p class="large-copy" data-reveal>Myelin already includes a parser, checker, formatter, compiler, language server, VS Code extension, review UI, reusable components, and controlled browser access. Independent cryptographic proposal approval remains planned work; current locks are reviewable inputs, not proof of independent approval.</p>
       </div>
       <div class="status-links" data-reveal>
         <a href="https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"><span>Roadmap</span><b>What exists and what comes next</b><i>↗</i></a>

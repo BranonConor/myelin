@@ -89,6 +89,20 @@ semantics. Bind each application alias to an exact nominal contract identity
 and a pinned adapter identity, then grant exactly the reachable operations and
 source-requested permissions:
 
+In product terms, a capability contract is an **integration definition**: a
+small named bridge that says what information goes in, what comes back, and the
+safe named ways it can fail. It may be written in Myelin, generated from an API
+schema, or supplied by a package. Its provider implementation remains ordinary
+host-language code outside product source.
+
+The `capabilities.bindings`, `grants`, and `policy` sections are **trusted
+project setup**. An engineer or admin uses them to connect names such as
+`teamDirectory` to real URLs, providers, SDKs, routes, storage scopes,
+credential sources, and operational defaults. Ordinary product authors do not
+write HTTP, database, token, promise, or adapter code. Missing, mismatched, or
+over-broad setup is an error; candidate source and resolver output cannot repair
+or widen it.
+
 ```ts
 capabilities: {
   bindings: {
@@ -193,7 +207,11 @@ Vanilla HTML/CSS/JavaScript is the only supported target and the semantic refere
 }
 ```
 
-The vanilla backend is implemented. It emits `index.html`, `app.js`, `myelin.manifest.json`, and optionally `styles.css`.
+The vanilla backend is implemented. It emits ordinary portable `index.html`,
+`app.js`, `myelin.manifest.json`, and optionally `styles.css`. `app.js`
+contains a small compiler-owned runtime where behavior needs it. No React or
+framework runtime is required, and the generated JavaScript is not intended to
+look hand-written or map one-to-one to source lines.
 
 If `targets` is omitted, Myelin uses:
 

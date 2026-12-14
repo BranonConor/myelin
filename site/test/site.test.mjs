@@ -42,6 +42,7 @@ test("critical semantic and accessibility markup is present", async () => {
   for (const fragment of [
     '<main id="main">',
     'class="skip-link"',
+    '<header class="site-header">',
     '<link rel="icon" href="./assets/myelin-icon.svg"',
     'aria-live="polite"',
     'role="tablist"',
@@ -55,6 +56,7 @@ test("critical semantic and accessibility markup is present", async () => {
       assert.ok(html.includes(fragment), `missing ${fragment}`);
     }
   }
+  assert.doesNotMatch(html, /<header class="site-header"[^>]*data-reveal/);
 });
 
 test("official wordmark typography and dogfooded site source stay aligned", async () => {
@@ -70,18 +72,18 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   assert.ok(html.includes('class="compile-output"'));
   assert.ok(html.indexOf('class="dogfood-section"') < html.indexOf('class="try-section"'));
   assert.ok(html.indexOf('class="try-section"') < html.indexOf('class="status-section section-shell"'));
-  assert.ok(html.includes("06 / BUILT IN MYELIN"));
-  assert.ok(html.includes("08 / TODAY"));
+  assert.ok(html.includes("07 / BUILT IN MYELIN"));
+  assert.ok(html.includes("09 / TODAY"));
   assert.doesNotMatch(html, /not yet a production 1\.0 release/);
   assert.doesNotMatch(myelin, /not yet a production 1\.0 release/);
   for (const artifact of ["index.html", "styles.css", "main.js", "manifest.json"]) {
     assert.ok(html.includes(`<b>${artifact}</b>`), `compile output is missing ${artifact}`);
   }
-  assert.match(css, /\.source-pane pre \{[^}]*\/1\.35 var\(--mono\)/);
-  assert.match(css, /\.source-pane pre > code \{[^}]*line-height: 0/);
+  assert.match(css, /\.source-workspace > pre \{[^}]*\/1\.85 var\(--mono\)/);
   assert.match(css, /\.source-line \{[^}]*line-height: 1\.35/);
+  const showcaseStart = html.indexOf('class="code-window source-workspace"');
   const showcaseText = html
-    .slice(html.indexOf('<div class="source-workspace"'), html.indexOf("</section>", html.indexOf('<div class="source-workspace"')))
+    .slice(showcaseStart, html.indexOf("</section>", showcaseStart))
     .replace(/<[^>]+>/g, "");
   for (const source of [
     'heading dogfoodTitle "This website explains itself in Myelin." level 2',
@@ -90,6 +92,38 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
     assert.ok(myelin.includes(source), `site/app.myl is missing ${source}`);
     assert.ok(showcaseText.includes(source), `source showcase is missing ${source}`);
   }
+});
+
+test("code surfaces share the canonical Myelin presentation", async () => {
+  const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
+  const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
+
+  assert.equal((html.match(/class="code-window/g) ?? []).length, 3);
+  assert.ok(html.includes('class="code-window review-console"'));
+  assert.ok(html.includes('class="code-window source-workspace"'));
+  assert.ok(html.includes("Current implemented syntax"));
+  assert.match(css, /\.review-console \{[^}]*width: var\(--page\)/);
+  assert.match(css, /\.source-workspace > pre \{[^}]*color: #a7a7af/);
+  assert.match(css, /\.diff \{[^}]*\/1\.85 var\(--mono\)/);
+  assert.match(css, /\.kw, \.strict-token \{ color: var\(--paper\); \}/);
+});
+
+test("plain-language architecture and truthful approval status are visible", async () => {
+  const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
+  const myelin = await readFile(path.join(root, "site/app.myl"), "utf8");
+
+  for (const phrase of [
+    "Product source",
+    "Integration definition",
+    "Trusted project setup",
+    "one-time boundary work",
+    "Independent cryptographic proposal approval remains planned work",
+    "no React or framework runtime required",
+  ]) {
+    assert.ok(html.includes(phrase), `site is missing ${phrase}`);
+  }
+  assert.ok(myelin.includes("section layers"));
+  assert.doesNotMatch(html, /compile approved source/i);
 });
 
 test("logo layers have exactly equal visible thickness", async () => {
