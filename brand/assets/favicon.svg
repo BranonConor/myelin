@@ -7,10 +7,10 @@
   </defs>
   <g clip-path="url(#favicon-clip)">
     <rect width="32" height="32" fill="#08080A"/>
-    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#F5F5F2" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#222226" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#B8B8BE" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#111114" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#F5F5F2" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#222226" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#B8B8BE" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#111114" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4 28V5L16 18 28 5v23" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

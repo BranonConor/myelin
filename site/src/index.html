@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08080a">
-  <meta name="description" content="Myelin is an agent-elaborated, deterministic UI programming language for reviewable, reproducible web applications.">
-  <title>Myelin — Agentic intent. Deterministic software.</title>
-  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="Myelin is a programming language for building web interfaces with AI agents without giving up readable source, human review, or repeatable builds.">
+  <title>Myelin — A readable language for agent-built interfaces</title>
+  <link rel="icon" href="./assets/myelin-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script>document.documentElement.classList.replace("no-js", "js")</script>
 </head>
@@ -21,8 +21,8 @@
     </a>
     <nav aria-label="Primary">
       <a href="#language">Language</a>
-      <a href="#review">Semantic review</a>
-      <a href="#boundary">Trust boundary</a>
+      <a href="#review">Review</a>
+      <a href="#boundary">Permissions</a>
       <a class="nav-github" href="https://github.com/BranonConor/myelin">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -31,56 +31,56 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-eyebrow" data-reveal>
         <span class="signal-dot"></span>
-        Agentic intent <span aria-hidden="true">/</span> deterministic software
+        A programming language for agent-built interfaces
       </div>
-      <h1 id="hero-title" data-reveal><span>Intent,</span><br><em>insulated.</em></h1>
-      <p class="hero-lede" data-reveal>Myelin is an agent-elaborated programming language for interfaces. It gives probabilistic judgment a narrow lane—then hands approved, explicit semantics to a deterministic compiler.</p>
+      <h1 id="hero-title" data-reveal><span>Describe it.</span><br><em>Ship it safely.</em></h1>
+      <p class="hero-lede" data-reveal>Myelin helps people and AI agents build web interfaces together. You write the product rules in readable <code>.myl</code>, review any choices the agent proposes, and compile the approved result into repeatable HTML, CSS, and JavaScript.</p>
       <div class="hero-actions" data-reveal>
-        <a class="button button-light" href="#review">Enter semantic review <span aria-hidden="true">↓</span></a>
+        <a class="button button-light" href="#review">See how review works <span aria-hidden="true">↓</span></a>
         <a class="button button-ghost" href="https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md">Start the tutorial <span aria-hidden="true">↗</span></a>
       </div>
       <div class="hero-status" data-reveal>
-        <span>Reference target</span>
+        <span>Compiles to</span>
         <strong>Vanilla HTML · CSS · JS</strong>
         <span class="renderer-status" aria-live="polite">Static contour system</span>
       </div>
-      <div class="scroll-cue" aria-hidden="true"><span></span>Follow the signal</div>
+      <div class="scroll-cue" aria-hidden="true"><span></span>See how it works</div>
     </section>
 
     <section class="manifesto section-shell" aria-labelledby="manifesto-title">
       <p class="section-index">01 / THE PREMISE</p>
       <div>
-        <h2 id="manifesto-title" data-reveal>Natural-language intent is not executable software.</h2>
-        <p class="large-copy" data-reveal>Agents are excellent at elaboration. Compilers are excellent at repeatability. Myelin refuses to confuse the two.</p>
+        <h2 id="manifesto-title" data-reveal>AI can help.<br>It should not make hidden decisions.</h2>
+        <p class="large-copy" data-reveal>Myelin separates creative suggestions from the rules your software must follow. Agents can help with the first. The compiler enforces the second.</p>
       </div>
       <aside class="margin-note" data-reveal>
-        <span>Core principle</span>
-        Judgment is proposed once, reviewed independently, and stored as source-bound data—not hidden inside a build.
+        <span>The simple rule</span>
+        Agents propose choices. People review them. The compiler produces the same result every time.
       </aside>
     </section>
 
     <section class="conduction" aria-labelledby="conduction-title">
       <div class="section-heading section-shell">
-        <p class="section-index">02 / CONDUCTION PATH</p>
-        <h2 id="conduction-title" data-reveal>From direction to bytes,<br>without a leap of faith.</h2>
+        <p class="section-index">02 / HOW IT WORKS</p>
+        <h2 id="conduction-title" data-reveal>From idea to interface.<br>Five clear steps.</h2>
       </div>
       <ol class="path-list">
-        <li data-reveal><span class="path-number">01</span><div><h3>Intent</h3><p>Write concise product semantics in readable, indentation-based <code>.myl</code>.</p></div><b>Human-authored</b></li>
-        <li data-reveal><span class="path-number">02</span><div><h3>Bounded proposal</h3><p>An agent elaborates only declarations deliberately marked soft: <code>feel</code>, <code>prefer</code>, and future typed resolution points.</p></div><b>Probabilistic</b></li>
-        <li data-reveal><span class="path-number">03</span><div><h3>Independent approval</h3><p>Review concrete values, rationale, provenance, and source binding before anything can build.</p></div><b>Explicit gate</b></li>
-        <li data-reveal><span class="path-number">04</span><div><h3>Deterministic compiler</h3><p>Accepted source, lock, configuration, and compiler version reproduce the same output.</p></div><b>No model call</b></li>
-        <li data-reveal><span class="path-number">05</span><div><h3>Vanilla output</h3><p>Portable HTML, CSS, JavaScript, manifests, source maps, and declared authority.</p></div><b>Auditable</b></li>
+        <li data-reveal><span class="path-number">01</span><div><h3>Describe the product</h3><p>Write the screens, state, actions, rules, and accessibility requirements in readable <code>.myl</code>.</p></div><b>You write it</b></li>
+        <li data-reveal><span class="path-number">02</span><div><h3>Let an agent suggest</h3><p>The agent can fill in only the creative choices you deliberately leave open, such as visual feel or typography.</p></div><b>AI proposes</b></li>
+        <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>See the exact values, reasoning, and source they belong to before approving anything.</p></div><b>You approve</b></li>
+        <li data-reveal><span class="path-number">04</span><div><h3>Compile the approved source</h3><p>The compiler uses only reviewed inputs. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
+        <li data-reveal><span class="path-number">05</span><div><h3>Ship standard web files</h3><p>Get portable HTML, CSS, JavaScript, manifests, and source maps you can inspect and host anywhere.</p></div><b>Ready to audit</b></li>
       </ol>
     </section>
 
     <section class="language section-shell" id="language" aria-labelledby="language-title">
       <div class="section-copy">
         <p class="section-index">03 / THE LANGUAGE</p>
-        <h2 id="language-title" data-reveal>Read the product.<br>Not the plumbing.</h2>
-        <p data-reveal>Myelin keeps structure, state, behavior, invariants, accessibility, responsive rules, components, and capabilities close enough to review as a whole.</p>
+        <h2 id="language-title" data-reveal>Review the product.<br>Skip the generated code.</h2>
+        <p data-reveal>Structure, state, actions, validation, accessibility, responsive behavior, and permissions live together in one readable source file.</p>
         <div class="declaration-legend" data-reveal>
-          <span><i class="strict"></i><strong>Strict</strong> compiler-enforced semantics</span>
-          <span><i class="soft"></i><strong>Soft</strong> review-required judgment</span>
+          <span><i class="strict"></i><strong>Strict</strong> rules the compiler enforces</span>
+          <span><i class="soft"></i><strong>Soft</strong> choices an agent may suggest</span>
         </div>
         <a class="text-link" href="https://github.com/BranonConor/myelin/blob/main/docs/lexicon.md">Open the syntax lexicon <span aria-hidden="true">↗</span></a>
       </div>
@@ -115,8 +115,8 @@
     <section class="review" id="review" aria-labelledby="review-title">
       <div class="section-heading section-shell">
         <p class="section-index">04 / SEMANTIC REVIEW</p>
-        <h2 id="review-title" data-reveal>Review the change<br>at the level it means.</h2>
-        <p data-reveal>A generated framework diff asks reviewers to reconstruct intent from machinery. A Myelin diff states the product change directly.</p>
+        <h2 id="review-title" data-reveal>See the decision.<br>Skip the code churn.</h2>
+        <p data-reveal>Generated code can turn one small product decision into a large technical diff. Myelin shows the decision directly, in language a product team can review.</p>
       </div>
       <div class="review-console" data-review-mode="semantic" data-reveal>
         <div class="review-toolbar">
@@ -161,14 +161,14 @@
         <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit orbit-three"></span>
       </div>
       <div class="boundary-copy">
-        <p class="section-index">05 / CAPABILITY SECURITY</p>
-        <h2 id="boundary-title" data-reveal>Authority is declared.<br>Never ambient.</h2>
-        <p data-reveal>Network, storage, navigation, analytics, authentication, payments, and files are typed capabilities. The compiler checks contracts; policy grants exact operations and resources; trusted host adapters enforce them at runtime.</p>
+        <p class="section-index">05 / PERMISSIONS</p>
+        <h2 id="boundary-title" data-reveal>Approve access.<br>Deny everything else.</h2>
+        <p data-reveal>Network requests, storage, navigation, analytics, sign-in, payments, and files are blocked by default. Each app must declare the exact operation and destination it needs, and trusted integrations enforce those limits at runtime.</p>
         <dl class="authority-list" data-reveal>
-          <div><dt>Default</dt><dd>Deny</dd></div>
-          <div><dt>Grant</dt><dd>Exact operation + resource</dd></div>
-          <div><dt>Adapter</dt><dd>Identity + integrity bound</dd></div>
-          <div><dt>Output</dt><dd>Inspectable authority manifest</dd></div>
+          <div><dt>Default</dt><dd>No access</dd></div>
+          <div><dt>Permission</dt><dd>One exact action and destination</dd></div>
+          <div><dt>Integration</dt><dd>Verified before it can run</dd></div>
+          <div><dt>Build output</dt><dd>A readable permissions report</dd></div>
         </dl>
         <a class="text-link" href="https://github.com/BranonConor/myelin/tree/main/examples/capability-workbench">Explore capability examples <span aria-hidden="true">↗</span></a>
       </div>
@@ -177,9 +177,9 @@
     <section class="status-section section-shell" aria-labelledby="status-title">
       <p class="section-index">06 / STATUS</p>
       <div>
-        <h2 id="status-title" data-reveal>A real language.<br>An evolving toolchain.</h2>
-        <p class="large-copy" data-reveal>Myelin has a parser, checker, formatter, resolver boundary, deterministic vanilla backend, language server, editor extension, semantic review UI, components, keyed state, and typed browser capabilities.</p>
-        <p data-reveal>It is not a production-1.0 claim. It does not replace engineering judgment. The work now is to harden the resolution protocol, broaden conformance, and keep proving that semantic authoring can remain both expressive and auditable.</p>
+        <h2 id="status-title" data-reveal>Ready to try.<br>Built to evolve.</h2>
+        <p class="large-copy" data-reveal>Myelin already includes a parser, checker, formatter, compiler, language server, VS Code extension, review UI, reusable components, and controlled browser access.</p>
+        <p data-reveal>It is still early and not yet a production 1.0 release. The current work is making agent suggestions easier to review, expanding test coverage, and proving the language across more real applications.</p>
       </div>
       <div class="status-links" data-reveal>
         <a href="https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"><span>Roadmap</span><b>What exists and what comes next</b><i>↗</i></a>
@@ -189,10 +189,9 @@
     </section>
 
     <section class="try-section" aria-labelledby="try-title">
-      <div class="try-contours" aria-hidden="true"></div>
-      <img src="./assets/myelin-icon-white.svg" alt="" width="64" height="64">
-      <p class="section-index">07 / LOCAL SIGNAL</p>
-      <h2 id="try-title" data-reveal>Make intent executable.<br><em>Keep judgment reviewable.</em></h2>
+      <img class="try-logo" src="./assets/myelin-icon.svg" alt="Myelin" width="72" height="72">
+      <p class="section-index">07 / GET STARTED</p>
+      <h2 id="try-title" data-reveal>Try Myelin locally.<br><em>See what it builds.</em></h2>
       <div class="terminal-command" data-reveal>
         <code><span>$</span> git clone https://github.com/BranonConor/myelin.git<br><span>$</span> cd myelin &amp;&amp; npm install<br><span>$</span> npm run example:build</code>
         <button type="button" data-copy-command aria-label="Copy local try commands">Copy</button>
@@ -206,7 +205,7 @@
 
   <footer>
     <a class="brand" href="#top"><img src="./assets/myelin-icon.svg" alt="" width="32" height="32"><span>Myelin</span></a>
-    <p>Agentic intent. Deterministic software.</p>
+    <p><span>A readable language for agent-built interfaces.</span><a class="attribution" href="https://branon.dev">A branon.dev creation <span aria-hidden="true">↗</span></a></p>
     <div><a href="https://github.com/BranonConor/myelin/blob/main/docs/lexicon.md">Lexicon</a><a href="https://github.com/BranonConor/myelin/tree/main/examples">Examples</a><a href="https://github.com/BranonConor/myelin">GitHub</a></div>
   </footer>
   <script type="module" src="./main.js"></script>

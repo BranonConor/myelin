@@ -1,31 +1,31 @@
-app "Myelin — Agentic intent. Deterministic software."
+app "Myelin — A readable language for agent-built interfaces"
   structure
     screen home
       section hero
-        heading title "Intent, insulated." level 1
-        text introduction "Myelin is an agent-elaborated, deterministic UI programming language. People state product semantics; bounded agents propose concrete decisions; independent review approves them; the compiler emits vanilla HTML, CSS, and JavaScript."
+        heading title "Describe it. Ship it safely." level 1
+        text introduction "Myelin helps people and AI agents build web interfaces together. People write readable product rules, review the choices an agent proposes, and compile approved source into repeatable HTML, CSS, and JavaScript."
         group heroActions
-          button inspect "Inspect the semantic review" action showReview
+          button inspect "See how review works" action showReview
           text localTry "npm install · npm run site:dev"
 
       section path
-        heading pathTitle "Judgment has a boundary." level 2
-        text intent "Intent becomes concise, indentation-based Myelin source."
-        text proposal "An agent may elaborate only the declarations explicitly left soft."
-        text approval "A person or independent system reviews the proposal as data."
-        text compiler "The deterministic compiler accepts source plus approved resolution."
-        text output "The reference target emits auditable vanilla web assets."
+        heading pathTitle "From idea to interface. Five clear steps." level 2
+        text intent "Describe the screens, state, actions, rules, and accessibility requirements in readable Myelin source."
+        text proposal "An agent suggests only the creative choices deliberately left open."
+        text approval "Review the exact values and reasoning before approving anything."
+        text compiler "The compiler uses approved inputs and never calls an AI model during the build."
+        text output "Ship standard HTML, CSS, JavaScript, manifests, and source maps."
 
       section language
-        heading languageTitle "Review meaning, not framework machinery." level 2
-        text strictDeclarations "Structure, state, behavior, invariants, accessibility, responsive rules, components, and capabilities are strict declarations."
-        text softDeclarations "Feel and preference declarations are soft. They cannot silently become production code."
+        heading languageTitle "Review the product. Skip the generated code." level 2
+        text strictDeclarations "Structure, state, actions, validation, accessibility, responsive behavior, and permissions are rules the compiler enforces."
+        text softDeclarations "Creative choices are clearly marked so an agent can suggest them and a person can approve them."
         button compare "Compare semantic and generated views" action toggleComparison
 
       section security
-        heading securityTitle "Authority is declared, not ambient." level 2
-        text capabilities "Typed capabilities are denied by default, bound to trusted adapters, and granted exact operations and resources."
-        text status "Myelin is an evolving language and toolchain, not a production-1.0 claim or a replacement for engineering judgment."
+        heading securityTitle "Approve access. Deny everything else." level 2
+        text capabilities "Network, storage, navigation, analytics, sign-in, payments, and files are blocked by default and granted one exact operation at a time."
+        text status "Myelin is usable today, but it is still early and not yet a production 1.0 release."
 
   state
     reviewVisible: boolean = false
