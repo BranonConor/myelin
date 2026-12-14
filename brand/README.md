@@ -29,6 +29,21 @@ the sheath system. Generous round caps and joins keep the dense construction
 approachable. The nested channel remains visible without making the mark feel
 diagrammatic.
 
+## Experimental rendering: Obsidian Glass
+
+[`assets/myelin-icon-glass.svg`](assets/myelin-icon-glass.svg) preserves the
+same contour geometry while exploring a more luxurious AI-product expression:
+smoked glass, pearl-chrome layers, a restrained blue-violet iridescence,
+specular highlights, depth, and a controlled central glow. The experiment is
+still entirely vector and contains no embedded raster data.
+
+Use the glass rendering only where gradients and SVG filters are reliable, such
+as product launch pages, app-store artwork, or high-resolution splash screens.
+The monochrome contour tile remains the required flat fallback and the preferred
+asset for favicons, documentation, source repositories, and small interface
+sizes. A high-resolution matching source is available at
+[`assets/myelin-app-icon-glass.svg`](assets/myelin-app-icon-glass.svg).
+
 ## Palette
 
 | Role | Value | Use |
@@ -89,8 +104,10 @@ brand/
   assets/
     app-icon.svg
     favicon.svg
+    myelin-app-icon-glass.svg
     myelin-icon.svg
     myelin-icon-black.svg
+    myelin-icon-glass.svg
     myelin-icon-white.svg
     myelin-lockup.svg
   concepts/

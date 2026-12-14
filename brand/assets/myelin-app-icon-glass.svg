@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Myelin Obsidian Glass app icon</title>
+  <desc id="desc">A high-resolution glass interpretation of the nested Myelin contour tile.</desc>
+  <defs>
+    <clipPath id="glass-app-clip">
+      <rect x="16" y="16" width="480" height="480" rx="112"/>
+    </clipPath>
+    <radialGradient id="app-bg" cx="30%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#292A3B"/>
+      <stop offset=".42" stop-color="#11121A"/>
+      <stop offset="1" stop-color="#050508"/>
+    </radialGradient>
+    <linearGradient id="app-pearl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".3" stop-color="#A9B7FF"/>
+      <stop offset=".62" stop-color="#E8E9FF"/>
+      <stop offset="1" stop-color="#7DE4FF"/>
+    </linearGradient>
+    <linearGradient id="app-smoke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#333543"/>
+      <stop offset=".48" stop-color="#0B0C12"/>
+      <stop offset="1" stop-color="#242633"/>
+    </linearGradient>
+    <linearGradient id="app-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset=".28" stop-color="#FFFFFF" stop-opacity=".08"/>
+      <stop offset=".7" stop-color="#8D8BFF" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="app-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="app-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g clip-path="url(#glass-app-clip)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#app-bg)"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="url(#app-pearl)" stroke-width="464" stroke-linecap="round" stroke-linejoin="round" opacity=".72"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="url(#app-smoke)" stroke-width="384" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="url(#app-pearl)" stroke-width="304" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#08090E" stroke-width="224" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="url(#app-pearl)" stroke-width="144" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#252735" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#BDEFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" opacity=".34" filter="url(#app-glow)"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="32" y="32" width="448" height="240" rx="96" fill="url(#app-shine)"/>
+    <path d="M64 164C152 58 344 36 456 104" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+  </g>
+  <rect x="22" y="22" width="468" height="468" rx="106" fill="none" stroke="url(#app-rim)" stroke-width="12"/>
+</svg>
