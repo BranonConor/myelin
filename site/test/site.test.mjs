@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
@@ -85,4 +85,37 @@ test("production build is byte-stable and includes dogfood output", async () => 
   const manifest = JSON.parse(await readFile(path.join(root, "site/dist/myelin-reference/myelin.manifest.json"), "utf8"));
   assert.equal(manifest.generatedBy, "myelin");
   assert.equal(manifest.target, "marketing-semantic-reference");
+  await access(path.join(root, "site/dist/.nojekyll"));
+});
+
+test("production assets resolve from the repository Pages subpath", async () => {
+  const result = spawnSync(process.execPath, [path.join(root, "site/scripts/build.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const out = path.join(root, "site/dist");
+  for (const documentPath of ["index.html", "myelin-reference/index.html"]) {
+    const html = await readFile(path.join(out, documentPath), "utf8");
+    const documentUrl = new URL(documentPath, "https://branonconor.github.io/myelin/");
+    const localReferences = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((value) => !value.startsWith("#") && !/^[a-z]+:/i.test(value));
+
+    for (const reference of localReferences) {
+      const deployed = new URL(reference, documentUrl);
+      assert.ok(deployed.pathname.startsWith("/myelin/"), `${reference} escapes the Pages repository subpath`);
+      const artifactPath = path.resolve(out, deployed.pathname.slice("/myelin/".length));
+      assert.ok(artifactPath.startsWith(`${out}${path.sep}`), `${reference} escapes site/dist`);
+      await access(artifactPath);
+    }
+  }
+
+  const main = await readFile(path.join(out, "main.js"), "utf8");
+  for (const [, moduleReference] of main.matchAll(/import\("([^"]+)"\)/g)) {
+    const deployed = new URL(moduleReference, "https://branonconor.github.io/myelin/main.js");
+    assert.ok(deployed.pathname.startsWith("/myelin/render/"));
+    await access(path.join(out, deployed.pathname.slice("/myelin/".length)));
+  }
 });

@@ -22,7 +22,12 @@ This boundary pressures the language in useful ways: richer semantic document el
 
 ## Deployment
 
-`site/dist/` is a self-contained static artifact. GitHub Pages is the lowest-maintenance recommendation: run `npm ci && npm run site:check`, upload `site/dist`, and publish it as the Pages artifact. Any static host with correct SVG, CSS, JavaScript, and JSON MIME types also works. No external deployment is performed by this repository.
+`site/dist/` is a self-contained static artifact. The GitHub Pages workflow
+checks the site and full Myelin suite, builds, verifies every production file
+through a simulated `/myelin/` mount, uploads `site/dist`, and deploys only
+from `main`. Relative asset and module URLs keep the artifact valid at both a
+local root and <https://branonconor.github.io/myelin/>. GitHub Pages must use
+**GitHub Actions** as its source.
 
 ## Commands
 
@@ -30,5 +35,6 @@ This boundary pressures the language in useful ways: richer semantic document el
 npm run site:dev      # build and serve http://localhost:4175
 npm run site:test     # focused renderer, a11y, lifecycle, determinism tests
 npm run site:build    # production output in site/dist
+node site/scripts/smoke.mjs # HTTP-check production output under /myelin/
 npm run site:preview  # serve an existing production build
 ```

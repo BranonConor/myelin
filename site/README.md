@@ -11,9 +11,14 @@ npm run site:dev
 
 Open <http://localhost:4175>. Production output is written to `site/dist/`.
 
+The public site is expected at <https://branonconor.github.io/myelin/>. Its
+deployment status is available in the
+[GitHub Pages workflow](https://github.com/BranonConor/myelin/actions/workflows/pages.yml).
+
 ```bash
 npm run site:test
 npm run site:build
+node site/scripts/smoke.mjs
 npm run site:preview
 ```
 
@@ -27,3 +32,12 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the dogfooding boundary, lifecycle bu
 - [Mobile static fallback, 500 × 844](screenshots/mobile.png)
 
 The browser-canvas QA pass additionally verifies the animated production path and semantic-review interaction at 1280 × 720.
+
+## GitHub Pages
+
+The `pages.yml` workflow validates the site and full Myelin test suite, builds
+the production artifact, smoke-tests it under the repository prefix
+`/myelin/`, and deploys only from `main`. In **Settings → Pages**, set
+**Build and deployment → Source** to **GitHub Actions**. The site uses relative
+asset and module URLs, so the same output works at both a local root URL and
+the repository Pages URL.
