@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Myelin logo exploration</title>
+  <style>
+    :root { color-scheme: light dark; --ink: #211b35; --paper: #f7f3e8; --purple: #382b73; --mid: #7559c7; --lavender: #b6a8e5; --signal: #f2a65a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header, main { width: min(1120px, calc(100% - 32px)); margin: auto; }
+    header { padding: 64px 0 32px; }
+    h1 { margin: 0 0 8px; font-size: clamp(32px, 6vw, 64px); letter-spacing: -.055em; line-height: 1; }
+    h2, h3, p { margin-top: 0; }
+    .lede { max-width: 720px; color: #554d68; font-size: 18px; }
+    .palette { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
+    .swatch { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d8d0c3; border-radius: 999px; background: #fff; font: 12px/1.2 ui-monospace, monospace; }
+    .swatch::before { width: 18px; height: 18px; border-radius: 50%; background: var(--c); content: ""; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 520px)); gap: 20px; padding-bottom: 48px; }
+    .card { overflow: hidden; border: 1px solid #d8d0c3; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgb(33 27 53 / 7%); }
+    .stage { display: grid; grid-template-columns: 1fr 1fr; min-height: 210px; }
+    .stage > div { display: grid; place-items: center; padding: 28px; }
+    .stage .dark { background: var(--ink); }
+    .hero-mark { width: 112px; height: 112px; }
+    .dark .hero-mark { filter: drop-shadow(0 0 0 transparent); }
+    .copy { padding: 22px; color: var(--ink); }
+    .copy h2 { margin-bottom: 4px; font-size: 20px; }
+    .copy p { min-height: 45px; color: #625a73; }
+    .sizes, .mono, .lockup { display: flex; align-items: center; gap: 16px; min-height: 54px; margin-top: 18px; }
+    .sizes img { display: block; flex: none; }
+    .mono { padding: 10px 14px; border-radius: 10px; background: #e8e5df; }
+    .mono img { width: 32px; height: 32px; filter: grayscale(1) contrast(2); }
+    .mono .inverse { display: grid; place-items: center; margin-left: auto; padding: 6px; border-radius: 6px; background: #000; }
+    .mono .inverse img { width: 20px; height: 20px; filter: grayscale(1) brightness(0) invert(1); }
+    .lockup { gap: 12px; font-size: 28px; font-weight: 650; letter-spacing: -.04em; }
+    .lockup img { width: 38px; height: 38px; }
+    .recommended { border: 2px solid var(--mid); }
+    .badge { display: inline-block; margin-left: 8px; padding: 3px 8px; border-radius: 999px; background: #ebe6fb; color: var(--purple); font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: 3px; }
+    footer { padding: 28px 0 56px; border-top: 1px solid #d8d0c3; color: #625a73; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #171320; color: #f7f3e8; }
+      .lede, footer { color: #c7bfd4; }
+      .card { border-color: #3a3347; }
+      .swatch { border-color: #4a4258; color: #211b35; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Myelin Layered Channel</h1>
+    <p class="lede">The selected Layered Channel direction, refined with heavier construction, softer corners, and a more confident product silhouette. The mark is shown on light and dark fields, at interface sizes, in monochrome, and with a system-font word treatment.</p>
+    <div class="palette" aria-label="Proposed palette">
+      <span class="swatch" style="--c:#211b35">Ink #211B35</span>
+      <span class="swatch" style="--c:#382b73">Sheath #382B73</span>
+      <span class="swatch" style="--c:#7559c7">Channel #7559C7</span>
+      <span class="swatch" style="--c:#b6a8e5">Layer #B6A8E5</span>
+      <span class="swatch" style="--c:#f2a65a">Signal #F2A65A</span>
+      <span class="swatch" style="--c:#f7f3e8">Paper #F7F3E8</span>
+    </div>
+  </header>
+  <main>
+    <section class="grid" id="concepts"></section>
+  </main>
+  <footer>
+    <strong>Small-size test:</strong> 16px is a recognition check, not a detail target. At 16px the layered channel collapses into a crisp M silhouette with a visible signal trace; 24px and above restore the nested-band reading.
+  </footer>
+  <script>
+    const concepts = [
+      ["01-layered-channel.svg", "Layered Channel", "A rounded, blockier M unites protective structure, compiled channel, and live signal.", true]
+    ];
+    const root = document.querySelector("#concepts");
+    for (const [file, name, description, recommended] of concepts) {
+      const src = `concepts/${file}`;
+      const article = document.createElement("article");
+      article.className = `card${recommended ? " recommended" : ""}`;
+      article.innerHTML = `
+        <div class="stage">
+          <div><img class="hero-mark" src="${src}" alt=""></div>
+          <div class="dark"><img class="hero-mark" src="${src}" alt=""></div>
+        </div>
+        <div class="copy">
+          <h2>${name}${recommended ? '<span class="badge">Selected</span>' : ""}</h2>
+          <p>${description}</p>
+          <h3>Interface sizes</h3>
+          <div class="sizes">${[16,24,32,128].map(size => `<img src="${src}" width="${size}" height="${size}" alt="${size} pixel test">`).join("")}</div>
+          <h3>Monochrome stress test</h3>
+          <div class="mono"><img src="${src}" alt="Monochrome"><span class="inverse"><img src="${src}" alt="Inverse monochrome"></span></div>
+          <div class="lockup"><img src="${src}" alt="">Myelin</div>
+        </div>`;
+      root.append(article);
+    }
+  </script>
+</body>
+</html>
