@@ -1,0 +1,15 @@
+module
+  export capability Orders: network
+    permissions
+      origin "https://api.example.test"
+
+    effect list(input: record {})
+      success record {}
+      failure offline
+      failure unavailable retryable
+
+  export component OrderList
+    capabilities
+      require orders: Orders
+    structure
+      section root

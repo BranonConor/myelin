@@ -1,4 +1,4 @@
-export type LanguageVersion = "0.1" | "0.2" | "0.3";
+export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4";
 
 export interface SourceLocation {
   file: string;
@@ -93,6 +93,62 @@ export interface ImportDeclaration {
   specifierSpan: SourceSpan;
 }
 
+export type EffectClass =
+  | "network"
+  | "storage"
+  | "navigation"
+  | "form"
+  | "files"
+  | "analytics"
+  | "authentication"
+  | "payments"
+  | "custom";
+
+export interface CapabilityPermission {
+  name: string;
+  value?: Literal;
+  span: SourceSpan;
+}
+
+export interface EffectFailureDeclaration {
+  name: string;
+  payloadType?: TypeNode;
+  retryable: boolean;
+  span: SourceSpan;
+}
+
+export interface EffectDeclaration {
+  name: string;
+  inputType: TypeNode;
+  successType: TypeNode;
+  failures: EffectFailureDeclaration[];
+  idempotent: boolean;
+  sensitive: Array<"input" | "success" | "failure">;
+  span: SourceSpan;
+}
+
+export interface CapabilityDeclaration {
+  name: string;
+  exported: boolean;
+  effectClass: EffectClass;
+  permissions: CapabilityPermission[];
+  effects: EffectDeclaration[];
+  span: SourceSpan;
+}
+
+export interface CapabilityRequirement {
+  mode: "use" | "require";
+  alias: string;
+  contract: string;
+  span: SourceSpan;
+}
+
+export interface CapabilitySupply {
+  requirement: string;
+  capability: string;
+  span: SourceSpan;
+}
+
 export interface ComponentInputDeclaration {
   name: string;
   valueType: TypeNode;
@@ -130,6 +186,7 @@ export interface ComponentUse {
   id: string;
   inputs: Array<{ name: string; value: Expression; span: SourceSpan }>;
   handlers: EventHandlerBinding[];
+  capabilities: CapabilitySupply[];
   slots: SlotFill[];
   children: StructuralNode[];
   span: SourceSpan;
@@ -195,12 +252,81 @@ export interface ActionOperation {
   span: SourceSpan;
 }
 
+export interface ConcurrencyPolicy {
+  kind: "latest" | "all";
+  key?: Expression;
+  span: SourceSpan;
+}
+
+export interface TimeoutPolicy {
+  value: number;
+  unit: "ms" | "s";
+  span: SourceSpan;
+}
+
+export interface RetryPolicy {
+  kind: "none" | "bounded";
+  max?: number;
+  backoff?: TimeoutPolicy;
+  failures: string[];
+  span: SourceSpan;
+}
+
+export interface OutcomeActionBlock {
+  steps: ActionStep[];
+  span: SourceSpan;
+}
+
+export interface FailureOutcomeCase extends OutcomeActionBlock {
+  name: string;
+  binding?: string;
+}
+
+export interface AwaitOutcome {
+  success: OutcomeActionBlock & { binding: string };
+  failure: {
+    cases: FailureOutcomeCase[];
+    otherwise?: OutcomeActionBlock;
+    finally?: OutcomeActionBlock;
+    span: SourceSpan;
+  };
+  cancelled: OutcomeActionBlock;
+  span: SourceSpan;
+}
+
+export interface AwaitOperation {
+  kind: "await";
+  site: string;
+  capability: string;
+  operation: string;
+  input: Expression;
+  policy?: ConcurrencyPolicy;
+  timeout?: TimeoutPolicy;
+  retry?: RetryPolicy;
+  outcome?: AwaitOutcome;
+  span: SourceSpan;
+}
+
+export interface CancelOperation {
+  kind: "cancel";
+  action: string;
+  site: string;
+  span: SourceSpan;
+}
+
+export type ActionStep =
+  | ActionOperation
+  | { kind: "emit"; event: string; value?: Expression; span: SourceSpan }
+  | AwaitOperation
+  | CancelOperation;
+
 export interface ActionDeclaration {
   name: string;
   parameter?: { name: string; valueType: TypeNode; span: SourceSpan };
   guard?: { mode: "when" | "unless"; expression: Expression; span: SourceSpan };
   operations: ActionOperation[];
   emissions: Array<{ event: string; value?: Expression; span: SourceSpan }>;
+  steps: ActionStep[];
   span: SourceSpan;
 }
 
@@ -209,6 +335,7 @@ export interface InvariantDeclaration {
   description: string;
   class?: "static" | "always" | "after";
   action?: string;
+  phase?: string;
   expression?: Expression;
   legacyExpression?: string;
   expressionSpan: SourceSpan;
@@ -242,13 +369,15 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 2 | 3;
+  version: 2 | 3 | 4;
   languageVersion: LanguageVersion;
   moduleKind: "app" | "module";
   name: string;
   sourceFile: string;
   sourceHash: string;
   imports: ImportDeclaration[];
+  capabilities: CapabilityDeclaration[];
+  capabilityRequirements: CapabilityRequirement[];
   components: ComponentDeclaration[];
   project?: ProjectSourceIdentity;
   softIntents: SoftIntent[];
@@ -269,6 +398,7 @@ export interface ComponentDeclaration {
   inputs: ComponentInputDeclaration[];
   slots: SlotDeclaration[];
   events: EventDeclaration[];
+  capabilityRequirements: CapabilityRequirement[];
   state: StateDeclaration[];
   derived: DerivedDeclaration[];
   structure: StructuralNode[];

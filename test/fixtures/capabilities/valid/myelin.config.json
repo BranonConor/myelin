@@ -1,0 +1,8 @@
+{
+  "languageVersion": "0.4",
+  "entries": ["app.myl"],
+  "resolution": {
+    "provider": { "adapter": "mock" },
+    "harness": { "mode": "cli" }
+  }
+}

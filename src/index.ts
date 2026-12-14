@@ -1,4 +1,5 @@
 export * from "./build.js";
+export * from "./capability-checker.js";
 export * from "./component-checker.js";
 export * from "./compiler.js";
 export * from "./config.js";

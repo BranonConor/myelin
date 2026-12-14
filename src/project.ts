@@ -125,7 +125,10 @@ export async function loadProject(
         continue;
       }
       const exported = new Set(
-        imported.document.components.filter((component) => component.exported).map((component) => component.name),
+        [
+          ...imported.document.components.filter((component) => component.exported),
+          ...imported.document.capabilities.filter((capability) => capability.exported),
+        ].map((declaration) => declaration.name),
       );
       for (const item of declaration.items) {
         if (!exported.has(item.imported)) {
@@ -198,17 +201,17 @@ function isPortableSpecifier(specifier: string): boolean {
 }
 
 function validateLocalDeclarations(document: MyelinDocument, diagnostics: Diagnostic[]): void {
-  const components = new Set<string>();
+  const declarations = new Set<string>();
   const exports = new Set<string>();
   for (const component of document.components) {
-    if (components.has(component.name) || (component.exported && exports.has(component.name))) {
+    if (declarations.has(component.name) || (component.exported && exports.has(component.name))) {
       diagnostics.push(errorDiagnostic(
         "MYL4001",
         `Duplicate component declaration or export \`${component.name}\`.`,
         component.span,
       ));
     }
-    components.add(component.name);
+    declarations.add(component.name);
     if (component.exported) exports.add(component.name);
     if (component.exported && document.moduleKind !== "module") {
       diagnostics.push(errorDiagnostic(
@@ -216,6 +219,20 @@ function validateLocalDeclarations(document: MyelinDocument, diagnostics: Diagno
         "Application entries cannot export components.",
         component.span,
       ));
+    }
+  }
+  for (const capability of document.capabilities) {
+    if (declarations.has(capability.name) || (capability.exported && exports.has(capability.name))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL5001",
+        `Duplicate component or capability declaration/export \`${capability.name}\`.`,
+        capability.span,
+      ));
+    }
+    declarations.add(capability.name);
+    if (capability.exported) exports.add(capability.name);
+    if (capability.exported && document.moduleKind !== "module") {
+      diagnostics.push(errorDiagnostic("MYL5001", "Application entries cannot export capability contracts.", capability.span));
     }
   }
 }
@@ -406,13 +423,15 @@ function emptyDocument(sourceFile: string, languageVersion: LanguageVersion): My
   const point = { file: sourceFile, line: 1, column: 1, offset: 0 };
   return {
     kind: "MyelinDocument",
-    version: languageVersion === "0.3" ? 3 : 2,
+    version: languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2,
     languageVersion,
     moduleKind: "app",
     name: "",
     sourceFile,
     sourceHash: hashSource(""),
     imports: [],
+    capabilities: [],
+    capabilityRequirements: [],
     components: [],
     softIntents: [],
     structure: [],

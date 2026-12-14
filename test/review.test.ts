@@ -30,6 +30,34 @@ test("classifies semantic changes without making source text the primary model",
     && change.strictness === "resolved"));
 });
 
+test("classifies static 0.4 capability and async-effect changes without executing them", () => {
+  const base = `app "Review"
+  capability Orders: network
+    permissions
+      origin "https://api.example.test"
+    effect list(input: record {})
+      success record {}
+      failure unavailable
+  capabilities
+    use orders: Orders
+`;
+  const proposed = base.replace(
+    "      failure unavailable",
+    "      failure unavailable retryable\n      idempotent",
+  );
+  const config = {
+    languageVersion: "0.4" as const,
+    entries: ["app.myl"],
+    resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
+  };
+  const review = createSemanticReview({
+    base: { source: base, sourceFile: "app.myl", config },
+    proposed: { source: proposed, sourceFile: "app.myl", config },
+  });
+  assert.ok(review.changes.some((change) => change.category === "capabilities"));
+  assert.ok(review.conformance.unsupported.some((entry) => entry.includes("static-only")));
+});
+
 test("reports current, stale, and prototype approval state from lock v1", async () => {
   const current = await loadExampleReview();
   assert.equal(current.proposed.lockReview.sourceStatus, "current");

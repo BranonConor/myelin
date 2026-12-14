@@ -61,9 +61,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3"].includes(String(value.languageVersion))) {
+  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4"].includes(String(value.languageVersion))) {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", or \"0.3\".`),
+      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", or \"0.4\".`),
     ]);
   }
   if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {

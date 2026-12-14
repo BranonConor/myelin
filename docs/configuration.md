@@ -50,7 +50,8 @@ The TypeScript loader supports data-oriented config files. Type-only imports are
 ## Language version
 
 The Current toolchain implements language versions `0.1`, `0.2`, and the
-static-composition runtime slice of `0.3`.
+static-composition runtime slice of `0.3`. It also recognizes the
+partial/proposed `0.4` contracts and static language model.
 `languageVersion: "0.2"` enables the typed semantic core from
 [RFC 0001](rfcs/0001-typed-semantic-core.md). Omitting the option continues to
 select `0.1`; there is no implicit migration of legacy invariants, conditions,
@@ -61,10 +62,17 @@ components, private local state, named structural slots, conditional component
 lifecycle, typed FIFO events, and mandatory-key list rendering with stable
 component and DOM identity.
 
+`languageVersion: "0.4"` enables parsing, formatting, project-graph analysis,
+source maps, review ASTs, and editor diagnostics for RFC 0003 syntax. It does
+not enable execution: trusted permission binding and the async runtime are not
+implemented, so `check` and `build` fail closed with `MYL5005`. No configuration
+property can bind an adapter, grant authority, or opt into temporary runtime
+behavior in this slice.
+
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set
 `myelin.languageVersion` to match the project configuration when authoring a
-`0.2` or `0.3` project.
+`0.2`, `0.3`, or static `0.4` project.
 
 ## Targets
 

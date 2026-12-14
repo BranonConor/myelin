@@ -41,6 +41,14 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
+  if (document.languageVersion === "0.4") {
+    diagnostics.push(errorDiagnostic(
+      "MYL5005",
+      "Myelin 0.4 execution is unavailable: trusted capability permission binding and the async runtime are not implemented.",
+      document.span,
+      "0.4 source may be parsed and statically reviewed, but builds remain fail-closed until the binding and runtime slices land.",
+    ));
+  }
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     throw new MyelinError("Myelin validation failed.", diagnostics);
   }

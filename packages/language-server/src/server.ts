@@ -14,11 +14,11 @@ import {
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
-let languageVersion: "0.1" | "0.2" | "0.3" = "0.1";
+let languageVersion: "0.1" | "0.2" | "0.3" | "0.4" = "0.1";
 
 connection.onInitialize((params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
-  if (selected === "0.2" || selected === "0.3") languageVersion = selected;
+  if (selected === "0.2" || selected === "0.3" || selected === "0.4") languageVersion = selected;
   return {
     capabilities: {
     textDocumentSync: TextDocumentSyncKind.Incremental,

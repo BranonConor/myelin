@@ -19,6 +19,8 @@ import { validateDocument } from "../validate.js";
 
 export type ReviewCategory =
   | "modules"
+  | "capabilities"
+  | "async-effects"
   | "components"
   | "composition"
   | "structure"
@@ -181,6 +183,8 @@ interface GeneratedSourceMap {
 
 const categories: ReviewCategory[] = [
   "modules",
+  "capabilities",
+  "async-effects",
   "components",
   "composition",
   "structure",
@@ -324,6 +328,47 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         value: declaration.items.map(({ imported, local }) => ({ imported, local })),
         span: declaration.span,
       })));
+    case "capabilities":
+      return mapEntities([
+        ...document.capabilities.map((capability) => ({
+          key: `contract:${capability.name}`,
+          title: `capability ${capability.name}`,
+          value: {
+            exported: capability.exported,
+            effectClass: capability.effectClass,
+            permissions: capability.permissions,
+            effects: capability.effects,
+          },
+          span: capability.span,
+        })),
+        ...document.capabilityRequirements.map((requirement) => ({
+          key: `application:${requirement.alias}`,
+          title: `application capability ${requirement.alias}`,
+          value: requirement,
+          span: requirement.span,
+        })),
+        ...document.components.flatMap((component) => component.capabilityRequirements.map((requirement) => ({
+          key: `component:${component.name}:${requirement.alias}`,
+          title: `${component.name} capability ${requirement.alias}`,
+          value: requirement,
+          span: requirement.span,
+        }))),
+      ]);
+    case "async-effects":
+      return mapEntities([
+        ...document.actions.flatMap((action) => action.steps.filter((step) => step.kind === "await" || step.kind === "cancel").map((step) => ({
+          key: `${action.name}:${step.kind}:${step.kind === "await" ? step.site : `${step.action}.${step.site}`}`,
+          title: step.kind === "await" ? `await ${action.name}.${step.site}` : `cancel ${step.action}.${step.site}`,
+          value: step,
+          span: step.span,
+        }))),
+        ...document.invariants.filter((invariant) => invariant.phase).map((invariant) => ({
+          key: `phase:${invariant.action}:${invariant.phase}`,
+          title: `phase invariant ${invariant.action}.${invariant.phase}`,
+          value: invariant,
+          span: invariant.span,
+        })),
+      ]);
     case "components":
       return mapEntities(document.components.map((component) => ({
         key: component.name,
@@ -374,7 +419,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       return mapEntities(document.actions.map((action) => ({
         key: action.name,
         title: `action ${action.name}`,
-        value: action.operations.map(({ kind, state, value }) => ({ kind, state, value })),
+        value: action.steps,
         span: artifactSpan(side.artifacts.sourceMap.actions[action.name]?.span, action.span),
       })));
     case "invariants":
@@ -531,6 +576,10 @@ function createConformance(side: ReviewSide): ConformanceReview {
       ...(side.document.languageVersion === "0.1" ? [
         "Behavior guards are not part of Myelin v0.1.",
         "Invariants are preserved and reported but are not runtime-enforced.",
+      ] : []),
+      ...(side.document.languageVersion === "0.4" ? [
+        "0.4 review is static-only: trusted permission binding and the async runtime are not implemented.",
+        "Preview does not invoke capabilities and must not be interpreted as executable 0.4 conformance.",
       ] : []),
       "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
       "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",

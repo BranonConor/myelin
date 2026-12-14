@@ -38,12 +38,13 @@ export function getDiagnostics(document: TextDocument, languageVersion: Language
 export async function getProjectDiagnostics(
   entryFile: string,
   projectRoot: string,
+  languageVersion: LanguageVersion = "0.3",
 ): Promise<Map<string, Diagnostic[]>> {
-  const project = await loadProject(entryFile, projectRoot, "0.3");
+  const project = await loadProject(entryFile, projectRoot, languageVersion);
   const diagnostics = sortProjectDiagnostics([
     ...project.diagnostics,
     ...[...project.documents.values()].flatMap((document) =>
-      validateDocument(document, { allowUnresolved: true, languageVersion: "0.3" }).diagnostics),
+      validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
     ...validateProject(project).diagnostics,
   ]);
   const byFile = new Map<string, Diagnostic[]>();
@@ -69,7 +70,7 @@ export function getCompletions(
     insertText: construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
-  if (!document || !position || languageVersion !== "0.3") return shared;
+  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4")) return shared;
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!parsed.document) return shared;
   const localComponents = parsed.document.components.map((component) => ({
@@ -83,16 +84,28 @@ export function getCompletions(
     insertText: component.name,
     insertTextFormat: InsertTextFormat.PlainText,
   }));
+  const localCapabilities = parsed.document.capabilities.map((capability) => ({
+    label: capability.name,
+    kind: CompletionItemKind.Interface,
+    detail: `${capability.effectClass} capability contract`,
+    documentation: {
+      kind: MarkupKind.Markdown,
+      value: capabilityContractMarkdown(capability),
+    },
+    insertText: capability.name,
+    insertTextFormat: InsertTextFormat.PlainText,
+  }));
   const use = findUseAt(parsed.document.structure, document.offsetAt(position));
-  if (!use) return [...shared, ...localComponents];
+  if (!use) return [...shared, ...localComponents, ...localCapabilities];
   const component = parsed.document.components.find((candidate) => candidate.name === use.component);
-  if (!component) return [...shared, ...localComponents];
+  if (!component) return [...shared, ...localComponents, ...localCapabilities];
   const supplied = new Set(use.inputs.map((input) => input.name));
   const handled = new Set(use.handlers.map((handler) => handler.event));
   const filled = new Set(use.slots.map((slot) => slot.name));
   return [
     ...shared,
     ...localComponents,
+    ...localCapabilities,
     ...component.inputs.filter((input) => !supplied.has(input.name)).map((input) => ({
       label: input.name,
       kind: CompletionItemKind.Property,
@@ -122,14 +135,16 @@ export function getHover(document: TextDocument, position: Position): Hover | nu
   if (!range) return null;
   const construct = findMyelinConstruct(document.getText(range));
   if (!construct) {
-    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), "0.3");
+    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), "0.4");
     const component = parsed.document?.components.find((candidate) => candidate.name === document.getText(range));
-    if (!component) return null;
+    const capability = parsed.document?.capabilities.find((candidate) => candidate.name === document.getText(range));
+    if (!component && !capability) return null;
     return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: componentContractMarkdown(component) },
+      contents: { kind: MarkupKind.Markdown, value: component ? componentContractMarkdown(component) : capabilityContractMarkdown(capability!) },
     };
   }
+
   return {
     range,
     contents: {
@@ -137,6 +152,17 @@ export function getHover(document: TextDocument, position: Position): Hover | nu
       value: `**${construct.label}** — ${construct.detail}\n\n${construct.documentation}`,
     },
   };
+}
+
+function capabilityContractMarkdown(capability: import("myelin").CapabilityDeclaration): string {
+  const operations = capability.effects.map((effect) =>
+    `- \`${effect.name}(input: ${typeName(effect.inputType)}): ${typeName(effect.successType)}\``
+    + (effect.failures.length ? ` — failures: ${effect.failures.map((failure) => `\`${failure.name}\``).join(", ")}` : ""));
+  return [
+    `**capability ${capability.name}: ${capability.effectClass}**`,
+    operations.length ? `\n**Operations**\n${operations.join("\n")}` : "",
+    "\nImporting this contract does not grant or bind authority.",
+  ].join("\n");
 }
 
 function componentContractMarkdown(component: import("myelin").ComponentDeclaration): string {
