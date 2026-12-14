@@ -38,26 +38,27 @@
     <filter id="crystal-blur" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="2.4"/>
     </filter>
+    <filter id="crystal-soft-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.1"/>
+    </filter>
   </defs>
-  <g filter="url(#crystal-shadow)">
-    <g clip-path="url(#crystal-icon-clip)">
-      <rect x="2" y="2" width="60" height="60" fill="url(#crystal-bg)"/>
-      <ellipse cx="22" cy="7" rx="31" ry="15" fill="#FFFFFF" opacity=".14" filter="url(#crystal-blur)"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="2" y="2" width="60" height="60" fill="url(#crystal-dome)"/>
-      <path d="M3 46C18 51 44 48 61 34v28H3Z" fill="url(#crystal-caustic)" opacity=".72"/>
-      <path d="M8 17C17 6 42 2 56 12" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".72"/>
-      <path d="M10 12C18 6 30 4 38 5" fill="none" stroke="#FFFFFF" stroke-width=".8" stroke-linecap="round" opacity=".95"/>
-      <ellipse cx="52" cy="48" rx="8" ry="13" fill="#7DEBFF" opacity=".15" filter="url(#crystal-blur)"/>
-    </g>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#050506" filter="url(#crystal-shadow)"/>
+  <g clip-path="url(#crystal-icon-clip)">
+    <rect x="2" y="2" width="60" height="60" fill="url(#crystal-bg)"/>
+    <ellipse cx="22" cy="7" rx="31" ry="15" fill="#FFFFFF" opacity=".14" filter="url(#crystal-blur)"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#08080A" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#F5F5F2" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 54V10L32 35 56 10v44" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="2" y="2" width="60" height="60" fill="url(#crystal-dome)"/>
+    <path d="M3 46C18 51 44 48 61 34v28H3Z" fill="url(#crystal-caustic)" opacity=".72"/>
+    <path d="M4 20C10 6 28 1 48 7C35 7 19 11 8 25Z" fill="#FFFFFF" opacity=".22" filter="url(#crystal-soft-blur)"/>
+    <ellipse cx="17" cy="10" rx="13" ry="4.5" transform="rotate(-13 17 10)" fill="#FFFFFF" opacity=".3" filter="url(#crystal-soft-blur)"/>
+    <ellipse cx="52" cy="48" rx="8" ry="13" fill="#7DEBFF" opacity=".15" filter="url(#crystal-blur)"/>
+    <ellipse cx="13" cy="50" rx="7" ry="10" fill="#9A92FF" opacity=".1" filter="url(#crystal-blur)"/>
     <rect x="2.6" y="2.6" width="58.8" height="58.8" rx="14.4" fill="none" stroke="url(#crystal-rim)" stroke-width="2.8"/>
     <rect x="5" y="5" width="54" height="54" rx="12" fill="none" stroke="#FFFFFF" stroke-width=".8" opacity=".34"/>
-    <path d="M8 4h39c7.2 0 13 5.8 13 13" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity=".82"/>
-    <path d="M57 60H18C9.7 60 4 54.3 4 46" fill="none" stroke="#8E8BFF" stroke-width="1.4" stroke-linecap="round" opacity=".48"/>
   </g>
 </svg>
