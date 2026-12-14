@@ -249,6 +249,37 @@ The current runtime exposes state for inspection through
 `document.documentElement.dataset.myelinState`. This is a prototype observation
 surface, not the future binding API.
 
+### 5.3.1 Product information metadata
+
+**Current syntax/model foundation in explicit language version 0.6, specified
+by [RFC 0005](rfcs/0005-product-vocabulary.md).**
+
+An application or component body may contain an `information` block:
+
+```myelin
+information
+  query: temporary string = ""
+  people: information list<string> = []
+  preferredDensity: remembered string = "comfortable"
+  visibleQuery: derived string = query
+  view: status DirectoryView = ready | loading | loaded | offline
+```
+
+The accepted value categories are exactly `information`, `remembered`,
+`temporary`, and `derived`. A status declaration records a product-facing
+nominal type, an ordered set of at least two unique cases, the first case as its
+initial case, and each case identifier as its canonical string representation.
+These are dedicated product AST nodes, not aliases for arbitrary natural
+language or existing state nodes.
+
+This implementation layer is metadata-only. It MUST NOT select persistence,
+change owner lifecycle, create runtime state, or lower derived expressions.
+Builds containing these declarations fail closed until the normative 0.4
+lowering layer is implemented. Integration declarations, product calls and
+outcomes, and product rules remain unavailable in this layer. Language versions
+0.1 through 0.5 retain their selected lexer, parser, formatter, checker, runtime,
+and build behavior.
+
 ### 5.4 Behavior and action ordering
 
 **Current.**

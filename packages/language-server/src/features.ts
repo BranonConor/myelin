@@ -191,7 +191,11 @@ export function getCompletions(
   position?: Position,
   languageVersion: LanguageVersion = "0.1",
 ): CompletionItem[] {
-  const shared = MYELIN_CONSTRUCTS.filter((construct) => languageVersion === "0.5" || construct.label !== "id").map((construct) => ({
+  const shared = MYELIN_CONSTRUCTS.filter((construct) => {
+    if (construct.label === "id") return languageVersion === "0.5";
+    if (["information", "remembered", "temporary", "status"].includes(construct.label)) return languageVersion === "0.6";
+    return true;
+  }).map((construct) => ({
     label: construct.label,
     kind: construct.snippet ? CompletionItemKind.Snippet : CompletionItemKind.Keyword,
     detail: construct.detail,
@@ -200,7 +204,7 @@ export function getCompletions(
       ? `${construct.snippet} id \${3:intent-name}` : construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
-  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5")) return shared;
+  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6")) return shared;
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!parsed.document) return shared;
   const localComponents = parsed.document.components.map((component) => ({
@@ -272,6 +276,11 @@ export function getHover(document: TextDocument, position: Position, languageVer
     };
   }
   const construct = findMyelinConstruct(document.getText(range));
+  if (
+    construct
+    && ["information", "remembered", "temporary", "status"].includes(construct.label)
+    && languageVersion !== "0.6"
+  ) return null;
   if (!construct) {
     const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
     const component = parsed.document?.components.find((candidate) => candidate.name === document.getText(range));
@@ -351,8 +360,8 @@ function findUseAt(
   return undefined;
 }
 
-export function getFormattingEdits(document: TextDocument): TextEdit[] {
-  const result = formatMyelin(document.getText(), uriToFile(document.uri));
+export function getFormattingEdits(document: TextDocument, languageVersion: LanguageVersion = "0.5"): TextEdit[] {
+  const result = formatMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!result.formatted || !result.changed) return [];
   return [{
     range: {

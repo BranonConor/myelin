@@ -29,7 +29,7 @@ let projectEntry: string | undefined;
 
 connection.onInitialize(async (params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
-  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5") languageVersion = selected;
+  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5" || selected === "0.6") languageVersion = selected;
   projectRoot = params.rootUri ? fileURLToPath(params.rootUri) : params.rootPath ?? undefined;
   if (projectRoot) {
     const configFile = await findConfig(projectRoot);
@@ -79,7 +79,7 @@ connection.onHover((params) => {
 });
 connection.onDocumentFormatting((params) => {
   const document = documents.get(params.textDocument.uri);
-  return document ? getFormattingEdits(document) : [];
+  return document ? getFormattingEdits(document, languageVersion) : [];
 });
 connection.onDefinition((params) => {
   const document = documents.get(params.textDocument.uri);
@@ -100,7 +100,7 @@ connection.onCodeLens(() =>
 
 async function publishDiagnostics(document: TextDocument): Promise<void> {
   if (projectRoot && projectEntry) {
-    const sources = languageVersion === "0.5" ? new Map(documents.all().map((buffer) =>
+    const sources = languageVersion === "0.5" || languageVersion === "0.6" ? new Map(documents.all().map((buffer) =>
       [path.relative(projectRoot!, fileURLToPath(buffer.uri)).split(path.sep).join("/"), buffer.getText()])) : undefined;
     const diagnostics = await getProjectDiagnostics(projectEntry, projectRoot, languageVersion, projectConfig, sources);
     for (const [file, entries] of diagnostics) {
@@ -112,7 +112,7 @@ async function publishDiagnostics(document: TextDocument): Promise<void> {
     void connection.sendDiagnostics({
       uri: document.uri,
       version: document.version,
-      diagnostics: languageVersion === "0.5"
+      diagnostics: languageVersion === "0.5" || languageVersion === "0.6"
         ? diagnostics.get(path.relative(projectRoot, fileURLToPath(document.uri)).split(path.sep).join("/")) ?? getDiagnostics(document, languageVersion)
         : getDiagnostics(document, languageVersion),
     });

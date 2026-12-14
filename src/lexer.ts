@@ -1,4 +1,4 @@
-import type { Diagnostic, SourceLocation, SourceSpan } from "./types.js";
+import type { Diagnostic, LanguageVersion, SourceLocation, SourceSpan } from "./types.js";
 import { errorDiagnostic } from "./diagnostics.js";
 
 export type TokenKind =
@@ -19,6 +19,7 @@ export type TokenKind =
   | "right-bracket"
   | "left-brace"
   | "right-brace"
+  | "pipe"
   | "newline"
   | "indent"
   | "dedent"
@@ -38,7 +39,7 @@ export interface LexResult {
 
 const INDENT_WIDTH = 2;
 
-export function lex(source: string, file: string): LexResult {
+export function lex(source: string, file: string, languageVersion: LanguageVersion = "0.1"): LexResult {
   const tokens: Token[] = [];
   const diagnostics: Diagnostic[] = [];
   const indentation = [0];
@@ -166,6 +167,11 @@ export function lex(source: string, file: string): LexResult {
     };
     if (punctuation[char]) {
       emit(punctuation[char]!, advance(), start);
+      lineHasCode = true;
+      continue;
+    }
+    if (char === "|" && languageVersion === "0.6") {
+      emit("pipe", advance(), start);
       lineHasCode = true;
       continue;
     }

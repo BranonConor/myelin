@@ -67,10 +67,11 @@
             "0.2",
             "0.3",
             "0.4",
-            "0.5"
+            "0.5",
+            "0.6"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs, bounded v2 proposals, context/dependency status and selective retention; approval/build remain unavailable."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and the fail-closed resolution-v2 foundation. 0.6 adds RFC 0005 information-category and closed-status syntax/model metadata; runtime lowering remains deferred."
         },
         "myelin.trace.server": {
           "type": "string",

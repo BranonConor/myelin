@@ -101,6 +101,25 @@ test("offers shared construct completions and hover documentation", () => {
   assert.match(String(operatorHover && "value" in operatorHover.contents ? operatorHover.contents.value : ""), /expression operator/u);
 });
 
+test("supports 0.6 information diagnostics, formatting, completion, and hover", () => {
+  const source = `app "Product"
+  information
+    view: status ViewStatus = ready | loading
+`;
+  const document = TextDocument.create("file:///workspace/product.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.6"), []);
+  assert.ok(getDiagnostics(document, "0.5").some((diagnostic) => diagnostic.code === "MYL1104"));
+  const messy = TextDocument.create(document.uri, "myelin", 2, source.replace(
+    "view: status ViewStatus = ready | loading",
+    "view:status ViewStatus=ready|loading",
+  ));
+  assert.match(getFormattingEdits(messy, "0.6")[0]!.newText, /view: status ViewStatus = ready \| loading/u);
+  assert.ok(getCompletions(document, { line: 2, character: 6 }, "0.6").some((entry) => entry.label === "status"));
+  assert.ok(!getCompletions(document, { line: 2, character: 6 }, "0.5").some((entry) => entry.label === "status"));
+  const hover = getHover(document, { line: 1, character: 6 }, "0.6");
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /product-facing information metadata/u);
+});
+
 test("publishes 0.2 typed semantic diagnostics with exact ranges", () => {
   const document = TextDocument.create(
     "file:///workspace/typed.myl",

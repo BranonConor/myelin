@@ -1,4 +1,4 @@
-# Myelin v0.1 syntax lexicon
+# Myelin syntax lexicon
 
 This is a non-normative lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. The [normative language specification](specification.md) controls semantics. Anything marked **planned** is not accepted or enforced today.
 
@@ -80,6 +80,32 @@ prefer <subject-identifier> "<preference>"
 The deterministic mock has specific behavior for the `typography` subject. Other subjects are accepted by the parser but resolver behavior depends on the configured provider.
 
 ## Strict declarations
+
+### `information` (language version 0.6)
+
+**Strict syntax/model metadata; runtime lowering deferred**
+
+```myelin
+information
+  query: temporary string = ""
+  people: information list<string> = []
+  preferredDensity: remembered string = "comfortable"
+  visibleQuery: derived string = query
+  view: status DirectoryView = ready | loading | loaded | offline
+```
+
+The four closed value categories are `information`, `remembered`, `temporary`,
+and `derived`. A status declaration has a product-facing nominal type and at
+least two unique ordered cases. The first case is recorded as the initial case;
+every case records the same canonical string value as its identifier. The AST
+does not alias these declarations to legacy `state` or `derived` nodes.
+
+This layer is accepted only with explicit `languageVersion: "0.6"`. It
+preserves source spans and deterministic JSON serialization, and the formatter
+owns spaces around `|`. Runtime lowering, persistence selection, status
+assignment/exhaustiveness, integrations, product operations/outcomes, and
+product rules remain deferred. A build containing these declarations fails
+with `MYL6006`.
 
 ### `structure`
 

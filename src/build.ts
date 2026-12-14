@@ -47,15 +47,24 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
+  if (document.information.length || document.components.some((component) => component.information.length)) {
+    const declaration = document.information[0]
+      ?? document.components.find((component) => component.information.length)?.information[0];
+    diagnostics.push(errorDiagnostic(
+      "MYL6006",
+      "Myelin 0.6 information categories are syntax/model metadata in this layer; runtime lowering is not implemented.",
+      declaration?.span ?? document.span,
+    ));
+  }
   const capabilityManifests = new Map<string, CapabilityManifest>();
-  if (document.languageVersion === "0.4" && project) {
+  if ((document.languageVersion === "0.4" || document.languageVersion === "0.6") && project) {
     for (const target of getTargetConfigs(config)) {
       const preflight = validateCapabilityBindings(project, config, target);
       diagnostics.push(...preflight.diagnostics);
       if (preflight.manifest) capabilityManifests.set(target.id, preflight.manifest);
     }
   }
-  if (document.languageVersion === "0.4") {
+  if (document.languageVersion === "0.4" || document.languageVersion === "0.6") {
     if (!project) {
       diagnostics.push(errorDiagnostic(
         "MYL5005",

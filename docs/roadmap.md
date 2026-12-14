@@ -181,9 +181,12 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
 
-**Status:** Proposed for language version 0.6. Version 0.5 is already allocated
-to RFC 0004 authored intent identities. The syntax is not implemented and must
-not appear in executable current examples.
+**Status:** Implementation layer 2 is Current for explicit language version
+0.6: selection, parsing, formatting, closed AST metadata, diagnostics, and
+editor syntax surfaces for `information` categories and closed `status`
+declarations. Version 0.5 remains allocated to RFC 0004 authored intent
+identities. Runtime lowering, integrations, product calls/outcomes, product
+rules, migration, review, and trace equivalence remain deferred to layers 3-6.
 
 The 0.4 capability and structured-concurrency machinery remains the semantic
 foundation. The next public language milestone should make that power read like

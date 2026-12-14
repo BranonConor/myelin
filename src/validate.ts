@@ -64,6 +64,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   const names = new Map<string, TypeNode>();
 
   validateDuplicates(document, diagnostics);
+  validateInformation(document, languageVersion, diagnostics);
   validateCompositionVersion(document, languageVersion, diagnostics);
   validateCapabilityLanguage(document, languageVersion, diagnostics);
   for (const declaration of document.state) {
@@ -91,7 +92,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     visitNodes(document.structure, (node) => {
       if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
     });
-    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5") {
+    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6") {
       if (document.moduleKind === "module") {
         diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
       }
@@ -175,7 +176,7 @@ function validateCapabilityLanguage(
   const phaseInvariant = [...document.invariants, ...document.components.flatMap((component) => component.invariants)]
     .find((invariant) => invariant.phase);
   if (
-    languageVersion !== "0.4" && languageVersion !== "0.5"
+    languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6"
     && (contracts.length || requirements.length || awaits.length || phaseInvariant
       || hasCapabilitySupplies(document.structure)
       || document.components.some((component) => hasCapabilitySupplies(component.structure)))
@@ -187,7 +188,7 @@ function validateCapabilityLanguage(
     ));
     return;
   }
-  if (languageVersion !== "0.4" && languageVersion !== "0.5") return;
+  if (languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6") return;
 
   const contractNames = new Set<string>();
   for (const contract of contracts) {
@@ -475,14 +476,75 @@ function validateTypedLanguage(
 
 function validateDuplicates(document: MyelinDocument, diagnostics: Diagnostic[]): void {
   const names = new Set<string>();
-  for (const declaration of [...document.state, ...document.derived]) {
-    if (names.has(declaration.name)) diagnostics.push(errorDiagnostic("MYL2012", `Duplicate state or derived name \`${declaration.name}\`.`, declaration.span));
+  for (const declaration of [...document.state, ...document.derived, ...document.information]) {
+    if (names.has(declaration.name)) diagnostics.push(errorDiagnostic("MYL2012", `Duplicate information, state, or derived name \`${declaration.name}\`.`, declaration.span));
     names.add(declaration.name);
   }
   const actions = new Set<string>();
   for (const action of document.actions) {
     if (actions.has(action.name)) diagnostics.push(errorDiagnostic("MYL2014", `Duplicate action name \`${action.name}\`.`, action.span));
     actions.add(action.name);
+  }
+}
+
+function validateInformation(
+  document: MyelinDocument,
+  languageVersion: LanguageVersion,
+  diagnostics: Diagnostic[],
+): void {
+  const declarations = [
+    ...document.information,
+    ...document.components.flatMap((component) => component.information),
+  ];
+  if (languageVersion !== "0.6") {
+    if (declarations.length) diagnostics.push(errorDiagnostic(
+      "MYL3018",
+      "Information categories and closed status metadata require languageVersion 0.6.",
+      declarations[0]!.span,
+    ));
+    return;
+  }
+
+  const groups = [
+    { declarations: document.information, validateNames: false },
+    ...document.components.map((component) => ({ declarations: component.information, validateNames: true })),
+  ];
+  for (const group of groups) {
+    const names = new Set<string>();
+    const valueTypes = new Map<string, TypeNode>();
+    const statusTypes = new Set<string>();
+    for (const declaration of group.declarations) {
+      if (group.validateNames && names.has(declaration.name)) {
+        diagnostics.push(errorDiagnostic("MYL6005", `Duplicate information declaration \`${declaration.name}\`.`, declaration.span));
+      }
+      names.add(declaration.name);
+      if (declaration.kind === "status") {
+        if (statusTypes.has(declaration.statusType)) {
+          diagnostics.push(errorDiagnostic("MYL6005", `Duplicate status type \`${declaration.statusType}\`.`, declaration.statusTypeSpan));
+        }
+        statusTypes.add(declaration.statusType);
+        valueTypes.set(declaration.name, scalarType("string", declaration.span));
+        continue;
+      }
+      validateType(declaration.valueType, languageVersion, diagnostics);
+      valueTypes.set(declaration.name, declaration.valueType);
+    }
+    for (const declaration of group.declarations) {
+      if (declaration.kind === "status") continue;
+      const actual = checkExpression(
+        declaration.value,
+        { names: valueTypes, diagnostics, constantOnly: declaration.category !== "derived" },
+        declaration.valueType,
+      );
+      if (actual && !assignable(actual, declaration.valueType)) {
+        diagnostics.push(errorDiagnostic(
+          "MYL3003",
+          `${declaration.category} value has type ${typeName(actual)}; expected ${typeName(declaration.valueType)}.`,
+          declaration.value.span,
+        ));
+      }
+      checkConstantFinite(declaration.value, diagnostics);
+    }
   }
 }
 

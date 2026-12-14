@@ -7,11 +7,11 @@ export const IMPLEMENTATION_MANIFEST = {
       "package-lock.json": "sha256:b29b4560a7d50f02514152427a1f11afb59ae3dcc1f9a2d7f2a0e0159a7b9f3e",
       "package.json": "sha256:22d5984c94fa69f3b4dd595543be3b9e0aecd93037570abca17284a99f67a5d1",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
-      "packages/language-server/src/features.ts": "sha256:9d59f75cebe6a24752c2468e17f9d4b6efe2ca4ffcce141f3987af326c2c8d68",
-      "packages/language-server/src/runtime-server.ts": "sha256:f0e60788e30154d96a1a30b8385a91e9a1d77b7e61b55c81db246ab83b745e9b",
+      "packages/language-server/src/features.ts": "sha256:c2dd769405073c8ed264c074de3f77e12dcfead4004afd9de3815dfdcb1d4bfc",
+      "packages/language-server/src/runtime-server.ts": "sha256:02f832ac9bfef66f4e783fa581e2033151e0d0923997b07a25eb306db0af98cd",
       "packages/language-server/src/server.ts": "sha256:bef5e67b43f9d60db146812a4b9ee736a8b9d29c04f2bca6f245f7a5f56e3143",
       "packages/language-server/tsconfig.json": "sha256:fa433ed6888fe43cfc83dcf2b66322f7d693d4ded9134d48da02b6a0322b00bd",
-      "packages/vscode-extension/package.json": "sha256:50e7fca30da787d1a3ec97a3e542b6a12d09e009a5bc29b635d5a6d823f9a78e",
+      "packages/vscode-extension/package.json": "sha256:cc5c57086022b050155e6ef5a137cd0b8470afcf2316d1a223d5a651f8121619",
       "packages/vscode-extension/src/extension.ts": "sha256:0161016056369cba9be4099381bef1033888a9301d373266760e3037cf689107",
       "packages/vscode-extension/tsconfig.json": "sha256:d6d34ab0abc8bd13c2fc4a6acb25e7a94a475987139bb3cc965799888a4247e0",
       "scripts/verify-resolution-identities.mjs": "sha256:0b2efb361013e9c340a3ac9e0e8aa85ce0718a4401507a982739eddd3902e545",
@@ -44,7 +44,7 @@ export const IMPLEMENTATION_MANIFEST = {
     compiler: {
       id: "myelin-compiler",
       artifacts: {
-        "src/build.ts": "sha256:b0ca7f8cf9024f68524421b0641ec99601d45ba02d120db263c699257f37a99e",
+        "src/build.ts": "sha256:ff95825cd60ee3d719613c7d22ecd745f531bef5f76de0416ca07115eee059d9",
         "src/compiler.ts": "sha256:be724a338e0833d9580770e63e4e575e1c55f3417123d0810706a1c55a3e9495",
         "src/resolved.ts": "sha256:b80f18cfb4d7e088391f8578f68bced213b04a073443d580fbd182318df536d8",
       },
@@ -52,10 +52,10 @@ export const IMPLEMENTATION_MANIFEST = {
     checker: {
       id: "myelin-checker",
       artifacts: {
-        "src/capability-checker.ts": "sha256:20a414bf2c4105bf4ce343eb833cdbeedb664b879af309b8ebafc9c9b90a148c",
+        "src/capability-checker.ts": "sha256:f617f9b37195f8b0466dd0da0bc56b8844b81059e2b3ffce5ee8c7cc5377ff02",
         "src/component-checker.ts": "sha256:020992aba124aa88a0a754c49b98acee6fb257a9ce81900457bb79f7d5500300",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:e5c73823664d05f0f83caddabb5c5a52f70d4b15db8b7f69d795c4acac86c6ff",
+        "src/validate.ts": "sha256:2e69671fd92b0692641d6ed7c82a3b546f2699be2ab638df8395fc91cc66c1fe",
       },
     },
     materializer: {

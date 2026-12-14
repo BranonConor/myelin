@@ -21,6 +21,7 @@ import type {
   EffectClass,
   Expression,
   ImportDeclaration,
+  InformationDeclaration,
   InvariantDeclaration,
   KeyedListDeclaration,
   Literal,
@@ -52,6 +53,7 @@ class Parser {
     diagnostics: Diagnostic[],
     private readonly source: string,
     private readonly file: string,
+    private readonly languageVersion: LanguageVersion,
   ) {
     this.diagnostics = [...diagnostics];
   }
@@ -84,6 +86,7 @@ class Parser {
     const components: ComponentDeclaration[] = [];
     const softIntents: SoftIntent[] = [];
     const structure: StructuralNode[] = [];
+    const information: InformationDeclaration[] = [];
     const state: StateDeclaration[] = [];
     const derived: DerivedDeclaration[] = [];
     const actions: ActionDeclaration[] = [];
@@ -136,6 +139,22 @@ class Parser {
           case "feel": softIntents.push(this.parseFeel()); break;
           case "prefer": softIntents.push(this.parsePrefer()); break;
           case "structure": structure.push(...this.parseStructure()); break;
+          case "information":
+            if (this.languageVersion === "0.6") information.push(...this.parseInformation());
+            else {
+              this.report("MYL1104", "Unknown top-level declaration `information`.", keyword.span);
+              this.recoverLine();
+            }
+            break;
+          case "integration":
+          case "rules":
+            if (this.languageVersion === "0.6") {
+              this.rejectDeferredProductBlock(keyword);
+            } else {
+              this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
+              this.recoverLine();
+            }
+            break;
           case "state": state.push(...this.parseState()); break;
           case "derived": derived.push(...this.parseDerived()); break;
           case "behavior": actions.push(...this.parseBehavior()); break;
@@ -170,6 +189,7 @@ class Parser {
         components,
         softIntents,
         structure,
+        information,
         state,
         derived,
         actions,
@@ -378,6 +398,7 @@ class Parser {
         slots: [],
         events: [],
         capabilityRequirements: [],
+        information: [],
         state: [],
         derived: [],
         structure: [],
@@ -391,6 +412,7 @@ class Parser {
     const slots: SlotDeclaration[] = [];
     const events: EventDeclaration[] = [];
     const capabilityRequirements: CapabilityRequirement[] = [];
+    const information: InformationDeclaration[] = [];
     const state: StateDeclaration[] = [];
     const derived: DerivedDeclaration[] = [];
     const structure: StructuralNode[] = [];
@@ -411,6 +433,13 @@ class Parser {
         case "slots": slots.push(...this.parseSlots()); break;
         case "events": events.push(...this.parseEvents()); break;
         case "capabilities": capabilityRequirements.push(...this.parseCapabilities("require")); break;
+        case "information":
+          if (this.languageVersion === "0.6") information.push(...this.parseInformation());
+          else {
+            this.report("MYL1104", "Unknown component declaration `information`.", keyword.span);
+            this.recoverLine();
+          }
+          break;
         case "state": state.push(...this.parseState()); break;
         case "derived": derived.push(...this.parseDerived()); break;
         case "structure": structure.push(...this.parseStructure()); break;
@@ -431,6 +460,7 @@ class Parser {
       slots,
       events,
       capabilityRequirements,
+      information,
       state,
       derived,
       structure,
@@ -773,6 +803,83 @@ class Parser {
     return declarations;
   }
 
+  private parseInformation(): InformationDeclaration[] {
+    this.consume();
+    if (!this.expectBlockStart("MYL6001", "Expected an indented block after `information`.")) return [];
+    const declarations: InformationDeclaration[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      const name = this.expect("identifier", "MYL6002", "Expected an information name.") ?? this.peek();
+      this.expect("colon", "MYL6002", "Expected `:` after the information name.");
+      const category = this.expect("identifier", "MYL6002", "Expected an information category.") ?? name;
+      if (category.value === "status") {
+        const statusType = this.expect("identifier", "MYL6003", "Expected a status type name.") ?? category;
+        this.expect("equals", "MYL6003", "Expected `=` before the closed status cases.");
+        const cases: Extract<InformationDeclaration, { kind: "status" }>["cases"] = [];
+        const seen = new Set<string>();
+        const appendCase = (): boolean => {
+          const statusCase = this.expect("identifier", "MYL6003", "Expected a status case identifier.");
+          if (!statusCase) return false;
+          if (seen.has(statusCase.value)) {
+            this.report("MYL6004", `Duplicate status case \`${statusCase.value}\`.`, statusCase.span);
+          }
+          seen.add(statusCase.value);
+          cases.push({ name: statusCase.value, canonicalValue: statusCase.value, span: statusCase.span });
+          return true;
+        };
+        appendCase();
+        while (this.at("pipe")) {
+          this.consume();
+          if (!appendCase()) break;
+        }
+        if (cases.length < 2) {
+          this.report("MYL6003", "A status declaration must contain at least two cases separated by `|`.", cases[0]?.span ?? statusType.span);
+        }
+        const end = cases.at(-1) ?? statusType;
+        declarations.push({
+          kind: "status",
+          name: name.value,
+          statusType: statusType.value,
+          representation: "canonical-string",
+          initialCase: cases[0]?.name ?? "",
+          cases,
+          categorySpan: category.span,
+          statusTypeSpan: statusType.span,
+          span: this.spanFrom(name, end),
+        });
+      } else {
+        if (!["information", "remembered", "temporary", "derived"].includes(category.value)) {
+          this.report("MYL6002", `Unknown information category \`${category.value}\`.`, category.span);
+        }
+        const valueType = this.parseType();
+        this.expect("equals", "MYL6002", "Expected `=` before the information value.");
+        const value = this.parseExpression();
+        declarations.push({
+          kind: "value",
+          name: name.value,
+          category: category.value as Extract<InformationDeclaration, { kind: "value" }>["category"],
+          valueType,
+          value,
+          categorySpan: category.span,
+          span: this.spanFrom(name, value),
+        });
+      }
+      this.finishLine();
+    }
+    this.expect("dedent", "MYL6001", "Expected `information` to dedent.");
+    if (declarations.length === 0) this.report("MYL6001", "An information block must declare at least one value.", this.previous()?.span ?? this.peek().span);
+    return declarations;
+  }
+
+  private rejectDeferredProductBlock(keyword: Token): void {
+    this.report(
+      "MYL6007",
+      `RFC 0005 \`${keyword.value}\` syntax is assigned to a later 0.6 implementation layer.`,
+      keyword.span,
+    );
+    this.recoverLine();
+    if (this.at("indent")) this.skipIndentedRegion();
+  }
+
   private parseType(): TypeNode {
     const start = this.expect("identifier", "MYL1133", "Expected a state type.") ?? this.peek();
     let type: TypeNode;
@@ -877,6 +984,19 @@ class Parser {
         continue;
       }
       const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
+      if (
+        this.languageVersion === "0.6"
+        && ["load", "save", "remember", "forget", "go", "sign", "choose", "pay", "submit", "record"].includes(operation.value)
+      ) {
+        this.report(
+          "MYL6007",
+          `RFC 0005 product operation \`${operation.value}\` is assigned to a later 0.6 implementation layer.`,
+          operation.span,
+        );
+        this.recoverLine();
+        if (this.at("indent")) this.skipIndentedRegion();
+        continue;
+      }
       if (operation.value === "cancel") {
         const action = this.expect("identifier", "MYL5015", "Expected an action name after `cancel`.") ?? operation;
         this.expect("dot", "MYL5015", "Expected `.` between the action and await-site names.");
@@ -1437,8 +1557,8 @@ class Parser {
         break;
       }
       const fragment = raw.slice(index + 2, end - 1);
-      const fragmentResult = lex(fragment, this.file);
-      const parser = new Parser(fragmentResult.tokens, fragmentResult.diagnostics, fragment, this.file);
+      const fragmentResult = lex(fragment, this.file, this.languageVersion);
+      const parser = new Parser(fragmentResult.tokens, fragmentResult.diagnostics, fragment, this.file, this.languageVersion);
       const expression = parser.parseExpression();
       parser.skipNewlines();
       if (!parser.at("eof")) parser.report("MYL1190", "Unexpected content in interpolation expression.", parser.peek().span);
@@ -1691,11 +1811,11 @@ function shiftSpan(span: SourceSpan, origin: SourceSpan["start"], columnOffset: 
 }
 
 export function parseMyelin(source: string, file = "<memory>", languageVersion: LanguageVersion = "0.1"): ParseResult {
-  const result = lex(source, file);
-  const parsed = new Parser(result.tokens, result.diagnostics, source, file).parse();
+  const result = lex(source, file, languageVersion);
+  const parsed = new Parser(result.tokens, result.diagnostics, source, file, languageVersion).parse();
   if (parsed.document) {
     parsed.document.languageVersion = languageVersion;
-    parsed.document.version = languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
+    parsed.document.version = languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
     for (const intent of parsed.document.softIntents) {
       if (languageVersion === "0.5") {
         intent.id = intent.authoredId ?? "";

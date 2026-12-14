@@ -65,9 +65,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5"].includes(String(value.languageVersion))) {
+  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5", "0.6"].includes(String(value.languageVersion))) {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", or \"0.5\".`),
+      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", or \"0.6\".`),
     ]);
   }
   if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {
@@ -168,9 +168,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
       assertPublicConfig(value.resolution.contextPolicy, file, "resolution.contextPolicy");
     }
   }
-  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5") {
+  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6") {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3018", `${file}: trusted capability bindings require \`languageVersion: "0.4"\`.`),
+      errorDiagnostic("MYL3018", `${file}: trusted capability bindings require languageVersion 0.4 or a compatible later version.`),
     ]);
   }
   validateCapabilities(value.capabilities, file);
