@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { createSemanticReview, loadSemanticReview } from "../src/review/model.js";
+import { startReviewServer } from "../src/review/server.js";
+import { parseMyelin } from "../src/parser.js";
+import type { ResolutionLock } from "../src/types.js";
+
+const root = process.cwd();
+const example = path.join(root, "examples/semantic-review");
+
+test("classifies semantic changes without making source text the primary model", async () => {
+  const review = await loadExampleReview();
+
+  assert.ok(review.counts.structure >= 4);
+  assert.ok(review.counts.state >= 1);
+  assert.ok(review.counts.behavior >= 2);
+  assert.ok(review.counts.invariants >= 2);
+  assert.ok(review.counts.accessibility >= 1);
+  assert.ok(review.counts.responsive >= 1);
+  assert.ok(review.counts["strict-tokens"] >= 2);
+  assert.ok(review.counts.intent >= 2);
+  assert.ok(review.changes.some((change) =>
+    change.category === "structure"
+    && change.kind === "added"
+    && change.title === "button reset"));
+  assert.ok(review.changes.some((change) =>
+    change.category === "intent"
+    && change.strictness === "resolved"));
+});
+
+test("reports current, stale, and prototype approval state from lock v1", async () => {
+  const current = await loadExampleReview();
+  assert.equal(current.proposed.lockReview.sourceStatus, "current");
+  assert.equal(current.proposed.lockReview.provenance, "mock@1");
+  assert.match(current.proposed.lockReview.approval, /v0\.1 approval signal/);
+  assert.deepEqual(current.proposed.lockReview.unsupportedMetadata, [
+    "reviewer identity",
+    "signature",
+    "approval timestamp",
+  ]);
+
+  const source = await readFile(path.join(example, "proposed.myl"), "utf8");
+  const document = parseMyelin(source, "proposed.myl").document!;
+  const staleLock: ResolutionLock = {
+    lockVersion: 1,
+    sourceFile: "proposed.myl",
+    sourceHash: `${document.sourceHash}-stale`,
+    resolver: { id: "fixture", version: "2" },
+    decisions: [],
+  };
+  const stale = createSemanticReview({
+    base: { source, sourceFile: "base.myl" },
+    proposed: { source, sourceFile: "proposed.myl", lock: staleLock },
+  });
+  assert.equal(stale.proposed.lockReview.sourceStatus, "stale");
+  assert.match(stale.proposed.lockReview.approval, /cannot approve/);
+  assert.ok(stale.proposed.diagnostics.some((diagnostic) => diagnostic.code === "MYL2101"));
+});
+
+test("maps semantic changes to stable source lines and preview elements", async () => {
+  const review = await loadExampleReview();
+  const reset = review.changes.find((change) => change.id === "structure:reset");
+
+  assert.ok(reset?.proposedMapping);
+  assert.equal(reset.proposedMapping.previewElementId, "reset");
+  assert.equal(
+    review.proposed.source.split("\n")[reset.proposedMapping.startLine - 1]?.trim(),
+    'button reset "Reset review" action resetReview',
+  );
+  assert.ok(review.relationships.edges.some((edge) =>
+    edge.from === "element:reset"
+    && edge.to === "action:resetReview"
+    && edge.label === "triggers"));
+});
+
+test("serves a backend-free review app and sandboxed interactive preview", async (context) => {
+  const review = await loadExampleReview();
+  const server = await startReviewServer(review, { port: 0 });
+  context.after(() => server.close());
+
+  const [app, data, preview, script] = await Promise.all([
+    fetch(server.url),
+    fetch(`${server.url}/api/review`),
+    fetch(`${server.url}/preview/proposed/index.html`),
+    fetch(`${server.url}/review.js`),
+  ]);
+  assert.equal(app.status, 200);
+  assert.match(await app.text(), /sandbox="allow-scripts"/);
+  assert.equal(data.status, 200);
+  const payload = await data.json() as { changes: unknown[]; proposed: { previewFiles: object } };
+  assert.ok(payload.changes.length > 0);
+  assert.deepEqual(payload.proposed.previewFiles, {});
+  assert.equal(preview.status, 200);
+  const previewHtml = await preview.text();
+  assert.match(previewHtml, /myelin-preview-state/);
+  assert.match(previewHtml, /const state =/);
+  assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
+  assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.match(await script.text(), /myelin-highlight/);
+});
+
+async function loadExampleReview() {
+  return loadSemanticReview({
+    baseSource: path.join(example, "base.myl"),
+    proposedSource: path.join(example, "proposed.myl"),
+    baseLock: path.join(example, ".myelin/base.lock.json"),
+    proposedLock: path.join(example, ".myelin/proposed.lock.json"),
+    baseConfig: path.join(example, "myelin.config.ts"),
+    proposedConfig: path.join(example, "myelin.config.ts"),
+  });
+}

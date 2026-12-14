@@ -1,0 +1,40 @@
+app "Travel readiness"
+  feel "clear, calm, and operational"
+  prefer typography "compact and highly readable"
+
+  structure
+    screen dashboard
+      section tripSummary
+        heading title "Trip readiness" level 1
+        text statusCopy "Review the essentials before departure."
+        group actions
+          button confirm "Mark ready" action markReady
+          text interactionHelp "Readiness is stored in deterministic Myelin state."
+      section checklist
+        heading checklistTitle "Checklist" level 2
+        input passport "Passport verified" label "Passport verified"
+
+  state
+    ready: boolean = false
+    reviewCount: number = 0
+
+  behavior
+    action markReady
+      set ready = true
+      set reviewCount = 1
+
+  invariant "A ready trip has been reviewed" assert ready implies reviewCount = 1
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+
+  responsive
+    breakpoint compact max 640
+      stack actions
+
+  design
+    token color.accent = "#315f50"
+    token radius.control = "8px"

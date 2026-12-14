@@ -1,0 +1,576 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { MyelinConfig } from "../config.js";
+import { loadConfig } from "../config-loader.js";
+import { parseMyelin } from "../parser.js";
+import { materializeResolvedDocument } from "../resolved.js";
+import { VanillaBackend } from "../targets/vanilla.js";
+import type {
+  Literal,
+  MyelinDocument,
+  ResolutionDecision,
+  ResolutionLock,
+  SourceSpan,
+  UiElement,
+} from "../types.js";
+import { validateDocument } from "../validate.js";
+
+export type ReviewCategory =
+  | "structure"
+  | "state"
+  | "behavior"
+  | "invariants"
+  | "accessibility"
+  | "responsive"
+  | "strict-tokens"
+  | "intent";
+
+export type ChangeKind = "added" | "removed" | "modified";
+
+export interface ReviewSourceMapping {
+  file: string;
+  startLine: number;
+  endLine: number;
+  entity: string;
+  previewElementId?: string;
+}
+
+export interface SemanticChange {
+  id: string;
+  category: ReviewCategory;
+  kind: ChangeKind;
+  title: string;
+  summary: string;
+  strictness: "strict" | "soft" | "resolved";
+  baseMapping?: ReviewSourceMapping;
+  proposedMapping?: ReviewSourceMapping;
+}
+
+export interface LockReview {
+  present: boolean;
+  sourceStatus: "current" | "stale" | "not-required" | "missing";
+  approval: string;
+  provenance: string;
+  unsupportedMetadata: string[];
+  decisions: ResolutionDecision[];
+}
+
+export interface ReviewSide {
+  label: string;
+  sourceFile: string;
+  source: string;
+  document: MyelinDocument;
+  lock?: ResolutionLock;
+  lockReview: LockReview;
+  diagnostics: ReturnType<typeof validateDocument>["diagnostics"];
+  config?: ConfigReview;
+  artifacts: {
+    manifest: GeneratedManifest;
+    sourceMap: GeneratedSourceMap;
+  };
+  previewFiles: Record<string, string>;
+}
+
+export interface ConfigReview {
+  sourceFile: string;
+  targets: Array<{ id: string; type: string; styling: string; script: string }>;
+  resolver: string;
+  harness: string;
+}
+
+export interface RelationshipNode {
+  id: string;
+  kind: "element" | "action" | "state";
+  label: string;
+  mapping?: ReviewSourceMapping;
+}
+
+export interface RelationshipEdge {
+  from: string;
+  to: string;
+  label: string;
+}
+
+export interface ConformanceReview {
+  strictValidation: "pass" | "fail";
+  diagnosticCodes: string[];
+  accessibilityStandard?: string;
+  accessibilityRequirements: string[];
+  invariantMode: "declarative-only";
+  behaviorGuards: "unsupported";
+  unsupported: string[];
+}
+
+export interface SemanticReview {
+  version: 1;
+  title: string;
+  generatedAt: string;
+  base: ReviewSide;
+  proposed: ReviewSide;
+  changes: SemanticChange[];
+  counts: Record<ReviewCategory, number>;
+  relationships: {
+    nodes: RelationshipNode[];
+    edges: RelationshipEdge[];
+  };
+  conformance: ConformanceReview;
+}
+
+export interface ReviewFileInputs {
+  baseSource: string;
+  proposedSource: string;
+  baseLock?: string;
+  proposedLock?: string;
+  baseConfig?: string;
+  proposedConfig?: string;
+}
+
+export interface ReviewTextInputs {
+  base: {
+    source: string;
+    sourceFile: string;
+    lock?: ResolutionLock;
+    config?: MyelinConfig;
+    configFile?: string;
+  };
+  proposed: {
+    source: string;
+    sourceFile: string;
+    lock?: ResolutionLock;
+    config?: MyelinConfig;
+    configFile?: string;
+  };
+}
+
+interface Entity {
+  key: string;
+  title: string;
+  value: unknown;
+  span?: SourceSpan;
+  previewElementId?: string;
+}
+
+interface GeneratedManifest {
+  semantics: {
+    invariants: { mode: "declarative-only" };
+    behaviorGuards: "unsupported";
+    accessibility: {
+      standard: string | null;
+      requirements: string[];
+    } | null;
+  };
+}
+
+interface ArtifactSpan {
+  start: { line: number; column: number; offset: number };
+  end: { line: number; column: number; offset: number };
+}
+
+interface GeneratedSourceMap {
+  elements: Record<string, { kind: string; span: ArtifactSpan }>;
+  state: Record<string, { type: string; span: ArtifactSpan }>;
+  actions: Record<string, { span: ArtifactSpan }>;
+  invariants: Array<{ description: string; expression: string; span: ArtifactSpan }>;
+}
+
+const categories: ReviewCategory[] = [
+  "structure",
+  "state",
+  "behavior",
+  "invariants",
+  "accessibility",
+  "responsive",
+  "strict-tokens",
+  "intent",
+];
+
+export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<SemanticReview> {
+  const [baseSource, proposedSource, baseLock, proposedLock, baseConfig, proposedConfig] = await Promise.all([
+    readFile(inputs.baseSource, "utf8"),
+    readFile(inputs.proposedSource, "utf8"),
+    readOptionalJson<ResolutionLock>(inputs.baseLock),
+    readOptionalJson<ResolutionLock>(inputs.proposedLock),
+    inputs.baseConfig ? loadConfig(inputs.baseConfig) : undefined,
+    inputs.proposedConfig ? loadConfig(inputs.proposedConfig) : undefined,
+  ]);
+  return createSemanticReview({
+    base: {
+      source: baseSource,
+      sourceFile: inputs.baseSource,
+      lock: baseLock,
+      config: baseConfig,
+      configFile: inputs.baseConfig,
+    },
+    proposed: {
+      source: proposedSource,
+      sourceFile: inputs.proposedSource,
+      lock: proposedLock,
+      config: proposedConfig,
+      configFile: inputs.proposedConfig,
+    },
+  });
+}
+
+export function createSemanticReview(inputs: ReviewTextInputs): SemanticReview {
+  const base = createSide("Base", inputs.base);
+  const proposed = createSide("Proposed", inputs.proposed);
+  const changes = categories.flatMap((category) => diffCategory(category, base, proposed));
+  const counts = Object.fromEntries(categories.map((category) => [
+    category,
+    changes.filter((change) => change.category === category).length,
+  ])) as Record<ReviewCategory, number>;
+
+  return {
+    version: 1,
+    title: `${base.document.name} → ${proposed.document.name}`,
+    generatedAt: new Date().toISOString(),
+    base,
+    proposed,
+    changes,
+    counts,
+    relationships: createRelationships(proposed.document),
+    conformance: createConformance(proposed),
+  };
+}
+
+function createSide(
+  label: string,
+  input: ReviewTextInputs["base"],
+): ReviewSide {
+  const parsed = parseMyelin(input.source, portableSourceName(input.sourceFile));
+  if (!parsed.document) {
+    const messages = parsed.diagnostics.map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`).join("\n");
+    throw new Error(`Unable to parse ${input.sourceFile}:\n${messages}`);
+  }
+  const document = parsed.document;
+  const validation = validateDocument(document, {
+    resolution: input.lock,
+    allowUnresolved: !input.lock,
+  });
+  const program = materializeResolvedDocument(document, input.lock);
+  const files = new VanillaBackend().generate(program, {
+    id: "review",
+    type: "vanilla",
+    outDir: ".",
+    styling: "inline",
+    script: "module",
+  });
+  const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
+  const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
+  const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
+
+  return {
+    label,
+    sourceFile: portableSourceName(input.sourceFile),
+    source: input.source,
+    document,
+    lock: input.lock,
+    lockReview: reviewLock(document, input.lock),
+    diagnostics: [...parsed.diagnostics, ...validation.diagnostics],
+    config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+    artifacts: { manifest, sourceMap },
+    previewFiles,
+  };
+}
+
+function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: ReviewSide): SemanticChange[] {
+  const before = categoryEntities(category, base);
+  const after = categoryEntities(category, proposed);
+  const changes: SemanticChange[] = [];
+  for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    const previous = before.get(key);
+    const next = after.get(key);
+    if (previous && next && stableJson(previous.value) === stableJson(next.value)) continue;
+    const kind: ChangeKind = previous && next ? "modified" : previous ? "removed" : "added";
+    const entity = next ?? previous!;
+    changes.push({
+      id: `${category}:${key}`,
+      category,
+      kind,
+      title: entity.title,
+      summary: describeChange(kind, previous?.value, next?.value),
+      strictness: category === "intent"
+        ? key.startsWith("resolution:") ? "resolved" : "soft"
+        : "strict",
+      baseMapping: previous?.span
+        ? mapping(base.document, previous.span, previous.key, previous.previewElementId)
+        : undefined,
+      proposedMapping: next?.span
+        ? mapping(proposed.document, next.span, next.key, next.previewElementId)
+        : undefined,
+    });
+  }
+  return changes;
+}
+
+function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
+  const document = side.document;
+  switch (category) {
+    case "structure":
+      return mapEntities(flattenElements(document.structure).map((element) => ({
+        key: element.id,
+        title: `${element.kind} ${element.id}`,
+        value: {
+          kind: element.kind,
+          content: element.content,
+          properties: Object.fromEntries(element.properties.map((property) => [property.name, property.value])),
+          parent: findParentId(document.structure, element.id),
+          childOrder: element.children.map((child) => child.id),
+        },
+        span: artifactSpan(side.artifacts.sourceMap.elements[element.id]?.span, element.span),
+        previewElementId: element.id,
+      })));
+    case "state":
+      return mapEntities(document.state.map((state) => ({
+        key: state.name,
+        title: `state ${state.name}`,
+        value: { type: state.valueType, initial: state.initial },
+        span: artifactSpan(side.artifacts.sourceMap.state[state.name]?.span, state.span),
+      })));
+    case "behavior":
+      return mapEntities(document.actions.map((action) => ({
+        key: action.name,
+        title: `action ${action.name}`,
+        value: action.operations.map(({ kind, state, value }) => ({ kind, state, value })),
+        span: artifactSpan(side.artifacts.sourceMap.actions[action.name]?.span, action.span),
+      })));
+    case "invariants":
+      return mapEntities(document.invariants.map((invariant, index) => ({
+        key: `${index}:${invariant.description}`,
+        title: invariant.description,
+        value: invariant.expression,
+        span: artifactSpan(side.artifacts.sourceMap.invariants[index]?.span, invariant.span),
+      })));
+    case "accessibility":
+      return mapEntities(document.accessibility ? [{
+        key: "declaration",
+        title: "accessibility contract",
+        value: {
+          standard: document.accessibility.standard,
+          requirements: document.accessibility.requirements,
+        },
+        span: document.accessibility.span,
+      }] : []);
+    case "responsive":
+      return mapEntities(document.responsive.map((breakpoint) => ({
+        key: breakpoint.name,
+        title: `breakpoint ${breakpoint.name}`,
+        value: {
+          maxWidth: breakpoint.maxWidth,
+          rules: breakpoint.rules.map(({ element, operation }) => ({ element, operation })),
+        },
+        span: breakpoint.span,
+      })));
+    case "strict-tokens":
+      return mapEntities(document.designTokens.map((token) => ({
+        key: token.name,
+        title: `strict token ${token.name}`,
+        value: token.value,
+        span: token.span,
+      })));
+    case "intent": {
+      const soft = document.softIntents.map((intent) => ({
+        key: `soft:${intent.id}`,
+        title: `${intent.kind} ${intent.subject ?? "application"}`,
+        value: intent.prompt,
+        span: intent.span,
+      }));
+      const resolved = (side.lock?.decisions ?? []).map((decision) => ({
+        key: `resolution:${decision.softIntentId}`,
+        title: `resolved ${decision.softIntentId}`,
+        value: {
+          values: decision.values,
+          rationale: decision.rationale,
+          resolver: side.lock?.resolver,
+        },
+        span: document.softIntents.find((intent) => intent.id === decision.softIntentId)?.span,
+      }));
+      return mapEntities([...soft, ...resolved]);
+    }
+  }
+}
+
+function createRelationships(document: MyelinDocument): SemanticReview["relationships"] {
+  const nodes: RelationshipNode[] = [];
+  const edges: RelationshipEdge[] = [];
+  for (const state of document.state) {
+    nodes.push({
+      id: `state:${state.name}`,
+      kind: "state",
+      label: state.name,
+      mapping: mapping(document, state.span, state.name),
+    });
+  }
+  for (const action of document.actions) {
+    nodes.push({
+      id: `action:${action.name}`,
+      kind: "action",
+      label: action.name,
+      mapping: mapping(document, action.span, action.name),
+    });
+    for (const operation of action.operations) {
+      edges.push({
+        from: `action:${action.name}`,
+        to: `state:${operation.state}`,
+        label: operation.kind,
+      });
+    }
+  }
+  for (const element of flattenElements(document.structure)) {
+    const action = element.properties.find((property) => property.name === "action");
+    if (typeof action?.value !== "string") continue;
+    nodes.push({
+      id: `element:${element.id}`,
+      kind: "element",
+      label: element.id,
+      mapping: mapping(document, element.span, element.id, element.id),
+    });
+    edges.push({
+      from: `element:${element.id}`,
+      to: `action:${action.value}`,
+      label: "triggers",
+    });
+  }
+  return { nodes, edges };
+}
+
+function createConformance(side: ReviewSide): ConformanceReview {
+  const semantics = side.artifacts.manifest.semantics;
+  return {
+    strictValidation: side.diagnostics.some((diagnostic) => diagnostic.severity === "error") ? "fail" : "pass",
+    diagnosticCodes: [...new Set(side.diagnostics.map((diagnostic) => diagnostic.code))],
+    accessibilityStandard: semantics.accessibility?.standard ?? undefined,
+    accessibilityRequirements: semantics.accessibility?.requirements ?? [],
+    invariantMode: semantics.invariants.mode,
+    behaviorGuards: semantics.behaviorGuards,
+    unsupported: [
+      "Behavior guards are not part of Myelin v0.1.",
+      "Invariants are preserved and reported but are not runtime-enforced.",
+      "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
+      "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",
+    ],
+  };
+}
+
+function artifactSpan(span: ArtifactSpan | undefined, fallback: SourceSpan): SourceSpan {
+  if (!span) return fallback;
+  return {
+    start: { ...fallback.start, ...span.start },
+    end: { ...fallback.end, ...span.end },
+  };
+}
+
+function reviewLock(document: MyelinDocument, lock?: ResolutionLock): LockReview {
+  if (!lock) {
+    return {
+      present: false,
+      sourceStatus: document.softIntents.length > 0 ? "missing" : "not-required",
+      approval: document.softIntents.length > 0
+        ? "No accepted resolution lock is present."
+        : "No soft intent requires approval.",
+      provenance: "No resolver provenance.",
+      unsupportedMetadata: ["reviewer identity", "signature", "approval timestamp"],
+      decisions: [],
+    };
+  }
+  const current = lock.sourceHash === document.sourceHash;
+  return {
+    present: true,
+    sourceStatus: current ? "current" : "stale",
+    approval: current
+      ? "Lock presence is the v0.1 approval signal."
+      : "Lock is stale and cannot approve this source.",
+    provenance: `${lock.resolver.id}@${lock.resolver.version}`,
+    unsupportedMetadata: ["reviewer identity", "signature", "approval timestamp"],
+    decisions: lock.decisions,
+  };
+}
+
+function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
+  const targets = config.targets ?? [{
+    id: "web",
+    type: "vanilla" as const,
+    outDir: "dist",
+    styling: "css-files" as const,
+    script: "module" as const,
+  }];
+  return {
+    sourceFile: portableSourceName(sourceFile),
+    targets: targets.map((target) => ({
+      id: target.id,
+      type: target.type,
+      styling: target.styling ?? "css-files",
+      script: target.script ?? "module",
+    })),
+    resolver: config.resolution.provider.adapter,
+    harness: config.resolution.harness.mode,
+  };
+}
+
+function mapEntities(entities: Entity[]): Map<string, Entity> {
+  return new Map(entities.map((entity) => [entity.key, entity]));
+}
+
+function mapping(
+  document: MyelinDocument,
+  span: SourceSpan,
+  entity: string,
+  previewElementId?: string,
+): ReviewSourceMapping {
+  return {
+    file: portableSourceName(document.sourceFile),
+    startLine: span.start.line,
+    endLine: span.end.line,
+    entity,
+    previewElementId,
+  };
+}
+
+function flattenElements(elements: UiElement[]): UiElement[] {
+  return elements.flatMap((element) => [element, ...flattenElements(element.children)]);
+}
+
+function findParentId(elements: UiElement[], target: string, parent?: string): string | undefined {
+  for (const element of elements) {
+    if (element.id === target) return parent;
+    const found = findParentId(element.children, target, element.id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function describeChange(kind: ChangeKind, before: unknown, after: unknown): string {
+  if (kind === "added") return `Added ${formatValue(after)}.`;
+  if (kind === "removed") return `Removed ${formatValue(before)}.`;
+  return `Changed from ${formatValue(before)} to ${formatValue(after)}.`;
+}
+
+function formatValue(value: unknown): string {
+  const json = stableJson(value);
+  return json.length > 180 ? `${json.slice(0, 177)}…` : json;
+}
+
+function stableJson(value: unknown): string {
+  return JSON.stringify(sortValue(value));
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, child]) => [key, sortValue(child)]),
+  );
+}
+
+async function readOptionalJson<T>(file?: string): Promise<T | undefined> {
+  if (!file) return undefined;
+  return JSON.parse(await readFile(file, "utf8")) as T;
+}
+
+function portableSourceName(file: string): string {
+  if (path.isAbsolute(file)) return path.basename(file);
+  if (path.win32.isAbsolute(file)) return path.win32.basename(file);
+  return file.replaceAll("\\", "/");
+}
