@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Myelin flat app icon</title>
+  <desc id="desc">The high-resolution flat fallback, filled by nested monochrome Myelin contours.</desc>
+  <defs>
+    <clipPath id="app-clip">
+      <rect x="16" y="16" width="480" height="480" rx="112"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#app-clip)">
+    <rect x="16" y="16" width="480" height="480" fill="#08080A"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#F5F5F2" stroke-width="464" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#222226" stroke-width="384" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#A7A7AF" stroke-width="304" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#111114" stroke-width="224" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#F5F5F2" stroke-width="144" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#55555D" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

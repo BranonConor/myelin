@@ -1,39 +1,62 @@
-# Myelin
+<p align="center">
+  <img src="brand/assets/myelin-icon.svg" width="160" alt="Myelin logo">
+</p>
 
-Myelin is an agent-oriented programming and specification language for people who can direct software agents but cannot safely review ordinary framework, HTML, CSS, or JavaScript output.
+<h1 align="center">Myelin</h1>
 
-Its thesis is simple: **natural-language intent should not be mistaken for executable software**. Myelin separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
+<p align="center">
+  <strong>Agentic intent. Deterministic software.</strong>
+</p>
 
-The [normative language specification](docs/specification.md) defines current,
-proposed, and unresolved semantics. Myelin 1.0 is deliberately bounded to
-production-quality stateful web interfaces; it is not a general-purpose or
-backend programming language.
+<p align="center">
+  A programming and specification language for turning human direction into
+  reviewable, reproducible web applications.
+</p>
 
-## Product model
+<p align="center">
+  <a href="docs/specification.md"><strong>Specification</strong></a>
+  ·
+  <a href="docs/tutorial.md"><strong>Tutorial</strong></a>
+  ·
+  <a href="docs/roadmap.md"><strong>Roadmap</strong></a>
+  ·
+  <a href="examples/myelin-tour/README.md"><strong>RSVP tour</strong></a>
+</p>
 
-Myelin is primarily a **real language and deterministic toolchain intended for an IDE and, eventually, a visual editor**. The current CLI is the headless reference engine and MVP surface: it proves the parser, diagnostics, resolution artifact, validation rules, and compiler can run locally and in CI.
+---
 
-An agent harness is not the Myelin runtime and does not generate code on every build. It is replaceable infrastructure used only when the user explicitly runs `resolve` for soft declarations such as `feel`. The accepted result is saved as a reviewable lock artifact. After that:
+Myelin is for people who can direct software agents but cannot safely review
+ordinary framework, HTML, CSS, or JavaScript output. Its thesis is simple:
+**natural-language intent should not be mistaken for executable software**.
 
-- `check` reads source, validates strict declarations, and reports unresolved soft intent unless `--allow-unresolved` is explicit; it never calls an agent or model.
-- `build` reads source, config, and the accepted lock; it never calls an agent or model.
-- Rebuilding the same accepted inputs is deterministic.
+Myelin keeps product semantics in a real language, isolates agent judgment
+inside an explicit resolution step, records that judgment in a reviewable lock,
+and then hands conventional, deterministic inputs to the compiler.
 
-If forced to choose one primary product surface, it is the **IDE/visual editor**, not the agent harness.
+## From intent to deterministic output
+
+| Direct the product | Review the judgment | Compile with confidence |
+| --- | --- | --- |
+| Write concise `.myl` source for structure, state, behavior, constraints, accessibility, and responsive rules. | Use soft declarations only where judgment belongs. Resolve them explicitly into concrete, source-bound data. | `check` and `build` never call a model. Accepted source, lock, config, and compiler version reproduce the same output. |
 
 ```mermaid
 flowchart LR
-  U[Designer in IDE or visual editor] --> S[Myelin .myl source]
-  S --> C[Parse and check\nno agent]
-  S -->|soft intent only| R[Explicit resolve command]
-  R --> A[Replaceable agent provider]
-  A --> L[Reviewable resolution lock]
-  S --> B[Deterministic build]
+  I[Human intent] --> S[Myelin source]
+  S --> C[Parse, type-check, validate]
+  S -->|explicit soft intent| R[Resolve]
+  R --> L[Reviewable resolution lock]
+  C --> B[Deterministic build]
   L --> B
-  B --> O[Generated application]
+  B --> O[Auditable web application]
 ```
 
-## Try Myelin in 5 minutes
+> [!IMPORTANT]
+> Myelin is a real language and deterministic toolchain intended for an IDE and,
+> eventually, a bidirectional visual editor. An agent harness is replaceable
+> infrastructure for explicit resolution—not the runtime, compiler, or product
+> surface.
+
+## Try Myelin in five minutes
 
 ```bash
 npm install
@@ -42,14 +65,12 @@ npm run example:test
 npm run example:serve
 ```
 
-Open [http://localhost:4173](http://localhost:4173).
+Open [localhost:4173](http://localhost:4173), then explore:
 
-- Follow the [from-empty-file tutorial](docs/tutorial.md).
-- Explore the [Myelin RSVP Tour](examples/myelin-tour/README.md), a Myelin-authored dogfood app.
-- Build the [Myelin 0.3 keyed task list](examples/keyed-task-list/README.md).
-- Look up exact implemented forms in the [v0.1 syntax lexicon](docs/lexicon.md).
-
-The dogfood app is a Myelin-built showcase and educational surface; the compiler itself remains implemented in TypeScript. A full docs-site framework would be premature for the MVP, so these Markdown documents are structured to become docs-site content later without making the repository harder to understand now.
+- the [from-empty-file tutorial](docs/tutorial.md);
+- the Myelin-authored [RSVP tour](examples/myelin-tour/README.md);
+- the [0.3 keyed task list](examples/keyed-task-list/README.md);
+- the exact implemented forms in the [syntax lexicon](docs/lexicon.md).
 
 ## What the MVP includes
 
