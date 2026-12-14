@@ -10,15 +10,33 @@ if (!directory || !actionName || expectations.length === 0 || expectations.lengt
 const html = await readFile(path.join(directory, "index.html"), "utf8");
 const script = await readFile(path.join(directory, "app.js"), "utf8");
 let clickHandler;
+const root = {
+  dataset: {},
+  innerHTML: "",
+  focus() {},
+  dispatchEvent() {
+    return true;
+  },
+};
 const document = {
-  documentElement: { dataset: {} },
+  documentElement: root,
+  activeElement: null,
+  querySelector() {
+    return root;
+  },
+  contains() {
+    return true;
+  },
+  getElementById() {
+    return undefined;
+  },
   addEventListener(type, handler) {
     if (type === "click") clickHandler = handler;
   },
 };
 
-vm.runInNewContext(script, { document, Error, JSON });
-if (!html.includes(`data-action="${actionName}"`)) {
+vm.runInNewContext(script, { document, Error, JSON, Math, Number, Object, Array, String, Boolean });
+if (!html.includes(`data-action="${actionName}"`) && !root.innerHTML.includes(`data-action="${actionName}"`)) {
   throw new Error(`Generated HTML does not expose action ${actionName}.`);
 }
 if (typeof clickHandler !== "function") {
@@ -33,7 +51,7 @@ clickHandler({
   },
 });
 
-const state = JSON.parse(document.documentElement.dataset.myelinState);
+const state = JSON.parse(root.dataset.myelinState);
 const verified = [];
 for (let index = 0; index < expectations.length; index += 2) {
   const stateName = expectations[index];

@@ -6,7 +6,11 @@ Initial VS Code support for `.myl` files:
 - live parser and semantic checker diagnostics;
 - whole-document canonical formatting;
 - keyword and construct completion snippets;
-- basic hover documentation.
+- hover documentation for constructs, 0.2 types, operators, conditions, and
+  invariant classes;
+- syntax highlighting for interpolation, optional access, typed expressions,
+  derived values, conditions, and invariant classes; and
+- an explicit `myelin.languageVersion` setting that defaults to `0.1`.
 
 See the repository's [authoring tooling guide](https://github.com/BranonConor/myelin/blob/main/docs/authoring-tooling.md) for development-host installation and testing.
 

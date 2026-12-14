@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -43,4 +43,28 @@ test("rejects unsupported framework targets honestly", async () => {
       && error.diagnostics.some((diagnostic) =>
         diagnostic.message.includes("supports only the deterministic `vanilla` target")),
   );
+});
+
+test("accepts explicit language version 0.2 and rejects unknown versions", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-config-version-"));
+  try {
+    const valid = path.join(directory, "valid.json");
+    await writeFile(valid, JSON.stringify({
+      languageVersion: "0.2",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }), "utf8");
+    assert.equal((await loadConfig(valid)).languageVersion, "0.2");
+
+    const invalid = path.join(directory, "invalid.json");
+    await writeFile(invalid, JSON.stringify({
+      languageVersion: "0.3",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }), "utf8");
+    await assert.rejects(() => loadConfig(invalid), (error: unknown) =>
+      error instanceof MyelinError && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL3019"));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

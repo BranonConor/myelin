@@ -39,10 +39,10 @@ async function main(): Promise<void> {
 
   switch (args.command) {
     case "parse":
-      await parseCommand(requiredFile(args), args.flags.has("json"));
+      await parseCommand(requiredFile(args), args.flags.has("json"), config?.languageVersion);
       break;
     case "check":
-      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"));
+      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config?.languageVersion);
       break;
     case "format":
       await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"));
@@ -95,8 +95,8 @@ async function main(): Promise<void> {
   }
 }
 
-async function parseCommand(file: string, json: boolean): Promise<void> {
-  const document = await readDocument(file);
+async function parseCommand(file: string, json: boolean, languageVersion?: "0.1" | "0.2"): Promise<void> {
+  const document = await readDocument(file, languageVersion);
   if (json) console.log(JSON.stringify(document, null, 2));
   else {
     console.log(`Parsed ${file}`);
@@ -108,9 +108,9 @@ async function parseCommand(file: string, json: boolean): Promise<void> {
   }
 }
 
-async function checkCommand(file: string, allowUnresolved: boolean): Promise<void> {
-  const document = await readDocument(file);
-  const validation = validateDocument(document, { allowUnresolved });
+async function checkCommand(file: string, allowUnresolved: boolean, languageVersion?: "0.1" | "0.2"): Promise<void> {
+  const document = await readDocument(file, languageVersion);
+  const validation = validateDocument(document, { allowUnresolved, languageVersion });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   console.log(`Checked ${file}: valid`);
 }
@@ -148,7 +148,7 @@ async function resolveCommand(
   cwd: string,
   explicitLock?: string,
 ): Promise<void> {
-  const document = await readDocument(file);
+  const document = await readDocument(file, config?.languageVersion);
   const strictValidation = validateDocument(document, { allowUnresolved: true });
   if (!strictValidation.valid) {
     throw new MyelinError("Myelin validation failed.", strictValidation.diagnostics);
@@ -183,7 +183,7 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const document = await readDocument(file);
+  const document = await readDocument(file, config.languageVersion);
   const lockPath = options.lock
     ? path.resolve(cwd, options.lock)
     : defaultLockPath(file, config, cwd);
@@ -195,12 +195,12 @@ async function buildCommand(
   }
 }
 
-async function readDocument(file: string) {
+async function readDocument(file: string, languageVersion: "0.1" | "0.2" = "0.1") {
   const absolute = path.resolve(file);
   const source = await readFile(absolute, "utf8");
   const relative = path.relative(process.cwd(), absolute);
   const sourceName = relative && !relative.startsWith("..") ? relative : absolute;
-  const result = parseMyelin(source, sourceName);
+  const result = parseMyelin(source, sourceName, languageVersion);
   if (!result.document) throw new MyelinError("Myelin parsing failed.", result.diagnostics);
   return result.document;
 }

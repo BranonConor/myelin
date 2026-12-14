@@ -1,0 +1,24 @@
+app "Typed semantic core"
+  structure
+    screen home
+      heading title content = "Attempts: ${attemptLabel}" level 1
+      when canRetry
+        button retry "Retry" disabled = not canRetry action retry
+      unless canRetry
+        text exhausted "No retries remain"
+  state
+    attempts: number = 0
+    limit: number = 4
+    owner: record { name: string, active: boolean }? = none
+    tags: list<string> = ["dogfood", "typed"]
+  derived
+    attemptLabel: string = if owner is not none then owner.name else "anonymous"
+    canRetry: boolean = attempts < limit and contains(tags, "typed")
+  behavior
+    action retry when canRetry
+      set attempts = attempts + 1
+      set attempts = attempts + 1
+  invariant "Configured limit is positive" static assert 4 > 0
+  invariant "Attempts remain nonnegative" always assert attempts >= 0
+  invariant "Retry records two attempts" after retry assert
+    changed(attempts) and after.attempts == before.attempts + 2
