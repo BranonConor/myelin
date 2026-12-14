@@ -535,77 +535,103 @@ and imports never grant state, tokens, resolver authority, or capabilities.
 
 **Current.** Myelin has no effects.
 
-**Proposed.** Effects are typed operations available only through capabilities
-declared by the application and granted by project policy. An action may perform
-pure synchronous transitions and may start or await explicit effects. Capability
-implementations are target configuration, not `.myl` executable code.
+**Proposed for language version 0.4 by
+[RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md).** Effects are
+typed operations available only through nominal capability contracts declared
+in the source graph, requested by the application, explicitly forwarded to
+components, bound to trusted implementations by project configuration, and
+granted by project policy.
 
-The checker MUST know each effect's input, success value, failure value,
-cancellation behavior, and permission requirements.
+Capability references are not ordinary values. They cannot be stored, emitted,
+placed in records, or passed through ordinary component inputs. Importing a
+contract or component never grants authority. A resolver cannot add, broaden,
+bind, or approve a capability.
 
 ### 8.2 Success, failure, and cancellation
 
-**Proposed.** Every async effect has three explicit terminal outcomes:
+**Proposed by RFC 0003.** Every async effect has three explicit terminal
+outcomes:
 
 - **success** with a typed value;
-- **failure** with a typed, capability-defined error; and
+- **failure** with one closed, typed, capability-defined safe error case; and
 - **cancelled** with no success value.
 
-Source MUST handle every reachable outcome or explicitly propagate it to a
-declared component/application boundary. Cancellation is not failure. Late
-results from a cancelled operation MUST NOT mutate state.
+Every reachable outcome and failure case is handled explicitly at the await
+site. Target-language exceptions cannot cross the language boundary.
 
-Within one action, synchronous operations run in source order. An `await`
-establishes a suspension point. Other events may run while suspended; therefore
-state read after an await must be re-evaluated, and stale-write policy must be
-explicit.
+An `await` splits an action into atomic phases. The pre-await phase commits and
+renders before the adapter starts. A terminal outcome resumes through the
+global queue as a fresh atomic phase reading current committed state. There is
+no implicit state capture or automatic optimistic rollback across suspension.
 
-**Unresolved.** The concrete syntax, structured concurrency model, default
-supersession policy, transaction/rollback behavior, and whether parallel effects
-are in 1.0.
+Each await site explicitly selects `latest` or keyed `all`. Tasks belong to
+their application/component owner, are cancelled on teardown, and lose resume
+authority immediately on cancellation or supersession. Late results are
+suppressed even when physical abort fails. Parallel task groups and `race` are
+deferred.
 
 ### 8.3 Forms
 
-**Proposed.** Forms provide typed fields, values, validation results, touched and
-submission state, accessible errors, and a submit event. Native browser form
-semantics are the reference where compatible. A form does not gain network or
-storage access without a capability.
-
-**Unresolved.** Schema declaration syntax, async validation ordering, file
-inputs, and progressive enhancement requirements.
+**Proposed by RFC 0003.** Forms are typed capabilities providing field schemas,
+values, validation failures, touched/submitting state, native submit behavior,
+accessible associated errors, and deterministic focus of invalid fields. A
+form capability does not gain network, storage, analytics, authentication, or
+payment authority. File fields require a separate files capability.
 
 ### 8.4 Navigation
 
-**Proposed.** Navigation is a typed capability for internal routes and external
-URLs. Internal routes have declared parameter schemas. The reference target
-defines history, focus restoration, title updates, and cancellation semantics.
-
-**Unresolved.** Router ownership, nested route syntax, loaders, and server
-rendering.
+**Proposed by RFC 0003.** Navigation capabilities enumerate internal route IDs
+with typed parameters and exact permitted external HTTPS origins. The vanilla
+reference defines history push/replace, `popstate` queueing, title update,
+focus movement, teardown cancellation, and external-origin denial without
+requiring a router library. Nested routers, loaders, and server rendering are
+deferred.
 
 ### 8.5 Storage
 
-**Proposed.** Storage capabilities expose typed key/value namespaces with
-declared persistence and sensitivity classes. Source cannot choose a browser
-storage mechanism directly. Reads can fail; writes can fail or be denied.
-
-**Unresolved.** Serialization schema evolution, quotas, cross-tab behavior, and
-secret-storage support. Myelin 1.0 will not treat browser storage as secure
-secret storage.
+**Proposed by RFC 0003.** Storage capabilities expose typed namespaces with
+declared keys/prefixes, operations, persistence, sensitivity, and quota.
+Source cannot select a browser or server storage mechanism. Reads, writes, and
+deletes have explicit outcomes. Browser storage is not secure secret storage.
+Cross-tab observation, multi-key transactions, and schema migration are
+deferred.
 
 ### 8.6 Network
 
-**Proposed.** Network access requires a named capability with an allowlisted
-origin or service, typed request shape, typed success response, typed failure,
-and explicit cancellation. Arbitrary URL construction and arbitrary response
-decoding are not portable 1.0 semantics.
+**Proposed by RFC 0003.** Network access exposes named service operations with
+exact HTTPS origins, methods/path templates or operation IDs, credential mode,
+typed requests/successes/closed failures, size bounds, cancellation, and
+reviewable retry/idempotency. General `fetch`, arbitrary URLs/headers/decoders,
+and provider exceptions are not portable semantics.
 
 ### 8.7 Permission model
 
-**Proposed.** Capabilities are denied by default. Source declares what it needs;
-project policy grants a compatible implementation; the build records the grant
-set. A resolver cannot add capabilities, broaden permissions, change origins,
-or suppress required outcome handling.
+**Proposed by RFC 0003.** Capabilities are denied by default and use least
+authority. Standard classes cover network, storage, navigation, forms, files,
+analytics, authentication, payments, and registered custom effects. Source
+declares the maximum required authority; project policy may grant no more; the
+runtime independently enforces the effective grant.
+
+The canonical build manifest records requested/effective permissions, contract
+and adapter identities/digests, reachable operations, retry/timeout policy,
+redaction, and CSP implications without credentials or runtime values.
+
+### 8.8 Runtime, review, and deferred target boundaries
+
+**Proposed by RFC 0003.** Vanilla capability adapters implement a strict
+one-terminal-outcome protocol and enter authored source only through runtime
+queues. Deterministic mock adapters provide the conformance oracle for success,
+every failure, cancellation, timeout, retry, races, teardown, late-result
+suppression, and trace ordering.
+
+Source maps, traces, semantic review, IDE tooling, and agent-resolution
+boundaries represent capability and async semantics directly and redact
+secrets, values, provider messages, and raw task keys by default.
+
+0.4 defines client runtime semantics. Server-executed effects, SSR loaders,
+pending-task hydration, service-worker/background-sync persistence, offline
+mutation queues, streams, subscriptions, task groups, and `race` remain
+explicitly deferred.
 
 ## 9. Soft intent and staged resolution
 
@@ -867,8 +893,10 @@ SHOULD support clean-room rebuild comparison.
 
 The following questions block parts of the proposed 1.0 contract:
 
-1. What structured-concurrency and stale-write rules govern async actions?
-2. Which temporal and effect-aware invariant classes, if any, belong in 1.0?
+1. Which whole-task temporal and effect-aware invariant classes, if any, belong
+   after RFC 0003's phase invariants?
+2. Which typed task-group, parallel join, stream, or `race` primitives, if any,
+   belong after RFC 0003's single-active-effect action model?
 3. Which soft decision categories are safe, and what schemas bound each one?
 4. How are approval attestations represented across local, hosted, and regulated
    repository workflows?

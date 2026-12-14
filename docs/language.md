@@ -201,14 +201,23 @@ Source may eventually declare portable capabilities, such as persistence or navi
 
 Vanilla HTML/CSS/JavaScript is the v0.x semantic reference backend because it exposes browser behavior directly and makes deterministic source-to-output correspondence easiest to prove. Framework adapters may be useful later for SSR, hydration, ecosystem integration, or native targets, but they must reproduce the vanilla-defined semantics rather than changing the language model.
 
-## Proposed 0.3 composition design
+## Current 0.3 composition design
 
 [RFC 0002](rfcs/0002-components-composition-and-modules.md) defines the
-proposed language version 0.3 contract for components, typed inputs and events,
+current explicit language version 0.3 contract for components, typed inputs and events,
 named structural slots, private local state, mandatory keyed lists, and static
 modules. It preserves the 0.2 atomic action boundary: an emitter commits and
-renders before a separately atomic parent handler runs. The RFC is not yet
-accepted, and the current toolchain does not accept this syntax.
+renders before a separately atomic parent handler runs.
+
+## Proposed 0.4 async and capability design
+
+[RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md) defines the
+proposed language version 0.4 contract for typed capabilities, deny-by-default
+permissions, explicit effect outcomes, and structured task ownership. Each
+await splits an action into separately atomic phases; the pre-await phase
+commits before an adapter starts, and a terminal outcome resumes from a queue
+against current committed state. The RFC does not implement 0.4 or make it
+available to the current toolchain.
 
 ## Precedence
 
