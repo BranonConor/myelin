@@ -91,11 +91,17 @@ test("renderer lifecycle releases GPU and observers", async () => {
 test("animated contour field keeps visible organic motion", async () => {
   const webgl = await readFile(path.join(root, "site/src/render/webgl.js"), "utf8");
   const webgpu = await readFile(path.join(root, "site/src/render/webgpu.js"), "utf8");
+  const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
+  const main = await readFile(path.join(root, "site/src/main.js"), "utf8");
   for (const shader of [webgl, webgpu]) {
-    assert.match(shader, /time \* \.24/);
-    assert.match(shader, /time \* \.045/);
+    assert.match(shader, /time \* \.36/);
+    assert.match(shader, /time \* \.075/);
     assert.match(shader, /q\.x - q\.y|p\.x - p\.y/);
   }
+  assert.match(css, /@keyframes contour-drift/);
+  assert.match(css, /animation: contour-drift 8s/);
+  assert.match(css, /\.contour-paused \.contour-fallback \{ animation: none; \}/);
+  assert.match(main, /classList\.toggle\("contour-paused", constrained\)/);
 });
 
 async function digestDirectory(directory) {

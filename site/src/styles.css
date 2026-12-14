@@ -24,8 +24,18 @@ button { font: inherit; }
 #signal-field { opacity: .68; mix-blend-mode: screen; transition: opacity .5s ease; }
 .contour-fallback { opacity: .42; background:
   repeating-radial-gradient(ellipse at 70% 22%, transparent 0 12px, rgba(245,245,242,.1) 12px 24px),
-  radial-gradient(circle at 70% 22%, rgba(245,245,242,.09), transparent 36%); }
+  radial-gradient(circle at 70% 22%, rgba(245,245,242,.09), transparent 36%);
+  transform: scale(1.08);
+  transform-origin: 70% 22%;
+  animation: contour-drift 8s ease-in-out infinite alternate;
+  will-change: transform, background-position; }
 .gpu-active .contour-fallback { opacity: .08; }
+.contour-paused .contour-fallback { animation: none; }
+@keyframes contour-drift {
+  0% { background-position: 0 0, 0 0; transform: scale(1.08) translate3d(-1.5%, 1%, 0); }
+  45% { background-position: 2.5vw -1.5vh, 1vw 0; transform: scale(1.14, 1.08) translate3d(1%, -1.5%, 0); }
+  100% { background-position: -1.5vw 2vh, -1vw 1vh; transform: scale(1.1, 1.16) translate3d(2%, 1%, 0); }
+}
 .site-header { position: absolute; z-index: 10; top: 0; left: 50%; display: flex; width: var(--page); align-items: center; justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid var(--line); transform: translateX(-50%); }
 .brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--paper); font-size: 1.15rem; font-weight: 650; letter-spacing: -.04em; text-decoration: none; }
 .brand img { display: block; filter: none; }

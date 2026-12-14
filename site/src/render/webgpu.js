@@ -19,10 +19,10 @@ fn field(point: vec2f) -> f32 {
   var m = uniforms.pointer * 2.0 - 1.0;
   m.x *= uniforms.resolution.x / uniforms.resolution.y;
   var wave = length(p - m * .56);
-  wave += sin(p.x * 2.4 + uniforms.time * .24) * .09;
-  wave += sin(p.y * 3.1 - uniforms.time * .19) * .06;
-  wave += sin((p.x + p.y) * 4.0 + uniforms.time * .13) * .035;
-  wave += sin((p.x - p.y) * 3.2 - uniforms.time * .16) * .03;
+  wave += sin(p.x * 2.4 + uniforms.time * .36) * .09;
+  wave += sin(p.y * 3.1 - uniforms.time * .29) * .06;
+  wave += sin((p.x + p.y) * 4.0 + uniforms.time * .22) * .035;
+  wave += sin((p.x - p.y) * 3.2 - uniforms.time * .26) * .03;
   return wave;
 }
 
@@ -31,7 +31,7 @@ fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let uv = position.xy / uniforms.resolution;
   let p = uv * 2.0 - 1.0;
   let f = field(p);
-  let bands = abs(fract(f * 9.0 - uniforms.time * .045) - .5);
+  let bands = abs(fract(f * 9.0 - uniforms.time * .075) - .5);
   let line = 1.0 - smoothstep(.2, .27, bands);
   let halo = exp(-2.2 * length(p - (uniforms.pointer * 2.0 - 1.0) * .45));
   let vignette = smoothstep(1.45, .2, length(p));
