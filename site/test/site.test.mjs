@@ -100,12 +100,14 @@ test("animated contour field keeps visible organic motion", async () => {
   }
   assert.match(css, /@keyframes contour-drift/);
   assert.match(css, /animation: contour-drift 4\.8s/);
+  assert.match(css, /\.gpu-active \.contour-fallback \{ opacity: 0; animation: none; \}/);
   assert.match(css, /\.contour-paused \.contour-fallback \{ animation: none; \}/);
   assert.match(css, /\.motion-enabled \.contour-fallback \{ animation: contour-drift 4\.8s/);
   assert.match(main, /classList\.toggle\("contour-paused", constrained\)/);
   assert.match(main, /localStorage\.getItem\("myelin-motion"\)/);
   assert.match(main, /reducedMotion: reducedMotion\.matches && !forcedMotion/);
-  assert.match(main, /saveData: power\.saveData && !forcedMotion/);
+  assert.match(main, /saveData: false/);
+  assert.doesNotMatch(main, /getBattery|saveData\)/);
 });
 
 async function digestDirectory(directory) {

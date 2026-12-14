@@ -31,26 +31,12 @@ function setMotionOverride(enabled) {
 
 const forcedMotion = motionOverride();
 document.documentElement.classList.toggle("motion-enabled", forcedMotion);
-motionToggle.textContent = forcedMotion
-  ? "Motion: on"
-  : reducedMotion.matches
-    ? "Enable motion"
-    : "Motion: auto";
+motionToggle.hidden = !reducedMotion.matches;
+motionToggle.textContent = forcedMotion ? "Motion: on" : "Enable motion";
 motionToggle.addEventListener("click", () => {
   setMotionOverride(!forcedMotion);
   location.reload();
 });
-
-async function lowPowerPreference() {
-  const connection = navigator.connection;
-  if (connection?.saveData) return { saveData: true, lowPower: false };
-  try {
-    const battery = await navigator.getBattery?.();
-    return { saveData: false, lowPower: Boolean(battery && !battery.charging && battery.level < .2) };
-  } catch {
-    return { saveData: false, lowPower: false };
-  }
-}
 
 function resize() {
   profile = performanceProfile({
@@ -87,24 +73,21 @@ function stop() {
 }
 
 async function initializeRenderer() {
-  const power = await lowPowerPreference();
   const hasWebGL = Boolean(canvas.getContext("webgl"));
   const selection = selectRendererSupport({
     hasWebGPU: Boolean(navigator.gpu),
     hasWebGL,
     reducedMotion: reducedMotion.matches && !forcedMotion,
-    saveData: power.saveData && !forcedMotion,
-    lowPower: power.lowPower && !forcedMotion,
+    saveData: false,
+    lowPower: false,
   });
   if (selection === "static") {
     canvas.hidden = true;
-    const constrained = !forcedMotion && (reducedMotion.matches || power.saveData || power.lowPower);
+    const constrained = reducedMotion.matches && !forcedMotion;
     document.documentElement.classList.toggle("contour-paused", constrained);
     status.textContent = reducedMotion.matches && !forcedMotion
       ? "Reduced-motion contour"
-      : power.saveData || power.lowPower
-        ? "Low-power contour"
-        : "CSS contour field";
+      : "CSS contour field";
     return;
   }
   try {
