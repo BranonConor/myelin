@@ -68,6 +68,10 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   assert.ok(html.includes('href="https://github.com/BranonConor/myelin/blob/main/site/app.myl"'));
   assert.ok(html.includes('href="./myelin-reference/"'));
   assert.ok(html.includes('class="compile-output"'));
+  assert.ok(html.indexOf('class="dogfood-section"') < html.indexOf('class="try-section"'));
+  assert.ok(html.indexOf('class="try-section"') < html.indexOf('class="status-section section-shell"'));
+  assert.ok(html.includes("06 / BUILT IN MYELIN"));
+  assert.ok(html.includes("08 / TODAY"));
   for (const artifact of ["index.html", "styles.css", "main.js", "manifest.json"]) {
     assert.ok(html.includes(`<b>${artifact}</b>`), `compile output is missing ${artifact}`);
   }
