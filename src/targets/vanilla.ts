@@ -19,6 +19,7 @@ import { evaluateInitialState } from "../validate.js";
 import { createProjectSourceMap } from "../source-map.js";
 import { renderComponentRuntime } from "./vanilla-component-runtime.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
+import { refuseV2 } from "../resolution/artifact.js";
 
 const defaultTokens: Record<string, Literal> = {
   "color.background": "#f7f7f8",
@@ -39,6 +40,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     config: VanillaTargetConfig,
     capabilityManifest?: CapabilityManifest,
   ): GeneratedFile[] {
+    if (program.document.languageVersion === "0.5" || (program.resolution && "artifactVersion" in program.resolution)) refuseV2("generation");
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
     const initialBody = program.document.languageVersion === "0.1"

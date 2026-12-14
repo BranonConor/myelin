@@ -510,22 +510,37 @@ class Parser {
   private parseFeel(): SoftIntent {
     const start = this.consume();
     const prompt = this.expect("string", "MYL1110", "Expected a quoted description after `feel`.");
+    const identity = this.parseIntentId();
     this.finishLine();
-    return { id: `soft-${++this.softIntentCount}`, kind: "feel", prompt: prompt?.value ?? "", span: this.spanFrom(start, prompt ?? start) };
+    return { id: identity.authoredId ?? `soft-${++this.softIntentCount}`, ...identity, kind: "feel", prompt: prompt?.value ?? "", span: this.spanFrom(start, identity.idSpan ? { span: identity.idSpan } : prompt ?? start) };
   }
 
   private parsePrefer(): SoftIntent {
     const start = this.consume();
     const subject = this.expect("identifier", "MYL1111", "Expected a preference subject, such as `typography`.");
     const prompt = this.expect("string", "MYL1112", "Expected a quoted preference description.");
+    const identity = this.parseIntentId();
     this.finishLine();
     return {
-      id: `soft-${++this.softIntentCount}`,
+      id: identity.authoredId ?? `soft-${++this.softIntentCount}`,
+      ...identity,
       kind: "prefer",
       subject: subject?.value,
       prompt: prompt?.value ?? "",
-      span: this.spanFrom(start, prompt ?? subject ?? start),
+      span: this.spanFrom(start, identity.idSpan ? { span: identity.idSpan } : prompt ?? subject ?? start),
     };
+  }
+
+  private parseIntentId(): { authoredId?: string; idSpan?: SourceSpan } {
+    if (!this.isIdentifier("id")) return {};
+    this.consume();
+    const id = this.at("boolean") ? this.consume()
+      : this.expect("identifier", "MYL2201", "Expected an authored intent ID: ASCII letter followed by up to 63 letters, digits, underscores or hyphens.");
+    if (!id) return {};
+    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(id.value)) {
+      this.report("MYL2201", "Invalid authored intent ID; structural/path/ordinal inference is not supported.", id.span);
+    }
+    return { authoredId: id.value, idSpan: id.span };
   }
 
   private parseStructure(): StructuralNode[] {
@@ -1680,7 +1695,16 @@ export function parseMyelin(source: string, file = "<memory>", languageVersion: 
   const parsed = new Parser(result.tokens, result.diagnostics, source, file).parse();
   if (parsed.document) {
     parsed.document.languageVersion = languageVersion;
-    parsed.document.version = languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
+    parsed.document.version = languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
+    for (const intent of parsed.document.softIntents) {
+      if (languageVersion === "0.5") {
+        intent.id = intent.authoredId ?? "";
+        intent.byteRange = {
+          startOffset: Buffer.byteLength(source.slice(0, intent.span.start.offset)),
+          endOffset: Buffer.byteLength(source.slice(0, intent.span.end.offset)),
+        };
+      }
+    }
   }
   return parsed;
 }

@@ -1,0 +1,846 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/attestation/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "myelin-attestation"
+    },
+    "attestationVersion": {
+      "const": 1
+    },
+    "payload": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "proposal/1"
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "repositoryId": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "proposalDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "producerPrincipal": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "initiatingActor": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "invocationIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 36,
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "maxItems": 10000,
+              "uniqueItems": true,
+              "x-myelin-sort": []
+            },
+            "policyDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "createdAt": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+            }
+          },
+          "required": [
+            "type",
+            "projectId",
+            "repositoryId",
+            "proposalDigest",
+            "producerPrincipal",
+            "initiatingActor",
+            "invocationIds",
+            "policyDigest",
+            "createdAt"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "approval/1"
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "repositoryId": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "proposalDigest": {
+              "anyOf": [
+                {
+                  "const": null
+                },
+                {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              ]
+            },
+            "decisionSetDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "inputDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "outputDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "previewDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "policyDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "trustEpoch": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "baselineReceiptDigest": {
+              "anyOf": [
+                {
+                  "const": null
+                },
+                {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              ]
+            },
+            "reviewedAuthorityDigest": {
+              "type": "string",
+              "maxLength": 71,
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "approverPrincipal": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "design-reviewer"
+                },
+                {
+                  "const": "security-reviewer"
+                },
+                {
+                  "const": "release-reviewer"
+                },
+                {
+                  "const": "producer"
+                },
+                {
+                  "const": "administrator"
+                },
+                {
+                  "const": "ci"
+                }
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+            },
+            "expiresAt": {
+              "anyOf": [
+                {
+                  "const": null
+                },
+                {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "projectId",
+            "repositoryId",
+            "proposalDigest",
+            "decisionSetDigest",
+            "inputDigest",
+            "outputDigest",
+            "previewDigest",
+            "policyDigest",
+            "trustEpoch",
+            "baselineReceiptDigest",
+            "reviewedAuthorityDigest",
+            "approverPrincipal",
+            "role",
+            "createdAt",
+            "expiresAt"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "trust/1"
+            },
+            "policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "profile": {
+                  "const": "myelin-trust-policy/1"
+                },
+                "repositoryId": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "projectId": {
+                  "type": "string",
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "parentPolicyDigest": {
+                  "anyOf": [
+                    {
+                      "const": null
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 71,
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  ]
+                },
+                "validFrom": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                },
+                "validUntil": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                },
+                "keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "keyId": {
+                        "type": "string",
+                        "maxLength": 71,
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      "algorithm": {
+                        "const": "ed25519"
+                      },
+                      "publicKey": {
+                        "type": "string",
+                        "maxLength": 43,
+                        "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+                      },
+                      "principal": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "validFrom": {
+                        "type": "string",
+                        "maxLength": 24,
+                        "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                      },
+                      "validUntil": {
+                        "type": "string",
+                        "maxLength": 24,
+                        "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                      }
+                    },
+                    "required": [
+                      "keyId",
+                      "algorithm",
+                      "publicKey",
+                      "principal",
+                      "validFrom",
+                      "validUntil"
+                    ]
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": [
+                    "keyId"
+                  ]
+                },
+                "principals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "kind": {
+                        "anyOf": [
+                          {
+                            "const": "human"
+                          },
+                          {
+                            "const": "service"
+                          }
+                        ]
+                      },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "const": "design-reviewer"
+                            },
+                            {
+                              "const": "security-reviewer"
+                            },
+                            {
+                              "const": "release-reviewer"
+                            },
+                            {
+                              "const": "producer"
+                            },
+                            {
+                              "const": "administrator"
+                            },
+                            {
+                              "const": "ci"
+                            }
+                          ]
+                        },
+                        "maxItems": 10000,
+                        "uniqueItems": true,
+                        "x-myelin-sort": []
+                      },
+                      "delegatedBy": {
+                        "anyOf": [
+                          {
+                            "const": null
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 256,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "roles",
+                      "delegatedBy"
+                    ]
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": [
+                    "id"
+                  ]
+                },
+                "producers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "principal": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "harness": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "maxLength": 256,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                          },
+                          "version": {
+                            "type": "string",
+                            "maxLength": 4096,
+                            "pattern": "^.+$"
+                          },
+                          "contentDigest": {
+                            "type": "string",
+                            "maxLength": 71,
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "contentDigest"
+                        ]
+                      },
+                      "resolverAdapter": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "maxLength": 256,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                          },
+                          "version": {
+                            "type": "string",
+                            "maxLength": 4096,
+                            "pattern": "^.+$"
+                          },
+                          "contentDigest": {
+                            "type": "string",
+                            "maxLength": 71,
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "contentDigest"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "principal",
+                      "harness",
+                      "resolverAdapter"
+                    ]
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": [
+                    "principal"
+                  ]
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "provider": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "modelId": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "pattern": "^.+$"
+                      },
+                      "revision": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "pattern": "^.+$"
+                      },
+                      "apiContractVersion": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "pattern": "^.+$"
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "modelId",
+                      "revision",
+                      "apiContractVersion"
+                    ]
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                },
+                "quorum": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "design": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "security": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "release": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "administrators": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "distinctSensitiveHumans": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 10000
+                    }
+                  },
+                  "required": [
+                    "design",
+                    "security",
+                    "release",
+                    "administrators",
+                    "distinctSensitiveHumans"
+                  ]
+                },
+                "approvalLifetime": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "allowNonExpiring": {
+                      "type": "boolean"
+                    },
+                    "maxSeconds": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "allowNonExpiring",
+                    "maxSeconds"
+                  ]
+                },
+                "revokedKeys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                },
+                "revokedPrincipals": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                },
+                "revokedApprovals": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                }
+              },
+              "required": [
+                "profile",
+                "repositoryId",
+                "projectId",
+                "epoch",
+                "parentPolicyDigest",
+                "validFrom",
+                "validUntil",
+                "keys",
+                "principals",
+                "producers",
+                "models",
+                "quorum",
+                "approvalLifetime",
+                "revokedKeys",
+                "revokedPrincipals",
+                "revokedApprovals"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "policy"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "receipt/1"
+            },
+            "receipt": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "myelin-verification-receipt"
+                },
+                "version": {
+                  "const": 1
+                },
+                "repositoryId": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "projectId": {
+                  "type": "string",
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "inputDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "proposalDigest": {
+                  "anyOf": [
+                    {
+                      "const": null
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 71,
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  ]
+                },
+                "outputDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "previewDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "approvalEnvelopeDigests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 71,
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                },
+                "trustSnapshotDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "trustEpoch": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "verificationContextDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "verifier": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 256,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "maxLength": 4096,
+                      "pattern": "^.+$"
+                    },
+                    "contentDigest": {
+                      "type": "string",
+                      "maxLength": 71,
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version",
+                    "contentDigest"
+                  ]
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                },
+                "authorityDigest": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "result": {
+                  "anyOf": [
+                    {
+                      "const": "verified"
+                    },
+                    {
+                      "const": "rejected"
+                    }
+                  ]
+                },
+                "baselineReceiptDigest": {
+                  "anyOf": [
+                    {
+                      "const": null
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 71,
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  ]
+                },
+                "quorumClassification": {
+                  "anyOf": [
+                    {
+                      "const": "design"
+                    },
+                    {
+                      "const": "capability-sensitive"
+                    },
+                    {
+                      "const": "bootstrap"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "version",
+                "repositoryId",
+                "projectId",
+                "inputDigest",
+                "proposalDigest",
+                "outputDigest",
+                "previewDigest",
+                "approvalEnvelopeDigests",
+                "trustSnapshotDigest",
+                "trustEpoch",
+                "verificationContextDigest",
+                "verifier",
+                "verifiedAt",
+                "authorityDigest",
+                "result",
+                "baselineReceiptDigest",
+                "quorumClassification"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "receipt"
+          ]
+        }
+      ]
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "keyId": {
+            "type": "string",
+            "maxLength": 71,
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "algorithm": {
+            "const": "ed25519"
+          },
+          "signature": {
+            "type": "string",
+            "maxLength": 86,
+            "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$"
+          }
+        },
+        "required": [
+          "keyId",
+          "algorithm",
+          "signature"
+        ]
+      },
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "x-myelin-sort": [
+        "keyId"
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "attestationVersion",
+    "payload",
+    "signatures"
+  ]
+}

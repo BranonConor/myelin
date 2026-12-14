@@ -24,6 +24,12 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "id",
+    detail: "Authored intent identity (0.5)",
+    documentation: "In 0.5, `feel` and `prefer` require a project-unique, committed authored ID. IDs survive formatting and entry moves, never imply approval, and cannot authorize module-local intent. Artifact v2 resolve/approval/build are unavailable in slice 1.",
+    snippet: "id ${1:intent-name}",
+  },
+  {
     label: "module",
     detail: "Static module root",
     documentation: "Declares a Myelin 0.3 module containing imports and component declarations.",

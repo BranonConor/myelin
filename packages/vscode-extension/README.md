@@ -16,6 +16,12 @@ Initial VS Code support for `.myl` files:
   derived values, conditions, and invariant classes; and
 - an explicit `myelin.languageVersion` setting that defaults to `0.1`.
 
+Explicit `0.5` enables authored intent ID completion, hover, definition ranges,
+formatting and configured-project registry diagnostics (including unsaved
+candidate buffers). This is the resolution artifact v2 **foundation only**:
+resolve, approval, preview and build remain unavailable. V1 lock presence is
+not independent approval. Existing 0.1-0.4 behavior is unchanged.
+
 See the repository's [authoring tooling guide](https://github.com/BranonConor/myelin/blob/main/docs/authoring-tooling.md) for development-host installation and testing.
 
 This extension does not provide visual editing, previews, refactoring, cross-file navigation, or complete semantic completion.

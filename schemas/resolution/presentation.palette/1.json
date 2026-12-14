@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/presentation.palette/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "color.background": {
+      "type": "string",
+      "maxLength": 7,
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "color.surface": {
+      "type": "string",
+      "maxLength": 7,
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "color.text": {
+      "type": "string",
+      "maxLength": 7,
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "color.accent": {
+      "type": "string",
+      "maxLength": 7,
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "radius.control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "px"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        }
+      },
+      "required": [
+        "unit",
+        "value"
+      ]
+    }
+  },
+  "required": [
+    "color.background",
+    "color.surface",
+    "color.text",
+    "color.accent",
+    "radius.control"
+  ]
+}

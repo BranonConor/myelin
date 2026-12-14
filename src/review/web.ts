@@ -193,8 +193,11 @@ const lockCard = (side) => \`
     <h3>\${side.label} resolution</h3>
     <p><span class="status \${side.lockReview.sourceStatus}">\${side.lockReview.sourceStatus}</span></p>
     <p><strong>Approval:</strong> \${escapeHtml(side.lockReview.approval)}</p>
+    <p><strong>Artifact version:</strong> \${side.lockReview.artifactVersion ?? "none"}</p>
+    <p><strong>Authored IDs:</strong> \${side.lockReview.stableIds.map(escapeHtml).join(", ") || "none (legacy)"}</p>
+    \${side.lockReview.proposalDigest ? '<p><strong>Proposal digest:</strong> ' + escapeHtml(side.lockReview.proposalDigest) + '</p>' : ''}
     <p><strong>Provenance:</strong> \${escapeHtml(side.lockReview.provenance)}</p>
-    <p><strong>Not in lock v1:</strong> \${side.lockReview.unsupportedMetadata.join(", ")}</p>
+    <p><strong>Not verified:</strong> \${side.lockReview.unsupportedMetadata.join(", ")}</p>
   </div>\`;
 document.querySelector("#lock-summary").innerHTML = lockCard(review.base) + lockCard(review.proposed);
 

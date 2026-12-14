@@ -4,6 +4,14 @@
   "scopeName": "source.myelin",
   "patterns": [
     {
+      "name": "meta.intent.identity.myelin",
+      "match": "\\b(id)\\s+([A-Za-z][A-Za-z0-9_-]{0,63})(?=\\s*(?:#.*)?$)",
+      "captures": {
+        "1": { "name": "keyword.control.myelin" },
+        "2": { "name": "entity.name.label.myelin" }
+      }
+    },
+    {
       "include": "#comments"
     },
     {

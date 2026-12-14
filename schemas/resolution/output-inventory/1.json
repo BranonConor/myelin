@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/output-inventory/1.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+      },
+      "executable": {
+        "type": "boolean"
+      },
+      "encoding": {
+        "const": "raw"
+      },
+      "digest": {
+        "type": "string",
+        "maxLength": 71,
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "required": [
+      "path",
+      "executable",
+      "encoding",
+      "digest"
+    ]
+  },
+  "maxItems": 100000,
+  "uniqueItems": true,
+  "x-myelin-sort": [
+    "path"
+  ]
+}

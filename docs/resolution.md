@@ -6,9 +6,11 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **in review, not implemented**: current lock presence is not independent
-approval. The RFC's authored IDs, typed schemas, trust policy, attestations,
-selective retention, migration and new CLI commands are proposed contracts.
+It is **accepted, with only slice 1 implemented**: authored IDs, closed schemas,
+canonical hashing and read-only inspection. See the
+[foundation contract](resolution-v2-foundation.md). Trust, approval, retention,
+exact build acceptance and migration remain deferred. V2 builds fail closed;
+v1 lock presence is not independent approval.
 
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
 
@@ -91,8 +93,8 @@ The IDE and external harness are not competing compilers. They are different cli
 
 ## Approval and policy
 
-v0.1 treats presence of a valid lock as approval. This is a prototype limitation,
-not the 1.0 approval contract. The proposed artifact requires proposal/approval
+Legacy builds consume valid locks but verify no independent approval. This is a
+prototype limitation, not the 1.0 approval contract. The v2 artifact requires proposal/approval
 separation and bound provenance. Production systems will need:
 
 - Signatures or provenance for locks.
@@ -110,8 +112,10 @@ authority review and the designated multi-approver quorum.
 
 Current `resolve` still emits `lockVersion: 1`; the graph-only `lockVersion: 2`
 described in RFC 0002 is not implemented and is not the new
-`artifactVersion: 2` proposal format. Current `check` validates source without
-loading a resolution lock; `build` loads the lock. The RFC requires both to
+`artifactVersion: 2` proposal format. Legacy `check` validates source without
+loading a resolution lock unless `--lock` is explicit; `build` loads the lock.
+V2 check/status load an explicitly selected proposal and fail closed at the
+unimplemented approval boundary. The completed RFC requires both to
 use a shared artifact verifier.
 
 [Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)

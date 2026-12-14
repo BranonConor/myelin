@@ -1,4 +1,4 @@
-export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4";
+export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4" | "0.5";
 
 export interface SourceLocation {
   file: string;
@@ -22,6 +22,9 @@ export interface Diagnostic {
 
 export interface SoftIntent {
   id: string;
+  authoredId?: string;
+  idSpan?: SourceSpan;
+  byteRange?: { startOffset: number; endOffset: number };
   kind: "feel" | "prefer";
   subject?: string;
   prompt: string;
@@ -370,7 +373,7 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 2 | 3 | 4;
+  version: 2 | 3 | 4 | 5;
   languageVersion: LanguageVersion;
   moduleKind: "app" | "module";
   name: string;

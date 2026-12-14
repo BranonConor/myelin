@@ -10,6 +10,7 @@ test("registers .myl and the bundled language client", async () => {
   assert.deepEqual(manifest.contributes.languages[0].extensions, [".myl"]);
   assert.equal(manifest.contributes.grammars[0].scopeName, "source.myelin");
   assert.ok(manifest.contributes.configuration.properties["myelin.languageVersion"].enum.includes("0.4"));
+  assert.ok(manifest.contributes.configuration.properties["myelin.languageVersion"].enum.includes("0.5"));
 });
 
 test("syntax grammar covers comments, strings, keywords, and element kinds", async () => {
@@ -21,6 +22,8 @@ test("syntax grammar covers comments, strings, keywords, and element kinds", asy
   for (const expected of ["capability", "await", "outcome", "cancelled", "network"]) {
     assert.match(serialized, new RegExp(expected));
   }
+  assert.match(serialized, /meta.intent.identity.myelin/);
+  assert.match(serialized, /entity.name.label.myelin/);
 });
 
 test("language configuration uses hash comments and two-space-compatible indentation", async () => {

@@ -16,6 +16,9 @@ import type {
   UiElement,
 } from "../types.js";
 import { validateDocument } from "../validate.js";
+import { readResolutionArtifact, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "../resolution/artifact.js";
+import { resolutionDigest } from "../resolution/canonical.js";
+import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 
 export type ReviewCategory =
   | "modules"
@@ -55,6 +58,9 @@ export interface SemanticChange {
 }
 
 export interface LockReview {
+  artifactVersion: 1 | 2 | null;
+  stableIds: string[];
+  proposalDigest?: string;
   present: boolean;
   sourceStatus: "current" | "stale" | "not-required" | "missing";
   approval: string;
@@ -69,10 +75,11 @@ export interface ReviewSide {
   source: string;
   document: MyelinDocument;
   lock?: ResolutionLock;
+  proposal?: ResolutionProposalV2;
   lockReview: LockReview;
   diagnostics: ReturnType<typeof validateDocument>["diagnostics"];
   config?: ConfigReview;
-  artifacts: {
+  artifacts?: {
     manifest: GeneratedManifest;
     sourceMap: GeneratedSourceMap;
   };
@@ -168,14 +175,14 @@ export interface ReviewTextInputs {
   base: {
     source: string;
     sourceFile: string;
-    lock?: ResolutionLock;
+    lock?: ResolutionArtifact;
     config?: MyelinConfig;
     configFile?: string;
   };
   proposed: {
     source: string;
     sourceFile: string;
-    lock?: ResolutionLock;
+    lock?: ResolutionArtifact;
     config?: MyelinConfig;
     configFile?: string;
   };
@@ -240,8 +247,8 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
   const [baseSource, proposedSource, baseLock, proposedLock, baseConfig, proposedConfig] = await Promise.all([
     readFile(inputs.baseSource, "utf8"),
     readFile(inputs.proposedSource, "utf8"),
-    readOptionalJson<ResolutionLock>(inputs.baseLock),
-    readOptionalJson<ResolutionLock>(inputs.proposedLock),
+    readOptionalArtifact(inputs.baseLock),
+    readOptionalArtifact(inputs.proposedLock),
     inputs.baseConfig ? loadConfig(inputs.baseConfig) : undefined,
     inputs.proposedConfig ? loadConfig(inputs.proposedConfig) : undefined,
   ]);
@@ -297,12 +304,31 @@ function createSide(
     throw new Error(`Unable to parse ${input.sourceFile}:\n${messages}`);
   }
   const document = parsed.document;
+  const artifact = input.lock ? validateResolutionArtifact(input.lock) : undefined;
+  const lock = artifact && "lockVersion" in artifact ? artifact : undefined;
+  const proposal = artifact && "artifactVersion" in artifact ? artifact : undefined;
   const validation = validateDocument(document, {
-    resolution: input.lock,
-    allowUnresolved: !input.lock,
+    resolution: lock,
+    allowUnresolved: !lock,
     languageVersion,
   });
-  const program = materializeResolvedDocument(document, input.lock);
+  if (proposal || languageVersion === "0.5") {
+    return {
+      label, sourceFile: portableSourceName(input.sourceFile), source: input.source, document, proposal,
+      lockReview: {
+        present: Boolean(artifact), artifactVersion: proposal ? 2 : lock ? 1 : null,
+        stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
+        proposalDigest: proposal ? resolutionDigest("proposal", proposal) : undefined,
+        sourceStatus: "missing", approval: "Unapproved. V2 schema inspection is not source/context/trust verification.",
+        provenance: "Not verified; slice 1 is data-only.",
+        unsupportedMetadata: ["context verification", "producer trust", "approval", "exact preview/build"], decisions: [],
+      },
+      diagnostics: [...validation.diagnostics, v2Unavailable("preview")],
+      config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+      previewFiles: {},
+    };
+  }
+  const program = materializeResolvedDocument(document, lock);
   const files = new VanillaBackend().generate(program, {
     id: "review",
     type: "vanilla",
@@ -319,8 +345,8 @@ function createSide(
     sourceFile: portableSourceName(input.sourceFile),
     source: input.source,
     document,
-    lock: input.lock,
-    lockReview: reviewLock(document, input.lock),
+    lock,
+    lockReview: reviewLock(document, lock),
     diagnostics: [...parsed.diagnostics, ...validation.diagnostics],
     config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
     artifacts: { manifest, sourceMap },
@@ -446,7 +472,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           parent: findParentId(document.structure, element.id),
           childOrder: element.children.filter((child): child is UiElement => child.nodeKind === "element").map((child) => child.id),
         },
-        span: artifactSpan(side.artifacts.sourceMap.elements[element.id]?.span, element.span),
+        span: artifactSpan(side.artifacts?.sourceMap.elements[element.id]?.span, element.span),
         previewElementId: element.id,
       })));
     case "state":
@@ -454,7 +480,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         key: state.name,
         title: `state ${state.name}`,
         value: { type: state.valueType, initial: state.initial },
-        span: artifactSpan(side.artifacts.sourceMap.state[state.name]?.span, state.span),
+        span: artifactSpan(side.artifacts?.sourceMap.state[state.name]?.span, state.span),
       })), ...document.derived.map((derived) => ({
         key: `derived:${derived.name}`,
         title: `derived ${derived.name}`,
@@ -466,7 +492,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         key: action.name,
         title: `action ${action.name}`,
         value: action.steps,
-        span: artifactSpan(side.artifacts.sourceMap.actions[action.name]?.span, action.span),
+        span: artifactSpan(side.artifacts?.sourceMap.actions[action.name]?.span, action.span),
       })));
     case "invariants":
       return mapEntities(document.invariants.map((invariant, index) => ({
@@ -477,7 +503,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           action: invariant.action,
           expression: invariant.expression ?? invariant.legacyExpression,
         },
-        span: artifactSpan(side.artifacts.sourceMap.invariants[invariant.id]?.declaration, invariant.span),
+        span: artifactSpan(side.artifacts?.sourceMap.invariants[invariant.id]?.declaration, invariant.span),
       })));
     case "accessibility":
       return mapEntities(document.accessibility ? [{
@@ -611,6 +637,12 @@ function createRelationships(document: MyelinDocument): SemanticReview["relation
 }
 
 function createConformance(side: ReviewSide): ConformanceReview {
+  if (!side.artifacts) return {
+    strictValidation: "fail", diagnosticCodes: side.diagnostics.map((diagnostic) => diagnostic.code),
+    accessibilityRequirements: side.document.accessibility?.requirements ?? [],
+    invariantMode: "declarative-only", behaviorGuards: "unsupported",
+    unsupported: ["V2 preview/build is unavailable; schema inspection never proves conformance or approval."],
+  };
   const semantics = side.artifacts.manifest.semantics;
   return {
     strictValidation: side.diagnostics.some((diagnostic) => diagnostic.severity === "error") ? "fail" : "pass",
@@ -649,6 +681,8 @@ function artifactSpan(span: ArtifactSpan | undefined, fallback: SourceSpan): Sou
 function reviewLock(document: MyelinDocument, lock?: ResolutionLock): LockReview {
   if (!lock) {
     return {
+      artifactVersion: null,
+      stableIds: [],
       present: false,
       sourceStatus: document.softIntents.length > 0 ? "missing" : "not-required",
       approval: document.softIntents.length > 0
@@ -661,10 +695,12 @@ function reviewLock(document: MyelinDocument, lock?: ResolutionLock): LockReview
   }
   const current = lock.sourceHash === document.sourceHash;
   return {
+    artifactVersion: 1,
+    stableIds: [],
     present: true,
     sourceStatus: current ? "current" : "stale",
     approval: current
-      ? "Lock presence is the v0.1 approval signal."
+      ? "Legacy v1 lock present; no independent approval is verified."
       : "Lock is stale and cannot approve this source.",
     provenance: `${lock.resolver.id}@${lock.resolver.version}`,
     unsupportedMetadata: ["reviewer identity", "signature", "approval timestamp"],
@@ -838,9 +874,9 @@ function sortValue(value: unknown): unknown {
   );
 }
 
-async function readOptionalJson<T>(file?: string): Promise<T | undefined> {
+async function readOptionalArtifact(file?: string): Promise<ResolutionArtifact | undefined> {
   if (!file) return undefined;
-  return JSON.parse(await readFile(file, "utf8")) as T;
+  return readResolutionArtifact(file);
 }
 
 function portableSourceName(file: string): string {

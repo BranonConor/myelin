@@ -19,8 +19,11 @@ import {
   type AgentResolver,
   type ResolverFactory,
 } from "./resolver.js";
-import type { LanguageVersion, ResolutionLock } from "./types.js";
+import type { LanguageVersion } from "./types.js";
 import { validateDocument } from "./validate.js";
+import { ArtifactError } from "./resolution/canonical.js";
+import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
+import { inspectResolution } from "./resolution/inspect.js";
 
 interface Arguments {
   command?: string;
@@ -39,13 +42,38 @@ async function main(): Promise<void> {
   const explicitConfig = flagString(args, "config");
   const configPath = explicitConfig ? path.resolve(cwd, explicitConfig) : await findConfig(cwd);
   const config = configPath ? await loadConfig(configPath) : undefined;
+  const artifactVersion = flagString(args, "artifact-version");
+  if (args.flags.has("artifact-version") && artifactVersion !== "1" && artifactVersion !== "2") {
+    throw new MyelinError("Invalid artifact version.", [errorDiagnostic("MYL2200", "`--artifact-version` must be 1 or 2.")]);
+  }
+  if ((args.flags.has("lock") && args.flags.has("proposal")) || (artifactVersion === "1" && config?.resolution.artifactVersion === 2)) {
+    throw new MyelinError("Ambiguous artifact selection.", [errorDiagnostic("MYL2200", "Select one explicit artifact; v2 configuration cannot fall back to v1.")]);
+  }
+  const v2 = artifactVersion === "2" || config?.resolution.artifactVersion === 2 || args.flags.has("proposal");
+  if (args.command === "resolution" || (v2 && ["check", "resolve", "build", "review"].includes(args.command))) {
+    const operation = args.command === "resolution" ? args.positional.shift() : args.command;
+    if (!operation || !["status", "approve", "verify", "migrate", "check", "resolve", "build", "review"].includes(operation)) {
+      throw new MyelinError("Unknown resolution operation.", [errorDiagnostic("MYL0001", "Use `resolution status <file> --proposal <file>`; approval, verify and migration are deferred.")]);
+    }
+    const file = args.positional[0] ?? config?.entries[0];
+    if (!file) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
+    const inspection = await inspectResolution(file, config, cwd, flagString(args, "proposal") ?? flagString(args, "lock"));
+    if (args.flags.has("json")) console.log(JSON.stringify(inspection, null, 2));
+    else {
+      console.log(`Resolution artifact: ${inspection.artifactVersion ?? "none"}; ${inspection.disposition}; approval not verified`);
+      for (const intent of inspection.intents) console.log(`  ${intent.intentKey.authoredId}: ${intent.intentDigest} (${intent.locator.path}:${intent.locator.startOffset}-${intent.locator.endOffset})`);
+      for (const diagnostic of inspection.diagnostics) console.error(formatDiagnostic(diagnostic));
+    }
+    process.exitCode = 1;
+    return;
+  }
 
   switch (args.command) {
     case "parse":
       await parseCommand(requiredFile(args), args.flags.has("json"), config?.languageVersion);
       break;
     case "check":
-      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config, configPath);
+      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config, configPath, flagString(args, "lock"));
       break;
     case "format":
       await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"));
@@ -116,14 +144,23 @@ async function checkCommand(
   allowUnresolved: boolean,
   config?: MyelinConfig,
   configPath?: string,
+  explicitLock?: string,
 ): Promise<void> {
+  const artifact = explicitLock ? await readLock(path.resolve(explicitLock)) : undefined;
+  if (explicitLock && !artifact) throw new MyelinError("Selected artifact does not exist.", [
+    errorDiagnostic("MYL2200", "Explicit `--lock` selection cannot silently fall back to source-only checking."),
+  ]);
+  if (artifact && "artifactVersion" in artifact) {
+    const inspection = await inspectResolution(file, config, process.cwd(), explicitLock);
+    throw new MyelinError("V2 acceptance unavailable.", inspection.diagnostics);
+  }
   const languageVersion = config?.languageVersion;
   if (languageVersion === "0.3" || languageVersion === "0.4") {
     const project = await loadProject(file, process.cwd(), languageVersion);
     const diagnostics = [
       ...project.diagnostics,
       ...[...project.documents.values()].flatMap((document) =>
-        validateDocument(document, { allowUnresolved, languageVersion }).diagnostics),
+        validateDocument(document, { allowUnresolved, languageVersion, resolution: document === project.entry ? artifact : undefined }).diagnostics),
       ...validateProject(project).diagnostics,
     ];
     if (languageVersion === "0.4") {
@@ -143,7 +180,7 @@ async function checkCommand(
     return;
   }
   const document = await readDocument(file, languageVersion);
-  const validation = validateDocument(document, { allowUnresolved, languageVersion });
+  const validation = validateDocument(document, { allowUnresolved, languageVersion, resolution: artifact });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
   console.log(`Checked ${file}: valid`);
 }
@@ -255,9 +292,9 @@ async function readDocument(file: string, languageVersion: LanguageVersion = "0.
   return result.document;
 }
 
-async function readLock(file: string): Promise<ResolutionLock | undefined> {
+async function readLock(file: string): Promise<ResolutionArtifact | undefined> {
   try {
-    return JSON.parse(await readFile(file, "utf8")) as ResolutionLock;
+    return await readResolutionArtifact(file);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
@@ -342,14 +379,25 @@ Usage:
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
   myelin review <base.myl> <proposed.myl> [--base-lock <file>] [--proposed-lock <file>]
     [--base-config <file>] [--proposed-config <file>] [--port <number>]
+  myelin resolution status <file> [--proposal <file>] [--json]
+  myelin check <file> --artifact-version 2 [--proposal <file>] [--json]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
-uses backend defaults and should only be used for exploration.
+uses backend defaults only in legacy mode and should only be used for exploration.
+V2/0.5 supports schema and authored identity inspection only. Resolve, approval,
+verification and build fail closed, including --allow-unresolved. V1 is not approval.
 If configuration omits targets, build uses the vanilla web target and writes to dist/.`);
 }
 
 main().catch((error: unknown) => {
-  if (error instanceof MyelinError) {
+  if (process.argv.includes("--json")) {
+    const diagnostics = error instanceof MyelinError ? error.diagnostics
+      : error instanceof ArtifactError ? [artifactDiagnostic(error)]
+      : [errorDiagnostic("MYL0000", "Operation failed; no artifact was accepted.")];
+    console.log(JSON.stringify({ diagnostics }, null, 2));
+  } else if (error instanceof ArtifactError) {
+    console.error(formatDiagnostic(artifactDiagnostic(error)));
+  } else if (error instanceof MyelinError) {
     console.error(error.message);
     for (const diagnostic of error.diagnostics) console.error(formatDiagnostic(diagnostic));
   } else if (error instanceof Error) {

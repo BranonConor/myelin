@@ -27,10 +27,11 @@ export async function loadProject(
   entryFile: string,
   projectRoot: string,
   languageVersion: LanguageVersion = "0.3",
+  sources?: ReadonlyMap<string, string>,
 ): Promise<MyelinProject> {
   const diagnostics: Diagnostic[] = [];
   const root = await realpath(path.resolve(projectRoot));
-  const requestedEntry = path.resolve(projectRoot, entryFile);
+  const requestedEntry = path.resolve(root, path.relative(path.resolve(projectRoot), path.resolve(projectRoot, entryFile)));
   const entryCanonical = await canonicalProjectPath(requestedEntry, root, diagnostics);
   const modules = new Map<string, LoadedModule>();
   const loading = new Set<string>();
@@ -63,7 +64,9 @@ export async function loadProject(
 
     let source: string;
     try {
-      source = await readFile(absolutePath, "utf8");
+      source = sources?.get(canonicalPath) ?? (languageVersion === "0.5"
+        ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await readFile(absolutePath))
+        : await readFile(absolutePath, "utf8"));
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       diagnostics.push(errorDiagnostic(
@@ -165,7 +168,7 @@ export async function loadProject(
   const graph = createGraph(entry.canonicalPath, modules);
   const identity = graphIdentity(graph);
   for (const module of modules.values()) module.document.project = identity;
-  await verifySourcesUnchanged(modules, diagnostics);
+  await verifySourcesUnchanged(new Map([...modules].filter(([name]) => !sources?.has(name))), diagnostics);
 
   return {
     entry: entry.document,
@@ -423,7 +426,7 @@ function emptyDocument(sourceFile: string, languageVersion: LanguageVersion): My
   const point = { file: sourceFile, line: 1, column: 1, offset: 0 };
   return {
     kind: "MyelinDocument",
-    version: languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2,
+    version: languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2,
     languageVersion,
     moduleKind: "app",
     name: "",

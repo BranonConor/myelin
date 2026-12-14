@@ -19,11 +19,13 @@
   },
   "exports": {
     ".": "./dist/index.js",
-    "./config": "./dist/config.js"
+    "./config": "./dist/config.js",
+    "./schemas/*": "./schemas/*"
   },
   "files": [
     "brand",
     "dist",
+    "schemas",
     "README.md",
     "docs"
   ],
@@ -52,6 +54,8 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "ajv": "^8.17.1",
+    "canonicalize": "^2.1.0",
     "@types/node": "^22.10.2",
     "happy-dom": "^20.14.6",
     "tsx": "^4.19.2",

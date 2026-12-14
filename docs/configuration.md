@@ -165,7 +165,14 @@ effective grants and is explicitly defense in depth rather than authority.
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set
 `myelin.languageVersion` to match the project configuration when authoring a
-`0.2`, `0.3`, or `0.4` project.
+`0.2`, `0.3`, `0.4`, or experimental `0.5` project.
+
+Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
+UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
+See the [complete slice-1 example and migration guidance](resolution-v2-foundation.md).
+This opt-in enables authored-ID checking and artifact inspection, not deployable
+builds. V2 resolve/approval/build fails closed even with `--allow-unresolved`;
+no legacy lock can satisfy it. Omitting these settings preserves 0.1-0.4 behavior.
 
 ## Targets
 

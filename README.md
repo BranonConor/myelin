@@ -91,6 +91,9 @@ Open [localhost:4173](http://localhost:4173), then explore:
   sessions, confirmed payments, and user-mediated files. Custom classes require
   exact registered policy and host-installed adapter identities.
 - A typed AST that keeps soft intent separate from strict declarations.
+- An opt-in [0.5 resolution-v2 foundation](docs/resolution-v2-foundation.md):
+  authored stable intent IDs, closed schemas and canonical hash vectors.
+  V2 resolve, approval and build remain fail-closed; M4 is not complete.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
@@ -209,7 +212,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
-- [RFC 0004: Resolution artifact v2 trust contract (proposed, not implemented)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0004: Resolution artifact v2 (slice 1 foundations; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

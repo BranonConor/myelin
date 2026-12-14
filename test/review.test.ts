@@ -93,7 +93,7 @@ test("reports current, stale, and prototype approval state from lock v1", async 
   const current = await loadExampleReview();
   assert.equal(current.proposed.lockReview.sourceStatus, "current");
   assert.equal(current.proposed.lockReview.provenance, "mock@1");
-  assert.match(current.proposed.lockReview.approval, /v0\.1 approval signal/);
+  assert.match(current.proposed.lockReview.approval, /no independent approval is verified/);
   assert.deepEqual(current.proposed.lockReview.unsupportedMetadata, [
     "reviewer identity",
     "signature",

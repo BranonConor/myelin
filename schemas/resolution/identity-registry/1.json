@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/identity-registry/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "const": "myelin-intent-registry/1"
+    },
+    "projectId": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "authoredId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "const": "active"
+              },
+              {
+                "const": "retired"
+              }
+            ]
+          },
+          "predecessors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            },
+            "maxItems": 10000,
+            "uniqueItems": true,
+            "x-myelin-sort": []
+          }
+        },
+        "required": [
+          "authoredId",
+          "status",
+          "predecessors"
+        ]
+      },
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "x-myelin-sort": [
+        "authoredId"
+      ]
+    }
+  },
+  "required": [
+    "profile",
+    "projectId",
+    "entries"
+  ]
+}
