@@ -19,7 +19,7 @@ flowchart TB
     PARSE[Parser and AST]
     CHECK[Deterministic checker]
     MAT[Resolution materializer]
-    BUILD[Deterministic target compiler]
+    BUILD[Deterministic vanilla compiler]
   end
 
   subgraph ResolveOnly[Replaceable resolve infrastructure]
@@ -54,7 +54,8 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 | `.myl` source and resolution lock | Current | Repository/workspace | No |
 | Parser, AST, and semantic checker | Current | CLI process today; IDE language service and CI later | No |
 | CLI reference engine | Current | Developer machine or CI runner | Only when the user runs `resolve` |
-| Target compiler backends | Current | CLI process or CI runner | No |
+| Vanilla compiler backend | Current | CLI process or CI runner | No |
+| Framework compatibility adapters | Future | CLI process or CI runner | No |
 | Resolver adapter/provider | Current boundary; mock included | CLI, IDE host, or external harness | Yes, only for `resolve` |
 | Language server | Future | IDE extension host | No |
 | IDE extension | Future | Code editor | No, except when explicitly requesting resolution |
@@ -68,7 +69,7 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 
 - Textual `.myl` language.
 - Headless CLI for parse, check, resolve, and build.
-- Typed AST, diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
+- Typed AST, indentation-aware diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
 - Files and diffs as the review surface.
 
 **Future product**
@@ -91,7 +92,7 @@ flowchart LR
   C --> G[Validate accepted lock]
   F --> G
   G --> H[Materialize resolved IR]
-  H --> I[Build with target backend]
+  H --> I[Build with vanilla backend]
   I --> J[Generated files]
 ```
 
@@ -123,19 +124,21 @@ Resolution is never implicit. `check` validates source without calling this phas
 
 ### 4. Materialization
 
-`src/resolved.ts` combines reviewed decisions with strict design tokens. Strict authored tokens win. The result is `ResolvedMyelin`, the input to all deterministic target backends.
+`src/resolved.ts` combines reviewed decisions with strict design tokens. Strict authored tokens win. The result is `ResolvedMyelin`, the input to the deterministic backend boundary.
 
 ### 5. Generation
 
 Backends implement `TargetBackend<TConfig>` and return an in-memory list of paths and contents. `src/build.ts` writes those files. The vanilla backend emits HTML, CSS, JavaScript, and a generation manifest.
 
-The React backend exists as a typed adapter boundary but throws diagnostic `MYL4001`; the MVP does not pretend an unimplemented backend works.
+Vanilla is not merely the first convenient emitter. It is the semantic reference backend for the MVP: browser primitives make generated behavior inspectable, minimize hidden runtime semantics, and provide the clearest environment for proving deterministic correspondence from source plus lock to output.
 
-Generation is a compiler operation, not an agent-generation operation. The backend receives typed resolved data and emits files without model participation.
+Framework adapters may be valuable later for SSR, hydration, established component ecosystems, or native integration. They remain compatibility layers and must match the semantics defined by the vanilla backend. No framework target is currently part of the typed configuration or accepted by the loader.
+
+Generation is a compiler operation, not an agent-generation operation. The backend receives typed resolved data and emits files without model participation. The adapter boundary remains clean so future integrations do not contaminate authored product semantics.
 
 ## IDE-first and agent-first workflows
 
-Both workflows use the same `.myl` source, AST, checker, lock schema, and target compiler.
+Both workflows use the same `.myl` source, AST, checker, lock schema, and vanilla compiler.
 
 ### IDE-first
 
@@ -152,7 +155,7 @@ Both workflows use the same `.myl` source, AST, checker, lock schema, and target
 2. The headless checker validates strict declarations.
 3. A resolver proposes concrete decisions only for soft declarations.
 4. A human reviews and accepts the lock artifact.
-5. The same deterministic checker and target compiler used by the IDE produce the application.
+5. The same deterministic checker and vanilla compiler used by the IDE produce the application.
 
 The agent-first path changes who authors source and who invokes `resolve`; it does not replace the language or compiler.
 
@@ -193,5 +196,5 @@ Generated JavaScript contains only compiler-owned runtime code plus serialized s
 | `src/resolved.ts` | Resolution materialization and precedence |
 | `src/config.ts` | Typed target and agent configuration |
 | `src/config-loader.ts` | `.ts`, `.mjs`, `.js`, and `.json` configuration loading |
-| `src/targets/*` | Deterministic target adapter boundary and implementations |
+| `src/targets/*` | Deterministic backend boundary and vanilla reference implementation |
 | `src/cli.ts` | Parse/check/resolve/build orchestration |

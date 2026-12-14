@@ -11,7 +11,7 @@ Resolution is an optional toolchain phase for source that contains soft intent. 
 5. The resolver returns concrete typed decisions.
 6. Myelin writes a resolution lock bound to the exact source hash.
 7. A human reviews the lock diff.
-8. `build` verifies the hash and decision coverage, materializes a resolved IR, and invokes deterministic backends.
+8. `build` verifies the hash and decision coverage, materializes a resolved IR, and invokes the deterministic vanilla backend.
 
 Steps 2, 3, 6, 7, and 8 do not require a model. In particular, `check` and `build` never call a resolver implicitly.
 

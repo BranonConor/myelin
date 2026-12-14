@@ -5,17 +5,14 @@ import { materializeResolvedDocument } from "../src/resolved.js";
 import { createResolutionLock, MockResolver } from "../src/resolver.js";
 
 test("mock resolution is deterministic and strict tokens override agent choices", async () => {
-  const source = `app "Resolved" {
-    feel "calm and editorial"
-    structure {
-      screen home {
-        heading title "Resolved" level 1
-      }
-    }
-    design {
-      token color.accent = "#ff0000"
-    }
-  }`;
+  const source = `app "Resolved"
+  feel "calm and editorial"
+  structure
+    screen home
+      heading title "Resolved" level 1
+  design
+    token color.accent = "#ff0000"
+`;
   const document = parseMyelin(source, "resolved.myl").document!;
   const first = await createResolutionLock(document, new MockResolver(), { projectRoot: ".", targetIds: [] });
   const second = await createResolutionLock(document, new MockResolver(), { projectRoot: ".", targetIds: [] });

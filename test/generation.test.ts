@@ -9,23 +9,18 @@ import { parseMyelin } from "../src/parser.js";
 import { createResolutionLock, MockResolver } from "../src/resolver.js";
 
 test("generates deterministic vanilla HTML, CSS, JS, and a manifest", async () => {
-  const source = `app "Generated" {
-    feel "calm"
-    structure {
-      screen home {
-        heading title "Hello" level 1
-        button open "Open" action openPanel
-      }
-    }
-    state {
-      open: boolean = false
-    }
-    behavior {
-      action openPanel {
-        toggle open
-      }
-    }
-  }`;
+  const source = `app "Generated"
+  feel "calm"
+  structure
+    screen home
+      heading title "Hello" level 1
+      button open "Open" action openPanel
+  state
+    open: boolean = false
+  behavior
+    action openPanel
+      toggle open
+`;
   const document = parseMyelin(source, "generated.myl").document!;
   const resolution = await createResolutionLock(document, new MockResolver(), {
     projectRoot: ".",

@@ -4,29 +4,22 @@ import { parseMyelin } from "../src/parser.js";
 import { createResolutionLock, MockResolver } from "../src/resolver.js";
 import { validateDocument } from "../src/validate.js";
 
-const source = `app "Validation" {
+const source = `app "Validation"
   feel "quiet"
-  structure {
-    screen home {
+  structure
+    screen home
       heading title "Hello" level 1
       input email "Email" label "Email"
       button submit "Submit" action submitForm
-    }
-  }
-  state {
+  state
     submitted: boolean = false
-  }
-  behavior {
-    action submitForm {
+  behavior
+    action submitForm
       set submitted = true
-    }
-  }
-  responsive {
-    breakpoint compact max 600 {
+  responsive
+    breakpoint compact max 600
       stack home
-    }
-  }
-}`;
+`;
 
 test("rejects unresolved intent for deterministic validation", () => {
   const document = parseMyelin(source, "validation.myl").document!;

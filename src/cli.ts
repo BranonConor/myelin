@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDocument } from "./build.js";
 import { findConfig, loadConfig } from "./config-loader.js";
-import type { MyelinConfig } from "./config.js";
+import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { parseMyelin } from "./parser.js";
 import {
@@ -91,7 +91,7 @@ async function resolveCommand(
   const resolver = await loadResolver(config, cwd);
   const lock = await createResolutionLock(document, resolver, {
     projectRoot: cwd,
-    targetIds: config?.targets.map((target) => target.id) ?? [],
+    targetIds: config ? getTargetConfigs(config).map((target) => target.id) : [],
   });
   const lockPath = explicitLock
     ? path.resolve(cwd, explicitLock)
@@ -221,7 +221,8 @@ Usage:
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
-uses backend defaults and should only be used for exploration.`);
+uses backend defaults and should only be used for exploration.
+If configuration omits targets, build uses the vanilla web target and writes to dist/.`);
 }
 
 main().catch((error: unknown) => {

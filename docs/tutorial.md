@@ -14,49 +14,40 @@ mkdir -p playground
 
 ```bash
 cat > playground/hello.myl <<'MYELIN'
-app "Hello Myelin" {
+app "Hello Myelin"
   feel "warm, clear, and optimistic"
 
-  structure {
-    screen home {
-      section welcome {
+  structure
+    screen home
+      section welcome
         heading title "Hello from Myelin" level 1
         text explanation "This interface is defined by a .myl file."
         button continue "Continue" action continueFlow
-      }
-    }
-  }
 
-  state {
+  state
     continued: boolean = false
-  }
 
-  behavior {
-    action continueFlow {
+  behavior
+    action continueFlow
       set continued = true
-    }
-  }
 
-  accessibility {
+  accessibility
     standard "WCAG 2.2 AA"
     require "keyboard-navigation"
     require "visible-focus"
-  }
 
-  responsive {
-    breakpoint compact max 640 {
+  responsive
+    breakpoint compact max 640
       stack welcome
-    }
-  }
 
-  design {
+  design
     token color.accent = "#7357c8"
-  }
-}
 MYELIN
 ```
 
 Soft intent (`feel`) permits resolver judgment. Structure, state, behavior, accessibility, responsive rules, and the explicit design token are strict compiler input.
+
+Myelin blocks use exactly two spaces per level. Do not use tabs, braces, or trailing colons on block headers. Blank and comment-only lines do not affect nesting.
 
 ## 3. Create target configuration
 
@@ -84,7 +75,7 @@ export default {
 TS
 ```
 
-Targets live in configuration rather than source so the authored product semantics do not depend on React, vanilla DOM, or a styling library.
+Targets live in configuration rather than source so authored product semantics do not depend on a framework or styling library. The configuration remains TypeScript; the brace-free rule applies only to `.myl` source.
 
 ## 4. Parse the source
 

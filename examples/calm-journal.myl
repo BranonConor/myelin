@@ -1,53 +1,41 @@
-app "Calm Journal" {
+app "Calm Journal"
   # Soft declarations are intentionally agent-resolved.
   feel "calm, trustworthy, and editorial"
   prefer typography "serif-forward, readable, and unhurried"
 
   # Everything below has strict parser and validation semantics.
-  structure {
-    screen home {
-      section hero {
+  structure
+    screen home
+      section hero
         heading title "A quieter place to think" level 1
         text intro "Capture one thought without distraction."
-        group composer {
+        group composer
           input entry "Journal entry" label "Journal entry"
           button save "Save entry" action saveEntry
-        }
-      }
-    }
-  }
 
-  state {
+  state
     entrySaved: boolean = false
     entryCount: number = 0
-  }
 
-  behavior {
-    action saveEntry {
+  behavior
+    action saveEntry
       set entrySaved = true
       set entryCount = 1
-    }
-  }
 
   invariant "The composer always has an accessible label" assert input.entry.label != ""
   invariant "Saving records at least one entry" assert action.saveEntry implies entryCount >= 1
 
-  accessibility {
+  accessibility
     standard "WCAG 2.2 AA"
     require "keyboard-navigation"
     require "visible-focus"
     require "programmatic-input-labels"
-  }
 
-  responsive {
-    breakpoint compact max 640 {
+  responsive
+    breakpoint compact max 640
       stack composer
       hide intro
-    }
-  }
 
-  design {
+  design
     token space.page = "clamp(20px, 6vw, 80px)"
     token radius.control = "12px"
-  }
-}

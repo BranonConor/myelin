@@ -6,13 +6,13 @@ export type TokenKind =
   | "string"
   | "number"
   | "boolean"
-  | "lbrace"
-  | "rbrace"
   | "colon"
   | "equals"
   | "operator"
   | "dot"
   | "newline"
+  | "indent"
+  | "dedent"
   | "eof";
 
 export interface Token {
@@ -26,12 +26,17 @@ export interface LexResult {
   diagnostics: Diagnostic[];
 }
 
+const INDENT_WIDTH = 2;
+
 export function lex(source: string, file: string): LexResult {
   const tokens: Token[] = [];
   const diagnostics: Diagnostic[] = [];
+  const indentation = [0];
   let offset = 0;
   let line = 1;
   let column = 1;
+  let atLineStart = true;
+  let lineHasCode = false;
 
   const location = (): SourceLocation => ({ file, line, column, offset });
   const advance = (): string => {
@@ -39,25 +44,105 @@ export function lex(source: string, file: string): LexResult {
     if (char === "\n") {
       line += 1;
       column = 1;
+      atLineStart = true;
+      lineHasCode = false;
     } else {
       column += 1;
     }
     return char;
   };
-  const emit = (kind: TokenKind, value: string, start: SourceLocation): void => {
-    tokens.push({ kind, value, span: { start, end: location() } });
+  const emit = (kind: TokenKind, value: string, start: SourceLocation, end = location()): void => {
+    tokens.push({ kind, value, span: { start, end } });
+  };
+  const emitAt = (kind: TokenKind, value: string, point: SourceLocation): void => {
+    emit(kind, value, point, point);
   };
 
   while (offset < source.length) {
+    if (atLineStart) {
+      const indentationStart = location();
+      let width = 0;
+      while (source[offset] === " " || source[offset] === "\t" || source[offset] === "\r") {
+        const start = location();
+        const char = advance();
+        if (char === " ") {
+          width += 1;
+        } else if (char === "\t") {
+          width += INDENT_WIDTH;
+          diagnostics.push(errorDiagnostic(
+            "MYL1003",
+            "Tabs are not allowed for indentation; use two spaces per level.",
+            { start, end: location() },
+          ));
+        }
+      }
+
+      if (source[offset] === "\n") {
+        advance();
+        continue;
+      }
+      if (source[offset] === "#") {
+        while (offset < source.length && source[offset] !== "\n") advance();
+        if (source[offset] === "\n") advance();
+        continue;
+      }
+      if (offset >= source.length) break;
+
+      const start = location();
+      const current = indentation.at(-1)!;
+      if (width % INDENT_WIDTH !== 0) {
+        diagnostics.push(errorDiagnostic(
+          "MYL1004",
+          `Indentation must use multiples of ${INDENT_WIDTH} spaces; found ${width}.`,
+          { start: indentationStart, end: start },
+        ));
+      }
+      if (width > current) {
+        if (width !== current + INDENT_WIDTH) {
+          diagnostics.push(errorDiagnostic(
+            "MYL1005",
+            `Unexpected indentation: nested blocks must increase by exactly ${INDENT_WIDTH} spaces.`,
+            { start: indentationStart, end: start },
+          ));
+        }
+        indentation.push(width);
+        emitAt("indent", "", start);
+      } else if (width < current) {
+        while (indentation.length > 1 && width < indentation.at(-1)!) {
+          indentation.pop();
+          emitAt("dedent", "", start);
+        }
+        if (width !== indentation.at(-1)) {
+          diagnostics.push(errorDiagnostic(
+            "MYL1006",
+            `Inconsistent dedent: ${width} spaces does not match an earlier indentation level.`,
+            { start: indentationStart, end: start },
+          ));
+        }
+      }
+      atLineStart = false;
+    }
+
     const char = source[offset]!;
-    if (char === " " || char === "\t" || char === "\r") {
+    if (char === " " || char === "\r") {
       advance();
+      continue;
+    }
+    if (char === "\t") {
+      const start = location();
+      advance();
+      diagnostics.push(errorDiagnostic(
+        "MYL1003",
+        "Tabs are not allowed in Myelin source; use spaces.",
+        { start, end: location() },
+      ));
       continue;
     }
     if (char === "\n") {
       const start = location();
+      const hadCode = lineHasCode;
       advance();
-      emit("newline", "\n", start);
+      if (hadCode) emit("newline", "\n", start);
       continue;
     }
     if (char === "#") {
@@ -66,8 +151,6 @@ export function lex(source: string, file: string): LexResult {
     }
 
     const punctuators: Record<string, TokenKind> = {
-      "{": "lbrace",
-      "}": "rbrace",
       ":": "colon",
       "=": "equals",
       ".": "dot",
@@ -76,6 +159,7 @@ export function lex(source: string, file: string): LexResult {
     if (punctuator) {
       const start = location();
       emit(punctuator, advance(), start);
+      lineHasCode = true;
       continue;
     }
 
@@ -84,6 +168,7 @@ export function lex(source: string, file: string): LexResult {
       let value = advance();
       if (source[offset] === "=") value += advance();
       emit("operator", value, start);
+      lineHasCode = true;
       continue;
     }
 
@@ -92,7 +177,7 @@ export function lex(source: string, file: string): LexResult {
       advance();
       let value = "";
       let closed = false;
-      while (offset < source.length) {
+      while (offset < source.length && source[offset] !== "\n") {
         const current = advance();
         if (current === '"') {
           closed = true;
@@ -110,6 +195,7 @@ export function lex(source: string, file: string): LexResult {
         diagnostics.push(errorDiagnostic("MYL1001", "Unterminated string literal.", { start, end: location() }));
       }
       emit("string", value, start);
+      lineHasCode = true;
       continue;
     }
 
@@ -118,6 +204,7 @@ export function lex(source: string, file: string): LexResult {
       let value = "";
       while (offset < source.length && /[0-9.]/.test(source[offset]!)) value += advance();
       emit("number", value, start);
+      lineHasCode = true;
       continue;
     }
 
@@ -126,15 +213,26 @@ export function lex(source: string, file: string): LexResult {
       let value = "";
       while (offset < source.length && /[A-Za-z0-9_-]/.test(source[offset]!)) value += advance();
       emit(value === "true" || value === "false" ? "boolean" : "identifier", value, start);
+      lineHasCode = true;
       continue;
     }
 
     const start = location();
-    diagnostics.push(errorDiagnostic("MYL1002", `Unexpected character ${JSON.stringify(char)}.`, { start, end: location() }));
     advance();
+    diagnostics.push(errorDiagnostic(
+      "MYL1002",
+      `Unexpected character ${JSON.stringify(char)}.`,
+      { start, end: location() },
+      char === "{" || char === "}" ? "Myelin blocks use two-space indentation, not braces." : undefined,
+    ));
   }
 
   const end = location();
-  tokens.push({ kind: "eof", value: "", span: { start: end, end } });
+  if (lineHasCode) emitAt("newline", "\n", end);
+  while (indentation.length > 1) {
+    indentation.pop();
+    emitAt("dedent", "", end);
+  }
+  emitAt("eof", "", end);
   return { tokens, diagnostics };
 }

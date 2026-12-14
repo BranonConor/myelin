@@ -1,37 +1,26 @@
-app "Strict Dashboard" {
-  structure {
-    screen dashboard {
-      section summary {
+app "Strict Dashboard"
+  structure
+    screen dashboard
+      section summary
         heading title "Account overview" level 1
         text status "All systems operational."
         button refresh "Refresh" action refreshData
-      }
-    }
-  }
 
-  state {
+  state
     refreshing: boolean = false
-  }
 
-  behavior {
-    action refreshData {
+  behavior
+    action refreshData
       toggle refreshing
-    }
-  }
 
-  accessibility {
+  accessibility
     standard "WCAG 2.2 AA"
     require "keyboard-navigation"
-  }
 
-  responsive {
-    breakpoint compact max 720 {
+  responsive
+    breakpoint compact max 720
       stack summary
-    }
-  }
 
-  design {
+  design
     token color.background = "#eef2f8"
     token color.accent = "#2457c5"
-  }
-}

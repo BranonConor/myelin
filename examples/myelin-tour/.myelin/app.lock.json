@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "sourceFile": "examples/myelin-tour/app.myl",
-  "sourceHash": "61fff73d2ad7837f94649c3da40cbd9cd438b756da79a1a4080e667182797b09",
+  "sourceHash": "1a4968aad646d86aba3d368e29506e38c178c07d09c52f05a655529bf4d3778d",
   "resolver": {
     "id": "mock",
     "version": "1"
