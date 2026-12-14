@@ -1,7 +1,45 @@
 export const IMPLEMENTATION_MANIFEST = {
   profile: "myelin-implementation-manifest/1",
   version: "0.1.0",
-  packageBuildDigest: "sha256:bf2a4c6baa6a3c37ea46f937f0a2ac18bd4fe257b1b08601ffaf8df72f5e29b4",
+  build: {
+    profile: "myelin-build-inputs/1",
+    inputs: {
+      "package-lock.json": "sha256:b29b4560a7d50f02514152427a1f11afb59ae3dcc1f9a2d7f2a0e0159a7b9f3e",
+      "package.json": "sha256:b9763faec64da52c12c4a4c07bf33c4c4f32101029ccc9e64922a503ae31f824",
+      "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
+      "packages/language-server/src/features.ts": "sha256:9d59f75cebe6a24752c2468e17f9d4b6efe2ca4ffcce141f3987af326c2c8d68",
+      "packages/language-server/src/runtime-server.ts": "sha256:f0e60788e30154d96a1a30b8385a91e9a1d77b7e61b55c81db246ab83b745e9b",
+      "packages/language-server/src/server.ts": "sha256:bef5e67b43f9d60db146812a4b9ee736a8b9d29c04f2bca6f245f7a5f56e3143",
+      "packages/language-server/tsconfig.json": "sha256:fa433ed6888fe43cfc83dcf2b66322f7d693d4ded9134d48da02b6a0322b00bd",
+      "packages/vscode-extension/package.json": "sha256:50e7fca30da787d1a3ec97a3e542b6a12d09e009a5bc29b635d5a6d823f9a78e",
+      "packages/vscode-extension/src/extension.ts": "sha256:0161016056369cba9be4099381bef1033888a9301d373266760e3037cf689107",
+      "packages/vscode-extension/tsconfig.json": "sha256:d6d34ab0abc8bd13c2fc4a6acb25e7a94a475987139bb3cc965799888a4247e0",
+      "scripts/verify-resolution-identities.mjs": "sha256:0b2efb361013e9c340a3ac9e0e8aa85ce0718a4401507a982739eddd3902e545",
+      "tsconfig.json": "sha256:5a824bae1c616ba3a7b5a7bb6ddeaa3c26cc0717e452a316c4ec799469be7a82",
+    },
+    tools: {
+      "@vscode/vsce": {
+        version: "3.9.2",
+        integrity: "sha512-XSxMosEEDO6vLxELAHVkwmhC0qe0ijZni2jB9Rcs8kQsW4lhTDQ/wMzmwFs/buotAWSnpmUp/dRWD2ufG3UYKA==",
+      },
+      esbuild: {
+        version: "0.28.2",
+        integrity: "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",
+      },
+      tsx: {
+        version: "4.23.16",
+        integrity: "sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==",
+      },
+      typescript: {
+        version: "5.9.3",
+        integrity: "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+      },
+      yauzl: {
+        version: "3.4.0",
+        integrity: "sha512-jIH9yLR9wqr0wOS0TpBvo/g/2UgZH5qePVbjgRliiF0BYvOZyaBknKsF+x9Iht0O6sqgnB93rCICdOZFecJuDw==",
+      },
+    },
+  },
   implementations: {
     compiler: {
       id: "myelin-compiler",
@@ -31,7 +69,7 @@ export const IMPLEMENTATION_MANIFEST = {
       id: "myelin-whole-source-context",
       artifacts: {
         "src/resolution/canonical.ts": "sha256:ed5beee1ce1995fc4b07f69a5e5163babb2373e51bd113d088cf0991de20d9e4",
-        "src/resolution/context.ts": "sha256:99f7094c5b4c48630b6899c60b65322991e754fe7a0a58a85594912297209fbe",
+        "src/resolution/context.ts": "sha256:755c81dd3ac596b5c82ed68081ab57a55aa4e2417dc2eba30a5c17bc01c917fa",
         "src/resolution/identity.ts": "sha256:31217a59d9a830aecf01ee21da2da681e2f72b8b5078ee2976a2776a6642e157",
       },
     },

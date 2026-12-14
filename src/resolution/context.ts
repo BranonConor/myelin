@@ -500,7 +500,7 @@ async function createWorkspaceToolchain(
 export function implementationIdentityFromArtifacts(
   id: string,
   version: string,
-  packageBuildDigest: string,
+  build: unknown,
   artifacts: readonly ImplementationArtifact[],
 ): ResolverImplementationIdentity {
   return {
@@ -508,7 +508,7 @@ export function implementationIdentityFromArtifacts(
     version,
     contentDigest: resolutionDigest("toolchain", {
       profile: "myelin-implementation-artifacts/1",
-      packageBuildDigest,
+      build,
       artifacts: [...artifacts]
         .map((artifact) => ({ path: artifact.path, digest: rawDigest(artifact.bytes) }))
         .sort((a, b) => compareUtf8(a.path, b.path)),
@@ -533,7 +533,7 @@ function readToolchainImplementationIdentities(): {
       version: IMPLEMENTATION_MANIFEST.version,
       contentDigest: resolutionDigest("toolchain", {
         profile: IMPLEMENTATION_MANIFEST.profile,
-        packageBuildDigest: IMPLEMENTATION_MANIFEST.packageBuildDigest,
+        build: IMPLEMENTATION_MANIFEST.build,
         artifacts: Object.entries(manifest.artifacts)
           .map(([artifactPath, digest]) => ({ path: artifactPath, digest }))
           .sort((a, b) => compareUtf8(a.path, b.path)),
@@ -548,6 +548,17 @@ function readToolchainImplementationIdentities(): {
     targetRuntime: load("targetRuntime"),
     targetBackend: load("targetBackend"),
   };
+}
+
+export function getResolutionToolchainImplementationIdentities(): {
+  compiler: ResolverImplementationIdentity;
+  checker: ResolverImplementationIdentity;
+  materializer: ResolverImplementationIdentity;
+  contextExtractor: ResolverImplementationIdentity;
+  targetRuntime: ResolverImplementationIdentity;
+  targetBackend: ResolverImplementationIdentity;
+} {
+  return readToolchainImplementationIdentities();
 }
 
 function assertWorkspaceMatchesProposal(

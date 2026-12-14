@@ -158,9 +158,14 @@ intent's exact direct/transitive context is unchanged.
 
 Compiler, checker, context-extractor, materializer, vanilla runtime, and
 backend identities are canonical manifests of exact implementation source
-artifact digests plus package build metadata. The checked-in manifest is
-embedded in source, npm, and VSIX builds; conformance tests recompute every
-listed digest so an implementation change cannot retain an old identity.
+artifact digests plus exact checked-in package-lock, package/build
+configuration, language-server/bundler entry inputs, and pinned
+TypeScript/esbuild/vsce/tsx/yauzl versions and integrities. The checked-in
+manifest is embedded in source, npm, and VSIX builds; conformance tests
+recompute every listed digest so an implementation or build-input change
+cannot retain an old identity. VSIX packaging extracts and executes the
+packaged `server.cjs` identity probe and requires source, npm, and VSIX
+reconstruction to agree.
 Node is separately bound by its complete release/build version inventory.
 Generation, status, and review reconstruct these identities through the same
 workspace snapshot, so implementation or runtime build changes invalidate an

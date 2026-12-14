@@ -60,10 +60,16 @@ test("v2 mock proposals are schema-bounded, deterministic, and byte-identical ac
 test("toolchain implementation identities bind exact artifact bytes and invalidate mismatches", async () => {
   const packageDocument = JSON.parse(await readFile(path.resolve("package.json"), "utf8")) as { version: string };
   assert.equal(TOOLCHAIN_IMPLEMENTATION_MANIFEST.version, packageDocument.version);
-  assert.equal(
-    rawDigest(await readFile(path.resolve("package.json"))),
-    TOOLCHAIN_IMPLEMENTATION_MANIFEST.packageBuildDigest,
-  );
+  for (const [buildPath, digest] of Object.entries(TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.inputs)) {
+    assert.equal(rawDigest(await readFile(path.resolve(buildPath))), digest, buildPath);
+  }
+  const packageLock = JSON.parse(await readFile(path.resolve("package-lock.json"), "utf8")) as {
+    packages: Record<string, { version?: string; integrity?: string }>;
+  };
+  for (const [name, tool] of Object.entries(TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.tools)) {
+    const pinned = packageLock.packages[`node_modules/${name}`];
+    assert.deepEqual({ version: pinned?.version, integrity: pinned?.integrity }, tool, name);
+  }
   for (const implementation of Object.values(TOOLCHAIN_IMPLEMENTATION_MANIFEST.implementations)) {
     for (const [artifactPath, digest] of Object.entries(implementation.artifacts)) {
       assert.equal(rawDigest(await readFile(path.resolve(artifactPath))), digest, artifactPath);
@@ -73,16 +79,32 @@ test("toolchain implementation identities bind exact artifact bytes and invalida
   const first = implementationIdentityFromArtifacts(
     "fixture-compiler",
     "1",
-    rawDigest(Buffer.from("package-build")),
+    TOOLCHAIN_IMPLEMENTATION_MANIFEST.build,
     [{ path: "compiler.js", bytes: Buffer.from("export const version = 1;") }],
   );
   const changed = implementationIdentityFromArtifacts(
     "fixture-compiler",
     "1",
-    rawDigest(Buffer.from("package-build")),
+    TOOLCHAIN_IMPLEMENTATION_MANIFEST.build,
     [{ path: "compiler.js", bytes: Buffer.from("export const version = 2;") }],
   );
   assert.notEqual(first.contentDigest, changed.contentDigest);
+  for (const buildPath of ["package-lock.json", "tsconfig.json", "packages/vscode-extension/package.json"] as const) {
+    const changedBuild = {
+      ...TOOLCHAIN_IMPLEMENTATION_MANIFEST.build,
+      inputs: {
+        ...TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.inputs,
+        [buildPath]: rawDigest(Buffer.from(`changed:${buildPath}`)),
+      },
+    };
+    const changedBuildIdentity = implementationIdentityFromArtifacts(
+      "fixture-compiler",
+      "1",
+      changedBuild,
+      [{ path: "compiler.js", bytes: Buffer.from("export const version = 1;") }],
+    );
+    assert.notEqual(first.contentDigest, changedBuildIdentity.contentDigest, buildPath);
+  }
 
   await workspace(slice2Source, async (root) => {
     const config = slice2Config();
