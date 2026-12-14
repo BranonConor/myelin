@@ -77,6 +77,19 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 - Typed AST, indentation-aware diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
 - Shared formatter, single-file language server, and development-installable VS Code extension.
 - Files and diffs as the review surface.
+- An explicit 0.3 project-graph and component AST foundation: exact relative
+  imports, normalized project-relative module identities, deterministic graph
+  ordering/hashing, graph-aware source identity, and parser/formatter/tooling
+  awareness for accepted component syntax.
+
+The 0.3 foundation deliberately fails closed with `MYL4090` before static
+component checking or runtime generation. It does not claim support for slot
+projection, event delivery, keyed reconciliation, or component execution. The
+next dependent slice is the static component checker: lexical namespaces,
+inputs/defaults, local state, component uses, root rules, privacy, and
+composition-cycle checks. Lock v1 remains the accepted approval artifact; the
+graph identity exposed by this slice is only an input for the later lock-v2
+approval work.
 
 **Future product expansion**
 
@@ -203,6 +216,8 @@ Generated JavaScript contains only compiler-owned runtime code plus serialized s
 |---|---|
 | `src/lexer.ts` | Tokenization, source positions, lexical diagnostics |
 | `src/parser.ts` | Bounded grammar and unresolved AST construction |
+| `src/project.ts` | Deterministic 0.3 module discovery, graph diagnostics, ordering, and hashing |
+| `src/source-map.ts` | Graph-aware 0.3 source identity and declaration/use-site mapping foundation |
 | `src/types.ts` | AST, resolved IR, diagnostics, and lock types |
 | `src/validate.ts` | Strict semantic and lock validation |
 | `src/resolver.ts` | Resolver contract, lock creation, deterministic mock |

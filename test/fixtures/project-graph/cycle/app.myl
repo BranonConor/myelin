@@ -1,0 +1,5 @@
+app "Cycle"
+  import { A } from "./a.myl"
+  structure
+    screen home
+      use A a

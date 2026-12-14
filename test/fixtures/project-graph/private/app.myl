@@ -1,0 +1,4 @@
+app "Private"
+  import { Secret } from "./private.myl"
+  structure
+    screen home

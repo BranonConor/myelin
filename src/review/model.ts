@@ -6,6 +6,7 @@ import { parseMyelin } from "../parser.js";
 import { materializeResolvedDocument } from "../resolved.js";
 import { VanillaBackend } from "../targets/vanilla.js";
 import type {
+  LanguageVersion,
   Literal,
   MyelinDocument,
   ResolutionDecision,
@@ -74,7 +75,7 @@ export interface ReviewSide {
 
 export interface ConfigReview {
   sourceFile: string;
-  languageVersion: "0.1" | "0.2";
+  languageVersion: LanguageVersion;
   targets: Array<{ id: string; type: string; styling: string; script: string }>;
   resolver: string;
   harness: string;

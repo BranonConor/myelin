@@ -1,0 +1,6 @@
+module
+  export component Button
+    inputs
+      label: string
+    structure
+      button root "${label}"
