@@ -47,6 +47,20 @@ asset for favicons, documentation, source repositories, and small interface
 sizes. A high-resolution matching source is available at
 [`assets/myelin-app-icon-glass.svg`](assets/myelin-app-icon-glass.svg).
 
+### Liquid Crystal experiment
+
+[`assets/myelin-icon-liquid-crystal.svg`](assets/myelin-icon-liquid-crystal.svg)
+copies the Obsidian Glass geometry and pushes the material treatment further:
+a more convex lens, deeper edge refraction, stronger top specular highlights,
+internal blue-violet/cyan caustics, a soft lower light pool, and a thicker
+jewelry-like reflective rim. The black and white contour spacing remains
+unchanged beneath the glass effects, so the experiment stays recognizably part
+of the same system.
+
+Use Liquid Crystal only at high visual prominence and 32px or larger. A matching
+high-resolution source is available at
+[`assets/myelin-app-icon-liquid-crystal.svg`](assets/myelin-app-icon-liquid-crystal.svg).
+
 ## Palette
 
 | Role | Value | Use |
@@ -108,9 +122,11 @@ brand/
     app-icon.svg
     favicon.svg
     myelin-app-icon-glass.svg
+    myelin-app-icon-liquid-crystal.svg
     myelin-icon.svg
     myelin-icon-black.svg
     myelin-icon-glass.svg
+    myelin-icon-liquid-crystal.svg
     myelin-icon-white.svg
     myelin-lockup.svg
   concepts/
