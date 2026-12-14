@@ -148,6 +148,20 @@ negative numbers, optional integer refinement, typed references, collection
 literals, and `none`/optional values. Bare identifiers will no longer be a
 generic substitute for typed references.
 
+### 4.5 Canonical formatting and authoring services
+
+**Current.** The shared formatter produces canonical two-space indentation and
+spacing while preserving strings, comments, inline comments, and blank lines.
+It validates normalized source and refuses malformed input rather than emitting
+partial output. The CLI, language server, and development VS Code extension use
+the same parser, checker, formatter, and construct metadata.
+
+The current language server provides single-file diagnostics, whole-document
+formatting, implemented-syntax completion, and basic construct hover. These are
+authoring services over the language; they do not add semantics. See the
+[authoring tooling guide](authoring-tooling.md) for commands, packaging, and
+current limitations.
+
 ## 5. Declarations and current program model
 
 ### 5.1 Top-level declarations

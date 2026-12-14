@@ -43,6 +43,9 @@ must follow an accepted semantic contract and conformance plan.
 - semantic structure, accessibility metadata, responsive rules, and tokens;
 - explicit soft intent and source-hash-bound lock;
 - parse/check/resolve/build CLI;
+- canonical formatter, shared construct metadata, single-file language server,
+  and development-installable VS Code extension with diagnostics, formatting,
+  syntax highlighting, completion, and hover;
 - deterministic vanilla target;
 - compiler/backend identity, source and configuration hashes, resolution hash,
   portable `myelin.sources.json` traceability, and explicit unsupported-semantics
@@ -55,6 +58,7 @@ must follow an accepted semantic contract and conformance plan.
 **Exit criteria**
 
 - `npm run test:all` passes;
+- authoring-tooling workspace checks, tests, builds, and VS Code packaging pass;
 - current syntax and limitations are accurately marked in the specification;
 - check/build never invoke an agent;
 - same accepted current inputs produce identical generated files; and
@@ -73,7 +77,8 @@ must follow an accepted semantic contract and conformance plan.
 - conditions, derived values, state-to-view bindings, and enforceable invariants;
 - precise synchronous transaction and render observation points;
 - strict token schemas and validation;
-- language-version selection and formatter.
+- language-version selection and formatter support for the accepted expression
+  grammar.
 
 **Measurable exit criteria**
 
@@ -186,14 +191,14 @@ must follow an accepted semantic contract and conformance plan.
 - event, state, navigation, effect, and cancellation traces match vanilla; and
 - conformance results are machine-readable and version-bound.
 
-## M6 — IDE and visual approval workflow
+## M6 — Project-aware IDE and visual approval workflow
 
 **Depends on:** M5.
 
 **Scope**
 
-- language server for incremental parse/check, completion, navigation, rename, and
-  formatting;
+- expand the current single-file language server with project indexing, symbol
+  navigation, rename, refactoring, code actions, and semantic completion;
 - IDE source/resolution distinction;
 - resolution proposal, provenance, diff, and approval UI;
 - exact-input deterministic preview;
@@ -242,7 +247,7 @@ After this specification foundation merges, implementation branches should be
 stacked in this order:
 
 1. expression/type-system RFC and conformance fixtures;
-2. expression AST, checker, and formatter foundation;
+2. expression AST, checker, and formatter extension;
 3. conditions, bindings, and enforceable invariants;
 4. component/input/slot/event RFC;
 5. components and keyed lists;
@@ -251,7 +256,7 @@ stacked in this order:
 8. forms/navigation/storage/network implementations;
 9. resolution artifact v2 and approval policy;
 10. accessibility and target-conformance harness;
-11. language server and IDE approval workflow; and
+11. project-aware language service and IDE approval workflow; and
 12. 1.0 stabilization applications and release hardening.
 
 Resolution artifact design may run beside composition work after M1 semantics are
