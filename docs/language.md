@@ -219,18 +219,17 @@ commits before an adapter starts, and a terminal outcome resumes from a queue
 against current committed state. The current toolchain recognizes the 0.4
 contracts and static language model for parsing, formatting, source mapping,
 trusted adapter binding, deny-by-default permission checking, canonical
-capability manifests, and authority-aware review/tooling. The slice 3 vanilla
-runtime now commits and renders a pre-await phase before dispatch, queues typed
+capability manifests, and authority-aware review/tooling. The vanilla runtime
+commits and renders a pre-await phase before dispatch, queues typed
 adapter outcomes, and resumes success, failure, or cancellation in a fresh
 atomic phase that reads current committed state. Deterministic mock adapters
 use logical turns, and public task/trace records are metadata-only.
 
-Structured concurrency is intentionally incomplete. Slice 3 permits one active
-`latest` holder per owner/action/await site and fails closed on overlap.
-Supersession, keyed `all`, timeout, retry, explicit cancellation, and owner
-teardown cancellation remain unavailable until slice 4; builds or runtime
-transitions that require them report precise diagnostics instead of
-approximating their semantics.
+Slice 4 implements deterministic `latest` supersession and stale suppression,
+typed keyed `all` holders, owned slot cancellation, teardown revocation,
+whole-sequence timeout, bounded idempotent retry with fresh adapter attempts,
+and FIFO one-winner race arbitration. Core browser capability adapters remain
+unavailable until slice 5.
 
 ## Precedence
 

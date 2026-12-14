@@ -58,10 +58,6 @@ export async function buildDocument(
         document.span,
       ));
     }
-    diagnostics.push(...validateAsyncRuntimeSlice(project ?? {
-      entry: document,
-      documents: new Map([[document.sourceFile, document]]),
-    }));
   }
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     throw new MyelinError("Myelin validation failed.", diagnostics);
@@ -107,59 +103,4 @@ function generateTarget(
         errorDiagnostic("MYL4000", `Unknown target type: ${(target as TargetConfig).type}`),
       ]);
   }
-}
-
-function validateAsyncRuntimeSlice(
-  project: Pick<MyelinProject, "entry" | "documents">,
-): ReturnType<typeof errorDiagnostic>[] {
-  const diagnostics: ReturnType<typeof errorDiagnostic>[] = [];
-  const visit = (steps: import("./types.js").ActionStep[]): void => {
-    for (const step of steps) {
-      if (step.kind === "cancel") {
-        diagnostics.push(errorDiagnostic(
-          "MYL5015",
-          `Explicit cancellation \`${step.action}.${step.site}\` requires structured-concurrency runtime slice 4.`,
-          step.span,
-          "Slice 3 routes adapter cancellation outcomes but does not approximate explicit task-slot cancellation.",
-        ));
-        continue;
-      }
-      if (step.kind !== "await") continue;
-      if (step.policy?.kind === "all") {
-        diagnostics.push(errorDiagnostic(
-          "MYL5011",
-          "Keyed `all` concurrency requires structured-concurrency runtime slice 4.",
-          step.policy.span,
-          "Slice 3 accepts one active `latest` holder per owner/action/await site and fails closed on overlap; it does not implement supersession.",
-        ));
-      }
-      if (step.timeout) {
-        diagnostics.push(errorDiagnostic(
-          "MYL5012",
-          "Timeout execution requires structured-concurrency runtime slice 4.",
-          step.timeout.span,
-        ));
-      }
-      if (step.retry?.kind === "bounded") {
-        diagnostics.push(errorDiagnostic(
-          "MYL5012",
-          "Retry execution requires structured-concurrency runtime slice 4.",
-          step.retry.span,
-        ));
-      }
-      if (!step.outcome) continue;
-      visit(step.outcome.success.steps);
-      for (const branch of step.outcome.failure.cases) visit(branch.steps);
-      if (step.outcome.failure.otherwise) visit(step.outcome.failure.otherwise.steps);
-      if (step.outcome.failure.finally) visit(step.outcome.failure.finally.steps);
-      visit(step.outcome.cancelled.steps);
-    }
-  };
-  for (const document of project.documents.values()) {
-    for (const action of document.actions) visit(action.steps);
-    for (const component of document.components) {
-      for (const action of component.actions) visit(action.steps);
-    }
-  }
-  return diagnostics;
 }

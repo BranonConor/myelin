@@ -80,12 +80,12 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
             mockScheduling: "logical-turn-fifo",
           },
           structuredConcurrency: {
-            latest: "single-holder-fail-closed-on-overlap",
-            keyedAll: "unsupported-fail-closed",
-            explicitCancellation: "unsupported-fail-closed",
-            ownerTeardownCancellation: "unsupported-fail-closed",
-            timeout: "unsupported-fail-closed",
-            retry: "unsupported-fail-closed",
+            latest: "deterministic-supersession-and-stale-result-suppression",
+            keyedAll: "typed-stable-key-per-holder",
+            explicitCancellation: "owner-scoped-slot-cancellation",
+            ownerTeardownCancellation: "synchronous-revocation-with-late-result-suppression",
+            timeout: "whole-sequence-deterministic-deadline",
+            retry: "bounded-idempotent-fresh-dispatch",
           },
         }
       : program.document.languageVersion === "0.3"

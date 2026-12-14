@@ -25,6 +25,7 @@ interface RuntimeTask {
   status: string;
   outcome: string | null;
   cancellationReason: string | null;
+  attempt: number;
   sensitivity: { input: boolean; success: boolean; failure: boolean };
   redaction: string;
 }
@@ -39,10 +40,12 @@ interface RuntimeTrace {
   task?: string;
   outcome?: string;
   reason?: string;
+  attempt?: number;
 }
 
 interface RuntimeApi {
   invoke(name: string, ownerId?: string, payload?: unknown): void;
+  cancelOwner(ownerId?: string, reason?: string): void;
   installAdapter(alias: string, adapter: {
     id: string;
     version: string;
@@ -100,6 +103,8 @@ function runRuntime(script: string): RuntimeHarness {
     Map,
     BigInt,
     Promise,
+    setTimeout,
+    clearTimeout,
   }) as vm.Context & { myelin: RuntimeApi };
   vm.runInContext(script, context);
   return {
@@ -132,8 +137,8 @@ test("builds byte-identical async artifacts with runtime and capability metadata
     const script = await readFile(path.join(first.root, "dist/app.js"), "utf8");
     assert.equal(manifest.semanticSupport, "async-phase-runtime-mock-adapters");
     assert.equal(manifest.semantics.transactions, "queued-atomic-async-phases-one-render");
-    assert.equal(manifest.semantics.structuredConcurrency.latest, "single-holder-fail-closed-on-overlap");
-    assert.equal(manifest.semantics.structuredConcurrency.timeout, "unsupported-fail-closed");
+    assert.equal(manifest.semantics.structuredConcurrency.latest, "deterministic-supersession-and-stale-result-suppression");
+    assert.equal(manifest.semantics.structuredConcurrency.timeout, "whole-sequence-deterministic-deadline");
     assert.equal(manifest.capabilityManifest.capabilities[0].adapter.id, "test.service");
     assert.doesNotMatch(script, /\bfetch\s*\(/u);
     assert.doesNotMatch(script, /\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/u);
@@ -171,7 +176,7 @@ test("commits the start phase before dispatch and resumes later from fresh state
         assert.deepEqual(request.contract, {
           module: "service.myl",
           name: "Service",
-          digest: "d4eab0439a81499f0281b83ed4c35bbfbedd0897c146a64dd41139c4c8b78bac",
+          digest: "05cf0bb7a468246d9d1079b407b2c30c370c816e9a0b558c80d518664324c3ec",
           effectClass: "custom",
         });
         assert.equal(request.operation, "read");
@@ -205,6 +210,7 @@ test("commits the start phase before dispatch and resumes later from fresh state
           phase: "pending",
           workerEvents: 0,
           showWorker: true,
+          saveKey: "a",
         },
         renders: 2,
       },
@@ -215,6 +221,7 @@ test("commits the start phase before dispatch and resumes later from fresh state
           phase: "pending",
           workerEvents: 0,
           showWorker: true,
+          saveKey: "a",
         },
       },
     ]);
@@ -368,7 +375,7 @@ test("rejects protocol violations and rolls back invalid continuation phases", a
   }
 });
 
-test("preserves FIFO component-event ordering and fails closed on overlap and teardown", async () => {
+test("preserves FIFO ordering and cancels component owners before teardown", async () => {
   const built = await buildFixture();
   const runtime = runRuntime(built.script);
   try {
@@ -397,22 +404,14 @@ test("preserves FIFO component-event ordering and fails closed on overlap and te
 
     const beforeHide = runtime.api.getRenderCount();
     runtime.api.invoke("hideWorker");
-    assert.equal(runtime.api.getRenderCount(), beforeHide);
-    assert.equal(runtime.api.getState().showWorker, true);
-    assert.equal(runtime.failures.at(-1)?.reason, "owner-teardown-cancellation-unsupported");
+    assert.equal(runtime.api.getRenderCount(), beforeHide + 1);
+    assert.equal(runtime.api.getState().showWorker, false);
+    assert.equal(runtime.api.getTasks()[0]?.status, "cancelled");
+    assert.equal(runtime.api.getTasks()[0]?.cancellationReason, "owner-teardown");
 
     runtime.api.advanceMockScheduler();
-    assert.equal(runtime.api.getState().phase, "worker complete");
-    assert.equal(runtime.api.getTasks()[0]?.status, "succeeded");
-
-    runtime.api.invoke("load");
-    const beforeOverlap = runtime.api.getRenderCount();
-    runtime.api.invoke("load");
-    assert.equal(runtime.api.getRenderCount(), beforeOverlap);
-    assert.equal(runtime.api.getTasks().length, 2);
-    assert.equal(runtime.failures.at(-1)?.reason, "latest-supersession-unsupported");
-    runtime.api.advanceMockScheduler();
-    assert.equal(runtime.api.getTasks().at(-1)?.status, "cancelled");
+    assert.notEqual(runtime.api.getState().phase, "worker complete");
+    assert.equal(runtime.api.getTrace().at(-1)?.type, "task-suppress");
 
     const beforeStartRollback = runtime.api.getRenderCount();
     const tasksBeforeStartRollback = runtime.api.getTasks().length;
@@ -420,6 +419,171 @@ test("preserves FIFO component-event ordering and fails closed on overlap and te
     assert.equal(runtime.api.getRenderCount(), beforeStartRollback);
     assert.equal(runtime.api.getState().counter, 0);
     assert.equal(runtime.api.getTasks().length, tasksBeforeStartRollback, "pre-await rollback starts no adapter task");
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("latest deterministically supersedes and suppresses stale terminal results", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installMockAdapter("service", [
+      { operation: "read", afterTurns: 3, outcome: { kind: "success", value: { message: "stale" } } },
+      { operation: "read", afterTurns: 1, outcome: { kind: "success", value: { message: "current" } } },
+    ]), true);
+    runtime.api.invoke("load");
+    runtime.api.invoke("load");
+    assert.equal(runtime.api.getTasks()[0]?.cancellationReason, "superseded");
+    assert.equal(runtime.api.getState().phase, "cancelled");
+    runtime.api.advanceMockScheduler();
+    assert.equal(runtime.api.getState().phase, "current");
+    runtime.api.advanceMockScheduler(2);
+    assert.equal(runtime.api.getState().phase, "current");
+    assert.ok(runtime.api.getTrace().some((entry) =>
+      entry.type === "task-suppress" && entry.reason === "superseded"));
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("keyed all owns holders independently and orders equal-turn completions by launch", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installMockAdapter("service", [
+      { operation: "read", input: { request: "a" }, outcome: { kind: "success", value: { message: "A" } } },
+      { operation: "read", input: { request: "b" }, outcome: { kind: "success", value: { message: "B" } } },
+      { operation: "read", input: { request: "private-key-42" }, afterTurns: 3, outcome: { kind: "success", value: { message: "once" } } },
+    ]), true);
+    runtime.api.invoke("chooseA");
+    runtime.api.invoke("save");
+    runtime.api.invoke("chooseB");
+    runtime.api.invoke("save");
+    runtime.api.advanceMockScheduler();
+    assert.equal(runtime.api.getState().phase, "B");
+    assert.equal(runtime.api.getState().observed, 2);
+    const completed = runtime.api.getTrace().filter((entry) => entry.type === "task-complete");
+    assert.deepEqual(completed.slice(-2).map((entry) => entry.task), runtime.api.getTasks().slice(0, 2).map((task) => task.id));
+
+    runtime.api.invoke("chooseDuplicate");
+    runtime.api.invoke("save");
+    const renders = runtime.api.getRenderCount();
+    const tasks = runtime.api.getTasks().length;
+    runtime.api.invoke("save");
+    assert.equal(runtime.api.getRenderCount(), renders);
+    assert.equal(runtime.api.getTasks().length, tasks);
+    assert.equal(runtime.failures.at(-1)?.code, "MYLR5002");
+    assert.doesNotMatch(JSON.stringify(runtime.api.getTrace()), /private-key-42/u);
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("explicit cancellation, timeout, and equal-boundary races select one winner", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installMockAdapter("service", [
+      { operation: "read", afterTurns: 3, outcome: { kind: "success", value: { message: "late explicit" } } },
+      { operation: "read", afterTurns: 2, outcome: { kind: "success", value: { message: "same turn" } } },
+    ]), true);
+    runtime.api.invoke("load");
+    runtime.api.invoke("stop");
+    assert.equal(runtime.api.getState().phase, "cancelled");
+    runtime.api.advanceMockScheduler(3);
+    assert.equal(runtime.api.getState().phase, "cancelled");
+
+    runtime.api.invoke("timeout");
+    runtime.api.advanceMockScheduler(2);
+    assert.equal(runtime.api.getState().phase, "timed out");
+    assert.equal(runtime.api.getTasks().at(-1)?.cancellationReason, "timeout");
+    assert.equal(runtime.api.getTrace().filter((entry) =>
+      entry.task === runtime.api.getTasks().at(-1)?.id
+      && entry.type === "task-complete").length, 1);
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("browser timers enter the same external queue as deterministic mock deadlines", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installAdapter("service", {
+      id: "test.service",
+      version: "1.0.0",
+      integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      invoke() {},
+    }), true);
+    runtime.api.invoke("timeout");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(runtime.api.getState().phase, "timed out");
+    assert.equal(runtime.api.getTasks().at(-1)?.cancellationReason, "timeout");
+    const trace = runtime.api.getTrace();
+    const insertion = trace.findIndex((entry) =>
+      entry.type === "queue-insert" && entry.task === runtime.api.getTasks().at(-1)?.id);
+    const cancellation = trace.findIndex((entry) =>
+      entry.type === "task-cancel" && entry.task === runtime.api.getTasks().at(-1)?.id);
+    assert.ok(insertion >= 0 && cancellation > insertion);
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("bounded retry uses fresh attempts, stable idempotency, and one task deadline", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installMockAdapter("service", [
+      {
+        operation: "read",
+        attempt: 1,
+        idempotencyKey: "required",
+        outcome: { kind: "failure", failure: "offline" },
+      },
+      {
+        operation: "read",
+        attempt: 2,
+        idempotencyKey: "required",
+        outcome: { kind: "success", value: { message: "retried" } },
+      },
+    ]), true);
+    runtime.api.invoke("retry");
+    runtime.api.advanceMockScheduler(3);
+    assert.equal(runtime.api.getState().phase, "retried");
+    assert.equal(runtime.api.getTasks().at(-1)?.attempt, 2);
+    assert.deepEqual(runtime.api.getTrace().filter((entry) =>
+      entry.type === "adapter-start" && entry.task === runtime.api.getTasks().at(-1)?.id)
+      .map((entry) => entry.attempt), [1, 2]);
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("nested awaits retain one task identity and application shutdown leaves no continuation", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    assert.equal(runtime.api.installMockAdapter("service", [
+      { operation: "read", input: { request: "first" }, outcome: { kind: "success", value: { message: "first done" } } },
+      { operation: "read", input: { request: "second" }, afterTurns: 2, outcome: { kind: "success", value: { message: "second done" } } },
+    ]), true);
+    runtime.api.invoke("chain");
+    runtime.api.advanceMockScheduler();
+    assert.equal(runtime.api.getTasks().length, 1);
+    assert.equal(runtime.api.getState().phase, "first done");
+    runtime.api.cancelOwner();
+    runtime.api.advanceMockScheduler(2);
+    assert.equal(runtime.api.getState().phase, "first done");
+    assert.equal(runtime.api.getTasks()[0]?.status, "cancelled");
+    assert.equal(runtime.api.getTasks()[0]?.cancellationReason, "target-shutdown");
   } finally {
     runtime.close();
     await rm(built.root, { recursive: true, force: true });

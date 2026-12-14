@@ -6,12 +6,12 @@
 
 **Issue:** [#6](https://github.com/BranonConor/myelin/issues/6)
 
-**Implementation:** Slices 1-3 are implemented. Slice 3 provides deterministic
-atomic phase execution, checker-approved typed adapter dispatch, logical-turn
-mock adapters, owned redacted task records, and success/failure/cancellation
-routing. Until slice 4, `latest` accepts only a single active holder and fails
-closed on overlap; keyed `all`, supersession, timeout, retry, explicit
-cancellation, teardown cancellation, and races remain unsupported.
+**Implementation:** Slices 1-4 are implemented. Slice 4 adds deterministic
+`latest` supersession, keyed `all` holders, explicit and lifecycle
+cancellation, whole-sequence timeout, bounded idempotent retry, one-winner race
+arbitration, and late-result suppression to slice 3's queued atomic phases,
+checker-approved typed adapter dispatch, logical-turn mocks, and redacted task
+records. Core browser capability adapters remain slice 5.
 
 ## Summary
 
