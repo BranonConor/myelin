@@ -25,7 +25,6 @@ app "Myelin — The programming language for agent-built UIs"
       section security
         heading securityTitle "Approve access. Deny everything else." level 2
         text capabilities "Network, storage, navigation, analytics, sign-in, payments, and files are blocked by default and granted one exact operation at a time."
-        text status "Myelin is usable today, but it is still early and not yet a production 1.0 release."
 
       section dogfood
         heading dogfoodTitle "This website explains itself in Myelin." level 2

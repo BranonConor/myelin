@@ -163,7 +163,7 @@ code { font-family: var(--mono); }
 .source-product, .source-status { display: flex; align-items: center; gap: .55rem; }
 .source-product img { border-radius: 5px; }
 .source-status i { width: .42rem; height: .42rem; border-radius: 50%; background: #93c9aa; box-shadow: 0 0 .7rem rgba(147,201,170,.55); }
-.source-editor { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); min-height: 27rem; }
+.source-editor { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); min-height: 22rem; }
 .source-sidebar { display: flex; min-width: 0; padding: 1rem .65rem; border-right: 1px solid #2a2a2f; flex-direction: column; color: #707078; background: #101013; font: .62rem var(--mono); }
 .source-sidebar > span, .source-sidebar small { margin: 0 .4rem .8rem; color: #8d8d94; font-size: .58rem; letter-spacing: .08em; }
 .source-sidebar strong, .source-sidebar b, .source-sidebar a { display: flex; min-width: 0; align-items: center; gap: .45rem; padding: .3rem .45rem; overflow: hidden; color: #8d8d94; font-weight: 400; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
@@ -177,8 +177,9 @@ code { font-family: var(--mono); }
 .source-tab { position: relative; display: flex; width: 9rem; min-height: 2.5rem; align-items: center; justify-content: space-between; padding: 0 .8rem; border-right: 1px solid #2a2a2f; color: #d7d7d2; background: #18181c; font: .64rem var(--mono); }
 .source-tab::before { position: absolute; top: 0; right: 0; left: 0; height: 2px; background: var(--paper); content: ""; }
 .source-tab i { color: #66666d; font-style: normal; }
-.source-pane pre { flex: 1; overflow: auto; margin: 0; padding: .8rem 0; color: #a7a7af; background: #111114; font: clamp(.62rem, .82vw, .78rem)/1.42 var(--mono); tab-size: 2; }
-.source-line { display: block; min-width: max-content; padding-right: 1.2rem; }
+.source-pane pre { flex: 1; overflow: auto; margin: 0; padding: .8rem 0; color: #a7a7af; background: #111114; font: clamp(.62rem, .82vw, .78rem)/1.35 var(--mono); tab-size: 2; }
+.source-pane pre > code { display: block; line-height: 0; }
+.source-line { display: block; min-width: max-content; padding-right: 1.2rem; line-height: 1.35; }
 .source-line:hover { background: rgba(245,245,242,.035); }
 .source-line > i { display: inline-block; width: 3rem; margin-right: 1rem; color: #505057; font-style: normal; text-align: right; user-select: none; }
 .source-line b { font-weight: 500; }
