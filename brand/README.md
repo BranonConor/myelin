@@ -7,10 +7,11 @@ the user's anatomical reference.
 
 ## Recommended direction: Layered Channel
 
-`Layered Channel` uses one continuous M-shaped route at three widths:
+`Layered Channel` uses one continuous M-shaped route nested inside a rounded
+square:
 
-- the dark outer path is the stable, deterministic boundary;
-- the violet inner path is the structured sheath or compiled channel;
+- the Ink square is the stable, deterministic product boundary;
+- progressively wider violet paths fill the tile as structured sheath layers;
 - the warm central trace is agentic intent moving through that channel.
 
 It is the strongest direction because the M silhouette reads before the
@@ -21,10 +22,11 @@ signal conduction without relying on motion effects or a generic AI sparkle.
 ## Selected concept
 
 Layered Channel was selected from the initial exploration and refined into a
-rounder, blockier construction. The heavier outer stroke gives the mark a
-confident product silhouette, while generous round caps and joins keep it
-approachable. The nested channel and signal remain visible without making the
-mark feel diagrammatic.
+rounded square tile. The M layers grow outward until they visually fill the
+container, making the outermost sheath and product surface the same shape.
+Generous round caps and joins keep the dense construction approachable. The
+nested channel and signal remain visible without making the mark feel
+diagrammatic.
 
 ## Palette
 
@@ -59,10 +61,9 @@ rely on layer color alone to convey state.
 - Use [`assets/app-icon.svg`](assets/app-icon.svg) as the scalable source for
   app-store or launcher exports.
 
-Keep clear space around the icon equal to at least one half of a vertical
-stroke's outer width. Do not compress, rotate, outline, recolor individual
-layers, add effects, or place the full-color icon on a low-contrast violet or
-orange field.
+Keep clear space around the tile equal to at least one eighth of its width. Do
+not compress, rotate, outline, recolor individual layers, add effects, or place
+the full-color icon on a low-contrast violet field.
 
 At 16px, use the favicon asset: it reduces the mark to two visible layers and a
 dark field. At 24px, the standard icon is acceptable. At 32px and above, all
