@@ -1,9 +1,9 @@
-# Myelin brand exploration
+# Myelin brand system
 
-This directory contains the selected original logo direction for Myelin. The visual
-system translates the biological idea of insulation around a signal into an
-abstract capital `M`; it is not a medical illustration and does not reproduce
-the user's anatomical reference.
+This directory contains the official Myelin identity and its supporting
+renderings. The visual system translates the biological idea of insulation
+around a signal into an abstract capital `M`; it is not a medical illustration
+and does not reproduce the user's anatomical reference.
 
 ## Recommended direction: Layered Channel
 
@@ -29,7 +29,22 @@ the sheath system. Generous round caps and joins keep the dense construction
 approachable. The nested channel remains visible without making the mark feel
 diagrammatic.
 
-## Experimental rendering: Obsidian Glass
+## Official rendering: Black Diamond
+
+[`assets/myelin-icon.svg`](assets/myelin-icon.svg) is the official Myelin mark.
+It preserves the convex lens, amorphous highlights, refraction, caustics, and
+polished rim while using only neutral black, white, or silver. It is the most
+luxurious rendering that still reproduces without hue.
+
+Its highlights are intentionally stronger than the exploratory renderings, and
+a subtle noise-displacement filter bends the reflective rim so edge light feels
+refracted through imperfect glass rather than drawn along a mathematically
+clean border. A matching high-resolution source is available at
+[`assets/app-icon.svg`](assets/app-icon.svg).
+
+## Alternate renderings
+
+### Obsidian Glass
 
 [`assets/myelin-icon-glass.svg`](assets/myelin-icon-glass.svg) preserves the
 same contour geometry while exploring a more luxurious AI-product expression:
@@ -47,7 +62,7 @@ asset for favicons, documentation, source repositories, and small interface
 sizes. A high-resolution matching source is available at
 [`assets/myelin-app-icon-glass.svg`](assets/myelin-app-icon-glass.svg).
 
-### Liquid Crystal experiment
+### Liquid Crystal
 
 [`assets/myelin-icon-liquid-crystal.svg`](assets/myelin-icon-liquid-crystal.svg)
 copies the Obsidian Glass geometry and pushes the material treatment further:
@@ -62,21 +77,6 @@ same system.
 Use Liquid Crystal only at high visual prominence and 32px or larger. A matching
 high-resolution source is available at
 [`assets/myelin-app-icon-liquid-crystal.svg`](assets/myelin-app-icon-liquid-crystal.svg).
-
-### Black Diamond experiment
-
-[`assets/myelin-icon-black-diamond.svg`](assets/myelin-icon-black-diamond.svg)
-is a direct monochrome copy of Liquid Crystal. It preserves the convex lens,
-amorphous highlights, refraction, caustics, and polished rim while replacing
-every blue-violet/cyan value with neutral black, white, or silver. This is the
-most luxurious rendering that still reproduces without hue.
-
-Its highlights are intentionally stronger than Liquid Crystal, and a subtle
-noise-displacement filter bends the reflective rim so edge light feels refracted
-through imperfect glass rather than drawn along a mathematically clean border.
-
-A matching high-resolution source is available at
-[`assets/myelin-app-icon-black-diamond.svg`](assets/myelin-app-icon-black-diamond.svg).
 
 ## Palette
 
@@ -99,9 +99,12 @@ to convey state.
 
 ## Usage
 
-- Prefer [`assets/myelin-icon.svg`](assets/myelin-icon.svg) at 24px and larger.
+- Prefer [`assets/myelin-icon.svg`](assets/myelin-icon.svg) at 32px and larger
+  when SVG filters are supported.
 - Use [`assets/favicon.svg`](assets/favicon.svg) for 16-32px browser contexts.
-- Use the black or white assets when color reproduction is unavailable.
+- Use [`assets/myelin-icon-flat.svg`](assets/myelin-icon-flat.svg) when filters
+  are unsupported or the mark must remain maximally restrained.
+- Use the black or white assets for strict one-color reproduction.
 - Use [`assets/myelin-lockup.svg`](assets/myelin-lockup.svg) when the product
   name must travel with the mark. Its word treatment intentionally uses a
   system-font stack rather than introducing a font dependency.
@@ -113,8 +116,8 @@ not compress, rotate, outline, recolor individual layers, add effects, or place
 the icon on a low-contrast gray field.
 
 At 16px, use the favicon asset: it reduces the contour count while preserving
-the nested rhythm. At 24px, the standard icon is acceptable. At 32px and above,
-the full contour field reads clearly.
+the nested rhythm. At 24px, use the flat asset. At 32px and above, the official
+Black Diamond mark reads clearly.
 
 ## Preview
 
@@ -136,13 +139,13 @@ name.
 ```text
 brand/
   assets/
+    app-icon-flat.svg
     app-icon.svg
     favicon.svg
-    myelin-app-icon-black-diamond.svg
     myelin-app-icon-glass.svg
     myelin-app-icon-liquid-crystal.svg
+    myelin-icon-flat.svg
     myelin-icon.svg
-    myelin-icon-black-diamond.svg
     myelin-icon-black.svg
     myelin-icon-glass.svg
     myelin-icon-liquid-crystal.svg
@@ -153,6 +156,4 @@ brand/
   gallery.html
 ```
 
-This exploration does not make or imply any claim about trademark
-availability. The repository README is intentionally unchanged until the
-maintainer selects a direction.
+This identity does not make or imply any claim about trademark availability.
