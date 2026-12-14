@@ -99,15 +99,14 @@
     status: string = <span class="str">"ready"</span>
 
   <span class="strict-token">behavior</span>
-    action submit
-      when status = <span class="str">"ready"</span>
-        set status = <span class="str">"complete"</span>
+    action submit when status = <span class="str">"ready"</span>
+      set status = <span class="str">"complete"</span>
 
   <span class="strict-token">invariant</span> <span class="str">"Checkout ends complete"</span> after submit assert after.status = <span class="str">"complete"</span>
 
   <span class="strict-token">accessibility</span>
     standard <span class="str">"WCAG 2.2 AA"</span></code></pre>
-        <div class="code-caption"><span>14 semantic lines</span><span>Structure + state + authority</span></div>
+        <div class="code-caption"><span>13 semantic lines</span><span>Structure + state + behavior</span></div>
       </div>
     </section>
 
@@ -157,13 +156,12 @@
         <div class="review-body">
           <div class="diff semantic-diff" role="tabpanel">
             <p><span class="line">18</span><span class="context"><span class="kw">button</span> submit <span class="str">"Place order"</span> action checkout</span></p>
-            <p class="removed"><span class="line">19</span><span>- when cart.total &gt; <span class="num">0</span></span></p>
-            <p class="added"><span class="line">19</span><span>+ when cart.total &gt;= minimumOrder</span></p>
-            <p class="added"><span class="line">20</span><span>+ set notice = <span class="str">"Minimum order not met"</span></span></p>
-            <p><span class="line">21</span><span class="context"><span class="kw">await</span> payment = payments.confirm(order)</span></p>
+            <p class="removed"><span class="line">19</span><span>- action checkout when cart.total &gt; <span class="num">0</span></span></p>
+            <p class="added"><span class="line">19</span><span>+ action checkout when cart.total &gt;= minimumOrder</span></p>
+            <p><span class="line">20</span><span class="context"><span class="kw">await</span> payment = payments.confirm(order)</span></p>
             <div class="review-verdict">
               <span class="diamond" aria-hidden="true"></span>
-              <div><strong>One behavioral rule changed</strong><p>Minimum-order validation is now explicit and includes an accessible announcement.</p></div>
+              <div><strong>One behavioral rule changed</strong><p>The checkout entry guard now enforces the named minimum-order threshold before any payment task can start.</p></div>
               <span class="verdict-tag">Reviewable</span>
             </div>
           </div>
@@ -191,7 +189,7 @@
       <div class="boundary-copy">
         <p class="section-index">06 / TRUSTED BOUNDARY</p>
         <h2 id="boundary-title" data-reveal>Name the access.<br>Deny everything else.</h2>
-        <p data-reveal>Product source asks for named abilities such as loading a directory, saving a preference, signing in, or paying. Network requests, storage, navigation, analytics, identity, payments, and files remain blocked until trusted project setup binds and grants the exact operation and destination.</p>
+        <p data-reveal>Current source requests nominal typed capabilities; RFC 0005 proposes product wording such as loading a directory, saving a preference, signing in, or paying. In both surfaces, network, storage, navigation, analytics, identity, payments, and files remain blocked until trusted project setup binds and grants the exact operation and destination.</p>
         <dl class="authority-list" data-reveal>
           <div><dt>Default</dt><dd>No access</dd></div>
           <div><dt>Permission</dt><dd>One exact action and destination</dd></div>

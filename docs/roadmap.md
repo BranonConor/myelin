@@ -181,8 +181,9 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
 
-**Status:** Proposed. This is the next major language priority; the syntax is
-not implemented and must not appear in executable current examples.
+**Status:** Proposed for language version 0.6. Version 0.5 is already allocated
+to RFC 0004 authored intent identities. The syntax is not implemented and must
+not appear in executable current examples.
 
 The 0.4 capability and structured-concurrency machinery remains the semantic
 foundation. The next public language milestone should make that power read like
@@ -197,8 +198,8 @@ personality.
   `choose a file`, `pay`, `submit`, and `record analytics`;
 - experience-oriented waiting, success, failure, timeout, retry, and
   keep-newest wording with exact deterministic lowering to 0.4;
-- executable product rules using `after`, `while`, `whenever`, and
-  `cannot ... unless`;
+- executable product rules using synchronous/phase-specific `after`, `while`,
+  and `cannot ... unless`;
 - clear separation between ordinary product source, integration definitions,
   and trusted project bindings;
 - visual before/after review showing that product meaning survives lowering;
@@ -358,18 +359,28 @@ implemented M3 authority model. Every slice must land before M4 is Current.
 
 ## Recommended dependent branch order
 
-From the current 0.4 baseline, implementation should proceed in this order:
+From the current 0.4 baseline, implementation should proceed in independently
+reviewable layers:
 
-1. accept the product-vocabulary grammar and exact 0.4 lowering contract;
-2. implement product value categories, domain verbs, and product rules;
-3. add semantic before/after review and 0.4 compatibility tooling;
-4. build substantial dogfood applications and agent-authoring conformance;
-5. finish resolution-v2 trust, independent approval, exact build, and CI
-   closure on the clearer product surface;
-6. expand accessibility and target-conformance coverage;
-7. complete the project-aware language service and visual approval workflow;
-   and
-8. stabilize representative applications and release processes for 1.0.
+1. accept RFC 0005 with a complete 0.6 grammar, closed AST, and normative 0.4
+   lowering snapshots;
+2. add 0.6 selection plus parser/formatter support for information categories
+   and closed status metadata, without changing 0.1-0.5 parsing;
+3. add integration declarations, explicit effect class/authority profiles, and
+   lowering to nominal 0.4 capability contracts and manifests;
+4. add product calls, exhaustive outcomes, keep-newest/keyed-each policies,
+   retry, timeout-to-cancelled behavior, and source-map preservation;
+5. add synchronous and async-phase product rules plus exact action-guard and
+   binding-alias lowering;
+6. add language-server, semantic-review, migration, and before/after trace
+   equivalence tooling;
+7. build substantial dogfood applications and agent-authoring conformance;
+8. finish resolution-v2 trust, independent approval, exact build, and CI
+   closure, in parallel with steps 2-7 wherever its stated dependencies allow;
+9. expand accessibility and target-conformance coverage;
+10. complete the project-aware language service and visual approval workflow;
+    and
+11. stabilize representative applications and release processes for 1.0.
 
 Resolution artifact closure may proceed in parallel where its dependencies
 allow, but expanding security machinery should support the product language

@@ -2,7 +2,8 @@
 
 **Status:** Proposal; not implemented
 
-**Target:** A future language version after 0.4
+**Target:** Proposed language version 0.6 (0.5 is already allocated to RFC 0004
+authored intent identities)
 
 **Depends on:** RFC 0001 typed semantics, RFC 0002 composition, and RFC 0003
 async effects and typed capabilities
@@ -11,15 +12,17 @@ async effects and typed capabilities
 
 This RFC proposes a canonical product-facing surface for Myelin. It does not
 change the deterministic runtime model or weaken the capability boundary. It
-adds bounded, typed product vocabulary that lowers exactly to the current
-strict state, expression, action, invariant, task, outcome, and capability
-primitives.
+adds bounded, typed product vocabulary that lowers exactly to current strict
+state, expression, action-guard, invariant, task, outcome, and capability
+primitives. Product-only names and closed status cases are checker metadata;
+they do not introduce a second runtime value model.
 
 The product surface is for ordinary application source and is intended to be
 the default shown in tutorials, examples, semantic review, and agent-authoring
 guidance after implementation. Current 0.4 syntax remains valid during a
-migration period and remains available as explicit advanced syntax. This RFC
-does not claim that any example below parses today.
+migration period, language versions 0.1-0.5 retain their selected semantics,
+and 0.4 capability syntax remains available as explicit advanced syntax in
+0.6. This RFC does not claim that any example below parses today.
 
 The design has three layers:
 
@@ -57,7 +60,7 @@ information
   query: temporary string = ""
   people: information list<Person> = []
   view: status DirectoryView = ready | loading | loaded | offline | unavailable
-  preferredDensity: remembered Density = comfortable
+  preferredDensity: remembered string = "comfortable"
   selectedPerson: temporary Person? = none
   visiblePeople: derived list<Person> = people where person.name includes query
 ```
@@ -67,7 +70,7 @@ Categories are closed keywords:
 | Category | Meaning | Normative lowering |
 |---|---|---|
 | `information` | Application information kept for the current app lifetime | Mutable 0.4 application/component state |
-| `status` | A closed named set of product-visible phases | Nominal closed variant lowered to typed state plus exhaustive checks |
+| `status` | A closed named set of product-visible phases | String state plus checker-owned case metadata and exhaustive checks |
 | `remembered` | Information intended to survive through a named integration | Mutable state plus explicit `remember`/`forget`; never ambient persistence |
 | `temporary` | Interaction information that may be discarded on teardown/navigation | Owner-local state with existing lifecycle semantics |
 | `derived` | Read-only information calculated from other values | Current pure derived expression |
@@ -75,6 +78,18 @@ Categories are closed keywords:
 `remembered` describes product intent, not automatic storage. A remembered
 declaration must name or be used with an integration before it can persist.
 The compiler may not silently select browser storage.
+
+An application-level `information` block lowers to application state. A
+component-level block lowers to private component-local state. It is invalid at
+module top level outside an application or component. `temporary` changes
+review and lifecycle intent, not the existing owner teardown contract.
+
+A `status` declaration lowers to a string-typed state declaration plus a closed
+checker-owned case table. Product source uses case identifiers; lowering emits
+their canonical string values. The checker rejects any assignment outside the
+declared cases and requires exhaustive projection where a status crosses an
+integration or component boundary. Status cases are therefore nominal in
+product source without claiming that 0.4 has general user-defined variants.
 
 The grammar is bounded:
 
@@ -93,8 +108,9 @@ StatusCases
   ::= Identifier ("|" Identifier)+
 ```
 
-Status values are nominal within their declaration. They are not strings and
-must be handled exhaustively when used as an external outcome projection.
+Status values are nominal within product source and must be handled
+exhaustively when used as an external outcome projection. Their 0.4 runtime
+representation is the canonical string for the selected case.
 
 ## 4. Integration definitions
 
@@ -103,6 +119,8 @@ schema, or supplied by a package. Provider code remains host-language code.
 
 ```myelin
 integration teamDirectory
+  class network
+  requires authority teamDirectoryRead
   load people
     accepts record { query: string }
     returns list<Person>
@@ -117,7 +135,11 @@ is not an arbitrary natural-language slot.
 
 ```text
 IntegrationDefinition
-  ::= "integration" Identifier NEWLINE INDENT IntegrationOperation+ DEDENT
+  ::= "integration" Identifier NEWLINE INDENT
+      "class" EffectClass NEWLINE
+      "requires authority" Identifier NEWLINE
+      IntegrationOperation+
+      DEDENT
 
 IntegrationOperation
   ::= DomainVerb Identifier NEWLINE INDENT
@@ -131,15 +153,23 @@ IntegrationFailure
   ::= "may be" Identifier (Type)? ("retryable")? NEWLINE
 ```
 
+Capitalized schema names in the examples, such as `Person` and `Receipt`, refer
+to imported, closed integration-schema aliases. Before 0.4 lowering, each alias
+must expand to one existing structural type. Aliases cannot be recursive,
+runtime-reflective, or used to hide authority-bearing values.
+
 Each definition lowers to one nominal 0.4 capability contract. The compiler
-selects the standard effect class from the verb (`load` to network-like read,
-`remember` to storage-like write, and so on) only when the integration
-definition or imported package declares that class. Product call sites never
-infer it.
+uses the explicitly declared standard effect class; it never infers an effect
+class from a verb. The named authority profile is trusted project setup that
+expands to the exact current class-specific permission request during checking
+and lowering. The expanded permissions must appear in semantic review and the
+capability manifest. A missing profile, a class mismatch, or an expansion
+broader than project policy is an error.
 
 Trusted project setup must still bind the nominal contract to an exact adapter,
-implementation identity, target, resource constraints, credential source, and
-grant. Candidate source and resolver output cannot create or modify this setup.
+implementation identity, target, authority profile, resource constraints,
+credential source, and grant. Candidate source and resolver output cannot
+create or modify this setup.
 
 ## 5. Domain verbs
 
@@ -165,6 +195,16 @@ submit profileForm through profileSubmission
 record analytics searchCompleted using { resultCount: people.length }
 ```
 
+The reserved phrases are lexer-level tokens in this grammar, not arbitrary
+identifier sequences:
+
+```text
+DomainVerb
+  ::= "load" | "save" | "remember" | "forget" | "go to"
+    | "sign in" | "sign out" | "choose a file"
+    | "choose a document" | "pay" | "submit" | "record analytics"
+```
+
 The prepositions (`from`, `in`, `with`, `through`, `using`) are grammar, not
 free prose. The checker resolves the final identifier to a declared integration
 and verifies the operation, input, result, failures, permissions, and
@@ -176,7 +216,7 @@ typed effect operations; they do not grant ambient storage.
 
 ## 6. Waiting, outcomes, and concurrency
 
-Product source must name every reachable experience:
+Product source must name every reachable terminal experience:
 
 ```myelin
 action search
@@ -194,11 +234,52 @@ action search
     when unavailable
       retry up to 2 times waiting 300ms
       set view = unavailable
-    when taking too long after 4s
-      set view = unavailable
+    stop after 4s
     when cancelled
-      set view = ready
+      set view = unavailable
 ```
+
+The common operation suffix is bounded:
+
+```text
+ProductOperation
+  ::= ProductCall NEWLINE INDENT
+      ConcurrencyChoice
+      WaitingBlock?
+      SuccessBlock
+      FailureBlock+
+      TimeoutChoice?
+      CancelledBlock
+      DEDENT
+
+ConcurrencyChoice
+  ::= "keep only newest" NEWLINE
+    | "keep each by" Expression NEWLINE
+
+WaitingBlock
+  ::= "while waiting" NEWLINE INDENT ActionStep+ DEDENT
+
+SuccessBlock
+  ::= "when" SuccessWord Identifier? NEWLINE INDENT ActionStep+ DEDENT
+
+FailureBlock
+  ::= "when" Identifier Identifier? NEWLINE INDENT
+      RetryChoice? ActionStep+ DEDENT
+
+RetryChoice
+  ::= "retry up to" Integer "times waiting" Duration NEWLINE
+
+TimeoutChoice
+  ::= "stop after" Duration NEWLINE
+
+CancelledBlock
+  ::= "when cancelled" NEWLINE INDENT ActionStep+ DEDENT
+```
+
+`ProductCall` and `SuccessWord` are closed per reserved verb and integration
+operation. The accepted grammar must enumerate those shapes rather than use a
+free-form prose slot. The checker requires exactly one success block, every
+declared failure exactly once, and exactly one cancelled block.
 
 Normative lowering:
 
@@ -208,10 +289,16 @@ Normative lowering:
 4. `when loaded` lowers to the success continuation.
 5. Each named failure lowers to the matching declared failure case.
 6. `when cancelled` lowers to the cancellation continuation.
-7. `when taking too long after 4s` lowers to a whole-sequence timeout of `4s`
-   and a distinguished timeout projection. It is not a host timer callback.
+7. `stop after 4s` lowers to a whole-sequence timeout of `4s`. Current 0.4
+   authored semantics expose timeout, owner teardown, supersession, explicit
+   cancellation, adapter cancellation, and target shutdown through the same
+   `cancelled` continuation, so product source may not distinguish timeout from
+   other cancellation reasons.
 8. `retry up to 2 times waiting 300ms` lowers to `retry max 2 backoff 300ms`
-   and is legal only for declared retryable failures on an idempotent operation.
+   on that named failure and is legal only for a declared retryable failure on
+   an idempotent operation. Although written beside the failure for readability,
+   it is an await policy: the failure continuation runs only after retries are
+   exhausted.
 9. Every continuation is a fresh queued atomic phase reading current committed
    information. No value is captured implicitly across suspension.
 10. Existing task ownership, teardown cancellation, one-winner arbitration,
@@ -233,14 +320,11 @@ Rules are strict executable declarations, not documentation strings:
 
 ```myelin
 rules
-  after savePreferences
-    preferredDensity is remembered
+  after chooseCompact
+    preferredDensity = "compact"
 
   while checkoutStatus = paying
     payButton is disabled
-
-  whenever selectedPerson changes
-    details belong to selectedPerson.id
 
   cannot submitOrder unless cart.total >= minimumOrder
 ```
@@ -253,28 +337,45 @@ RulesBlock
 
 ProductRule
   ::= "after" ActionName NEWLINE INDENT Assertion+ DEDENT
+    | "after" ActionName "phase" AwaitSite "." PhaseOutcome
+      NEWLINE INDENT Assertion+ DEDENT
     | "while" Expression NEWLINE INDENT Assertion+ DEDENT
-    | "whenever" DependencySet "changes" NEWLINE INDENT Assertion+ DEDENT
     | "cannot" ActionName "unless" Expression NEWLINE
+
+PhaseOutcome
+  ::= "start" | "success" | "failure" | "cancelled" | "next"
 ```
 
 Normative lowering:
 
 - `after A` lowers to the current `after A` invariant using explicit
-  `before`/`after` snapshots. Failure rolls back the committing phase.
+  `before`/`after` snapshots. It is valid only when `A` is synchronous. Current
+  0.4 deliberately has no whole-task postcondition for an action containing an
+  await; async rules must instead use `while`, an entry guard, or an explicit
+  rule attached to a named start/success/failure/cancelled phase.
 - `while E` lowers to an `always` invariant `not E or assertions`. It is checked
   after initialization and every action/effect continuation commit.
-- `whenever X changes` lowers to an `always` invariant guarded by
-  `changed(X)` over the commit boundary. The dependency set is statically
-  closed and cannot observe wall-clock time or host events.
-- `cannot A unless E` lowers to an action entry guard. If false, no phase,
-  integration call, or state mutation starts. The UI may bind the same
-  predicate to disabled presentation, but the behavioral guard is authoritative.
+- `cannot A unless E` lowers to the current action-header `when E` guard. If
+  false, no transaction, phase, integration call, or state mutation starts. The
+  UI may bind the same predicate to disabled presentation, but the behavioral
+  guard is authoritative.
 
 Assertions use the accepted pure expression grammar plus a small closed set of
-semantic predicates such as `is remembered`, `is disabled`, and `belongs to`.
-Each predicate must have a normative expansion to current typed state,
-structure, or binding facts before acceptance.
+compile-time aliases. For example, `payButton is disabled` is legal only when
+that element has one boolean `disabled` binding and expands to that binding
+expression. A proposed predicate with no exact expansion to a current typed
+expression or binding fact cannot enter this RFC.
+
+Async phase rules use the existing 0.4 phase identities:
+
+```myelin
+rules
+  after search phase request.success
+    view = results
+```
+
+The grammar and lowering must preserve the await-site identity used by current
+`after <action> phase <site>.<outcome>` invariants.
 
 ## 8. Realistic examples
 
@@ -296,41 +397,47 @@ action search
       set view = results
     when offline
       set view = offline
+    when unauthorized
+      set view = unavailable
     when unavailable
       retry up to 2 times waiting 300ms
       set view = unavailable
+    when cancelled
+      set view = ready
 ```
 
 Conceptual 0.4 lowering:
 
 ```myelin
 action search
-  set view = loading
+  set view = "loading"
   await request = teamDirectory.load({ query: query })
     policy latest
     retry max 2 backoff 300ms on [unavailable]
     outcome
       success matches
         set people = matches
-        set view = results
+        set view = "results"
       failure
         case offline
-          set view = offline
+          set view = "offline"
+        case unauthorized
+          set view = "unavailable"
         case unavailable
-          set view = unavailable
+          set view = "unavailable"
       cancelled
-        set view = ready
+        set view = "ready"
 ```
 
 ### Preferences
 
 ```myelin
 information
-  preferredDensity: remembered Density = comfortable
+  preferredDensity: remembered string = "comfortable"
   saveStatus: status SaveStatus = unchanged | saving | saved | unavailable
 
 action chooseCompact
-  set preferredDensity = compact
+  set preferredDensity = "compact"
   remember preferredDensity in preferences
     keep only newest
     while waiting
@@ -339,15 +446,17 @@ action chooseCompact
       set saveStatus = saved
     when unavailable
       set saveStatus = unavailable
+    when cancelled
+      set saveStatus = unchanged
 
 rules
-  after chooseCompact
-    preferredDensity = compact
+  while saveStatus = saved
+    preferredDensity = "compact"
 ```
 
 This lowers to mutable typed state, a storage capability `write` await with
-`policy latest`, exhaustive outcomes, and an `after chooseCompact` invariant.
-The declaration alone does not write storage.
+`policy latest`, exhaustive outcomes, and an `always` invariant over the saved
+state. The declaration alone does not write storage.
 
 ### Form submission
 
@@ -363,10 +472,11 @@ action submitProfile
     when submitted profile
       set submission = accepted
     when invalid problems
-      show problems on profileForm
       set submission = invalid
     when unavailable
       set submission = unavailable
+    when cancelled
+      set submission = editing
 
 rules
   cannot submitProfile unless profileForm is valid
@@ -393,25 +503,27 @@ action submitOrder
     when paid confirmation
       set receipt = confirmation.receipt
       set checkoutStatus = paid
-      record analytics purchaseCompleted using { orderId: order.id }
     when declined
       set checkoutStatus = declined
     when unauthorized
-      sign in with companyIdentity
+      set checkoutStatus = unavailable
     when unavailable
       set checkoutStatus = unavailable
+    when cancelled
+      set checkoutStatus = ready
 
 rules
   cannot submitOrder unless cart.total >= minimumOrder
   while checkoutStatus = paying
     payButton is disabled
-  after submitOrder
-    checkoutStatus = paid implies receipt != none
+  while checkoutStatus = paid
+    receipt != none
 ```
 
-The payment amount/currency/provider and analytics event/property authority
-must already exist in integration definitions and trusted setup. Product source
-cannot compute a new provider, event name, origin, or permission.
+The payment currency/provider constraints and amount bounds must already exist
+in the integration definition's authority profile and trusted setup. Product
+source may supply a typed amount expression only within those bounds; it cannot
+compute a new provider, currency, origin, or permission.
 
 ## 9. Separation and trust
 
@@ -424,18 +536,19 @@ Product source may import and use integration names, but it cannot:
   namespaces, file types, or custom classes; or
 - turn an undeclared host exception into a product failure.
 
-Trusted setup remains candidate-untrusted and fail-closed in the RFC 0003
-sense: candidate source is untrusted relative to project policy. A missing
-binding, undeclared operation, unhandled outcome, broader grant, incompatible
-adapter, or unsupported target is a check/build error.
+Candidate source remains untrusted relative to trusted setup and project policy
+in the RFC 0003 sense. A missing binding, undeclared operation, unhandled
+outcome, broader grant, incompatible adapter, or unsupported target is a
+check/build error.
 
 ## 10. Escape hatch and advanced syntax
 
-Current 0.4 capability/`await` syntax remains the advanced surface for:
+Current 0.1-0.4 source remains valid under its selected language version.
+Current 0.4 capability/`await` syntax remains the advanced surface in 0.6 for:
 
 - authoring integration definitions that cannot use a standard domain verb;
 - custom registered capability classes;
-- explicit race/arbitration forms not yet covered by product vocabulary;
+- low-level capability operations with no accepted product verb;
 - low-level conformance fixtures; and
 - migration of existing applications.
 
@@ -470,12 +583,19 @@ The formatter must never silently rewrite 0.4 syntax into product syntax.
 Migration is an explicit reviewed command and may be applied incrementally by
 module.
 
+Language versions 0.1 through 0.5 retain their selected parser, formatter, and
+semantics. A 0.6 module must opt into either the product surface or an explicitly
+marked advanced block for each lowered capability call; selecting 0.6 never
+reinterprets an older module's source text.
+
 ## 12. Acceptance plan
 
 This RFC may move from Proposed to Accepted only with:
 
 - a complete parser grammar and typed AST;
-- normative lowering tests for every form;
+- normative lowering snapshots and behavior/authority trace tests for every
+  form, including status-string representation, action guards, async phase
+  invariants, cancellation, timeout, and retry exhaustion;
 - source-map preservation from product form through lowered primitives;
 - semantic before/after review fixtures;
 - substantial directory, preferences, form, and checkout dogfood apps;

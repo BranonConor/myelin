@@ -29,8 +29,8 @@ app "Myelin — The programming language for agent-built UIs"
         text trustedSetup "Trusted project setup connects named bridges to real services, credentials, and exact permissions outside ordinary product diffs."
 
       section security
-        heading securityTitle "Approve access. Deny everything else." level 2
-        text capabilities "Network, storage, navigation, analytics, sign-in, payments, and files are blocked by default and granted one exact operation at a time."
+        heading securityTitle "Name the access. Deny everything else." level 2
+        text capabilities "Current source requests nominal typed capabilities; RFC 0005 proposes product-facing verbs. Network, storage, navigation, analytics, sign-in, payments, and files remain blocked by default and granted one exact operation at a time."
 
       section dogfood
         heading dogfoodTitle "This website explains itself in Myelin." level 2
