@@ -53,10 +53,11 @@ sizes. A high-resolution matching source is available at
 copies the Obsidian Glass geometry and pushes the material treatment further:
 a more convex lens, deeper edge refraction, soft amorphous specular highlights,
 internal blue-violet/cyan caustics, a soft lower light pool, and a thicker
-jewelry-like reflective rim. Every shader and glow is clipped to the same
-rounded-square mask; only the shadow exists outside it. The black and white
-contour spacing remains unchanged beneath the glass effects, so the experiment
-stays recognizably part of the same system.
+jewelry-like reflective rim. Every shader, glow, and highlight is clipped to
+the same rounded-square mask, and the asset intentionally has no external SVG
+shadow or filter region. The black and white contour spacing remains unchanged
+beneath the glass effects, so the experiment stays recognizably part of the
+same system.
 
 Use Liquid Crystal only at high visual prominence and 32px or larger. A matching
 high-resolution source is available at
