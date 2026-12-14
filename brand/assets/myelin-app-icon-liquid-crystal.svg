@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Myelin Liquid Crystal app icon</title>
+  <desc id="desc">A high-resolution convex glass interpretation of the nested Myelin contour tile.</desc>
+  <defs>
+    <clipPath id="crystal-app-clip">
+      <rect x="16" y="16" width="480" height="480" rx="120"/>
+    </clipPath>
+    <radialGradient id="crystal-app-bg" cx="30%" cy="16%" r="100%">
+      <stop offset="0" stop-color="#343644"/>
+      <stop offset=".36" stop-color="#111217"/>
+      <stop offset=".74" stop-color="#050506"/>
+      <stop offset="1" stop-color="#000000"/>
+    </radialGradient>
+    <radialGradient id="crystal-app-dome" cx="38%" cy="27%" r="72%">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".24"/>
+      <stop offset=".32" stop-color="#FFFFFF" stop-opacity=".06"/>
+      <stop offset=".7" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".58"/>
+    </radialGradient>
+    <linearGradient id="crystal-app-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".18" stop-color="#FFFFFF" stop-opacity=".28"/>
+      <stop offset=".48" stop-color="#767B95" stop-opacity=".2"/>
+      <stop offset=".72" stop-color="#8A84FF" stop-opacity=".52"/>
+      <stop offset=".88" stop-color="#76E7FF" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="crystal-app-caustic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#FFFFFF" stop-opacity=".08"/>
+      <stop offset=".72" stop-color="#A9A3FF" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#74E7FF" stop-opacity=".5"/>
+    </linearGradient>
+    <filter id="crystal-app-shadow" x="-60%" y="-60%" width="220%" height="240%">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000000" flood-opacity=".82"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#B3C5FF" flood-opacity=".3"/>
+    </filter>
+    <filter id="crystal-app-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+  <g filter="url(#crystal-app-shadow)">
+    <g clip-path="url(#crystal-app-clip)">
+      <rect x="16" y="16" width="480" height="480" fill="url(#crystal-app-bg)"/>
+      <ellipse cx="176" cy="56" rx="248" ry="120" fill="#FFFFFF" opacity=".14" filter="url(#crystal-app-blur)"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#F5F5F2" stroke-width="464" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#08080A" stroke-width="384" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#F5F5F2" stroke-width="304" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#08080A" stroke-width="224" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#F5F5F2" stroke-width="144" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 448V80l192 200L448 80v368" fill="none" stroke="#000000" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="16" y="16" width="480" height="480" fill="url(#crystal-app-dome)"/>
+      <path d="M24 368C144 408 352 384 488 272v224H24Z" fill="url(#crystal-app-caustic)" opacity=".72"/>
+      <path d="M64 136C136 48 336 16 448 96" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" opacity=".72"/>
+      <path d="M80 96C144 48 240 32 304 40" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity=".95"/>
+      <ellipse cx="416" cy="384" rx="64" ry="104" fill="#7DEBFF" opacity=".15" filter="url(#crystal-app-blur)"/>
+    </g>
+    <rect x="21" y="21" width="470" height="470" rx="115" fill="none" stroke="url(#crystal-app-rim)" stroke-width="22"/>
+    <rect x="40" y="40" width="432" height="432" rx="96" fill="none" stroke="#FFFFFF" stroke-width="6" opacity=".34"/>
+    <path d="M64 32h312c58 0 104 46 104 104" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity=".82"/>
+    <path d="M456 480H144C78 480 32 434 32 368" fill="none" stroke="#8E8BFF" stroke-width="11" stroke-linecap="round" opacity=".48"/>
+  </g>
+</svg>
