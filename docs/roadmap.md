@@ -70,6 +70,8 @@ must follow an accepted semantic contract and conformance plan.
 
 **Depends on:** M0.
 
+**Design contract:** [RFC 0001: Typed semantic core](rfcs/0001-typed-semantic-core.md).
+
 **Scope**
 
 - accepted RFC for typed values and pure expressions;

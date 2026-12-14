@@ -15,8 +15,9 @@ Every semantic contract in this document has one of these statuses:
 - **Current:** implemented by the reference toolchain and normative for the
   current language version.
 - **Proposed:** designed as the intended 1.0 contract but not necessarily
-  implemented. Proposed syntax is illustrative until accepted by an RFC and
-  released.
+  implemented. Proposed syntax is illustrative until accepted by an RFC.
+  An accepted RFC can fully specify Proposed semantics without making them
+  Current; release still requires implementation and conformance evidence.
 - **Unresolved:** a decision is deliberately open. Implementations must not
   infer a portable contract from examples or experiments.
 
@@ -143,10 +144,12 @@ namespaces. The exact qualification syntax is unresolved.
 The current numeric lexer is intentionally prototype-level: malformed sequences
 such as multiple dots are not yet specified as a stable numeric grammar.
 
-**Proposed.** The typed expression grammar will define decimal numbers,
-negative numbers, optional integer refinement, typed references, collection
-literals, and `none`/optional values. Bare identifiers will no longer be a
-generic substitute for typed references.
+**Proposed, specified by [RFC 0001](rfcs/0001-typed-semantic-core.md).** Language
+version 0.2 defines finite decimal number literals, negative numbers through
+unary `-`, checked name references, list and record literals, and `none`/optional
+values. Bare identifiers are names resolved by the checker rather than a
+generic substitute for string references. Integer refinements, named types,
+enums, variants, and capability-defined opaque values remain deferred.
 
 ### 4.5 Canonical formatting and authoring services
 
@@ -263,12 +266,18 @@ value, state-to-content binding, state-to-attribute binding, or iteration
 syntax. State changes are observable but do not otherwise update authored view
 structure.
 
-**Proposed.** Conditions will be typed boolean expressions used by `when`,
-`unless`, conditional properties, guards, and invariants. View bindings will be
-pure expressions over component inputs, local state, and loop bindings.
+**Proposed, specified for M1 by
+[RFC 0001](rfcs/0001-typed-semantic-core.md).** Conditions are typed boolean
+expressions. `when` and `unless` are structural declarations; false branches
+contribute no semantic nodes and are removed from the DOM, accessibility tree,
+focus order, form participation, and browser-local state. Reappearing
+descendants receive new DOM identity. Application state remains outside the
+conditional subtree.
 
-**Unresolved.** Whether conditions are declarations, element modifiers, or both;
-and whether hidden conditions retain DOM identity and local state.
+Expression-valued element properties use `property = expression`; `content` is
+the portable string binding for textual elements. Actions may have a typed
+`when` or `unless` guard. Component inputs, local state, and loop bindings join
+the same lexical expression model in later milestones.
 
 ### 5.6 Invariants
 
@@ -282,13 +291,19 @@ The parser records the description and remaining assertion tokens as text.
 Current checking and runtime behavior do not parse or enforce the assertion.
 An invariant is therefore specification metadata, not a current safety claim.
 
-**Proposed.** Invariants will use the typed expression language. Static
-invariants will be checked when provable; runtime invariants will be evaluated
-at defined transaction boundaries and fail the build or runtime according to
-their declared scope.
+**Proposed, specified for M1 by
+[RFC 0001](rfcs/0001-typed-semantic-core.md).** Invariants use typed boolean
+expressions and declare one class:
 
-**Unresolved.** The 1.0 set of trace assertions, quantifiers, and effect-aware
-invariant boundaries.
+- `static` invariants are compile-time constants and fail checking when false;
+- `always` invariants hold after initialization and at each synchronous action
+  commit boundary; and
+- `after <action>` invariants are postconditions over explicit `before` and
+  `after` snapshots.
+
+Runtime failures roll back the complete action before render and emit a
+value-redacted invariant-violation event. Temporal assertions, quantifiers, and
+effect-aware invariants are deferred rather than approximated.
 
 ### 5.7 Accessibility
 
@@ -370,31 +385,40 @@ an explicit override construct is accepted.
 literal `set` operations, boolean `toggle`, and selected structural properties.
 There is no general expression AST.
 
-### 6.2 Proposed 1.0 contract
+### 6.2 Specified M1 design
 
-**Proposed.** Values will include:
+The complete M1 grammar, precedence, typing, optional narrowing, standard
+functions, conditions, transaction boundary, invariant classes, diagnostics,
+formatting, compatibility, and conformance requirements are defined by
+[RFC 0001](rfcs/0001-typed-semantic-core.md). The design targets explicit
+language version 0.2 and remains Proposed until the reference implementation and
+conformance evidence permit stabilization.
+
+**Proposed.** M1 source values include:
 
 - `boolean`, `number`, and `string`;
 - optional values;
 - records with named fields;
-- homogeneous lists;
-- closed enums or tagged variants;
-- typed references to elements, actions, events, and capabilities; and
-- opaque capability-defined values such as URL, date/time, and response types.
+- homogeneous lists.
 
-Expressions will be pure and total unless they occur inside an effect operation.
-They will support literals, references, field access, list indexing with an
-optional result, boolean operators, comparisons, arithmetic on compatible
-numeric types, string interpolation, conditionals, and calls to a small
-versioned set of pure standard functions.
+Expressions are pure and deterministic. Evaluation either succeeds with a typed
+value or produces the defined numeric evaluation failure for non-finite
+binary64 arithmetic; targets cannot expose target-language exceptions or
+coercions as semantics. Expressions support literals, references, field access,
+list indexing with an optional result, boolean operators, comparisons,
+compatible arithmetic, string interpolation, conditionals, and calls to a
+small versioned set of pure standard functions.
 
 The checker MUST reject implicit narrowing, ambiguous coercion, access to
 undeclared names, and effects in pure expression positions. Evaluation order
-will be left-to-right and deterministic.
+is left-to-right and deterministic. `T?`, `none`, optional equality and
+narrowing, safe field access, total optional list indexing, and `??` are the
+only M1 optional forms; force unwrap is not available.
 
-**Unresolved.** Numeric unit types, user-defined record/type declarations,
-pattern matching syntax, exhaustiveness rules, and the exact optional-value
-operators.
+Named record/type declarations, enums, tagged variants, pattern matching,
+numeric units, typed element/action/event/capability references, opaque
+capability-defined values, and total division/remainder operations are deferred
+to later RFCs.
 
 ## 7. Components, composition, and modules
 
@@ -773,19 +797,20 @@ SHOULD support clean-room rebuild comparison.
 
 The following questions block parts of the proposed 1.0 contract:
 
-1. What is the final typed expression grammar and optional-value model?
-2. What component, slot, event, and module syntax best preserves explicit data
+1. What component, slot, event, and module syntax best preserves explicit data
    flow without importing framework concepts?
-3. What transaction model governs component events and synchronous state updates?
-4. What structured-concurrency and stale-write rules govern async actions?
-5. Which invariant classes are static, runtime, trace-based, or outside 1.0?
-6. Which soft decision categories are safe, and what schemas bound each one?
-7. How are approval attestations represented across local, hosted, and regulated
+2. How do component event delivery and keyed local-state identity compose with
+   the synchronous action transaction defined by
+   [RFC 0001](rfcs/0001-typed-semantic-core.md)?
+3. What structured-concurrency and stale-write rules govern async actions?
+4. Which temporal and effect-aware invariant classes, if any, belong in 1.0?
+5. Which soft decision categories are safe, and what schemas bound each one?
+6. How are approval attestations represented across local, hosted, and regulated
    repository workflows?
-8. What browser-observable test oracle proves adapter equivalence for focus,
+7. What browser-observable test oracle proves adapter equivalence for focus,
    history, forms, accessibility, and async cancellation?
-9. Which responsive and environment-query primitives are portable in 1.0?
-10. What package/module resolution and dependency-lock model does Myelin use?
+8. Which responsive and environment-query primitives are portable in 1.0?
+9. What package/module resolution and dependency-lock model does Myelin use?
 
 No implementation experiment answers these questions normatively without an
 accepted RFC and specification update.
