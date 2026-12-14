@@ -72,6 +72,8 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   assert.ok(html.indexOf('class="try-section"') < html.indexOf('class="status-section section-shell"'));
   assert.ok(html.includes("06 / BUILT IN MYELIN"));
   assert.ok(html.includes("08 / TODAY"));
+  assert.doesNotMatch(html, /not yet a production 1\.0 release/);
+  assert.doesNotMatch(myelin, /not yet a production 1\.0 release/);
   for (const artifact of ["index.html", "styles.css", "main.js", "manifest.json"]) {
     assert.ok(html.includes(`<b>${artifact}</b>`), `compile output is missing ${artifact}`);
   }
