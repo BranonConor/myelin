@@ -714,11 +714,17 @@ program with soft intent requires lock version 2 to bind the canonical entry,
 complete reachable path/source-hash list, and transitive source-graph hash.
 Soft-intent IDs are qualified by canonical source path. This is the minimum
 graph-binding extension, not the complete provenance and approval artifact
-described below.
+described below. The current graph loader and build metadata implement graph
+identity, but the current resolution type/writer still use lock version 1;
+the graph-only lock schema is not implemented. Current `check` does not load
+resolution locks; `build` loads the selected v1 lock. Neither command implements
+repository-verifiable approval.
 
 ### 9.4 Proposed resolution artifact
 
-**Proposed.** The source-bound resolution artifact will additionally record:
+**Proposed; design in review in
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md).** The source-bound resolution
+artifact will additionally record:
 
 - language, schema, checker, and target-contract versions;
 - canonical transitive source digest and per-intent stable identity/digest;
@@ -732,14 +738,20 @@ described below.
 - preview/build input digest used during approval; and
 - staleness reasons when any binding no longer matches.
 
-RFC 0002's proposed lock version 2 supplies the concrete M2 fields for canonical
-transitive source binding. The remaining fields in this section are still M4
-work; implementing graph binding MUST NOT be presented as complete approval,
-attestation, or selective-staleness support.
+RFC 0004 specifies stable authored identities, direct/transitive context
+bindings, a closed presentation-token catalog, canonical serialization,
+complete redacted provenance, detached producer and independent approval
+attestations, repository-pinned trust/revocation/quorum policy, exact
+preview/build identity, migration, and conformance requirements. Its envelope
+uses `kind: "myelin-resolution-proposal"` and `artifactVersion: 2`; it is not
+RFC 0002's graph-only `lockVersion: 2`. The proposed 0.5 intent-ID syntax is
+not accepted by current 0.1-0.4 parsers. RFC acceptance does not implement M4.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a
 policy explicitly reuses approval based on canonical equality.
+RFC 0004 deliberately defines no such reuse: retained decision values never
+carry old approval into a changed proposal or exact build snapshot.
 
 ### 9.5 Staleness
 
@@ -750,6 +762,10 @@ dependency, decision schema, allowed context, capability policy, resolver policy
 compiler compatibility requirement, or approval requirement changes.
 Unrelated source edits MAY preserve decisions through per-intent digests, but
 the checker MUST explain why each decision is retained or stale.
+RFC 0004 defines a conservative dependency closure and reverse invalidation
+algorithm. Any capability-sensitive change invalidates all soft decisions in
+the affected entry and requires strict authority review and an independent
+multi-approver quorum. Retaining a value is distinct from approving its use.
 
 ### 9.6 Allowed decision boundaries
 
@@ -768,8 +784,11 @@ Resolvers MUST NOT:
 - alter approval metadata; or
 - make decisions outside the source-authorized scope.
 
-The exact catalog of resolver-owned decision kinds is **unresolved** and requires
-individual RFCs.
+**Proposed by RFC 0004.** The initial catalog permits only bounded opaque color
+and control-radius values for `feel`, and system-font enums for
+`prefer typography`. Other subjects, content variants, asset selection and
+layout decisions remain deferred and require individual RFCs. No category may
+introduce capability-sensitive changes or accessibility exceptions.
 
 ## 10. Checking
 
@@ -791,9 +810,12 @@ individual RFCs.
 - whole-source lock hash; and
 - decision coverage for current soft-intent IDs.
 
-Current checking does not validate unknown element properties, duplicate design
-token names, invariant expressions, decision kind/prompt/value equality, extra
-lock decisions, accessibility requirement names, or complete WCAG conformance.
+Current resolution checking rejects duplicate/unknown decisions, mismatched
+kind/prompt, unsafe CSS token values, and security-relevant authority keys.
+It does not implement v2 typed schemas, full provenance, approval or retention.
+The legacy checker does not validate unknown element properties, duplicate
+design token names, legacy invariant expressions, accessibility requirement
+names, or complete WCAG conformance.
 Behavior guards are explicitly unsupported and rejected by the parser rather
 than silently approximated.
 
@@ -890,9 +912,10 @@ resolution hash, target ID, target-configuration hash, and explicit semantic
 support metadata. `myelin.sources.json` records portable source traceability.
 The conformance harness builds each successful fixture in two independent
 temporary directories and requires byte-identical files. These are meaningful
-current reproducibility guarantees, but not yet a complete 1.0 attestation:
-external assets, a transitive module graph, capability grants, and approval do
-not yet exist.
+current reproducibility guarantees, but not yet a complete 1.0 attestation.
+Current 0.3/0.4 graph and capability metadata do not supply one complete,
+approval-bound build-input digest; external asset inventory and independent
+resolution approval remain M4 work.
 
 ### 12.2 Proposed 1.0 guarantee
 
@@ -915,6 +938,11 @@ unless represented as explicit, hashed inputs.
 Generated files MUST identify their input digest in a manifest. Build systems
 SHOULD support clean-room rebuild comparison.
 
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md#9-exact-preview-and-build-identity)
+specifies the proposed exact input/output/preview binding. Approval signatures
+are detached from the input they sign; a verification receipt binds the
+signatures, trust snapshot and generated output without a circular digest.
+
 ## 13. Unresolved RFC questions
 
 The following questions block parts of the proposed 1.0 contract:
@@ -923,9 +951,10 @@ The following questions block parts of the proposed 1.0 contract:
    after RFC 0003's phase invariants?
 2. Which typed task-group, parallel join, stream, or `race` primitives, if any,
    belong after RFC 0003's single-active-effect action model?
-3. Which soft decision categories are safe, and what schemas bound each one?
-4. How are approval attestations represented across local, hosted, and regulated
-   repository workflows?
+3. Which soft categories beyond RFC 0004's proposed bounded presentation tokens
+   are safe, and what schemas bound each one?
+4. Which hosted/keyless and regulated signing profiles should extend
+   RFC 0004's proposed repository-verifiable offline Ed25519 contract?
 5. What browser-observable test oracle proves adapter equivalence for history,
    forms, accessibility, async cancellation, and non-vanilla targets beyond the
    keyed identity and focus oracle fixed by RFC 0002?

@@ -4,6 +4,12 @@
 > boundaries, provenance, approval, and staleness contracts are defined in the
 > [language specification](specification.md#9-soft-intent-and-staged-resolution).
 
+The normative proposal for M4 is
+[RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
+It is **in review, not implemented**: current lock presence is not independent
+approval. The RFC's authored IDs, typed schemas, trust policy, attestations,
+selective retention, migration and new CLI commands are proposed contracts.
+
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
 
 ## Lifecycle
@@ -66,7 +72,10 @@ A useful review has three layers:
 
 Ordinary generated HTML/CSS/JS remains available for engineers, but it is not the primary designer review surface.
 
-The lock uses stable soft-intent IDs and sorted backend token output where applicable, keeping diffs readable. The MVP's source-order IDs can shift when intents are inserted; explicit authored intent IDs are a likely future improvement.
+The lock uses source-order soft-intent IDs and sorted backend token output
+where applicable. IDs can shift when intents are inserted; they are not stable
+across refactors. RFC 0004 specifies authored IDs without granting module-local
+soft intent or allowing old approvals to follow moved decisions.
 
 ## CLI, IDE, and external harnesses
 
@@ -93,4 +102,21 @@ separation and bound provenance. Production systems will need:
 - Separate proposal and approval files or states.
 - CI checks that regenerate and compare outputs.
 
-Those features should strengthen the review boundary without allowing the resolver to emit executable target code.
+RFC 0004 defines these proposed rules with a closed presentation-only catalog,
+detached Ed25519 producer/approval attestations, protected repository trust
+roots, revocation and independent signer policy. Every capability-sensitive
+change invalidates all decisions in the affected entry and requires strict
+authority review and the designated multi-approver quorum.
+
+Current `resolve` still emits `lockVersion: 1`; the graph-only `lockVersion: 2`
+described in RFC 0002 is not implemented and is not the new
+`artifactVersion: 2` proposal format. Current `check` validates source without
+loading a resolution lock; `build` loads the lock. The RFC requires both to
+use a shared artifact verifier.
+
+[Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)
+preserves old files, assigns reviewed authored IDs, converts only exactly
+representable values, rebuilds complete provenance and context, and obtains
+fresh approval. No current lock or Git review becomes a v2 approval
+automatically. Retention saves unchanged values, not the review of a changed
+exact build snapshot.

@@ -176,15 +176,31 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 
 **Depends on:** M1. May proceed in parallel with M2 and M3.
 
+**Design contract:**
+[RFC 0004: Resolution artifact v2, provenance, and approval](rfcs/0004-resolution-artifact-v2.md).
+
+**Status:** Design in review for [issue #9](https://github.com/BranonConor/myelin/issues/9);
+not implemented. Current main still writes/consumes lock v1 and has no v2
+attestation or approval gate. M2 graph identity and M3 authority checking are
+available foundations, not completion of M4. The RFC's proposed language 0.5
+intent IDs and new commands remain unavailable until implementation.
+
 **Scope**
 
-- stable authored or structural intent identities;
+- stable authored intent identities (no heuristic identity/approval reuse);
 - per-intent and transitive-context digests;
 - typed decision schemas and allowed-decision catalog;
 - complete provenance;
 - proposal/approval separation and attestation;
 - precise staleness and selective re-resolution;
 - deterministic review and preview identity.
+
+**Implementation slices:** schema/identity/canonical vectors; context and
+bounded decisions; trust/approval/revocation; exact build and preview; migration
+and CLI/IDE workflows; protected-policy CI and conformance closure. See
+[RFC 0004's dependency and acceptance gates](rfcs/0004-resolution-artifact-v2.md#17-implementation-slices-and-dependencies).
+Capability-sensitive invalidation and multi-approver approval depend on the
+implemented M3 authority model. Every slice must land before M4 is Current.
 
 **Measurable exit criteria**
 
@@ -194,6 +210,10 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
   diagnostics;
 - unrelated edits retain only decisions proven unaffected;
 - proposal authors cannot self-approve under enforced policy;
+- capability-sensitive changes invalidate all affected-entry decisions and
+  require independent strict-authority review and the required quorum;
+- legacy locks cannot migrate approval, and retained values cannot reuse an
+  approval for changed exact inputs;
 - approved preview/build inputs have a verifiable digest; and
 - CI can reject unapproved, stale, untrusted, or non-reproducible artifacts.
 
