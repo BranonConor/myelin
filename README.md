@@ -46,6 +46,7 @@ Open [http://localhost:4173](http://localhost:4173).
 
 - Follow the [from-empty-file tutorial](docs/tutorial.md).
 - Explore the [Myelin RSVP Tour](examples/myelin-tour/README.md), a Myelin-authored dogfood app.
+- Build the [Myelin 0.3 keyed task list](examples/keyed-task-list/README.md).
 - Look up exact implemented forms in the [v0.1 syntax lexicon](docs/lexicon.md).
 
 The dogfood app is a Myelin-built showcase and educational surface; the compiler itself remains implemented in TypeScript. A full docs-site framework would be premature for the MVP, so these Markdown documents are structured to become docs-site content later without making the repository harder to understand now.
@@ -57,6 +58,10 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - Explicit language version 0.2 with typed pure expressions, optionals, lists,
   structural records, derived values, bindings, structural conditions, guards,
   atomic transactions, and enforced invariant classes.
+- Explicit language version 0.3 with deterministic modules, reusable
+  components, private local state, slots, typed FIFO events, and keyed lists
+  whose component, DOM, focus, and browser-owned control identity follows the
+  key across reorder.
 - A typed AST that keeps soft intent separate from strict declarations.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.

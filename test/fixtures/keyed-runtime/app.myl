@@ -1,0 +1,25 @@
+app "Keyed runtime"
+  import { TaskRow } from "./task-row.myl"
+  structure
+    screen home
+      list tasksList
+        for task in tasks key task.id
+          use TaskRow row
+            input task = task
+  state
+    tasks: list<record { id: string, title: string, tags: list<string> }> = [{ id: "a", title: "Alpha", tags: ["one", "two"] }, { id: "b", title: "Beta", tags: ["three"] }]
+  behavior
+    action reorder
+      set tasks = [{ id: "b", title: "Beta", tags: ["three"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }]
+    action prepend
+      set tasks = [{ id: "c", title: "Gamma", tags: ["new"] }, { id: "b", title: "Beta", tags: ["three"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }]
+    action insertMiddle
+      set tasks = [{ id: "c", title: "Gamma", tags: ["new"] }, { id: "d", title: "Delta", tags: ["middle"] }, { id: "b", title: "Beta", tags: ["three"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }]
+    action append
+      set tasks = [{ id: "c", title: "Gamma", tags: ["new"] }, { id: "d", title: "Delta", tags: ["middle"] }, { id: "b", title: "Beta", tags: ["three"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }, { id: "e", title: "Epsilon", tags: ["last"] }]
+    action removeBeta
+      set tasks = [{ id: "c", title: "Gamma", tags: ["new"] }, { id: "d", title: "Delta", tags: ["middle"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }, { id: "e", title: "Epsilon", tags: ["last"] }]
+    action restoreBeta
+      set tasks = [{ id: "c", title: "Gamma", tags: ["new"] }, { id: "d", title: "Delta", tags: ["middle"] }, { id: "b", title: "Beta", tags: ["three"] }, { id: "a", title: "Alpha", tags: ["two", "one"] }, { id: "e", title: "Epsilon", tags: ["last"] }]
+    action duplicate
+      set tasks = [{ id: "a", title: "First duplicate", tags: [] }, { id: "a", title: "Second duplicate", tags: [] }]

@@ -4,10 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import {
+  Window,
+  type CustomEvent as HappyCustomEvent,
+  type Element as HappyElement,
+  type HTMLElement as HappyHTMLElement,
+  type HTMLInputElement as HappyInputElement,
+} from "happy-dom";
 import { buildDocument } from "../src/build.js";
 import { validateProject } from "../src/component-checker.js";
 import type { MyelinConfig } from "../src/config.js";
-import { MyelinError } from "../src/diagnostics.js";
 import { loadProject } from "../src/project.js";
 
 const fixtureRoot = path.resolve("test/fixtures/component-runtime");
@@ -36,9 +42,9 @@ test("builds deterministic graph-aware static component artifacts", async () => 
     }
     const manifest = JSON.parse(await readFile(path.join(firstRoot, "dist/myelin.manifest.json"), "utf8"));
     const sourceMap = JSON.parse(await readFile(path.join(firstRoot, "dist/myelin.sources.json"), "utf8"));
-    assert.equal(manifest.semanticSupport, "static-components-slots-events");
+    assert.equal(manifest.semanticSupport, "components-slots-events-keyed-lists");
     assert.equal(manifest.semantics.events, "committed-fifo-separate-transactions");
-    assert.equal(manifest.semantics.keyedLists, "fail-closed");
+    assert.equal(manifest.semantics.keyedLists, "stable-source-and-key-identity");
     assert.equal(sourceMap.version, 3);
     assert.deepEqual(sourceMap.modules.map((module: { path: string }) => module.path), [
       "app.myl",
@@ -181,17 +187,174 @@ test("isolates local state, projects caller-owned slots, delivers events after c
   }
 });
 
-test("fails closed for keyed-list runtime execution", async () => {
-  const sourceRoot = path.resolve("test/fixtures/component-checker/valid");
-  const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-keyed-boundary-"));
+test("preserves keyed component, DOM, focus, form, local-state, and nested-list identity", async () => {
+  const sourceRoot = path.resolve("test/fixtures/keyed-runtime");
+  const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-keyed-runtime-"));
+  const secondOutputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-keyed-runtime-copy-"));
   try {
     const project = await loadProject("app.myl", sourceRoot, "0.3");
-    await assert.rejects(
-      buildDocument(project.entry, undefined, config, outputRoot, true, project),
-      (error: unknown) => error instanceof MyelinError
-        && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL4090"
-          && diagnostic.message.includes("keyed-list")),
-    );
+    assert.deepEqual(project.diagnostics, []);
+    assert.deepEqual(validateProject(project).diagnostics, []);
+    await buildDocument(project.entry, undefined, config, outputRoot, true, project);
+    await buildDocument(project.entry, undefined, config, secondOutputRoot, true, project);
+    for (const file of ["index.html", "styles.css", "app.js", "myelin.manifest.json", "myelin.sources.json"]) {
+      assert.equal(
+        await readFile(path.join(outputRoot, "dist", file), "utf8"),
+        await readFile(path.join(secondOutputRoot, "dist", file), "utf8"),
+        `${file} must be byte-identical for keyed builds`,
+      );
+    }
+    const sourceMap = JSON.parse(await readFile(path.join(outputRoot, "dist/myelin.sources.json"), "utf8"));
+    const appModule = sourceMap.modules.find((module: { path: string }) => module.path === "app.myl");
+    const loop = appModule.structure[0].children[0].children[0];
+    assert.equal(loop.kind, "for");
+    assert.match(loop.instancePathTemplate, /\/\{opaque-key\}$/);
+    assert.ok(loop.keySpan);
+    const script = await readFile(path.join(outputRoot, "dist/app.js"), "utf8");
+    const window = new Window({ url: "https://myelin.test/" });
+    const root = window.document.createElement("div");
+    root.id = "myelin-app";
+    root.dataset.myelinRoot = "";
+    root.tabIndex = -1;
+    window.document.body.append(root);
+    const failures: Array<Record<string, unknown>> = [];
+    root.addEventListener("myelin:evaluation-failure", (event) => {
+      failures.push({ ...(event as HappyCustomEvent).detail });
+    });
+    const context = vm.createContext({
+      document: window.document,
+      CustomEvent: window.CustomEvent,
+      Error,
+      JSON,
+      Math,
+      Number,
+      Object,
+      Array,
+      String,
+      Boolean,
+      Set,
+      Map,
+      BigInt,
+    }) as vm.Context & {
+      myelin: {
+        invoke(name: string, ownerId?: string, payload?: unknown): void;
+        getState(): { tasks: Array<{ id: string }> };
+        getRenderCount(): number;
+        getTrace(): Array<{ type: string; identity?: string; code?: string }>;
+      };
+    };
+    vm.runInContext(script, context);
+
+    const alpha = rowFor(root, "Alpha");
+    const beta = rowFor(root, "Beta");
+    const alphaInput = alpha.querySelector("input") as HappyInputElement;
+    const alphaInstance = alpha.dataset.myelinInstance!;
+    const originalNested = [...alpha.querySelectorAll("p")].find((node) => node.textContent === "one")!;
+    alphaInput.value = "user-edited";
+    alphaInput.focus();
+    context.myelin.invoke("increment", alphaInstance);
+    assert.equal(rowCount(alpha), "1");
+
+    const beforeReorder = context.myelin.getRenderCount();
+    context.myelin.invoke("reorder");
+    assert.equal(context.myelin.getRenderCount(), beforeReorder + 1);
+    assert.equal(rowFor(root, "Alpha"), alpha);
+    assert.equal(rowFor(root, "Beta"), beta);
+    assert.equal(alpha.querySelector("input"), alphaInput);
+    assert.equal(window.document.activeElement, alphaInput);
+    assert.equal(alphaInput.value, "user-edited");
+    assert.equal(rowCount(alpha), "1");
+    assert.equal([...alpha.querySelectorAll("p")].find((node) => node.textContent === "one"), originalNested);
+    assert.deepEqual(rowTitles(root), ["Beta", "Alpha"]);
+
+    context.myelin.invoke("prepend");
+    const gamma = rowFor(root, "Gamma");
+    assert.deepEqual(rowTitles(root), ["Gamma", "Beta", "Alpha"]);
+    assert.equal(rowCount(gamma), "0");
+    assert.equal(rowFor(root, "Alpha"), alpha);
+
+    context.myelin.invoke("insertMiddle");
+    assert.deepEqual(rowTitles(root), ["Gamma", "Delta", "Beta", "Alpha"]);
+    context.myelin.invoke("append");
+    assert.deepEqual(rowTitles(root), ["Gamma", "Delta", "Beta", "Alpha", "Epsilon"]);
+
+    (beta.querySelector("input") as HappyInputElement).focus();
+    context.myelin.invoke("removeBeta");
+    assert.equal(beta.isConnected, false);
+    assert.equal(window.document.activeElement, root, "removed keyed focus repairs to the application root");
+    context.myelin.invoke("restoreBeta");
+    const restoredBeta = rowFor(root, "Beta");
+    assert.notEqual(restoredBeta, beta, "filter out/in tears down and reinitializes the removed key");
+    assert.equal(rowCount(restoredBeta), "0");
+
+    const beforeDuplicate = context.myelin.getRenderCount();
+    const stateBeforeDuplicate = context.myelin.getState();
+    context.myelin.invoke("duplicate");
+    assert.equal(context.myelin.getRenderCount(), beforeDuplicate);
+    assert.deepEqual(context.myelin.getState(), stateBeforeDuplicate);
+    assert.deepEqual(failures.at(-1), { code: "MYLR4001", action: "duplicate" });
+    assert.equal(context.myelin.getTrace().at(-1)?.type, "transaction-rollback");
+    assert.equal(context.myelin.getTrace().at(-1)?.code, "MYLR4001");
+
+    const keyedOperations = new Set(context.myelin.getTrace()
+      .filter(({ type }) => type.startsWith("keyed-"))
+      .map(({ type }) => type));
+    assert.deepEqual(keyedOperations, new Set(["keyed-create", "keyed-retain", "keyed-move", "keyed-remove"]));
+    assert.ok(context.myelin.getTrace()
+      .filter(({ type }) => type.startsWith("keyed-"))
+      .every(({ identity }) => identity?.startsWith("k-")), "traces expose only opaque key identities");
+    window.close();
+  } finally {
+    await rm(outputRoot, { recursive: true, force: true });
+    await rm(secondOutputRoot, { recursive: true, force: true });
+  }
+});
+
+test("rejects duplicate dynamic keys during initialization without partial DOM mutation", async () => {
+  const sourceRoot = path.resolve("test/fixtures/keyed-runtime");
+  const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-keyed-initialize-"));
+  try {
+    const project = await loadProject("duplicate-initialize.myl", sourceRoot, "0.3");
+    assert.deepEqual(project.diagnostics, []);
+    assert.deepEqual(validateProject(project).diagnostics, []);
+    await buildDocument(project.entry, undefined, config, outputRoot, true, project);
+    const script = await readFile(path.join(outputRoot, "dist/app.js"), "utf8");
+    const events: Array<Record<string, unknown>> = [];
+    const root = {
+      dataset: {} as Record<string, string>,
+      innerHTML: "untouched",
+      dispatchEvent(event: { detail: Record<string, unknown> }) {
+        events.push(event.detail);
+        return true;
+      },
+    };
+    const document = {
+      documentElement: root,
+      querySelector: () => root,
+      addEventListener() {},
+    };
+    vm.runInContext(script, vm.createContext({
+      document,
+      CustomEvent: class {
+        detail: Record<string, unknown>;
+        constructor(_type: string, options: { detail: Record<string, unknown> }) {
+          this.detail = options.detail;
+        }
+      },
+      Error,
+      JSON,
+      Math,
+      Number,
+      Object,
+      Array,
+      String,
+      Boolean,
+      Set,
+      Map,
+      BigInt,
+    }));
+    assert.equal(root.innerHTML, "untouched");
+    assert.deepEqual({ ...events.at(-1) }, { code: "MYLR4001", action: "initialize" });
   } finally {
     await rm(outputRoot, { recursive: true, force: true });
   }
@@ -209,4 +372,18 @@ function instancesFor(html: string, label: string): string[] {
     .map((match) => match[1]!);
   assert.ok(matches.length > 0, `missing component instance for ${label}`);
   return matches;
+}
+
+function rowFor(root: HappyElement, title: string): HappyHTMLElement {
+  const titleNode = [...root.querySelectorAll("section > p")].find((node) => node.textContent === title);
+  assert.ok(titleNode, `missing row ${title}`);
+  return titleNode.parentElement as HappyHTMLElement;
+}
+
+function rowTitles(root: HappyElement): string[] {
+  return [...root.querySelectorAll("section > p:first-child")].map((node) => node.textContent ?? "");
+}
+
+function rowCount(row: HappyElement): string {
+  return row.querySelectorAll(":scope > p")[1]?.textContent ?? "";
 }

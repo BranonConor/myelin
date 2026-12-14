@@ -1,0 +1,14 @@
+module
+  export component TaskRow
+    inputs
+      task: record { id: string, title: string }
+    state
+      selected: boolean = false
+    structure
+      section root
+        text title content = task.title
+        input notes label = task.title
+        button select content = if selected then "Selected" else "Select" action toggleSelected
+    behavior
+      action toggleSelected
+        toggle selected

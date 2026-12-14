@@ -6,7 +6,6 @@ import test from "node:test";
 import { buildDocument } from "../src/build.js";
 import { validateProject } from "../src/component-checker.js";
 import type { MyelinConfig } from "../src/config.js";
-import { MyelinError } from "../src/diagnostics.js";
 import { loadProject } from "../src/project.js";
 
 const fixtures = path.resolve(import.meta.dirname, "fixtures/component-checker");
@@ -46,7 +45,7 @@ test("validates component contracts with stable MYL4xxx diagnostics", async () =
   }
 });
 
-test("keeps statically valid keyed 0.3 projects fail-closed at build", async () => {
+test("builds statically valid keyed 0.3 projects", async () => {
   const project = await loadProject("app.myl", path.join(fixtures, "valid"), "0.3");
   assert.deepEqual(validateProject(project).diagnostics, []);
   const root = await mkdtemp(path.join(tmpdir(), "myelin-component-build-"));
@@ -57,13 +56,8 @@ test("keeps statically valid keyed 0.3 projects fail-closed at build", async () 
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
   };
   try {
-    await assert.rejects(
-      buildDocument(project.entry, undefined, config, root, true, project),
-      (error: unknown) => error instanceof MyelinError
-        && error.diagnostics.some((diagnostic) =>
-          diagnostic.code === "MYL4090"
-          && diagnostic.message.includes("keyed-list")),
-    );
+    const outputs = await buildDocument(project.entry, undefined, config, root, true, project);
+    assert.equal(outputs[0]?.files.length, 5);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

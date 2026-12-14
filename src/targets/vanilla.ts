@@ -58,10 +58,10 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     const semantics = program.document.languageVersion === "0.3"
       ? {
           languageVersion: "0.3",
-          components: "static-runtime",
+          components: "keyed-runtime",
           slots: "caller-owned-structural-projection",
           events: "committed-fifo-separate-transactions",
-          keyedLists: "fail-closed",
+          keyedLists: "stable-source-and-key-identity",
           transactions: "atomic-fifo-one-render",
         }
       : program.document.languageVersion === "0.2"
@@ -94,7 +94,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
           semanticSupport: program.document.languageVersion === "0.3"
-            ? "static-components-slots-events"
+            ? "components-slots-events-keyed-lists"
             : program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
           resolutionHash: program.resolution ? hashValue(program.resolution) : null,
           target: config.id,
