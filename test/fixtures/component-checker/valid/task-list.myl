@@ -1,0 +1,20 @@
+module
+  import { TaskRow } from "./task-row.myl"
+  export component TaskList
+    inputs
+      items: list<record { id: string, title: string }>
+    slots
+      heading: structure one
+    events
+      select: record { id: string }
+    structure
+      section root
+        slot heading
+        list rows
+          for task in items key task.id
+            use TaskRow row
+              input task = task
+              on select action forwardSelection
+    behavior
+      action forwardSelection(payload: record { id: string })
+        emit select = payload

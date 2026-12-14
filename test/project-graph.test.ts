@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { loadProject } from "../src/project.js";
+import { validateProject } from "../src/component-checker.js";
 import { createResolutionGraphInput } from "../src/resolver.js";
 import { createProjectSourceMap } from "../src/source-map.js";
 import { validateDocument } from "../src/validate.js";
@@ -43,11 +44,7 @@ test("discovers a deterministic dependency-first 0.3 project graph", async () =>
   assert.equal(sourceMap.modules[2]?.components[0]?.structure[0]?.identity, "root");
   assert.equal(sourceMap.modules[0]?.structure[0]?.children[0]?.kind, "use");
   assert.equal(sourceMap.modules[0]?.structure[0]?.children[0]?.inputs?.[0]?.name, "title");
-  const rejection = [...first.documents.values()].flatMap((document) =>
-    validateDocument(document, { languageVersion: "0.3", allowUnresolved: true }).diagnostics);
-  assert.ok(rejection.some((diagnostic) =>
-    diagnostic.code === "MYL4090"
-    && diagnostic.message.includes("static component checking")));
+  assert.deepEqual(validateProject(first).diagnostics, []);
 });
 
 test("reports the complete canonical module cycle", async () => {

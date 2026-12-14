@@ -1,10 +1,12 @@
 import {
+  validateProject,
   findMyelinConstruct,
   formatMyelin,
   loadProject,
   MYELIN_CONSTRUCTS,
   parseMyelin,
   sortProjectDiagnostics,
+  typeName,
   validateDocument,
   type Diagnostic as MyelinDiagnostic,
   type LanguageVersion,
@@ -42,6 +44,7 @@ export async function getProjectDiagnostics(
     ...project.diagnostics,
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion: "0.3" }).diagnostics),
+    ...validateProject(project).diagnostics,
   ]);
   const byFile = new Map<string, Diagnostic[]>();
   for (const diagnostic of diagnostics) {
@@ -53,8 +56,12 @@ export async function getProjectDiagnostics(
   return byFile;
 }
 
-export function getCompletions(): CompletionItem[] {
-  return MYELIN_CONSTRUCTS.map((construct) => ({
+export function getCompletions(
+  document?: TextDocument,
+  position?: Position,
+  languageVersion: LanguageVersion = "0.1",
+): CompletionItem[] {
+  const shared = MYELIN_CONSTRUCTS.map((construct) => ({
     label: construct.label,
     kind: construct.snippet ? CompletionItemKind.Snippet : CompletionItemKind.Keyword,
     detail: construct.detail,
@@ -62,13 +69,67 @@ export function getCompletions(): CompletionItem[] {
     insertText: construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
+  if (!document || !position || languageVersion !== "0.3") return shared;
+  const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
+  if (!parsed.document) return shared;
+  const localComponents = parsed.document.components.map((component) => ({
+    label: component.name,
+    kind: CompletionItemKind.Class,
+    detail: "Local Myelin component",
+    documentation: {
+      kind: MarkupKind.Markdown,
+      value: componentContractMarkdown(component),
+    },
+    insertText: component.name,
+    insertTextFormat: InsertTextFormat.PlainText,
+  }));
+  const use = findUseAt(parsed.document.structure, document.offsetAt(position));
+  if (!use) return [...shared, ...localComponents];
+  const component = parsed.document.components.find((candidate) => candidate.name === use.component);
+  if (!component) return [...shared, ...localComponents];
+  const supplied = new Set(use.inputs.map((input) => input.name));
+  const handled = new Set(use.handlers.map((handler) => handler.event));
+  const filled = new Set(use.slots.map((slot) => slot.name));
+  return [
+    ...shared,
+    ...localComponents,
+    ...component.inputs.filter((input) => !supplied.has(input.name)).map((input) => ({
+      label: input.name,
+      kind: CompletionItemKind.Property,
+      detail: `${input.defaultValue ? "Optional" : "Required"} input: ${typeName(input.valueType)}`,
+      insertText: `input ${input.name} = \${1:value}`,
+      insertTextFormat: InsertTextFormat.Snippet,
+    })),
+    ...component.events.filter((event) => !handled.has(event.name)).map((event) => ({
+      label: event.name,
+      kind: CompletionItemKind.Event,
+      detail: `Event${event.payloadType ? `: ${typeName(event.payloadType)}` : ""}`,
+      insertText: `on ${event.name} action \${1:handler}`,
+      insertTextFormat: InsertTextFormat.Snippet,
+    })),
+    ...component.slots.filter((slot) => !filled.has(slot.name)).map((slot) => ({
+      label: slot.name,
+      kind: CompletionItemKind.Field,
+      detail: `Slot: structure ${slot.cardinality}`,
+      insertText: `slot ${slot.name}\n  \${1:content}`,
+      insertTextFormat: InsertTextFormat.Snippet,
+    })),
+  ];
 }
 
 export function getHover(document: TextDocument, position: Position): Hover | null {
   const range = tokenRangeAt(document, position);
   if (!range) return null;
   const construct = findMyelinConstruct(document.getText(range));
-  if (!construct) return null;
+  if (!construct) {
+    const parsed = parseMyelin(document.getText(), uriToFile(document.uri), "0.3");
+    const component = parsed.document?.components.find((candidate) => candidate.name === document.getText(range));
+    if (!component) return null;
+    return {
+      range,
+      contents: { kind: MarkupKind.Markdown, value: componentContractMarkdown(component) },
+    };
+  }
   return {
     range,
     contents: {
@@ -76,6 +137,32 @@ export function getHover(document: TextDocument, position: Position): Hover | nu
       value: `**${construct.label}** — ${construct.detail}\n\n${construct.documentation}`,
     },
   };
+}
+
+function componentContractMarkdown(component: import("myelin").ComponentDeclaration): string {
+  const inputs = component.inputs.map((input) =>
+    `- \`${input.name}: ${typeName(input.valueType)}\`${input.defaultValue ? " (optional)" : " (required)"}`);
+  const slots = component.slots.map((slot) => `- \`${slot.name}: structure ${slot.cardinality}\``);
+  const events = component.events.map((event) =>
+    `- \`${event.name}${event.payloadType ? `: ${typeName(event.payloadType)}` : ""}\``);
+  return [
+    `**component ${component.name}**`,
+    inputs.length ? `\n**Inputs**\n${inputs.join("\n")}` : "",
+    slots.length ? `\n**Slots**\n${slots.join("\n")}` : "",
+    events.length ? `\n**Events**\n${events.join("\n")}` : "",
+  ].join("\n");
+}
+
+function findUseAt(
+  nodes: import("myelin").StructuralNode[],
+  offset: number,
+): import("myelin").ComponentUse | undefined {
+  for (const node of nodes) {
+    if (node.nodeKind === "use" && node.span.start.offset <= offset && offset <= node.span.end.offset) return node;
+    const nested = findUseAt(node.children, offset);
+    if (nested) return nested;
+  }
+  return undefined;
 }
 
 export function getFormattingEdits(document: TextDocument): TextEdit[] {

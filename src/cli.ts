@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDocument } from "./build.js";
+import { validateProject } from "./component-checker.js";
 import { findConfig, loadConfig } from "./config-loader.js";
 import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
@@ -116,6 +117,7 @@ async function checkCommand(file: string, allowUnresolved: boolean, languageVers
       ...project.diagnostics,
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved, languageVersion }).diagnostics),
+      ...validateProject(project).diagnostics,
     ]);
     if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
       throw new MyelinError("Myelin project validation failed.", diagnostics);
@@ -216,6 +218,7 @@ async function buildCommand(
       ...project.diagnostics,
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved: true, languageVersion: "0.3" }).diagnostics),
+      ...validateProject(project).diagnostics,
     ]);
     if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
       throw new MyelinError("Myelin project graph failed.", diagnostics);

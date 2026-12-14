@@ -42,7 +42,10 @@ documents.onDidClose((event) => {
   void connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
 });
 
-connection.onCompletion(() => getCompletions());
+connection.onCompletion((params) => {
+  const document = documents.get(params.textDocument.uri);
+  return getCompletions(document, params.position, languageVersion);
+});
 connection.onHover((params) => {
   const document = documents.get(params.textDocument.uri);
   return document ? getHover(document, params.position) : null;

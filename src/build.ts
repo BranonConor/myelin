@@ -27,6 +27,19 @@ export async function buildDocument(
     languageVersion: document.languageVersion,
   });
   if (!validation.valid) throw new MyelinError("Myelin validation failed.", validation.diagnostics);
+  if (
+    document.languageVersion === "0.3"
+    && (document.components.length > 0 || containsComposition(document.structure))
+  ) {
+    throw new MyelinError("Myelin 0.3 component execution is not implemented.", [
+      errorDiagnostic(
+        "MYL4090",
+        "This 0.3 project passed static component checking, but component rendering, event delivery, and keyed DOM identity require the next runtime slice.",
+        document.span,
+        "Use `myelin check` for static validation; build remains fail-closed until runtime support lands.",
+      ),
+    ]);
+  }
   const program = materializeResolvedDocument(document, resolution);
   const outputs: BuildOutput[] = [];
 
@@ -39,9 +52,15 @@ export async function buildDocument(
       await mkdir(path.dirname(destination), { recursive: true });
       await writeFile(destination, file.content, "utf8");
     }
+
     outputs.push({ targetId: target.id, files: files.map((file) => path.join(outDir, file.path)) });
   }
   return outputs;
+}
+
+function containsComposition(nodes: MyelinDocument["structure"]): boolean {
+  return nodes.some((node) =>
+    ["use", "slot", "for"].includes(node.nodeKind) || containsComposition(node.children));
 }
 
 function generateTarget(

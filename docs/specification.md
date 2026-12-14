@@ -434,13 +434,16 @@ to later RFCs.
 
 ## 7. Components, composition, and modules
 
-**Proposed for language version 0.3; not yet implemented.** The complete
-proposed syntax, transaction ordering, identity, module graph, diagnostics,
-tooling, and conformance contract is defined by
-[RFC 0002](rfcs/0002-components-composition-and-modules.md). This section
-summarizes that contract for review. It MUST NOT be read as a claim that the
-RFC is accepted or that the current parser, checker, vanilla target, reviewer,
-formatter, or language server implements 0.3.
+**Current static semantics for language version 0.3; runtime deferred.** The
+complete accepted syntax, transaction ordering, identity, module graph,
+diagnostics, tooling, and conformance contract is defined by
+[RFC 0002](rfcs/0002-components-composition-and-modules.md). The parser,
+deterministic project graph, static checker, formatter, language-service
+diagnostics, source maps, and semantic-review classification implement the
+statically decidable 0.3 contract. Compilation remains fail-closed with
+`MYL4090` for executable component composition until component rendering,
+event delivery, local-state instances, slot projection, and keyed DOM identity
+are implemented.
 
 ### 7.1 Components and inputs
 

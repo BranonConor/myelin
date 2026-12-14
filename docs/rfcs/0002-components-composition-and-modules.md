@@ -1,6 +1,6 @@
 # RFC 0002: Components, composition, keyed lists, and modules
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Target:** Myelin language version 0.3, roadmap M2
 
