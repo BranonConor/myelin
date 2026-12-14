@@ -178,11 +178,11 @@ test("artifact files are bounded and malformed versions never leak payload value
     error instanceof ArtifactError && !error.message.includes("SENTINEL-PRIVATE-VALUE"));
 }));
 
-test("packaged CLI v2 check/status/resolve/approve/build are read-only and fail closed", async () => workspace(async (root) => {
+test("packaged CLI generates unapproved v2 proposals while acceptance commands remain fail closed", async () => workspace(async (root) => {
   const cli = path.resolve("dist/cli.js");
   await writeFile(path.join(root, "proposal.json"), canonicalJson(resolutionFixtures().proposal));
   for (const args of [
-    ["check", "app.myl"], ["resolve", "app.myl", "--artifact-version", "2"],
+    ["check", "app.myl"],
     ["build", "app.myl", "--allow-unresolved"], ["resolution", "approve", "app.myl"],
     ["resolution", "status", "app.myl"], ["review", "app.myl"],
   ]) {
@@ -193,7 +193,26 @@ test("packaged CLI v2 check/status/resolve/approve/build are read-only and fail 
     assert.ok(status.diagnostics.some(({ code }) => code === "MYL2210"));
   }
   assert.ok(!(await readdir(root)).includes("dist"));
-  assert.ok(!(await readdir(root)).includes(".myelin"));
+  const resolved = spawnSync(process.execPath, [cli, "resolve", "app.myl", "--artifact-version", "2", "--json"], {
+    cwd: root, encoding: "utf8",
+  });
+  assert.equal(resolved.status, 0, resolved.stderr);
+  const generated = JSON.parse(resolved.stdout) as { artifactVersion: number; disposition: string; proposal: string };
+  assert.equal(generated.artifactVersion, 2);
+  assert.equal(generated.disposition, "unapproved");
+  assert.match(generated.proposal, /^\.myelin\/resolutions\/[0-9a-f]{64}\/proposal\.json$/u);
+  assert.ok((await readdir(path.join(root, ".myelin/resolutions"))).length === 1);
+  const generatedStatus = spawnSync(process.execPath, [
+    cli, "resolution", "status", "app.myl", "--proposal", generated.proposal, "--json",
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(generatedStatus.status, 1, generatedStatus.stderr);
+  const inspected = JSON.parse(generatedStatus.stdout) as {
+    contextValid: boolean;
+    decisions: Array<{ retention: string; provenance: string[] }>;
+  };
+  assert.equal(inspected.contextValid, true);
+  assert.deepEqual(inspected.decisions.map((decision) => decision.retention), ["generated", "generated"]);
+  assert.ok(inspected.decisions.every((decision) => decision.provenance.length === 1));
   const badVersion = spawnSync(process.execPath, [cli, "resolve", "app.myl", "--artifact-version", "999", "--json"], { cwd: root, encoding: "utf8" });
   assert.match(badVersion.stdout, /MYL2200/);
 }));

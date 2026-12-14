@@ -197,6 +197,15 @@ const lockCard = (side) => \`
     <p><strong>Authored IDs:</strong> \${side.lockReview.stableIds.map(escapeHtml).join(", ") || "none (legacy)"}</p>
     \${side.lockReview.proposalDigest ? '<p><strong>Proposal digest:</strong> ' + escapeHtml(side.lockReview.proposalDigest) + '</p>' : ''}
     <p><strong>Provenance:</strong> \${escapeHtml(side.lockReview.provenance)}</p>
+    \${side.lockReview.contextProfile ? '<p><strong>Context profile:</strong> ' + escapeHtml(side.lockReview.contextProfile) + '</p>' : ''}
+    \${(side.lockReview.v2Decisions || []).map((decision) => \`
+      <article class="card">
+        <h4>\${escapeHtml(decision.intent)} · \${escapeHtml(decision.schema)}</h4>
+        <p><strong>Disposition:</strong> \${escapeHtml(decision.retention)}</p>
+        <p><strong>Direct context:</strong> <code>\${escapeHtml(decision.directContextDigest)}</code></p>
+        <p><strong>Transitive context:</strong> <code>\${escapeHtml(decision.transitiveContextDigest)}</code></p>
+        <p><strong>Provenance:</strong> \${decision.provenance.map(escapeHtml).join(", ") || "missing"}</p>
+      </article>\`).join("")}
     <p><strong>Not verified:</strong> \${side.lockReview.unsupportedMetadata.join(", ")}</p>
   </div>\`;
 document.querySelector("#lock-summary").innerHTML = lockCard(review.base) + lockCard(review.proposed);

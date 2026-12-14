@@ -723,8 +723,8 @@ repository-verifiable approval.
 ### 9.4 Proposed resolution artifact
 
 **Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slice 1 foundations implemented,
-later acceptance protocols Proposed.** The source-bound resolution
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-2 implemented,
+later trust/acceptance protocols Proposed.** The source-bound resolution
 artifact will additionally record:
 
 - language, schema, checker, and target-contract versions;
@@ -747,9 +747,10 @@ preview/build identity, migration, and conformance requirements. Its envelope
 uses `kind: "myelin-resolution-proposal"` and `artifactVersion: 2`; it is not
 RFC 0002's graph-only `lockVersion: 2`. The proposed 0.5 intent-ID syntax is
 not accepted in 0.1-0.4. Explicit 0.5 now supports authored-ID syntax, closed
-schemas, canonical hashes and read-only inspection under the
-[slice 1 contract](resolution-v2-foundation.md). Resolve, approval, preview and
-build remain fail-closed for v2. RFC acceptance does not implement all of M4.
+schemas, canonical hashes, conservative context/dependency graphs, bounded
+typed proposal generation and selective retention under the
+[slice 1-2 contract](resolution-v2-foundation.md). Approval, preview acceptance
+and build remain fail-closed for v2. RFC acceptance does not implement all of M4.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a
@@ -759,9 +760,9 @@ carry old approval into a changed proposal or exact build snapshot.
 
 ### 9.5 Staleness
 
-**Current.** Any source-byte change invalidates the whole lock.
+**Current for v1.** Any source-byte change invalidates the whole lock.
 
-**Proposed.** An artifact is stale when a bound source declaration, imported
+**Current for v2 decisions.** An artifact is stale when a bound source declaration, imported
 dependency, decision schema, allowed context, capability policy, resolver policy,
 compiler compatibility requirement, or approval requirement changes.
 Unrelated source edits MAY preserve decisions through per-intent digests, but
@@ -816,9 +817,11 @@ introduce capability-sensitive changes or accessibility exceptions.
 
 Current resolution checking rejects duplicate/unknown decisions, mismatched
 kind/prompt, unsafe CSS token values, and security-relevant authority keys.
-The slice-1 v2 reader additionally validates closed typed schemas, authored
-identity, graph/declaration/schema bindings and embedded decision references.
-It does not authenticate provenance, approval or retention.
+The v2 reader additionally validates closed typed schemas, authored identity,
+graph/declaration/schema bindings, complete context closures/digests and
+embedded decision/provenance references. The trusted extractor recomputes
+`conservative/1` policy/toolchain/authority roots. It does not authenticate
+producer provenance or approval.
 The legacy checker does not validate unknown element properties, duplicate
 design token names, legacy invariant expressions, accessibility requirement
 names, or complete WCAG conformance.

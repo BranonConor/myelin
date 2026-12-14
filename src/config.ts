@@ -87,6 +87,7 @@ export interface MyelinConfig {
     artifactVersion?: 1 | 2;
     projectId?: string;
     identityRegistry?: import("./resolution/contracts.js").IdentityRegistry;
+    dependencies?: Record<string, string[]>;
     lockDirectory?: string;
     provider: AgentProviderConfig;
     harness: AgentHarnessConfig;

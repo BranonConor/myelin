@@ -16,7 +16,9 @@ import type {
   UiElement,
 } from "../types.js";
 import { validateDocument } from "../validate.js";
-import { readResolutionArtifact, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "../resolution/artifact.js";
+import {
+  decisionDigest, readResolutionArtifact, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact,
+} from "../resolution/artifact.js";
 import { resolutionDigest } from "../resolution/canonical.js";
 import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 
@@ -67,6 +69,16 @@ export interface LockReview {
   provenance: string;
   unsupportedMetadata: string[];
   decisions: ResolutionDecision[];
+  contextProfile?: string;
+  dependencyGraph?: Array<{ intent: string; dependencies: string[] }>;
+  v2Decisions?: Array<{
+    intent: string;
+    schema: string;
+    directContextDigest: string;
+    transitiveContextDigest: string;
+    retention: "generated" | "retained" | "superseded";
+    provenance: string[];
+  }>;
 }
 
 export interface ReviewSide {
@@ -307,6 +319,9 @@ function createSide(
   const artifact = input.lock ? validateResolutionArtifact(input.lock) : undefined;
   const lock = artifact && "lockVersion" in artifact ? artifact : undefined;
   const proposal = artifact && "artifactVersion" in artifact ? artifact : undefined;
+  const proposalSourceCurrent = proposal
+    ? proposal.sourceGraph.modules.find((module) => module.path === proposal.entry)?.sourceHash === `sha256:${document.sourceHash}`
+    : false;
   const validation = validateDocument(document, {
     resolution: lock,
     allowUnresolved: !lock,
@@ -319,9 +334,33 @@ function createSide(
         present: Boolean(artifact), artifactVersion: proposal ? 2 : lock ? 1 : null,
         stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
         proposalDigest: proposal ? resolutionDigest("proposal", proposal) : undefined,
-        sourceStatus: "missing", approval: "Unapproved. V2 schema inspection is not source/context/trust verification.",
-        provenance: "Not verified; slice 1 is data-only.",
-        unsupportedMetadata: ["context verification", "producer trust", "approval", "exact preview/build"], decisions: [],
+        sourceStatus: proposal ? proposalSourceCurrent ? "current" : "stale" : "missing",
+        approval: "Unapproved. V2 context/decision validity is not producer trust or approval.",
+        provenance: proposal
+          ? `${proposal.provenance.length} observed, unsigned invocation record(s); producer trust is not verified.`
+          : "No proposal provenance.",
+        unsupportedMetadata: ["producer trust", "approval", "exact preview/build"], decisions: [],
+        contextProfile: proposal?.contextProfile,
+        dependencyGraph: proposal?.intents.map((intent) => ({
+          intent: intent.intentKey.authoredId,
+          dependencies: intent.contextRoots.filter((key) => key.startsWith("decision:"))
+            .map((key) => key.slice("decision:".length)),
+        })),
+        v2Decisions: proposal?.decisions.map((decision) => {
+          const digest = decisionDigest(decision);
+          return {
+            intent: decision.intentKey.authoredId,
+            schema: decision.schema,
+            directContextDigest: decision.directContextDigest,
+            transitiveContextDigest: decision.transitiveContextDigest,
+            retention: decision.lineage.some((entry) => entry.reason === "retained") ? "retained"
+              : decision.lineage.some((entry) => entry.reason === "superseded") ? "superseded" : "generated",
+            provenance: proposal.provenance.filter((entry) =>
+              entry.outputDecisionDigests.includes(digest)
+              || entry.retainedOrigins.some((origin) => origin.decisionDigest === digest))
+              .map((entry) => entry.invocationId),
+          };
+        }),
       },
       diagnostics: [...validation.diagnostics, v2Unavailable("preview")],
       config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,

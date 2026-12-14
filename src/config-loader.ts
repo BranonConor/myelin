@@ -100,7 +100,7 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   }
   if (value.resolution.artifactVersion === 2 || value.languageVersion === "0.5") {
     if (value.resolution.artifactVersion !== 2 || value.languageVersion !== "0.5") {
-      throw configError(file, 'Slice 1 requires both languageVersion "0.5" and resolution.artifactVersion 2; no legacy fallback.');
+      throw configError(file, 'Resolution v2 requires both languageVersion "0.5" and resolution.artifactVersion 2; no legacy fallback.');
     }
     try {
       parseSchema(uuidSchema, value.resolution.projectId);
@@ -109,6 +109,19 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
     } catch (error) {
       if (!(error instanceof ArtifactError)) throw error;
       throw new MyelinError("Invalid v2 project identity.", [artifactDiagnostic(error)]);
+    }
+    if (value.resolution.dependencies !== undefined) {
+      if (!isRecord(value.resolution.dependencies)) {
+        throw configError(file, "`resolution.dependencies` must map authored IDs to arrays of authored IDs.");
+      }
+      for (const [owner, dependencies] of Object.entries(value.resolution.dependencies)) {
+        if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(owner)
+          || !Array.isArray(dependencies)
+          || dependencies.some((dependency) =>
+            typeof dependency !== "string" || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(dependency))) {
+          throw configError(file, "`resolution.dependencies` contains an invalid authored ID or dependency list.");
+        }
+      }
     }
   }
   if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5") {

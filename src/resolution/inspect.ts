@@ -1,4 +1,5 @@
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import type { MyelinConfig } from "../config.js";
 import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
@@ -7,10 +8,15 @@ import { errorDiagnostic, MyelinError } from "../diagnostics.js";
 import { loadProject } from "../project.js";
 import { validateDocument } from "../validate.js";
 import type { Diagnostic } from "../types.js";
-import { ArtifactError, resolutionDigest } from "./canonical.js";
-import { artifactDiagnostic, readResolutionArtifact, sortArtifactDiagnostics, v2Unavailable, type ArtifactDiagnostic } from "./artifact.js";
+import { ArtifactError, rawDigest, resolutionDigest } from "./canonical.js";
+import {
+  artifactDiagnostic, decisionDigest, readResolutionArtifact, sortArtifactDiagnostics, v2Unavailable,
+  type ArtifactDiagnostic,
+} from "./artifact.js";
 import { checkProposalSource, createIntentInventory, loadIntentIndex } from "./identity.js";
-import type { IntentKey, IntentRecord } from "./contracts.js";
+import type { IntentKey, IntentRecord, ResolutionDecisionV2 } from "./contracts.js";
+import { assessProposalStaleness, verifyProposalContext } from "./context.js";
+import { createDefaultToolchain, materializeResolutionV2, type ResolutionResolverV2 } from "./generation.js";
 
 export interface ResolutionStatusDiagnostic extends Diagnostic {
   reason: string;
@@ -31,7 +37,24 @@ export interface ResolutionInspection {
   disposition: "legacy-unverified" | "unapproved" | "invalid";
   schemaValid: boolean | null;
   proposalDigest: string | null;
+  contextValid: boolean | null;
   intents: IntentRecord[];
+  decisions: Array<{
+    intentKey: IntentKey;
+    schema: ResolutionDecisionV2["schema"];
+    directContextDigest: string;
+    transitiveContextDigest: string;
+    dependencies: string[];
+    values: Record<string, unknown>;
+    effectiveValues: Record<string, unknown>;
+    overrides: string[];
+    retention: "generated" | "retained" | "superseded";
+    staleness: "current" | "retainable" | "stale";
+    invalidationReasons: string[];
+    dependencyPath: string[];
+    lineage: ResolutionDecisionV2["lineage"];
+    provenance: string[];
+  }>;
   diagnostics: ResolutionStatusDiagnostic[];
 }
 
@@ -44,7 +67,7 @@ export async function inspectResolution(
 ): Promise<ResolutionInspection> {
   const result: Omit<ResolutionInspection, "diagnostics"> & { diagnostics: Diagnostic[] } = {
     profile: "myelin-resolution-status/1", artifactVersion: null, disposition: "unapproved",
-    schemaValid: null, proposalDigest: null, intents: [], diagnostics: [],
+    schemaValid: null, proposalDigest: null, contextValid: null, intents: [], decisions: [], diagnostics: [],
   };
   const project = await loadProject(file, root, config?.languageVersion ?? "0.5");
   result.diagnostics.push(...project.diagnostics,
@@ -80,7 +103,78 @@ export async function inspectResolution(
       } else {
         result.artifactVersion = 2;
         result.proposalDigest = resolutionDigest("proposal", artifact);
-        checkProposalSource(artifact, project, config?.resolution.projectId ?? "");
+        let sourceCurrent = true;
+        try {
+          checkProposalSource(artifact, project, config?.resolution.projectId ?? "");
+        } catch (error) {
+          if (!(error instanceof ArtifactError)) throw error;
+          sourceCurrent = false;
+          result.diagnostics.push(artifactDiagnostic(error));
+        }
+        let staleness = new Map<string, ReturnType<typeof assessProposalStaleness>[number]>();
+        if (artifact.contextProfile === "conservative/1" && config) {
+          let packageLockDigest: string;
+          try {
+            packageLockDigest = rawDigest(await readFile(path.join(root, "package-lock.json")));
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+            packageLockDigest = resolutionDigest("toolchain", { packageLock: "missing" });
+          }
+          const resolverIdentity = artifact.provenance[0]?.resolverAdapter ?? {
+            id: "unknown", version: "0", contentDigest: `sha256:${"0".repeat(64)}`,
+          };
+          const resolver: ResolutionResolverV2 = {
+            ...resolverIdentity,
+            deterministic: artifact.provenance.every((entry) => entry.model.kind === "not-applicable"),
+            async resolve() { throw new Error("Inspection never invokes a resolver."); },
+          };
+          const currentToolchain = createDefaultToolchain(resolver, packageLockDigest);
+          const assessed = assessProposalStaleness(artifact, project, config, sourceCurrent, currentToolchain);
+          staleness = new Map(assessed
+            .map((entry) => [entry.intentKey.authoredId, entry]));
+          result.contextValid = assessed.every((entry) => entry.state === "current");
+          if (result.contextValid) {
+            verifyProposalContext(artifact, project, config, currentToolchain);
+          } else if (sourceCurrent) {
+            result.diagnostics.push(artifactDiagnostic(new ArtifactError(
+              "/context",
+              "Current policy, authority, or toolchain context differs from the proposal.",
+              "MYL2213",
+            )));
+          }
+        }
+        const materialized = materializeResolutionV2(project, artifact);
+        result.decisions = artifact.decisions.map((decision) => {
+          const effective = materialized.decisions.filter((value) =>
+            value.intentKey.authoredId === decision.intentKey.authoredId);
+          const dependencyPrefix = "decision:";
+          const intent = artifact.intents.find((candidate) =>
+            candidate.intentKey.authoredId === decision.intentKey.authoredId)!;
+          const digest = decisionDigest(decision);
+          const origins = artifact.provenance.filter((entry) =>
+            entry.outputDecisionDigests.includes(digest)
+            || entry.retainedOrigins.some((origin) => origin.decisionDigest === digest));
+          const retained = decision.lineage.some((lineage) => lineage.reason === "retained");
+          const superseded = decision.lineage.some((lineage) => lineage.reason === "superseded");
+          const stale = staleness.get(decision.intentKey.authoredId);
+          return {
+            intentKey: decision.intentKey,
+            schema: decision.schema,
+            directContextDigest: decision.directContextDigest,
+            transitiveContextDigest: decision.transitiveContextDigest,
+            dependencies: intent.contextRoots.filter((key) => key.startsWith(dependencyPrefix))
+              .map((key) => key.slice(dependencyPrefix.length)),
+            values: decision.values,
+            effectiveValues: Object.fromEntries(effective.map((value) => [value.token, value.effective])),
+            overrides: effective.filter((value) => value.overridden).map((value) => value.token),
+            retention: retained ? "retained" as const : superseded ? "superseded" as const : "generated" as const,
+            staleness: stale?.state ?? (sourceCurrent ? "current" as const : "stale" as const),
+            invalidationReasons: stale?.reasons ?? (sourceCurrent ? [] : ["source-graph-changed"]),
+            dependencyPath: stale?.dependencyPath ?? [],
+            lineage: decision.lineage,
+            provenance: origins.map((entry) => entry.invocationId),
+          };
+        });
       }
     } catch (error) {
       if (error instanceof ArtifactError) {
@@ -110,7 +204,8 @@ export async function inspectResolution(
         ? { projectId: config.resolution.projectId, authoredId: intent.authoredId } : null,
       sourceSpan: diagnostic.span ?? null, artifactPointer: schema.artifactPointer ?? null,
       expectedDigest: schema.expectedDigest ?? null, actualDigest: schema.actualDigest ?? null,
-      dependencyPath: [], remediation: diagnostic.hint ?? "Correct the indicated source or artifact; no v2 acceptance is available in slice 1.",
+      dependencyPath: schema.dependencyPath ?? [],
+      remediation: diagnostic.hint ?? "Correct the indicated source or artifact; v2 approval/build acceptance remains fail-closed.",
       disposition: diagnostic.code === "MYL2210" ? "unapproved" : "invalid",
     };
   }) };

@@ -16,6 +16,7 @@ import {
   getHover,
   getProjectCompletions,
   getProjectDiagnostics,
+  getResolutionCodeLenses,
   getReferences,
 } from "./features.js";
 
@@ -49,6 +50,7 @@ connection.onInitialize(async (params) => {
     hoverProvider: true,
     definitionProvider: true,
     referencesProvider: true,
+    codeLensProvider: { resolveProvider: false },
     documentFormattingProvider: true,
   },
     serverInfo: {
@@ -91,6 +93,10 @@ connection.onReferences((params) => {
     ? getReferences(document, params.position, projectEntry, projectRoot, languageVersion)
     : [];
 });
+connection.onCodeLens(() =>
+  projectRoot && projectEntry && projectConfig
+    ? getResolutionCodeLenses(projectEntry, projectRoot, projectConfig)
+    : []);
 
 async function publishDiagnostics(document: TextDocument): Promise<void> {
   if (projectRoot && projectEntry) {

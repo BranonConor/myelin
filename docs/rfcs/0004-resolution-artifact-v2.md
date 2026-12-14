@@ -1,6 +1,6 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slice 1 foundation implemented, M4 incomplete
+**Status:** Accepted; slices 1-2 implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 

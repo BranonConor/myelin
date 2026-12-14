@@ -51,6 +51,12 @@
         "path": "./syntaxes/myelin.tmLanguage.json"
       }
     ],
+    "commands": [
+      {
+        "command": "myelin.showResolutionStatus",
+        "title": "Myelin: Show Resolution Intent Status"
+      }
+    ],
     "configuration": {
       "title": "Myelin",
       "properties": {
@@ -64,7 +70,7 @@
             "0.5"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and v2 schema inspection only; resolve/approval/build remain unavailable."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs, bounded v2 proposals, context/dependency status and selective retention; approval/build remain unavailable."
         },
         "myelin.trace.server": {
           "type": "string",

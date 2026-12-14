@@ -169,9 +169,10 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete slice-1 example and migration guidance](resolution-v2-foundation.md).
-This opt-in enables authored-ID checking and artifact inspection, not deployable
-builds. V2 resolve/approval/build fails closed even with `--allow-unresolved`;
+See the [complete v2 slice 1-2 example and migration guidance](resolution-v2-foundation.md).
+This opt-in enables authored-ID checking, bounded proposal generation and
+context/dependency inspection, not deployable builds. V2 approval/build fails
+closed even with `--allow-unresolved`;
 no legacy lock can satisfy it. Omitting these settings preserves 0.1-0.4 behavior.
 
 ## Targets

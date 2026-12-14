@@ -4,6 +4,8 @@ import {
   formatMyelin,
   loadProject,
   loadIntentIndex,
+  createIntentDependencyGraph,
+  createIntentInventory,
   MYELIN_CONSTRUCTS,
   parseMyelin,
   sortProjectDiagnostics,
@@ -20,6 +22,7 @@ import {
   InsertTextFormat,
   MarkupKind,
   type CompletionItem,
+  type CodeLens,
   type Diagnostic,
   type Hover,
   type Location,
@@ -63,7 +66,38 @@ export async function getProjectDiagnostics(
     entries.push(toLspDiagnostic(diagnostic));
     byFile.set(file, entries);
   }
+
   return byFile;
+}
+
+export async function getResolutionCodeLenses(
+  entryFile: string,
+  projectRoot: string,
+  config: MyelinConfig,
+): Promise<CodeLens[]> {
+  if (config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2 || !config.resolution.projectId) return [];
+  const project = await loadProject(entryFile, projectRoot, "0.5");
+  const intents = createIntentInventory(project, config.resolution.projectId);
+  const graph = createIntentDependencyGraph(intents, config.resolution.dependencies);
+  return intents.map((intent) => {
+    const source = project.entry.softIntents.find((candidate) =>
+      candidate.authoredId === intent.intentKey.authoredId)!;
+    const dependencies = graph.dependencies.get(intent.intentKey.authoredId) ?? [];
+    return {
+      range: spanToRange(source.idSpan ?? source.span),
+      command: {
+        title: `Resolution v2: ${intent.schema} · ${dependencies.length ? `depends on ${dependencies.join(", ")}` : "independent"} · unapproved`,
+        command: "myelin.showResolutionStatus",
+        arguments: [{
+          intentKey: intent.intentKey,
+          schema: intent.schema,
+          intentDigest: intent.intentDigest,
+          dependencies,
+          approval: "unavailable-fail-closed",
+        }],
+      },
+    };
+  });
 }
 
 export async function getProjectCompletions(
@@ -234,7 +268,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     const intent = parsed.document?.softIntents.find((intent) => intent.authoredId === document.getText(range));
     if (intent) return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Context and approval do not follow identity. V2 resolve/approval/build is unavailable in slice 1. Unsaved buffers are candidates only.` },
+      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Slice 2 supports bounded proposal generation, direct/transitive context digests, dependency invalidation and selective decision retention. Retained never means approved; approval and build remain fail-closed. Unsaved buffers are candidates only.` },
     };
   }
   const construct = findMyelinConstruct(document.getText(range));
