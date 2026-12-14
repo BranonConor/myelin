@@ -15,17 +15,17 @@ float field(vec2 p) {
   vec2 m = (pointer * 2.0 - 1.0);
   m.x *= resolution.x / resolution.y;
   float wave = length(q - m * .56);
-  wave += sin(q.x * 2.4 + time * .24) * .09;
-  wave += sin(q.y * 3.1 - time * .19) * .06;
-  wave += sin((q.x + q.y) * 4.0 + time * .13) * .035;
-  wave += sin((q.x - q.y) * 3.2 - time * .16) * .03;
+  wave += sin(q.x * 2.4 + time * .36) * .09;
+  wave += sin(q.y * 3.1 - time * .29) * .06;
+  wave += sin((q.x + q.y) * 4.0 + time * .22) * .035;
+  wave += sin((q.x - q.y) * 3.2 - time * .26) * .03;
   return wave;
 }
 
 void main() {
   vec2 p = (gl_FragCoord.xy / resolution) * 2.0 - 1.0;
   float f = field(p);
-  float bands = abs(fract(f * 9.0 - time * .045) - .5);
+  float bands = abs(fract(f * 9.0 - time * .075) - .5);
   float line = 1.0 - smoothstep(.2, .27, bands);
   float halo = exp(-2.2 * length(p - (pointer * 2.0 - 1.0) * .45));
   float vignette = smoothstep(1.45, .2, length(p));

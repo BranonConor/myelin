@@ -66,7 +66,13 @@ async function initializeRenderer() {
   });
   if (selection === "static") {
     canvas.hidden = true;
-    status.textContent = reducedMotion.matches ? "Reduced-motion contour" : "Static contour system";
+    const constrained = reducedMotion.matches || power.saveData || power.lowPower;
+    document.documentElement.classList.toggle("contour-paused", constrained);
+    status.textContent = reducedMotion.matches
+      ? "Reduced-motion contour"
+      : power.saveData || power.lowPower
+        ? "Low-power contour"
+        : "CSS contour field";
     return;
   }
   try {
