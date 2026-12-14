@@ -102,10 +102,10 @@ remains the default compatibility mode.
 **Design contract:**
 [RFC 0002: Components, composition, keyed lists, and modules](rfcs/0002-components-composition-and-modules.md).
 
-**Status:** In progress for explicit language version 0.3. The accepted module
-graph, checker, static component runtime, slots, conditional lifecycle, and
-typed event delivery are Current. Dynamic keyed-list identity/reconciliation
-and complete M2 product-surface conformance remain.
+**Status:** Current for explicit language version 0.3. The accepted module
+graph, checker, component runtime, slots, conditional lifecycle, typed event
+delivery, dynamic keyed-list identity/reconciliation, graph-aware artifacts,
+and browser-observable identity conformance are implemented.
 
 **Scope**
 

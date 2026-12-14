@@ -1,0 +1,11 @@
+app "Duplicate initialization"
+  import { TaskRow } from "./task-row.myl"
+  structure
+    screen home
+      list tasksList
+        for task in tasks key if collide then "same" else task.id
+          use TaskRow row
+            input task = task
+  state
+    collide: boolean = true
+    tasks: list<record { id: string, title: string, tags: list<string> }> = [{ id: "a", title: "Alpha", tags: [] }, { id: "b", title: "Beta", tags: [] }]

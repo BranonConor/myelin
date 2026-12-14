@@ -434,18 +434,17 @@ to later RFCs.
 
 ## 7. Components, composition, and modules
 
-**Current static semantics and static-composition runtime for language version
-0.3; keyed runtime deferred.** The
+**Current semantics and component runtime for language version 0.3.** The
 complete accepted syntax, transaction ordering, identity, module graph,
 diagnostics, tooling, and conformance contract is defined by
 [RFC 0002](rfcs/0002-components-composition-and-modules.md). The parser,
 deterministic project graph, static checker, formatter, language-service
 diagnostics, source maps, and semantic-review classification implement the
-statically decidable 0.3 contract. The vanilla runtime executes non-list/static
+statically decidable 0.3 contract. The vanilla runtime executes
 component composition, private local state, input/default evaluation, named
 slot projection, conditional lifecycle, invariants, and typed FIFO events with
-separate atomic handler transactions. Compilation remains fail-closed with
-`MYL4090` only when dynamic keyed-list identity or reconciliation is required.
+separate atomic handler transactions, plus dynamic keyed-list evaluation and
+identity-preserving reconciliation.
 
 ### 7.1 Components and inputs
 
@@ -490,7 +489,7 @@ declared event.
 
 ### 7.4 Lists
 
-**Current checker contract; runtime deferred.** List rendering uses `for <item> in <list> key
+**Current.** List rendering uses `for <item> in <list> key
 <expression>` and exactly one structural root. Keys are mandatory,
 non-optional strings or finite numbers, and unique among siblings for a
 render. Semantic identity, component local state, DOM nodes, focus, and
@@ -503,6 +502,16 @@ During initialization they prevent the first interactive render and dispatch
 the redacted evaluation-failure event with `action: "initialize"`.
 Empty states use ordinary conditions. Multi-root keyed fragments remain
 deferred.
+
+Runtime identity is derived from the canonical loop source identity, enclosing
+component/key identity, and the typed scalar key. Public DOM, trace, manifest,
+and source-map surfaces expose only source-derived IDs and opaque key/instance
+segments; raw keys and private component state are not copied into them.
+Retained keys reuse and move the existing DOM objects. New keys initialize,
+removed keys tear down, and a later reappearance initializes a new identity.
+The same contract composes recursively for nested keyed lists and component
+uses. Wrapper-free and multi-root keyed fragments remain fail-closed checker
+errors until a later RFC.
 
 ### 7.5 Modules
 

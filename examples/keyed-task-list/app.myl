@@ -1,0 +1,16 @@
+app "Keyed task list"
+  import { TaskRow } from "./task-row.myl"
+  structure
+    screen home
+      heading title "Keyed task list" level 1
+      list tasksList
+        for task in tasks key task.id
+          use TaskRow row
+            input task = task
+  state
+    tasks: list<record { id: string, title: string }> = [{ id: "a", title: "First" }, { id: "b", title: "Second" }]
+  behavior
+    action reorder
+      set tasks = [{ id: "b", title: "Second" }, { id: "a", title: "First" }]
+    action prepend
+      set tasks = [{ id: "c", title: "New" }, { id: "b", title: "Second" }, { id: "a", title: "First" }]

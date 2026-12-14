@@ -62,7 +62,7 @@ class InvariantFailure extends Error {
   constructor(code, invariant, action) { super(code); this.code = code; this.invariant = invariant; this.action = action; }
 }
 const clone = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-let committed = { appState: clone(initialAppState), instances: {} };
+let committed = { appState: clone(initialAppState), instances: {}, keyed: {} };
 const finite = (value) => { if (!Number.isFinite(value)) throw new EvaluationFailure(); return value; };
 const equal = (left, right) => {
   if (typeof left === "number" && typeof right === "number") return left === right;
@@ -136,12 +136,14 @@ function resolveComponent(moduleName, localName) {
 function valuesFor(scope, runtime) {
   if (scope.ownerId === "$app") return runtime.appState;
   const instance = runtime.instances[scope.ownerId];
+  if (!instance) throw new EvaluationFailure("MYLR4002");
   return { ...instance.inputs, ...instance.state };
 }
 function environmentFor(scope, runtime, beforeRuntime = runtime, afterRuntime = runtime, parameter) {
   const cache = new Map();
   const readFrom = (name, selectedRuntime) => {
     if (parameter && name === parameter.name) return parameter.value;
+    if (scope.bindings && name in scope.bindings) return scope.bindings[name];
     const values = valuesFor(scope, selectedRuntime);
     if (name in values) return values[name];
     const declaration = scope.derived.find((candidate) => candidate.name === name);
@@ -181,10 +183,29 @@ function createScope(ownerId, moduleName, definition, identityParent = ownerId) 
     derived: definition.derived,
     actions: definition.actions,
     invariants: definition.invariants,
+    bindings: {},
   };
 }
+function hashOpaque(value) {
+  let first = 0xcbf29ce484222325n;
+  let second = 0x84222325cbf29ce4n;
+  for (const character of value) {
+    const code = BigInt(character.codePointAt(0));
+    first = BigInt.asUintN(64, (first ^ code) * 0x100000001b3n);
+    second = BigInt.asUintN(64, (second ^ (code + 0x9dn)) * 0x100000001b3n);
+  }
+  return first.toString(36) + second.toString(36);
+}
 function instanceIdentity(parentIdentity, sourceId) {
-  return "i-" + sourceId + "-" + parentIdentity.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return "i-" + sourceId + "-" + hashOpaque(parentIdentity);
+}
+function canonicalKey(value) {
+  if (typeof value === "string") return "string:" + JSON.stringify(value);
+  if (typeof value === "number" && Number.isFinite(value)) return "number:" + String(value);
+  throw new EvaluationFailure("MYLR4003");
+}
+function keyedIdentity(loopIdentity, canonical) {
+  return "k-" + hashOpaque(loopIdentity + "\\u0000" + canonical);
 }
 function initializeInstance(runtime, identity, key, component, inputs, parentOwner, handlers) {
   const state = {};
@@ -209,7 +230,7 @@ function renderElement(node, scope, runtime, context) {
     property.name,
     property.expression ? evaluate(property.expression, environment) : property.value,
   ]));
-  const domId = scope.ownerId === "$app" ? node.id : scope.ownerId + "-" + node.id;
+  const domId = scope.identityParent === "$app" ? node.id : scope.identityParent + "-" + node.id;
   const attributes = [
     'id="' + escapeHtml(domId) + '"',
     'data-myelin-kind="' + node.kind + '"',
@@ -259,6 +280,49 @@ function renderUse(node, callerScope, runtime, context) {
   ]));
   return renderNodes(resolved.component.structure, scope, runtime, { ...context, slots });
 }
+function renderFor(node, scope, runtime, context) {
+  const source = evaluate(node.source, environmentFor(scope, runtime));
+  if (!Array.isArray(source)) throw new EvaluationFailure("MYLR4003");
+  const loopIdentity = "l-" + node.sourceId + "-" + hashOpaque(scope.identityParent);
+  const previous = context.beforeRuntime.keyed[loopIdentity] ?? [];
+  const next = [];
+  const seen = new Set();
+  let html = "";
+  for (const item of source) {
+    const itemScope = {
+      ...scope,
+      bindings: { ...scope.bindings, [node.item]: item },
+    };
+    const canonical = canonicalKey(evaluate(node.key, environmentFor(itemScope, runtime)));
+    if (seen.has(canonical)) throw new EvaluationFailure("MYLR4001");
+    seen.add(canonical);
+    next.push(canonical);
+    const identity = keyedIdentity(loopIdentity, canonical);
+    itemScope.identityParent = identity;
+    html += renderNodes(node.children, itemScope, runtime, context);
+  }
+  for (let index = 0; index < next.length; index += 1) {
+    const canonical = next[index];
+    const previousIndex = previous.indexOf(canonical);
+    context.keyedOps.push({
+      type: previousIndex < 0 ? "keyed-create" : previousIndex === index ? "keyed-retain" : "keyed-move",
+      loop: loopIdentity,
+      identity: keyedIdentity(loopIdentity, canonical),
+    });
+  }
+  for (const canonical of previous) {
+    if (!seen.has(canonical)) {
+      context.keyedOps.push({
+        type: "keyed-remove",
+        loop: loopIdentity,
+        identity: keyedIdentity(loopIdentity, canonical),
+      });
+    }
+  }
+  runtime.keyed[loopIdentity] = next;
+  context.seenLoops.add(loopIdentity);
+  return html;
+}
 function renderNodes(nodes, scope, runtime, context) {
   let html = "";
   for (const node of nodes) {
@@ -274,7 +338,11 @@ function renderNodes(nodes, scope, runtime, context) {
       if (fill) html += renderNodes(fill.nodes, fill.scope, runtime, { ...context, slots: undefined });
       continue;
     }
-    throw new EvaluationFailure("MYLR4001");
+    if (node.nodeKind === "for") {
+      html += renderFor(node, scope, runtime, context);
+      continue;
+    }
+    throw new EvaluationFailure("MYLR4003");
   }
   return html;
 }
@@ -296,14 +364,23 @@ function evaluateAlwaysInvariants(runtime, beforeRuntime, actionName) {
   }
 }
 function renderRuntime(runtime, beforeRuntime, actionName) {
-  const context = { seen: new Set(), slots: undefined };
+  const context = {
+    seen: new Set(),
+    seenLoops: new Set(),
+    keyedOps: [],
+    beforeRuntime,
+    slots: undefined,
+  };
   const appScope = createScope("$app", program.entryModule, program.app);
   const html = renderNodes(program.app.structure, appScope, runtime, context);
   for (const identity of Object.keys(runtime.instances)) {
     if (!context.seen.has(identity)) delete runtime.instances[identity];
   }
+  for (const identity of Object.keys(runtime.keyed)) {
+    if (!context.seenLoops.has(identity)) delete runtime.keyed[identity];
+  }
   evaluateAlwaysInvariants(runtime, beforeRuntime, actionName);
-  return html;
+  return { html, keyedOps: context.keyedOps };
 }
 function dispatch(type, detail) {
   if (typeof root.dispatchEvent !== "function") return;
@@ -342,6 +419,9 @@ function reconcileChildren(currentParent, desiredParent) {
       if (retained) {
         currentParent.insertBefore(retained, current ?? null);
         current = retained;
+      } else {
+        currentParent.insertBefore(desired.cloneNode(true), current ?? null);
+        continue;
       }
     }
     if (!current) currentParent.appendChild(desired.cloneNode(true));
@@ -352,6 +432,10 @@ function reconcileChildren(currentParent, desiredParent) {
 function applyRender(html) {
   const active = document.activeElement;
   const activeId = active?.id;
+  const focusAncestors = [];
+  for (let node = active?.parentElement; node && node !== root; node = node.parentElement) {
+    if (node.id) focusAncestors.push(node.id);
+  }
   if (typeof document.createElement === "function" && root.childNodes) {
     const template = document.createElement("template");
     template.innerHTML = html;
@@ -368,7 +452,10 @@ function applyRender(html) {
   document.documentElement.dataset.myelinRenderCount = String(renderCount);
   if (active && !document.contains?.(active)) {
     const replacement = activeId ? document.getElementById?.(activeId) : undefined;
-    (replacement?.matches?.("button,input,[tabindex]:not([tabindex='-1'])") ? replacement : root).focus?.();
+    const ancestor = focusAncestors
+      .map((id) => document.getElementById?.(id))
+      .find((node) => node?.matches?.("button,input,[tabindex]:not([tabindex='-1'])"));
+    (replacement?.matches?.("button,input,[tabindex]:not([tabindex='-1'])") ? replacement : ancestor ?? root).focus?.();
   }
 }
 function actionDefinition(ownerId, runtime, name) {
@@ -409,7 +496,7 @@ function execute(ownerId, name, payload) {
         else target[step.state] = clone(evaluate(step.value, environmentFor(resolved.scope, working, before, working, parameter)));
       }
     }
-    const html = renderRuntime(working, before, name);
+    const rendered = renderRuntime(working, before, name);
     for (const invariant of resolved.scope.invariants) {
       if (invariant.class === "after" && invariant.action === name
         && !evaluate(invariant.expression, environmentFor(resolved.scope, working, before, working, parameter))) {
@@ -417,8 +504,9 @@ function execute(ownerId, name, payload) {
       }
     }
     committed = working;
-    applyRender(html);
+    applyRender(rendered.html);
     trace.push({ type: "transaction-commit", owner: ownerId, action: name });
+    trace.push(...rendered.keyedOps);
     for (const event of buffered) {
       trace.push({ type: "event-queued", emitter: event.emitter, event: event.event });
     }
@@ -465,9 +553,10 @@ document.addEventListener("click", (event) => {
 });
 try {
   const initial = clone(committed);
-  const html = renderRuntime(initial, committed, "initialize");
+  const rendered = renderRuntime(initial, committed, "initialize");
   committed = initial;
-  applyRender(html);
+  applyRender(rendered.html);
+  trace.push(...rendered.keyedOps);
 } catch (error) {
   if (error instanceof InvariantFailure) dispatch("myelin:invariant-violation", { code: error.code, invariant: error.invariant, action: "initialize" });
   else if (error instanceof EvaluationFailure) dispatch("myelin:evaluation-failure", { code: error.code, action: "initialize" });

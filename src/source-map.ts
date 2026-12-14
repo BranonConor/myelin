@@ -106,6 +106,8 @@ function mapNode(node: StructuralNode, modulePath: string, parentTemplate: strin
   const generatedEntityId = sourceIdentity(node, modulePath);
   const instancePathTemplate = node.nodeKind === "use"
     ? `${parentTemplate}/${generatedEntityId}`
+    : node.nodeKind === "for"
+      ? `${parentTemplate}/${generatedEntityId}/{opaque-key}`
     : undefined;
   const base = {
     kind: node.nodeKind,

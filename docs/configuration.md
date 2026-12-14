@@ -58,8 +58,8 @@ or optional values.
 
 `languageVersion: "0.3"` additionally enables deterministic modules,
 components, private local state, named structural slots, conditional component
-lifecycle, and typed FIFO events. Dynamic keyed `for` execution remains
-fail-closed with `MYL4090`.
+lifecycle, typed FIFO events, and mandatory-key list rendering with stable
+component and DOM identity.
 
 The selected version is included in the manifest and target configuration
 identity. The VS Code extension defaults diagnostics to `0.1`; set

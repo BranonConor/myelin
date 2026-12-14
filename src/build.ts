@@ -6,7 +6,7 @@ import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
 import type { GeneratedFile } from "./targets/types.js";
 import { VanillaBackend } from "./targets/vanilla.js";
-import type { MyelinDocument, MyelinProject, ResolutionLock, StructuralNode } from "./types.js";
+import type { MyelinDocument, MyelinProject, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
 
 export interface BuildOutput {
@@ -54,17 +54,6 @@ export async function buildDocument(
       ),
     ]);
   }
-  const projectDocuments = project ? [...project.documents.values()] : [document];
-  if (document.languageVersion === "0.3" && projectDocuments.some(containsKeyedLists)) {
-    throw new MyelinError("Myelin 0.3 keyed-list execution is not implemented.", [
-      errorDiagnostic(
-        "MYL4090",
-        "Dynamic keyed-list execution is not implemented in this component-runtime slice.",
-        projectDocuments.find(containsKeyedLists)?.span ?? document.span,
-        "Remove the keyed `for` declaration or use `myelin check`; keyed identity and reconciliation land in the following runtime slice.",
-      ),
-    ]);
-  }
   const program = materializeResolvedDocument(document, resolution, project);
   const outputs: BuildOutput[] = [];
 
@@ -81,12 +70,6 @@ export async function buildDocument(
     outputs.push({ targetId: target.id, files: files.map((file) => path.join(outDir, file.path)) });
   }
   return outputs;
-}
-
-function containsKeyedLists(document: MyelinDocument): boolean {
-  const contains = (nodes: StructuralNode[]): boolean =>
-    nodes.some((node) => node.nodeKind === "for" || contains(node.children));
-  return contains(document.structure) || document.components.some((component) => contains(component.structure));
 }
 
 function generateTarget(
