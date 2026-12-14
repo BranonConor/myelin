@@ -5,6 +5,7 @@ import type {
   SourceSpan,
   StructuralNode,
 } from "./types.js";
+import { hashValue } from "./hash.js";
 
 export interface ProjectSourceMap {
   version: 3;
@@ -44,11 +45,13 @@ export interface ProjectSourceMapComponent {
 export interface ProjectSourceMapNode {
   kind: StructuralNode["nodeKind"];
   identity?: string;
+  generatedEntityId: string;
+  instancePathTemplate?: string;
   span: SourceSpan;
   keySpan?: SourceSpan;
   inputs?: Array<{ name: string; span: SourceSpan }>;
   handlers?: Array<{ event: string; action: string; span: SourceSpan }>;
-  slots?: Array<{ name: string; span: SourceSpan }>;
+  slots?: Array<{ name: string; span: SourceSpan; children: ProjectSourceMapNode[] }>;
   children: ProjectSourceMapNode[];
 }
 
@@ -76,14 +79,14 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
             span: item.span,
           })),
         })),
-        components: document.components.map(mapComponent),
-        structure: document.structure.map(mapNode),
+        components: document.components.map((component) => mapComponent(component, record.path)),
+        structure: document.structure.map((node) => mapNode(node, record.path, "$app")),
       };
     }),
   };
 }
 
-function mapComponent(component: ComponentDeclaration): ProjectSourceMapComponent {
+function mapComponent(component: ComponentDeclaration, modulePath: string): ProjectSourceMapComponent {
   return {
     name: component.name,
     exported: component.exported,
@@ -95,15 +98,22 @@ function mapComponent(component: ComponentDeclaration): ProjectSourceMapComponen
     derived: component.derived.map(({ name, span }) => ({ name, span })),
     actions: component.actions.map(({ name, span }) => ({ name, span })),
     invariants: component.invariants.map(({ id, span }) => ({ id, span })),
-    structure: component.structure.map(mapNode),
+    structure: component.structure.map((node) => mapNode(node, modulePath, `component:${component.name}`)),
   };
 }
 
-function mapNode(node: StructuralNode): ProjectSourceMapNode {
+function mapNode(node: StructuralNode, modulePath: string, parentTemplate: string): ProjectSourceMapNode {
+  const generatedEntityId = sourceIdentity(node, modulePath);
+  const instancePathTemplate = node.nodeKind === "use"
+    ? `${parentTemplate}/${generatedEntityId}`
+    : undefined;
   const base = {
     kind: node.nodeKind,
     span: node.span,
-    children: node.children.map(mapNode),
+    generatedEntityId,
+    ...(instancePathTemplate ? { instancePathTemplate } : {}),
+    children: node.children.map((child) =>
+      mapNode(child, modulePath, instancePathTemplate ?? parentTemplate)),
   };
   switch (node.nodeKind) {
     case "element":
@@ -120,7 +130,25 @@ function mapNode(node: StructuralNode): ProjectSourceMapNode {
         identity: node.id,
         inputs: node.inputs.map(({ name, span }) => ({ name, span })),
         handlers: node.handlers.map(({ event, action, span }) => ({ event, action, span })),
-        slots: node.slots.map(({ name, span }) => ({ name, span })),
+        slots: node.slots.map(({ name, span, children }) => ({
+          name,
+          span,
+          children: children.map((child) =>
+            mapNode(child, modulePath, instancePathTemplate ?? parentTemplate)),
+        })),
       };
   }
+}
+
+function sourceIdentity(node: StructuralNode, modulePath: string): string {
+  return hashValue({
+    module: modulePath,
+    kind: node.nodeKind,
+    identity: node.nodeKind === "element" || node.nodeKind === "use"
+      ? node.id
+      : node.nodeKind === "slot"
+        ? node.name
+        : node.span.start.offset,
+    offset: node.span.start.offset,
+  });
 }

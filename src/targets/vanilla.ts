@@ -12,6 +12,8 @@ import type {
   UiElement,
 } from "../types.js";
 import { evaluateInitialState } from "../validate.js";
+import { createProjectSourceMap } from "../source-map.js";
+import { renderComponentRuntime } from "./vanilla-component-runtime.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
 
 const defaultTokens: Record<string, Literal> = {
@@ -53,7 +55,16 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       "</html>",
       "",
     ].join("\n");
-    const semantics = program.document.languageVersion === "0.2"
+    const semantics = program.document.languageVersion === "0.3"
+      ? {
+          languageVersion: "0.3",
+          components: "static-runtime",
+          slots: "caller-owned-structural-projection",
+          events: "committed-fifo-separate-transactions",
+          keyedLists: "fail-closed",
+          transactions: "atomic-fifo-one-render",
+        }
+      : program.document.languageVersion === "0.2"
       ? {
           languageVersion: "0.2",
           typedExpressions: true,
@@ -80,14 +91,19 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           sourceHash: program.document.sourceHash,
           compiler: compilerIdentity,
           source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
+          project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
-          semanticSupport: program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
+          semanticSupport: program.document.languageVersion === "0.3"
+            ? "static-components-slots-events"
+            : program.document.languageVersion === "0.2" ? "typed-core" : "legacy-core",
           resolutionHash: program.resolution ? hashValue(program.resolution) : null,
           target: config.id,
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           semantics: {
             ...semantics,
-            accessibility: program.document.accessibility
+            accessibility: program.document.languageVersion === "0.3"
+              ? componentAccessibility(program)
+              : program.document.accessibility
               ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
               : null,
           },
@@ -98,6 +114,17 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
   }
+
+}
+
+function componentAccessibility(program: ResolvedMyelin): object | null {
+  const documents = program.project ? [...program.project.documents.values()] : [program.document];
+  const requirements = [...new Set(documents.flatMap((document) => [
+    ...(document.accessibility?.requirements ?? []),
+    ...document.components.flatMap((component) => component.accessibility?.requirements ?? []),
+  ]))].sort();
+  const standard = program.document.accessibility?.standard ?? null;
+  return standard || requirements.length > 0 ? { standard, requirements } : null;
 }
 
 function createBuildEnvironment(program: ResolvedMyelin, state: Record<string, RuntimeValue>) {
@@ -190,6 +217,9 @@ ${responsive}
 }
 
 function renderScript(program: ResolvedMyelin, initialState: Record<string, RuntimeValue>): string {
+  if (program.document.languageVersion === "0.3") {
+    return renderComponentRuntime(program, initialState);
+  }
   const runtimeProgram = {
     languageVersion: program.document.languageVersion,
     structure: stripSpans(program.document.structure),
@@ -441,6 +471,9 @@ function portableSourceName(file: string): string {
 }
 
 function createSourceMap(program: ResolvedMyelin): object {
+  if (program.document.languageVersion === "0.3" && program.project) {
+    return createProjectSourceMap(program.project);
+  }
   const elements: Record<string, object> = {};
   const conditions: object[] = [];
   const bindings: object[] = [];

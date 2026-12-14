@@ -335,6 +335,7 @@ export interface ResolutionLock {
 export interface ResolvedMyelin {
   kind: "ResolvedMyelin";
   document: MyelinDocument;
+  project?: MyelinProject;
   resolution?: ResolutionLock;
   tokens: Record<string, Literal>;
 }

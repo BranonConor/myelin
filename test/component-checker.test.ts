@@ -46,7 +46,7 @@ test("validates component contracts with stable MYL4xxx diagnostics", async () =
   }
 });
 
-test("keeps statically valid 0.3 component projects fail-closed at build", async () => {
+test("keeps statically valid keyed 0.3 projects fail-closed at build", async () => {
   const project = await loadProject("app.myl", path.join(fixtures, "valid"), "0.3");
   assert.deepEqual(validateProject(project).diagnostics, []);
   const root = await mkdtemp(path.join(tmpdir(), "myelin-component-build-"));
@@ -58,11 +58,11 @@ test("keeps statically valid 0.3 component projects fail-closed at build", async
   };
   try {
     await assert.rejects(
-      buildDocument(project.entry, undefined, config, root, true),
+      buildDocument(project.entry, undefined, config, root, true, project),
       (error: unknown) => error instanceof MyelinError
         && error.diagnostics.some((diagnostic) =>
           diagnostic.code === "MYL4090"
-          && diagnostic.message.includes("passed static component checking")),
+          && diagnostic.message.includes("keyed-list")),
     );
   } finally {
     await rm(root, { recursive: true, force: true });
