@@ -94,14 +94,18 @@ test("animated contour field keeps visible organic motion", async () => {
   const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
   const main = await readFile(path.join(root, "site/src/main.js"), "utf8");
   for (const shader of [webgl, webgpu]) {
-    assert.match(shader, /time \* \.36/);
-    assert.match(shader, /time \* \.075/);
+    assert.match(shader, /time \* \.55/);
+    assert.match(shader, /time \* \.14/);
     assert.match(shader, /q\.x - q\.y|p\.x - p\.y/);
   }
   assert.match(css, /@keyframes contour-drift/);
-  assert.match(css, /animation: contour-drift 8s/);
+  assert.match(css, /animation: contour-drift 4\.8s/);
   assert.match(css, /\.contour-paused \.contour-fallback \{ animation: none; \}/);
+  assert.match(css, /\.motion-enabled \.contour-fallback \{ animation: contour-drift 4\.8s/);
   assert.match(main, /classList\.toggle\("contour-paused", constrained\)/);
+  assert.match(main, /localStorage\.getItem\("myelin-motion"\)/);
+  assert.match(main, /reducedMotion: reducedMotion\.matches && !forcedMotion/);
+  assert.match(main, /saveData: power\.saveData && !forcedMotion/);
 });
 
 async function digestDirectory(directory) {
