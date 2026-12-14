@@ -84,7 +84,7 @@ export const decisionSchema = union(
 );
 export const contextNodeSchema = object({
   key: opaque,
-  kind: union(...(["strict-source", "imported-source", "external-context", "decision", "schema", "policy", "toolchain", "authority"] as const).map(literal)),
+  kind: union(...(["strict-source", "imported-source", "import-edge", "external-context", "decision", "schema", "policy", "toolchain", "authority"] as const).map(literal)),
   payloadDigest: digestSchema,
   dependencies: set(opaque, 100000),
 });
@@ -257,6 +257,7 @@ export type PreviewV1 = Infer<typeof previewSchema>;
 export type VerificationReceipt = Infer<typeof receiptSchema>;
 export type WireArtifact = Infer<typeof wireArtifactSchema>;
 export type ContextNodeV1 = Infer<typeof contextNodeSchema>;
+export type PolicyDigests = Infer<typeof policyDigestsSchema>;
 export type ProvenanceV1 = Infer<typeof provenanceSchema>;
 export type ToolchainV2 = Infer<typeof toolchainSchema>;
 export type ProducerPayloadV1 = Infer<typeof producerPayloadSchema>;

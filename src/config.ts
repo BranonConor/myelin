@@ -79,6 +79,14 @@ export interface AgentHarnessConfig {
   command?: string;
 }
 
+export interface ResolutionExternalInput {
+  id: string;
+  mediaType: string;
+  storageId: string;
+  encoding: "raw" | "jcs";
+  digest: string;
+}
+
 export interface MyelinConfig {
   languageVersion?: import("./types.js").LanguageVersion;
   entries: string[];
@@ -87,6 +95,9 @@ export interface MyelinConfig {
     artifactVersion?: 1 | 2;
     projectId?: string;
     identityRegistry?: import("./resolution/contracts.js").IdentityRegistry;
+    dependencies?: Record<string, string[]>;
+    externalInputs?: Record<string, ResolutionExternalInput[]>;
+    contextPolicy?: PublicConfigValue;
     lockDirectory?: string;
     provider: AgentProviderConfig;
     harness: AgentHarnessConfig;

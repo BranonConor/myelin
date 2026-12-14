@@ -36,6 +36,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     clientOptions,
   );
   context.subscriptions.push(client);
+  context.subscriptions.push(vscode.commands.registerCommand("myelin.showResolutionStatus", async (status: unknown) => {
+    const document = await vscode.workspace.openTextDocument({
+      language: "json",
+      content: `${JSON.stringify(status, null, 2)}\n`,
+    });
+    await vscode.window.showTextDocument(document, { preview: true });
+  }));
   await client.start();
 }
 

@@ -21,9 +21,15 @@ import {
 } from "./resolver.js";
 import type { LanguageVersion } from "./types.js";
 import { validateDocument } from "./validate.js";
-import { ArtifactError } from "./resolution/canonical.js";
+import { ArtifactError, canonicalJson, resolutionDigest } from "./resolution/canonical.js";
 import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 import { inspectResolution } from "./resolution/inspect.js";
+import {
+  generateResolutionProposalV2,
+  loadConfiguredResolutionResolver,
+  MockResolverV2,
+  type ResolutionResolverV2,
+} from "./resolution/generation.js";
 
 interface Arguments {
   command?: string;
@@ -57,11 +63,57 @@ async function main(): Promise<void> {
     }
     const file = args.positional[0] ?? config?.entries[0];
     if (!file) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
+    if (operation === "resolve") {
+      if (!config || config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2) {
+        throw new MyelinError("V2 configuration required.", [
+          errorDiagnostic("MYL2200", "V2 resolve requires languageVersion 0.5, artifactVersion 2, project ID, and identity registry."),
+        ]);
+      }
+      const project = await loadProject(file, cwd, "0.5");
+      const resolver = await loadConfiguredResolutionResolver(config, cwd);
+      const proposal = await generateResolutionProposalV2(project, config, resolver, {
+        projectRoot: cwd,
+      });
+      const proposalPath = flagString(args, "output")
+        ? path.resolve(cwd, flagString(args, "output")!)
+        : defaultProposalPath(project.graph.entry, config, cwd);
+      await mkdir(path.dirname(proposalPath), { recursive: true });
+      await writeFile(proposalPath, canonicalJson(proposal), "utf8");
+      if (args.flags.has("json")) {
+        console.log(JSON.stringify({
+          artifactVersion: 2,
+          disposition: "unapproved",
+          proposalDigest: resolutionDigest("proposal", proposal),
+          proposal: path.relative(cwd, proposalPath),
+          decisions: proposal.decisions.map((decision) => ({
+            intentKey: decision.intentKey,
+            schema: decision.schema,
+            directContextDigest: decision.directContextDigest,
+            transitiveContextDigest: decision.transitiveContextDigest,
+            lineage: decision.lineage,
+          })),
+        }, null, 2));
+      } else {
+        console.log(`Generated unapproved v2 proposal with ${proposal.decisions.length} decision(s).`);
+        console.log(`Wrote ${path.relative(cwd, proposalPath)}`);
+        console.log("Approval, preview acceptance, materialization for build, and build remain fail-closed.");
+      }
+      return;
+    }
     const inspection = await inspectResolution(file, config, cwd, flagString(args, "proposal") ?? flagString(args, "lock"));
     if (args.flags.has("json")) console.log(JSON.stringify(inspection, null, 2));
     else {
       console.log(`Resolution artifact: ${inspection.artifactVersion ?? "none"}; ${inspection.disposition}; approval not verified`);
       for (const intent of inspection.intents) console.log(`  ${intent.intentKey.authoredId}: ${intent.intentDigest} (${intent.locator.path}:${intent.locator.startOffset}-${intent.locator.endOffset})`);
+      for (const decision of inspection.decisions) {
+        console.log(`  decision ${decision.intentKey.authoredId}: ${decision.schema}; ${decision.retention}; ${decision.staleness}`);
+        console.log(`    direct ${decision.directContextDigest}`);
+        console.log(`    transitive ${decision.transitiveContextDigest}`);
+        if (decision.dependencies.length) console.log(`    depends on ${decision.dependencies.join(", ")}`);
+        if (decision.invalidationReasons.length) console.log(`    invalidated by ${decision.invalidationReasons.join(", ")}`);
+        if (decision.dependencyPath.length) console.log(`    dependency path ${decision.dependencyPath.join(" -> ")}`);
+        if (decision.overrides.length) console.log(`    strict overrides ${decision.overrides.join(", ")}`);
+      }
       for (const diagnostic of inspection.diagnostics) console.error(formatDiagnostic(diagnostic));
     }
     process.exitCode = 1;
@@ -309,6 +361,7 @@ async function loadResolver(config: MyelinConfig | undefined, cwd: string): Prom
       errorDiagnostic("MYL3100", `Provider \`${provider.adapter}\` requires a module path.`),
     ]);
   }
+
   const moduleUrl = pathToFileURL(path.resolve(cwd, provider.module)).href;
   const loaded = await import(moduleUrl) as { createResolver?: ResolverFactory; default?: ResolverFactory };
   const factory = loaded.createResolver ?? loaded.default;
@@ -324,6 +377,12 @@ function defaultLockPath(file: string, config: MyelinConfig | undefined, cwd: st
   const directory = config?.resolution.lockDirectory ?? ".myelin";
   const base = path.basename(file, path.extname(file));
   return path.resolve(cwd, directory, `${base}.lock.json`);
+}
+
+function defaultProposalPath(entry: string, config: MyelinConfig, cwd: string): string {
+  const directory = config.resolution.lockDirectory ?? ".myelin";
+  const entryKey = resolutionDigest("entry", { projectId: config.resolution.projectId, entry }).slice("sha256:".length);
+  return path.resolve(cwd, directory, "resolutions", entryKey, "proposal.json");
 }
 
 function requiredFile(args: Arguments): string {
@@ -375,7 +434,7 @@ Usage:
   myelin parse <file> [--json]
   myelin check <file> [--allow-unresolved]
   myelin format <file> [--check | --write]
-  myelin resolve <file> [--config <file>] [--lock <file>]
+  myelin resolve <file> --artifact-version 2 [--config <file>] [--output <proposal.json>] [--json]
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
   myelin review <base.myl> <proposed.myl> [--base-lock <file>] [--proposed-lock <file>]
     [--base-config <file>] [--proposed-config <file>] [--port <number>]
@@ -384,8 +443,8 @@ Usage:
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
 uses backend defaults only in legacy mode and should only be used for exploration.
-V2/0.5 supports schema and authored identity inspection only. Resolve, approval,
-verification and build fail closed, including --allow-unresolved. V1 is not approval.
+V2/0.5 supports deterministic bounded proposal generation and context/status inspection.
+Approval, verification and build fail closed, including --allow-unresolved. V1 is not approval.
 If configuration omits targets, build uses the vanilla web target and writes to dist/.`);
 }
 

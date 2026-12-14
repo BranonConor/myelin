@@ -180,12 +180,12 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 [RFC 0004: Resolution artifact v2, provenance, and approval](rfcs/0004-resolution-artifact-v2.md).
 
 **Status:** Accepted design for [issue #9](https://github.com/BranonConor/myelin/issues/9);
-[slice 1 foundations implemented](resolution-v2-foundation.md). Explicit 0.5
-authored IDs/registry, closed schemas, JCS/domain hashes, golden vectors and
-read-only inspection are available. Deployable workflows remain v1; all v2
-resolve/approval/build acceptance is fail-closed. Context retention, trust,
-exact build identity, migration and production CI remain deferred. M4 is not
-Current.
+[slices 1-2 implemented](resolution-v2-foundation.md). Explicit 0.5 authored
+IDs/registry, closed schemas, JCS/domain hashes, conservative context and
+dependency graphs, typed proposal generation, selective retention, golden
+vectors and shared inspection are available. Deployable workflows remain v1;
+v2 approval/build acceptance is fail-closed. Trust, exact build identity,
+migration and production CI remain deferred. M4 is not Current.
 
 **Scope**
 

@@ -10,6 +10,7 @@ import {
   getProjectCompletions,
   getProjectDiagnostics,
   getReferences,
+  getResolutionCodeLenses,
 } from "../src/features.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -53,6 +54,9 @@ test("0.5 project tooling checks unbuilt entries and unsaved buffers without wri
     };
     const diagnostics = await getProjectDiagnostics("app.myl", root, "0.5", config, new Map([["other.myl", source]]));
     assert.ok([...diagnostics.values()].flat().some((diagnostic) => diagnostic.code === "MYL2201"));
+    const lenses = await getResolutionCodeLenses("app.myl", root, config);
+    assert.match(lenses[0]?.command?.title ?? "", /presentation\.palette\/1/u);
+    assert.match(lenses[0]?.command?.title ?? "", /unapproved/u);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

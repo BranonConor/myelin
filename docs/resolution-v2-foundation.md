@@ -1,9 +1,10 @@
-# Resolution artifact v2: slice 1
+# Resolution artifact v2: slices 1-2
 
-RFC 0004 is accepted; **only its schema/identity/canonical foundation is
-implemented**. Language 0.5 is an explicit authoring/checking opt-in, not a
-deployable language release. Existing 0.1-0.4 syntax, v1 resolution and generated
-packages remain supported. A v1 lock records choices, **not independent approval**.
+RFC 0004 is accepted; its schema/identity/canonical foundation and bounded
+context/decision slice are implemented. Language 0.5 can generate deterministic,
+unapproved v2 proposals, but it is not a deployable language release. Existing
+0.1-0.4 syntax, v1 resolution and generated packages remain supported. A v1
+lock records choices, **not independent approval**.
 
 ## Authored identity
 
@@ -80,8 +81,9 @@ are identifiers, not resources fetched during validation.
 
 The initial catalog owns only palette and typography values. It cannot
 describe code, raw CSS, external fonts, URLs, capability changes, accessibility
-exceptions or arbitrary token owners. This slice validates the catalog and
-decision shapes; it **does not materialize v2 values**.
+exceptions or arbitrary token owners. Slice 2 validates and materializes this catalog through a pure inspection API.
+Strict design tokens override proposed values and review/status expose both
+proposed and effective values. V2 build cannot consume that materialization yet.
 
 `x-myelin-sort` in the published schemas describes additional canonical-array
 constraints enforced by the runtime. An empty field list sorts by UTF-8 bytes
@@ -134,26 +136,86 @@ but the proposal and decision-set hashes include them. All RFC digest domains
 are available as utilities; having a hash utility does not implement its
 associated verification protocol.
 
+## Context, dependencies, generation, and retention
+
+The trusted `whole-source/1` extractor hashes the exact entry bytes, exact
+bytes for every reachable import, explicit canonical import-edge nodes, the
+authorized schema, resolution/context/capability/redaction/accessibility/target
+policy, pinned external inputs, the actual package lock and capability adapter
+identities, and the complete entry/import authority projection. This
+intentionally invalidates every intent for any reachable source-byte change.
+A narrower strict-AST profile remains unavailable until a complete versioned
+projection schema and conformance fixtures cover every decision-affecting AST
+field. Capability, permission, adapter, route, retry/outcome, accessibility,
+security-policy and target changes are global invalidation roots.
+
+Resolver module identity, pre-redacted public provider options, and the public
+harness command are context-bound. Secret-shaped keys and inline credentials
+are rejected before hashing; raw provider secrets and arbitrary private
+options never enter artifacts. Per-intent external snapshot descriptors are
+bound only to their owning intent, permitting selective retention when that
+intent's exact direct/transitive context is unchanged.
+
+Compiler, checker, context-extractor, materializer, vanilla runtime, and
+backend identities are canonical manifests of exact implementation source
+artifact digests plus exact checked-in package-lock, package/build
+configuration, language-server/bundler entry inputs, and pinned
+TypeScript/esbuild/vsce/tsx/yauzl versions and integrities. The checked-in
+manifest is embedded in source, npm, and VSIX builds; conformance tests
+recompute every listed digest so an implementation or build-input change
+cannot retain an old identity. VSIX packaging extracts and executes the
+packaged `server.cjs` identity probe and requires source, npm, and VSIX
+reconstruction to agree.
+Node is separately bound by its complete release/build version inventory.
+Generation, status, and review reconstruct these identities through the same
+workspace snapshot, so implementation or runtime build changes invalidate an
+earlier proposal without build-format-dependent false staleness.
+
+`resolution.dependencies` is a closed map from authored intent IDs to authored
+intent IDs. Unknown IDs, duplicates and cycles fail before resolver invocation.
+Each dependency node binds the predecessor's typed decision digest and
+transitive context digest. Direct and transitive digests are computed from
+sorted `{ key, nodeDigest }` bindings; context roots and full closures are
+embedded and recomputed. Diagnostics use `MYL2211` for unknown dependencies
+and `MYL2212` for cycles.
+
+`MockResolverV2` is deterministic and emits only palette/radius/system-font
+categories. A real adapter implements the bounded `ResolutionResolverV2`
+request/response contract and must pin its implementation and immutable model
+provenance; arbitrary metadata and resolver-chosen schemas are rejected.
+Generated proposal bytes are canonical and stable across roots/locales for
+the same inputs.
+
+Selective retention requires an explicitly verified prior producer origin.
+It matches authored ID, intent/schema binding, and exact direct/transitive
+context digests, then adds `retained` lineage and a retained-origin reference.
+Changed decisions receive `superseded` lineage. Reverse dependencies invalidate
+to a fixed point because their decision context nodes change. Retention never
+copies, creates, or implies approval; changed source graphs always require a
+fresh exact-input approval in later slices.
+
 ## Interfaces and fail-closed boundary
 
 ```sh
 myelin parse app.myl --json
 myelin format app.myl --check
+myelin resolve app.myl --artifact-version 2 --json
 myelin resolution status app.myl --proposal proposal.json --json
 myelin check app.myl --artifact-version 2 --proposal proposal.json --json
 ```
 
-Status/check disclose artifact version, authored keys, declaration and proposal
-digests, byte locators and deterministic diagnostics. `schemaValid` reports
-wire/binding validation, **not approval**. A schema-valid proposal is
-`unapproved`; v2 acceptance exits nonzero with `MYL2210` explaining the missing
-later slices. `MYL2200` reports schema/JSON pointers, `MYL2201` identity errors,
-`MYL2202` coverage, `MYL2203` forbidden authorization, `MYL2209` missing
-producing references, `MYL2213` digest mismatch and `MYL2216` legacy input.
+`resolve` is the only v2 command that invokes a resolver. It writes canonical
+proposal data under `.myelin/resolutions/<entry-key>/proposal.json` (or an
+explicit `--output`) and labels it unapproved. Status/check/review disclose
+artifact version, authored keys, context/dependency digests, decisions,
+effective strict overrides, retention lineage and observed unsigned provenance.
+`schemaValid` and `contextValid` report deterministic validation, **not approval**.
+A valid proposal remains `unapproved`; acceptance exits nonzero with `MYL2210`.
+`MYL2211` reports unknown dependencies and `MYL2212` cycles in addition to the
+slice-1 diagnostic codes.
 
-V2 `resolve`, `resolution approve`, migration/verification and normal `build`
-remain unavailable. They do not invoke a provider, signer, network service or
-generator. `--allow-unresolved`, a v1 file, an inline approval boolean, a
+V2 `resolution approve`, migration/verification, preview acceptance and normal
+`build` remain unavailable. `--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
 generation APIs. Review shows version/IDs and the unverified state, with **no
@@ -161,10 +223,10 @@ v2 preview files**. V1 `check --lock <file>` can explicitly load a selected
 legacy artifact; absence of that flag preserves source-only legacy checking.
 
 The language server and VS Code support explicit 0.5 selection, ID completions,
-hover, definition ranges, diagnostics and formatting. The configured entry
+hover, definition ranges, diagnostics, formatting and resolution code lenses
+showing schema, dependencies and the unapproved boundary. The configured entry
 index includes unsaved buffers as candidate snapshots. Editor-local state
-cannot approve or publish anything. CLI JSON/nonzero exits provide the
-foundation for CI inspection, not a production CI approval gate.
+cannot approve or publish anything.
 
 ## Conformance and remaining slices
 
@@ -184,7 +246,6 @@ different-root/locale artifact-byte checks complement the existing clean-build
 conformance suite. Golden regeneration is an explicit maintainer operation:
 `node --import tsx scripts/resolution-v2-vectors.ts`; tests never update goldens.
 
-Context extraction/retention, producer authentication, protected trust roots,
-signature authorization, independent approval/quorum/revocation, exact build
-and preview acceptance, migration workflows and production CI remain later
-slices. **M4 is not complete.**
+Producer authentication, protected trust roots, signature authorization,
+independent approval/quorum/revocation, exact build and preview acceptance,
+migration workflows and production CI remain later slices. **M4 is not complete.**

@@ -51,6 +51,12 @@
         "path": "./syntaxes/myelin.tmLanguage.json"
       }
     ],
+    "commands": [
+      {
+        "command": "myelin.showResolutionStatus",
+        "title": "Myelin: Show Resolution Intent Status"
+      }
+    ],
     "configuration": {
       "title": "Myelin",
       "properties": {
@@ -64,7 +70,7 @@
             "0.5"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and v2 schema inspection only; resolve/approval/build remain unavailable."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs, bounded v2 proposals, context/dependency status and selective retention; approval/build remain unavailable."
         },
         "myelin.trace.server": {
           "type": "string",
@@ -83,7 +89,7 @@
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.cjs && esbuild ../language-server/src/server.ts --bundle --platform=node --format=cjs --outfile=dist/server.cjs",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/**/*.test.mjs",
-    "package": "npm run build && vsce package --no-dependencies --out dist/myelin-vscode.vsix"
+    "package": "npm --prefix ../.. run build && npm run build && vsce package --no-dependencies --out dist/myelin-vscode.vsix && node ../../scripts/verify-resolution-identities.mjs"
   },
   "dependencies": {
     "@myelin/language-server": "file:../language-server",

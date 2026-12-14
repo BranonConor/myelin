@@ -11,6 +11,7 @@ export class ArtifactError extends Error {
     readonly code = "MYL2200",
     readonly expectedDigest: string | null = null,
     readonly actualDigest: string | null = null,
+    readonly dependencyPath: string[] = [],
   ) {
     super(`${pointer || "/"}: ${message}`);
     this.name = "ArtifactError";

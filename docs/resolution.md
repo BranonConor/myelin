@@ -6,9 +6,10 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with only slice 1 implemented**: authored IDs, closed schemas,
-canonical hashing and read-only inspection. See the
-[foundation contract](resolution-v2-foundation.md). Trust, approval, retention,
+It is **accepted, with slices 1-2 implemented**: authored IDs, closed schemas,
+canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
+proposal generation and safe selective decision retention. See the
+[v2 contract](resolution-v2-foundation.md). Trust, approval,
 exact build acceptance and migration remain deferred. V2 builds fail closed;
 v1 lock presence is not independent approval.
 
@@ -110,13 +111,14 @@ roots, revocation and independent signer policy. Every capability-sensitive
 change invalidates all decisions in the affected entry and requires strict
 authority review and the designated multi-approver quorum.
 
-Current `resolve` still emits `lockVersion: 1`; the graph-only `lockVersion: 2`
+Legacy `resolve` emits `lockVersion: 1`; explicit v2 `resolve` emits an
+unapproved `artifactVersion: 2` proposal. The graph-only `lockVersion: 2`
 described in RFC 0002 is not implemented and is not the new
 `artifactVersion: 2` proposal format. Legacy `check` validates source without
 loading a resolution lock unless `--lock` is explicit; `build` loads the lock.
-V2 check/status load an explicitly selected proposal and fail closed at the
-unimplemented approval boundary. The completed RFC requires both to
-use a shared artifact verifier.
+V2 check/status load an explicitly selected proposal, recompute conservative
+context and expose dependency/retention/provenance data, then fail closed at
+the unimplemented approval boundary.
 
 [Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)
 preserves old files, assigns reviewed authored IDs, converts only exactly
