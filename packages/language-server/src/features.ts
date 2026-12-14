@@ -1,10 +1,13 @@
 import {
   findMyelinConstruct,
   formatMyelin,
+  loadProject,
   MYELIN_CONSTRUCTS,
   parseMyelin,
+  sortProjectDiagnostics,
   validateDocument,
   type Diagnostic as MyelinDiagnostic,
+  type LanguageVersion,
   type SourceSpan,
 } from "myelin";
 import {
@@ -21,13 +24,33 @@ import {
 } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 
-export function getDiagnostics(document: TextDocument, languageVersion: "0.1" | "0.2" = "0.1"): Diagnostic[] {
+export function getDiagnostics(document: TextDocument, languageVersion: LanguageVersion = "0.1"): Diagnostic[] {
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   const diagnostics = [...parsed.diagnostics];
   if (parsed.document) {
     diagnostics.push(...validateDocument(parsed.document, { allowUnresolved: true, languageVersion }).diagnostics);
   }
   return diagnostics.map(toLspDiagnostic);
+}
+
+export async function getProjectDiagnostics(
+  entryFile: string,
+  projectRoot: string,
+): Promise<Map<string, Diagnostic[]>> {
+  const project = await loadProject(entryFile, projectRoot, "0.3");
+  const diagnostics = sortProjectDiagnostics([
+    ...project.diagnostics,
+    ...[...project.documents.values()].flatMap((document) =>
+      validateDocument(document, { allowUnresolved: true, languageVersion: "0.3" }).diagnostics),
+  ]);
+  const byFile = new Map<string, Diagnostic[]>();
+  for (const diagnostic of diagnostics) {
+    const file = diagnostic.span?.start.file ?? project.graph.entry;
+    const entries = byFile.get(file) ?? [];
+    entries.push(toLspDiagnostic(diagnostic));
+    byFile.set(file, entries);
+  }
+  return byFile;
 }
 
 export function getCompletions(): CompletionItem[] {

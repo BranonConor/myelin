@@ -6,7 +6,9 @@ import {
   getDiagnostics,
   getFormattingEdits,
   getHover,
+  getProjectDiagnostics,
 } from "../src/features.js";
+import path from "node:path";
 
 test("publishes parser and checker diagnostics with zero-based accurate ranges", () => {
   const document = TextDocument.create(
@@ -79,6 +81,32 @@ test("returns a whole-document formatting edit only when needed", () => {
 
   const formatted = TextDocument.create("file:///workspace/format.myl", "myelin", 2, edits[0]!.newText);
   assert.deepEqual(getFormattingEdits(formatted), []);
+});
+
+test("recognizes 0.3 component syntax and fails closed before execution support", () => {
+  const completions = getCompletions();
+  assert.ok(completions.some((item) => item.label === "component"));
+  assert.ok(completions.some((item) => item.label === "use"));
+  assert.ok(completions.some((item) => item.label === "key"));
+
+  const document = TextDocument.create(
+    "file:///workspace/component.myl",
+    "myelin",
+    1,
+    'module\n  export component Card\n    structure\n      text root "Card"\n',
+  );
+  const diagnostics = getDiagnostics(document, "0.3");
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "MYL4090"));
+
+  const hover = getHover(document, { line: 1, character: 11 });
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /reusable component contract/u);
+});
+
+test("shares project graph diagnostics with CLI tooling", async () => {
+  const root = path.resolve(import.meta.dirname, "../../../test/fixtures/project-graph/missing");
+  const diagnostics = await getProjectDiagnostics("app.myl", root);
+
+  assert.ok(diagnostics.get("app.myl")?.some((diagnostic) => diagnostic.code === "MYL4021"));
 });
 
 test("does not format malformed source", () => {

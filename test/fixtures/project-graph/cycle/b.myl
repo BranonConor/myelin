@@ -1,0 +1,5 @@
+module
+  import { A } from "./a.myl"
+  export component B
+    structure
+      use A a

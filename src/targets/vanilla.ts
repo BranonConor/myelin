@@ -120,7 +120,8 @@ function renderNodes(nodes: StructuralNode[], environment: { read(name: string):
       const visible = Boolean(evaluateExpression(node.expression, environment));
       return visible === (node.mode === "when") ? [renderNodes(node.children, environment)] : [];
     }
-    return [renderElement(node, environment)];
+    if (node.nodeKind === "element") return [renderElement(node, environment)];
+    return [];
   }).filter(Boolean).join("\n");
 }
 
@@ -446,7 +447,7 @@ function createSourceMap(program: ResolvedMyelin): object {
   const visit = (node: StructuralNode): void => {
     if (node.nodeKind === "condition") {
       conditions.push({ mode: node.mode, span: sourceSpan(node.span), expression: sourceSpan(node.expression.span) });
-    } else {
+    } else if (node.nodeKind === "element") {
       elements[node.id] = { kind: node.kind, span: sourceSpan(node.span) };
       for (const property of node.properties) {
         if (property.expression) bindings.push({ element: node.id, property: property.name, span: sourceSpan(property.span), expression: sourceSpan(property.expression.span) });

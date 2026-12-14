@@ -1,0 +1,7 @@
+module
+  export component Card
+    structure
+      text root "One"
+  export component Card
+    structure
+      text root "Two"

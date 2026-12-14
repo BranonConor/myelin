@@ -79,6 +79,7 @@ test("CLI check and write modes report and update formatting", async () => {
       cwd: path.resolve(import.meta.dirname, ".."),
       encoding: "utf8",
     });
+
     assert.equal(checkBefore.status, 1);
     assert.match(checkBefore.stderr, /not canonically formatted/u);
 
@@ -97,4 +98,46 @@ test("CLI check and write modes report and update formatting", async () => {
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("formats 0.3 imports, component contracts, wiring, and keyed lists idempotently", () => {
+  const source = `app   "Components"
+    import {TaskRow as Row,Card} from "./components.myl"
+    component Panel
+      inputs
+        title :string="Hello"
+      events
+        select :record {id:string}
+      structure
+        section root
+    structure
+      screen home
+        for task in tasks key task.id
+          use Row row
+            input task=task
+            on select action selectTask
+`;
+  const expected = `app "Components"
+  import { TaskRow as Row, Card } from "./components.myl"
+  component Panel
+    inputs
+      title: string = "Hello"
+    events
+      select: record { id: string}
+    structure
+      section root
+  structure
+    screen home
+      for task in tasks key task.id
+        use Row row
+          input task = task
+          on select action selectTask
+`;
+
+  const first = formatMyelin(source, "components.myl");
+  assert.deepEqual(first.diagnostics, []);
+  assert.equal(first.formatted, expected);
+  const second = formatMyelin(first.formatted!, "components.myl");
+  assert.equal(second.formatted, expected);
+  assert.equal(second.changed, false);
 });

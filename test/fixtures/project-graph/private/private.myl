@@ -1,0 +1,4 @@
+module
+  component Secret
+    structure
+      text root "Private"
