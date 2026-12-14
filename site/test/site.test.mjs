@@ -105,7 +105,8 @@ test("animated contour field keeps visible organic motion", async () => {
   assert.match(main, /classList\.toggle\("contour-paused", constrained\)/);
   assert.match(main, /localStorage\.getItem\("myelin-motion"\)/);
   assert.match(main, /reducedMotion: reducedMotion\.matches && !forcedMotion/);
-  assert.match(main, /saveData: power\.saveData && !forcedMotion/);
+  assert.match(main, /saveData: false/);
+  assert.doesNotMatch(main, /getBattery|saveData\)/);
 });
 
 async function digestDirectory(directory) {
