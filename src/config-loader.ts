@@ -91,7 +91,75 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!["cli", "ide", "external"].includes(String(value.resolution.harness.mode))) {
     throw configError(file, "`resolution.harness.mode` must be cli, ide, or external.");
   }
+  if (value.capabilities !== undefined && value.languageVersion !== "0.4") {
+    throw new MyelinError("Invalid Myelin configuration.", [
+      errorDiagnostic("MYL3018", `${file}: trusted capability bindings require \`languageVersion: "0.4"\`.`),
+    ]);
+  }
+  validateCapabilities(value.capabilities, file);
   return value as unknown as MyelinConfig;
+}
+
+function validateCapabilities(value: unknown, file: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value) || !isRecord(value.bindings) || !isRecord(value.grants)) {
+    throw configError(file, "`capabilities` must declare `bindings` and `grants` objects.");
+  }
+  for (const [alias, binding] of Object.entries(value.bindings)) {
+    if (!isRecord(binding) || !isRecord(binding.contract) || !isRecord(binding.adapter)) {
+      throw configError(file, `Capability binding \`${alias}\` must declare contract and adapter identities.`);
+    }
+    for (const [field, fieldValue] of Object.entries({
+      "contract.module": binding.contract.module,
+      "contract.name": binding.contract.name,
+      "contract.digest": binding.contract.digest,
+      "adapter.id": binding.adapter.id,
+      "adapter.version": binding.adapter.version,
+      "adapter.integrity": binding.adapter.integrity,
+    })) {
+      if (typeof fieldValue !== "string" || fieldValue.length === 0) {
+        throw configError(file, `Capability binding \`${alias}\` must declare a non-empty ${field}.`);
+      }
+    }
+    if (!Array.isArray(binding.adapter.targets) || !binding.adapter.targets.every((target) => typeof target === "string")) {
+      throw configError(file, `Capability binding \`${alias}\` adapter targets must be strings.`);
+    }
+    if (binding.publicOptions !== undefined) assertPublicConfig(binding.publicOptions, file, `capabilities.bindings.${alias}.publicOptions`);
+    if (binding.source !== undefined && (!isRecord(binding.source) || typeof binding.source.module !== "string")) {
+      throw configError(file, `Capability binding \`${alias}\` source must declare a module.`);
+    }
+  }
+  for (const [alias, grant] of Object.entries(value.grants)) {
+    if (!isRecord(grant) || !Array.isArray(grant.operations) || !grant.operations.every((operation) => typeof operation === "string") || !isRecord(grant.permissions)) {
+      throw configError(file, `Capability grant \`${alias}\` must declare operation and permission objects.`);
+    }
+    assertPublicConfig(grant.permissions, file, `capabilities.grants.${alias}.permissions`);
+  }
+  if (value.policy !== undefined && !isRecord(value.policy)) {
+    throw configError(file, "`capabilities.policy` must be an object.");
+  }
+}
+
+const secretKeyPattern = /(?:api[-_]?key|auth|authorization|cookie|credential|header|password|private[-_]?key|secret|session|token)/iu;
+
+function assertPublicConfig(value: unknown, file: string, location: string): void {
+  const visit = (entry: unknown, path: string): void => {
+    if (entry === null || ["string", "number", "boolean"].includes(typeof entry)) return;
+    if (Array.isArray(entry)) {
+      entry.forEach((item, index) => visit(item, `${path}[${index}]`));
+      return;
+    }
+    if (!isRecord(entry)) throw configError(file, `\`${path}\` must contain only environment-safe JSON values.`);
+    for (const [key, child] of Object.entries(entry)) {
+      if (secretKeyPattern.test(key)) {
+        throw new MyelinError("Invalid Myelin configuration.", [
+          errorDiagnostic("MYL5017", `${file}: \`${path}.${key}\` is secret-shaped and cannot enter public capability configuration.`),
+        ]);
+      }
+      visit(child, `${path}.${key}`);
+    }
+  };
+  visit(value, location);
 }
 
 function isTarget(value: unknown): value is TargetConfig {

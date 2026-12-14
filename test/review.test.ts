@@ -48,13 +48,37 @@ test("classifies static 0.4 capability and async-effect changes without executin
   const config = {
     languageVersion: "0.4" as const,
     entries: ["app.myl"],
+    capabilities: {
+      bindings: {
+        orders: {
+          contract: { module: "app.myl", name: "Orders", digest: "base-digest" },
+          adapter: {
+            id: "test.orders",
+            version: "1.0.0",
+            integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            targets: ["vanilla"],
+          },
+          publicOptions: { internalValue: "must-not-enter-review" },
+        },
+      },
+      grants: {
+        orders: {
+          operations: ["list"],
+          permissions: { origin: ["https://api.example.test"] },
+        },
+      },
+    },
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
   };
+  const proposedConfig = structuredClone(config);
+  proposedConfig.capabilities.bindings.orders.adapter.version = "1.1.0";
   const review = createSemanticReview({
     base: { source: base, sourceFile: "app.myl", config },
-    proposed: { source: proposed, sourceFile: "app.myl", config },
+    proposed: { source: proposed, sourceFile: "app.myl", config: proposedConfig },
   });
   assert.ok(review.changes.some((change) => change.category === "capabilities"));
+  assert.ok(review.changes.some((change) => change.title === "project grant orders"));
+  assert.doesNotMatch(JSON.stringify(review), /must-not-enter-review/u);
   assert.ok(review.conformance.unsupported.some((entry) => entry.includes("static-only")));
 });
 

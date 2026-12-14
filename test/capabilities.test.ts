@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { buildDocument } from "../src/build.js";
+import {
+  capabilityContractDigest,
+  serializeCapabilityManifest,
+  validateCapabilityBindings,
+} from "../src/capability-checker.js";
 import { validateProject } from "../src/component-checker.js";
-import { defineMyelinConfig } from "../src/config.js";
+import { getTargetConfigs } from "../src/config.js";
+import { loadConfig } from "../src/config-loader.js";
 import { MyelinError } from "../src/diagnostics.js";
 import { formatMyelin } from "../src/formatter.js";
 import { parseMyelin } from "../src/parser.js";
@@ -118,22 +126,18 @@ test("records capability foundations in the version 4 project source map", async
 
 test("keeps executable 0.4 builds fail-closed", async () => {
   const project = await loadProject("app.myl", validRoot, "0.4");
-  const config = defineMyelinConfig({
-    languageVersion: "0.4",
-    entries: ["app.myl"],
-    resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
-  });
+  const config = await loadConfig(path.join(validRoot, "myelin.config.json"));
 
   await assert.rejects(
     buildDocument(project.entry, undefined, config, validRoot, true, project),
     (error: unknown) => error instanceof MyelinError
       && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL5005"
-        && diagnostic.message.includes("permission binding")
-        && diagnostic.message.includes("async runtime")),
+        && diagnostic.message.includes("preflight passed")
+        && diagnostic.message.includes("runtime slice 3")),
   );
 });
 
-test("keeps the CLI 0.4 check boundary explicit and fail-closed", () => {
+test("passes CLI 0.4 permission preflight while keeping build fail-closed", () => {
   const cli = path.resolve(import.meta.dirname, "../src/cli.ts");
   const result = spawnSync(process.execPath, [
     "--import",
@@ -147,10 +151,8 @@ test("keeps the CLI 0.4 check boundary explicit and fail-closed", () => {
     cwd: validRoot,
     encoding: "utf8",
   });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /MYL5005/u);
-  assert.match(result.stderr, /permission binding/u);
-  assert.match(result.stderr, /async runtime/u);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /valid project graph/u);
 
   const build = spawnSync(process.execPath, [
     "--import",
@@ -167,5 +169,297 @@ test("keeps the CLI 0.4 check boundary explicit and fail-closed", () => {
   });
   assert.equal(build.status, 1);
   assert.match(build.stderr, /MYL5005/u);
-  assert.match(build.stderr, /no target files/u);
+  assert.match(build.stderr, /runtime slice 3/u);
+  assert.match(build.stderr, /no executable target files/u);
 });
+
+test("computes deterministic nominal contract digests and canonical manifests", async () => {
+  const project = await loadProject("app.myl", validRoot, "0.4");
+  const config = await loadConfig(path.join(validRoot, "myelin.config.json"));
+  const contract = project.documents.get("orders.myl")!.capabilities[0]!;
+  const firstDigest = capabilityContractDigest("orders.myl", contract);
+  const secondDigest = capabilityContractDigest("orders.myl", structuredClone(contract));
+  assert.equal(firstDigest, secondDigest);
+
+  const first = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!, "myelin.config.json");
+  const second = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!, "myelin.config.json");
+  assert.deepEqual(first.diagnostics, []);
+  assert.deepEqual(second.diagnostics, []);
+  assert.ok(first.manifest);
+  assert.equal(serializeCapabilityManifest(first.manifest!), serializeCapabilityManifest(second.manifest!));
+  assert.equal(first.manifest!.capabilities[0]?.status, "required");
+  assert.deepEqual(first.manifest!.capabilities[0]?.operations, ["list"]);
+  assert.deepEqual(first.manifest!.connectivity.connectSrc, ["https://api.example.test"]);
+});
+
+test("finds reachable operations through nested explicit component forwarding", async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "myelin-forwarding-")));
+  try {
+    await writeFile(path.join(root, "orders.myl"), `module
+  export capability Orders: network
+    permissions
+      origin "https://api.example.test"
+      method "GET"
+    effect list(input: record {})
+      success record {}
+      failure unavailable
+  export component Leaf
+    capabilities
+      require orders: Orders
+    structure
+      section root
+    behavior
+      action refresh
+        await request = orders.list({})
+          policy latest
+          outcome
+            success value
+              set message = ""
+            failure
+              case unavailable
+                set message = ""
+            cancelled
+              set message = ""
+  export component Middle
+    capabilities
+      require upstream: Orders
+    structure
+      use Leaf leaf
+        capability orders = upstream
+`, "utf8");
+    await writeFile(path.join(root, "app.myl"), `app "Nested"
+  import { Orders, Middle } from "./orders.myl"
+  capabilities
+    use orders: Orders
+  structure
+    screen home
+      use Middle middle
+        capability upstream = orders
+`, "utf8");
+    const project = await loadProject("app.myl", root, "0.4");
+    const contract = project.documents.get("orders.myl")!.capabilities[0]!;
+    const config = definePermissionConfig({
+      orders: {
+        contract: { module: "orders.myl", name: "Orders", digest: capabilityContractDigest("orders.myl", contract) },
+        adapter: {
+          id: "test.orders",
+          version: "1.0.0",
+          integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          targets: ["vanilla"],
+        },
+      },
+    }, {
+      orders: {
+        operations: ["list"],
+        permissions: { origin: ["https://api.example.test"], method: ["GET"] },
+      },
+    });
+    const result = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!);
+    assert.ok(result.diagnostics.every((diagnostic) => diagnostic.severity !== "error"), JSON.stringify(result.diagnostics));
+    assert.deepEqual(result.manifest?.capabilities[0]?.operations, ["list"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("rejects missing, broader, stale, and unenforceable grants and bindings", async () => {
+  const project = await loadProject("app.myl", validRoot, "0.4");
+  const valid = await loadConfig(path.join(validRoot, "myelin.config.json"));
+  const config = structuredClone(valid);
+  config.capabilities!.bindings.orders!.contract.digest = "stale";
+  config.capabilities!.bindings.orders!.adapter.targets = ["server"];
+  config.capabilities!.bindings.orders!.publicOptions = { apiKey: "must-not-appear" };
+  config.capabilities!.grants.orders!.operations = ["list", "deleteEverything"];
+  config.capabilities!.grants.orders!.permissions.origin = ["https://api.example.test", "https://evil.example"];
+  config.capabilities!.bindings.ambient = structuredClone(config.capabilities!.bindings.orders!);
+
+  const result = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!, "myelin.config.ts");
+  assert.equal(result.manifest, undefined);
+  for (const code of ["MYL5005", "MYL5006", "MYL5017", "MYL5018", "MYL5019"]) {
+    assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === code), `missing ${code}`);
+  }
+  assert.ok(result.diagnostics.some((diagnostic) => diagnostic.message.includes("ambient authority")));
+  assert.ok(result.diagnostics.every((diagnostic) => !diagnostic.message.includes("must-not-appear")));
+  assert.ok(result.diagnostics.some((diagnostic) => diagnostic.span?.start.file === "app.myl"));
+});
+
+test("keeps secrets and runtime data out of capability artifacts and diagnostics", async () => {
+  const project = await loadProject("app.myl", validRoot, "0.4");
+  const config = await loadConfig(path.join(validRoot, "myelin.config.json"));
+  config.capabilities!.bindings.orders!.publicOptions = { region: "test" };
+  const result = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!);
+  const serialized = serializeCapabilityManifest(result.manifest!);
+  const sourceMap = JSON.stringify(createProjectSourceMap(project));
+  for (const forbidden of [
+    "Bearer secret-token",
+    "authorization",
+    "cookie",
+    "customer@example.test",
+    "card-number",
+    "/Users/example/private.txt",
+    "raw-storage-value",
+  ]) {
+    assert.doesNotMatch(serialized, new RegExp(forbidden, "iu"));
+    assert.doesNotMatch(sourceMap, new RegExp(forbidden, "iu"));
+    assert.ok(result.diagnostics.every((diagnostic) => !diagnostic.message.includes(forbidden)));
+  }
+  assert.doesNotMatch(serialized, /publicOptions/u);
+});
+
+test("validates every standard permission class and marks unreachable requirements optional", async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "myelin-permissions-")));
+  try {
+    const contracts = [
+      ["Network", "network", ['origin "https://api.example.test"', 'method "GET"']],
+      ["Storage", "storage", ['namespace "prefs"', 'key "theme"', 'operation "read"', 'persistence "local"', 'sensitivity "public"', "quota 1024"]],
+      ["Navigation", "navigation", ['route "home"', 'history "push"']],
+      ["Form", "form", ['form "profile"']],
+      ["Files", "files", ['operation "open"', 'accept "image/png"', "count 1", "size 1024"]],
+      ["Analytics", "analytics", ['event "opened"', 'purpose "product"']],
+      ["Authentication", "authentication", ['operation "sign-in"', 'provider "test"', 'redirectOrigin "https://app.example.test"', 'scope "profile"']],
+      ["Payments", "payments", ['operation "confirm"', 'currency "USD"', "amount 100", 'provider "test"', "confirmation true"]],
+      ["Custom", "custom", ['class "com.example.safe"', 'operation "read"', 'resource "catalog"', 'redaction "metadata-only"']],
+    ] as const;
+    const contractsSource = [
+      "module",
+      ...contracts.flatMap(([name, effectClass, permissions]) => [
+        `  export capability ${name}: ${effectClass}`,
+        "    permissions",
+        ...permissions.map((permission) => `      ${permission}`),
+        "    effect inspect(input: record {})",
+        "      success record {}",
+        "      failure denied",
+      ]),
+      "",
+    ].join("\n");
+    const source = [
+      'app "Permissions"',
+      `  import { ${contracts.map(([name]) => name).join(", ")} } from "./contracts.myl"`,
+      "  capabilities",
+      ...contracts.map(([name]) => `    use ${name.toLowerCase()}: ${name}`),
+      "",
+    ].join("\n");
+    await writeFile(path.join(root, "contracts.myl"), contractsSource, "utf8");
+    await writeFile(path.join(root, "app.myl"), source, "utf8");
+    const project = await loadProject("app.myl", root, "0.4");
+    assert.ok(project.documents.has("contracts.myl"), JSON.stringify(project.diagnostics));
+    const bindings: NonNullable<ReturnType<typeof definePermissionConfig>["capabilities"]>["bindings"] = {};
+    const grants: NonNullable<ReturnType<typeof definePermissionConfig>["capabilities"]>["grants"] = {};
+    for (const [name] of contracts) {
+      const declaration = project.documents.get("contracts.myl")!.capabilities.find((capability) => capability.name === name)!;
+      const alias = name.toLowerCase();
+      bindings[alias] = {
+        contract: { module: "contracts.myl", name, digest: capabilityContractDigest("contracts.myl", declaration) },
+        adapter: {
+          id: `test.${alias}`,
+          version: "1.0.0",
+          integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          targets: ["vanilla"],
+        },
+      };
+      grants[alias] = { operations: [], permissions: {} };
+    }
+    delete bindings.form;
+    delete grants.form;
+    const config = definePermissionConfig(bindings, grants);
+    const result = validateCapabilityBindings(project, config, getTargetConfigs(config)[0]!);
+    assert.ok(result.diagnostics.every((diagnostic) => diagnostic.severity === "warning"));
+    assert.equal(result.diagnostics.filter((diagnostic) => diagnostic.code === "MYL5006").length, contracts.length);
+    assert.equal(result.manifest?.capabilities.find((capability) => capability.alias === "form")?.status, "denied");
+    assert.ok(result.manifest?.capabilities.filter((capability) => capability.alias !== "form").every((capability) => capability.status === "optional"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("rejects secret browser storage and wildcard or unauthorized loopback origins", async () => {
+  const contractsSource = `module
+  export capability Secrets: storage
+    permissions
+      namespace "session"
+      key "token"
+      operation "read"
+      persistence "local"
+      sensitivity "secret"
+      quota 1024
+    effect read(input: record {})
+      success record {}
+      failure denied
+  export capability Network: network
+    permissions
+      origin "http://localhost:3000"
+      method "GET"
+    effect read(input: record {})
+      success record {}
+      failure denied
+`;
+  const source = `app "Unsafe"
+  import { Secrets, Network } from "./contracts.myl"
+
+  capabilities
+    use secrets: Secrets
+    use network: Network
+`;
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "myelin-unsafe-permissions-")));
+  try {
+    await writeFile(path.join(root, "contracts.myl"), contractsSource, "utf8");
+    await writeFile(path.join(root, "app.myl"), source, "utf8");
+    const project = await loadProject("app.myl", root, "0.4");
+    assert.ok(project.documents.has("contracts.myl"), JSON.stringify(project.diagnostics));
+    const bindings: Record<string, import("../src/config.js").CapabilityBindingConfig> = {};
+    const grants: Record<string, import("../src/config.js").CapabilityGrantConfig> = {};
+    for (const declaration of project.documents.get("contracts.myl")!.capabilities) {
+      const alias = declaration.name.toLowerCase();
+      bindings[alias] = {
+        contract: { module: "contracts.myl", name: declaration.name, digest: capabilityContractDigest("contracts.myl", declaration) },
+        adapter: {
+          id: `test.${alias}`,
+          version: "1.0.0",
+          integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          targets: ["vanilla"],
+        },
+      };
+      grants[alias] = { operations: [], permissions: {} };
+    }
+    const config = definePermissionConfig(bindings, grants);
+    const target = {
+      id: "web",
+      type: "vanilla" as const,
+      outDir: "dist",
+    };
+    const result = validateCapabilityBindings(project, config, target);
+    assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === "MYL5018" && diagnostic.message.includes("secret storage")));
+    assert.ok(result.diagnostics.some((diagnostic) => diagnostic.code === "MYL5006" && diagnostic.message.includes("exact HTTPS origin")));
+    config.capabilities.policy.allowLoopbackDevelopmentOrigins = true;
+    const development = validateCapabilityBindings(project, config, target);
+    assert.ok(development.diagnostics.every((diagnostic) => !diagnostic.message.includes("exact HTTPS origin")));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+function definePermissionConfig(
+  bindings: Record<string, import("../src/config.js").CapabilityBindingConfig> = {},
+  grants: Record<string, import("../src/config.js").CapabilityGrantConfig> = {},
+) {
+  return {
+    languageVersion: "0.4" as const,
+    entries: ["app.myl"],
+    capabilities: {
+      bindings,
+      grants,
+      policy: {
+        allowLoopbackDevelopmentOrigins: false,
+        customClasses: {
+          "com.example.safe": {
+            operations: ["read"],
+            resources: ["catalog"],
+            redaction: "metadata-only" as const,
+            targets: ["vanilla"],
+          },
+        },
+      },
+    },
+    resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
+  };
+}

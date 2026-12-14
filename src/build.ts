@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getTargetConfigs, type MyelinConfig, type TargetConfig } from "./config.js";
+import { validateCapabilityBindings } from "./capability-checker.js";
 import { validateProject } from "./component-checker.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
@@ -41,12 +42,17 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
-  if (document.languageVersion === "0.4") {
+  if (document.languageVersion === "0.4" && project) {
+    for (const target of getTargetConfigs(config)) {
+      diagnostics.push(...validateCapabilityBindings(project, config, target).diagnostics);
+    }
+  }
+  if (document.languageVersion === "0.4" && !diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     diagnostics.push(errorDiagnostic(
       "MYL5005",
-      "Myelin 0.4 execution is unavailable: trusted capability permission binding and the async runtime are not implemented.",
+      "Myelin 0.4 capability preflight passed, but async effect execution is unavailable until runtime slice 3.",
       document.span,
-      "0.4 source may be parsed and statically reviewed, but builds remain fail-closed until the binding and runtime slices land.",
+      "Bindings, grants, target enforceability, and the canonical permission manifest are valid; no executable target files were generated.",
     ));
   }
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {

@@ -119,7 +119,10 @@ test("recognizes Myelin 0.4 capability syntax, diagnostics, completions, and hov
   assert.ok(completions.some((item) => item.label === "await"));
   assert.ok(completions.some((item) => item.label === "Orders" && item.detail?.includes("network capability")));
   const hover = getHover(document, { line: 1, character: 22 });
-  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /Importing this contract does not grant/u);
+  const hoverValue = String(hover && "value" in hover.contents ? hover.contents.value : "");
+  assert.match(hoverValue, /Requested authority/u);
+  assert.match(hoverValue, /origin "https:\/\/api\.example\.test"/u);
+  assert.match(hoverValue, /Importing this contract does not grant/u);
 
   const invalid = TextDocument.create(
     "file:///workspace/invalid.myl",

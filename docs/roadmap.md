@@ -132,11 +132,12 @@ and browser-observable identity conformance are implemented.
 **Design contract:**
 [RFC 0003: Async effects and typed capability permissions](rfcs/0003-async-effects-and-typed-capabilities.md).
 
-**Status:** Partial/proposed for explicit language version 0.4. Contracts,
-parser/formatter ASTs, static shape diagnostics, graph/source-map/review
-foundations, and editor awareness are implemented. Trusted permission binding,
-capability adapters, async execution, and runtime/conformance semantics are not
-Current; executable `check`/`build` remains fail-closed.
+**Status:** Accepted and partial for explicit language version 0.4. Contracts,
+parser/formatter ASTs, static shape diagnostics, trusted permission binding,
+canonical manifests, graph/source-map/review foundations, and editor awareness
+are implemented. Capability adapter invocation, async execution, and
+runtime/conformance semantics are not Current; `build` remains fail-closed
+after permission preflight.
 
 **Scope**
 

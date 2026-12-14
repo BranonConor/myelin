@@ -1,6 +1,6 @@
 # RFC 0003: Async effects and typed capability permissions
 
-**Status:** Review
+**Status:** Accepted
 
 **Target:** Myelin language version 0.4, roadmap M3
 

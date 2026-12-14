@@ -26,7 +26,8 @@ The public `formatMyelin(source, file?)` API returns the formatted text, diagnos
 - parser and semantic checker diagnostics with source ranges;
 - whole-document formatting through the shared formatter;
 - completion snippets for implemented declarations, operations, element kinds, and blocks;
-- basic hover documentation for those shared constructs.
+- hover documentation for those shared constructs, including 0.4 capability
+  operations and requested authority.
 
 Run its focused checks with:
 

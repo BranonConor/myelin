@@ -1,6 +1,35 @@
 {
   "languageVersion": "0.4",
   "entries": ["app.myl"],
+  "targets": [
+    { "id": "web", "type": "vanilla", "outDir": "dist", "styling": "css-files", "script": "module" }
+  ],
+  "capabilities": {
+    "bindings": {
+      "orders": {
+        "contract": {
+          "module": "orders.myl",
+          "name": "Orders",
+          "digest": "0aa737c4f9439ee7569e45eaac309db3d596db8b295904a6aea0b1b32ac507f5"
+        },
+        "adapter": {
+          "id": "test.orders",
+          "version": "1.0.0",
+          "integrity": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "targets": ["vanilla"]
+        }
+      }
+    },
+    "grants": {
+      "orders": {
+        "operations": ["list"],
+        "permissions": {
+          "method": ["GET"],
+          "origin": ["https://api.example.test"]
+        }
+      }
+    }
+  },
   "resolution": {
     "provider": { "adapter": "mock" },
     "harness": { "mode": "cli" }

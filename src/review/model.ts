@@ -84,6 +84,14 @@ export interface ConfigReview {
   targets: Array<{ id: string; type: string; styling: string; script: string }>;
   resolver: string;
   harness: string;
+  capabilities: Array<{
+    alias: string;
+    contract: string;
+    digest: string;
+    adapter: string;
+    operations: string[];
+    permissions: string[];
+  }>;
 }
 
 export interface RelationshipNode {
@@ -353,6 +361,11 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           value: requirement,
           span: requirement.span,
         }))),
+        ...(side.config?.capabilities ?? []).map((capability) => ({
+          key: `project:${capability.alias}`,
+          title: `project grant ${capability.alias}`,
+          value: capability,
+        })),
       ]);
     case "async-effects":
       return mapEntities([
@@ -640,6 +653,18 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
     })),
     resolver: config.resolution.provider.adapter,
     harness: config.resolution.harness.mode,
+    capabilities: Object.keys(config.capabilities?.bindings ?? {}).sort().map((alias) => {
+      const binding = config.capabilities!.bindings[alias]!;
+      const grant = config.capabilities!.grants[alias];
+      return {
+        alias,
+        contract: `${binding.contract.module}#${binding.contract.name}`,
+        digest: binding.contract.digest,
+        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
+        operations: [...(grant?.operations ?? [])].sort(),
+        permissions: Object.keys(grant?.permissions ?? {}).sort(),
+      };
+    }),
   };
 }
 

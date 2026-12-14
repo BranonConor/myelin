@@ -51,8 +51,10 @@ When a lock hash does not match the parsed source, it is labeled stale.
 ## UX capabilities
 
 - Semantic changes are grouped into structure, state, behavior/actions/guards,
-  invariants, accessibility, responsive rules, strict tokens, and soft/resolved
-  intent. The complete source remains available in a secondary source view.
+  invariants, accessibility, responsive rules, strict tokens, capabilities,
+  project grants/bindings, and soft/resolved intent. Capability review shows
+  contract digests, pinned adapter identities, reachable operations, and
+  permission-name authority summaries without option values or secrets.
 - Strict declarations, authored soft intent, and resolution-artifact decisions
   have distinct labels.
 - Lock cards show source binding, resolver provenance, and the current v0.1

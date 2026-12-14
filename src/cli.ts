@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDocument } from "./build.js";
+import { validateCapabilityBindings } from "./capability-checker.js";
 import { validateProject } from "./component-checker.js";
 import { findConfig, loadConfig } from "./config-loader.js";
 import { getTargetConfigs, type MyelinConfig } from "./config.js";
@@ -44,7 +45,7 @@ async function main(): Promise<void> {
       await parseCommand(requiredFile(args), args.flags.has("json"), config?.languageVersion);
       break;
     case "check":
-      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config?.languageVersion);
+      await checkCommand(requiredFile(args), args.flags.has("allow-unresolved"), config, configPath);
       break;
     case "format":
       await formatCommand(requiredFile(args), args.flags.has("write"), args.flags.has("check"));
@@ -110,25 +111,33 @@ async function parseCommand(file: string, json: boolean, languageVersion?: Langu
   }
 }
 
-async function checkCommand(file: string, allowUnresolved: boolean, languageVersion?: LanguageVersion): Promise<void> {
+async function checkCommand(
+  file: string,
+  allowUnresolved: boolean,
+  config?: MyelinConfig,
+  configPath?: string,
+): Promise<void> {
+  const languageVersion = config?.languageVersion;
   if (languageVersion === "0.3" || languageVersion === "0.4") {
     const project = await loadProject(file, process.cwd(), languageVersion);
-    const diagnostics = sortProjectDiagnostics([
+    const diagnostics = [
       ...project.diagnostics,
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved, languageVersion }).diagnostics),
       ...validateProject(project).diagnostics,
-      ...(languageVersion === "0.4" ? [
-        errorDiagnostic(
-          "MYL5005",
-          "Myelin 0.4 trusted capability permission binding and the async runtime are not implemented.",
-          project.entry.span,
-          "Static language-model checks completed; executable check/build support remains intentionally unavailable.",
-        ),
-      ] : []),
-    ]);
-    if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-      throw new MyelinError("Myelin project validation failed.", diagnostics);
+    ];
+    if (languageVersion === "0.4") {
+      if (!config) {
+        diagnostics.push(errorDiagnostic("MYL5005", "Myelin 0.4 capability checking requires trusted project configuration.", project.entry.span));
+      } else {
+        for (const target of getTargetConfigs(config)) {
+          diagnostics.push(...validateCapabilityBindings(project, config, target, configPath ?? "myelin.config").diagnostics);
+        }
+      }
+    }
+    const ordered = sortProjectDiagnostics(diagnostics);
+    if (ordered.some((diagnostic) => diagnostic.severity === "error")) {
+      throw new MyelinError("Myelin project validation failed.", ordered);
     }
     console.log(`Checked ${file}: valid project graph ${project.graph.hash}`);
     return;
@@ -228,14 +237,6 @@ async function buildCommand(
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
       ...validateProject(project).diagnostics,
-      ...(languageVersion === "0.4" ? [
-        errorDiagnostic(
-          "MYL5005",
-          "Myelin 0.4 trusted capability permission binding and the async runtime are not implemented.",
-          project.entry.span,
-          "Build remains fail-closed; no target files or adapter behavior are generated.",
-        ),
-      ] : []),
     ]);
     if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
       throw new MyelinError("Myelin project graph failed.", diagnostics);

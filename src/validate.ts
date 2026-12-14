@@ -184,8 +184,8 @@ function validateCapabilityLanguage(
       if (permissions.has(key)) diagnostics.push(errorDiagnostic("MYL5006", `Duplicate permission \`${permission.name}\`.`, permission.span));
       permissions.add(key);
       if (contract.effectClass === "network" && permission.name === "origin") {
-        const validOrigin = typeof permission.value === "string" && isExactHttpsOrigin(permission.value);
-        if (!validOrigin) diagnostics.push(errorDiagnostic("MYL5006", "Network origins must be exact HTTPS origins without wildcards, credentials, paths, queries, or fragments.", permission.span));
+        const validOrigin = typeof permission.value === "string" && isExactNetworkOrigin(permission.value);
+        if (!validOrigin) diagnostics.push(errorDiagnostic("MYL5006", "Network origins must be exact HTTPS or loopback development origins without wildcards, credentials, paths, queries, or fragments.", permission.span));
       }
     }
     for (const effect of contract.effects) {
@@ -239,11 +239,12 @@ function validateCapabilityLanguage(
   }
 }
 
-function isExactHttpsOrigin(value: string): boolean {
+function isExactNetworkOrigin(value: string): boolean {
   if (value.includes("*")) return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:"
+    return (url.protocol === "https:"
+        || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
       && !url.username
       && !url.password
       && url.pathname === "/"
