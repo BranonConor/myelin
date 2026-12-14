@@ -1,0 +1,64 @@
+app "Myelin RSVP Tour" {
+  feel "welcoming, calm, and quietly celebratory"
+  prefer typography "friendly, highly readable, and editorial"
+
+  structure {
+    screen tour {
+      section invitation {
+        heading title "Design systems meetup" level 1
+        text authored "This interactive RSVP card was authored in Myelin and compiled to vanilla HTML, CSS, and JavaScript."
+        text details "Thursday at 6:30 PM · Studio Atrium"
+        input guestName "Your name" label "Your name"
+        group actions {
+          button confirm "Confirm attendance" action confirmAttendance
+          text interactionNote "The button updates typed Myelin state. The generated runtime exposes the current state on the document for deterministic inspection."
+        }
+      }
+
+      section languageTour {
+        heading tourTitle "What this small app demonstrates" level 2
+        text softIntent "Soft intent: feel and typography preferences are resolved into concrete reviewable values."
+        text strictIntent "Strict intent: structure, state, actions, accessibility, responsive rules, and tokens are compiler-enforced."
+        text trustBoundary "Trust boundary: the agent proposes the lock once; checking and building use accepted data without calling a model."
+      }
+    }
+  }
+
+  state {
+    confirmed: boolean = false
+    confirmationCount: number = 0
+  }
+
+  behavior {
+    action confirmAttendance {
+      set confirmed = true
+      set confirmationCount = 1
+    }
+  }
+
+  invariant "Confirming attendance records exactly one response" assert action.confirmAttendance implies confirmationCount = 1
+  invariant "The guest name field remains programmatically labeled" assert input.guestName.label != ""
+
+  accessibility {
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+  }
+
+  responsive {
+    breakpoint compact max 640 {
+      stack actions
+      hide interactionNote
+    }
+  }
+
+  design {
+    token color.background = "#eef5f1"
+    token color.surface = "#fffdf8"
+    token color.text = "#20342b"
+    token color.accent = "#8b3f5d"
+    token radius.control = "12px"
+    token space.page = "clamp(20px, 6vw, 72px)"
+  }
+}

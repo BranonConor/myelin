@@ -1,0 +1,194 @@
+# Myelin tutorial: from an empty file to a running app
+
+This tutorial starts from a clean checkout and an empty `playground/` directory. It uses the current CLI reference engine, deterministic mock resolver, and vanilla target.
+
+## 1. Install and build the CLI
+
+```bash
+npm install
+npm run build
+mkdir -p playground
+```
+
+## 2. Create a Myelin source file
+
+```bash
+cat > playground/hello.myl <<'MYELIN'
+app "Hello Myelin" {
+  feel "warm, clear, and optimistic"
+
+  structure {
+    screen home {
+      section welcome {
+        heading title "Hello from Myelin" level 1
+        text explanation "This interface is defined by a .myl file."
+        button continue "Continue" action continueFlow
+      }
+    }
+  }
+
+  state {
+    continued: boolean = false
+  }
+
+  behavior {
+    action continueFlow {
+      set continued = true
+    }
+  }
+
+  accessibility {
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+  }
+
+  responsive {
+    breakpoint compact max 640 {
+      stack welcome
+    }
+  }
+
+  design {
+    token color.accent = "#7357c8"
+  }
+}
+MYELIN
+```
+
+Soft intent (`feel`) permits resolver judgment. Structure, state, behavior, accessibility, responsive rules, and the explicit design token are strict compiler input.
+
+## 3. Create target configuration
+
+```bash
+cat > playground/myelin.config.ts <<'TS'
+import type { MyelinConfig } from "../src/config.js";
+
+export default {
+  entries: ["playground/hello.myl"],
+  targets: [
+    {
+      id: "hello-web",
+      type: "vanilla",
+      outDir: "playground/dist",
+      styling: "css-files",
+      script: "module",
+    },
+  ],
+  resolution: {
+    lockDirectory: "playground/.myelin",
+    provider: { adapter: "mock" },
+    harness: { mode: "cli" },
+  },
+} satisfies MyelinConfig;
+TS
+```
+
+Targets live in configuration rather than source so the authored product semantics do not depend on React, vanilla DOM, or a styling library.
+
+## 4. Parse the source
+
+```bash
+node dist/cli.js parse playground/hello.myl
+node dist/cli.js parse playground/hello.myl --json
+```
+
+`parse` performs no model call. The JSON form exposes the unresolved AST, including separate `softIntents` and strict declarations.
+
+## 5. Check strict semantics
+
+First, observe the intentional unresolved-intent error:
+
+```bash
+node dist/cli.js check playground/hello.myl
+```
+
+The command exits nonzero with `MYL2100` because `feel` has not been resolved. To validate strict declarations while authoring:
+
+```bash
+node dist/cli.js check playground/hello.myl --allow-unresolved
+```
+
+`check` never invokes an agent. `--allow-unresolved` is an explicit authoring escape hatch, not approval of any design decision.
+
+## 6. Resolve soft intent
+
+```bash
+node dist/cli.js resolve playground/hello.myl \
+  --config playground/myelin.config.ts
+```
+
+The deterministic mock resolver writes:
+
+```text
+playground/.myelin/hello.lock.json
+```
+
+Review it:
+
+```bash
+cat playground/.myelin/hello.lock.json
+```
+
+Look for:
+
+- The exact `sourceHash`.
+- Resolver ID and version.
+- One decision for each soft intent.
+- Concrete token values and rationale.
+
+A real model-backed provider may make different proposals across runs. The accepted lock turns one proposal into concrete reviewable data.
+
+## 7. Build deterministically
+
+```bash
+node dist/cli.js build playground/hello.myl \
+  --config playground/myelin.config.ts
+```
+
+This writes `index.html`, `styles.css`, `app.js`, and `myelin.manifest.json` under `playground/dist`.
+
+`build` does not invoke an agent or model. It validates the source and lock, materializes a resolved IR, and runs the target compiler.
+
+## 8. Open and test the result
+
+```bash
+node scripts/serve-static.mjs playground/dist 4174
+```
+
+Open [http://localhost:4174](http://localhost:4174), click **Continue**, and inspect generated state in the browser console:
+
+```js
+JSON.parse(document.documentElement.dataset.myelinState)
+```
+
+The `continued` value should be `true`.
+
+Stop the server with `Ctrl-C`.
+
+## When must you resolve again?
+
+The v0.1 lock binds to the hash of the entire source file.
+
+| Change | Resolve again? | Why |
+|---|---|---|
+| Change `feel` or `prefer` | Yes | The requested judgment changed |
+| Change strict structure, state, behavior, text, tokens, accessibility, or responsive rules in a file that has soft intent | Yes | Any source-byte change invalidates the current whole-file lock |
+| Change only `myelin.config.ts` output path or target option | No | The source hash and accepted soft decisions are unchanged |
+| Run `build` again with unchanged source, lock, config, and compiler | No | Compilation is deterministic |
+| Remove all soft declarations | No lock required | There is no agent-resolved intent to materialize |
+
+Finer-grained intent hashing is planned; v0.1 deliberately chooses the safer whole-file invalidation rule.
+
+## Use the repository example
+
+The polished dogfood example uses the same phases:
+
+```bash
+npm run example:resolve
+npm run example:build
+npm run example:test
+npm run example:serve
+```
+
+See [`examples/myelin-tour/README.md`](../examples/myelin-tour/README.md).

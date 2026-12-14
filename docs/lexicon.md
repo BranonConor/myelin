@@ -1,0 +1,242 @@
+# Myelin v0.1 syntax lexicon
+
+This is a lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. Anything marked **planned** is not accepted or enforced today.
+
+## Classification
+
+| Class | Meaning |
+|---|---|
+| **Soft** | Parsed into `softIntents`; requires a resolver decision before a normal build |
+| **Strict** | Parsed and consumed by deterministic validation or compilation |
+| **Recorded** | Parsed into the AST but not yet semantically evaluated |
+
+## File and lexical forms
+
+### Application
+
+**Strict**
+
+```myelin
+app "Application name" {
+  # declarations
+}
+```
+
+One application is supported per `.myl` file.
+
+### Comment
+
+```myelin
+# Text through the end of the line is ignored.
+```
+
+### Identifiers
+
+Identifiers begin with a letter, `_`, or `-`, followed by letters, digits, `_`, or `-`.
+
+```myelin
+guestName
+compact-nav
+```
+
+### Literals
+
+| Type | Examples |
+|---|---|
+| String | `"Hello"`, `"12px"` |
+| Number | `0`, `640`, `1.5` |
+| Boolean | `true`, `false` |
+| Bare identifier value | `continueFlow`, `guestName` |
+
+Bare identifier values are stored as strings and are mainly used for references such as action names. Declarations are line-oriented. Braces delimit blocks.
+
+## Soft declarations
+
+### `feel`
+
+**Soft / agent-resolved**
+
+```myelin
+feel "calm, trustworthy, and editorial"
+```
+
+Expresses holistic experiential intent. v0.1 resolvers return concrete literal decision values, currently used as design-token-like inputs.
+
+### `prefer`
+
+**Soft / agent-resolved**
+
+```myelin
+prefer typography "serif-forward and readable"
+```
+
+Syntax:
+
+```text
+prefer <subject-identifier> "<preference>"
+```
+
+The deterministic mock has specific behavior for the `typography` subject. Other subjects are accepted by the parser but resolver behavior depends on the configured provider.
+
+## Strict declarations
+
+### `structure`
+
+**Strict**
+
+```myelin
+structure {
+  screen home {
+    heading title "Welcome" level 1
+    button continue "Continue" action continueFlow
+  }
+}
+```
+
+General element form:
+
+```text
+<kind> <id> ["content"] [<property> <literal> ...] [{ children }]
+```
+
+Implemented element kinds:
+
+| Kind | Vanilla output | Important implemented properties |
+|---|---|---|
+| `screen` | `<main>` | Children |
+| `section` | `<section>` | Optional content, children |
+| `group` | `<div>` | Optional content, children |
+| `heading` | `<h1>` through `<h6>` | Required `level` number from 1–6 |
+| `text` | `<p>` | String content |
+| `button` | `<button type="button">` | `action <actionName>` |
+| `input` | Labeled `<input>` | Required non-empty `label "..."` |
+| `image` | `<img>` | `src "..."`, `alt "..."` |
+| `list` | `<ul>` | Children; dedicated list-item syntax is **planned** |
+
+Element IDs must be unique. `action` references are validated against `behavior` declarations. Unknown properties are currently preserved by the parser but may be ignored by the backend; they should not be treated as portable language features.
+
+### `state`
+
+**Strict / typed**
+
+```myelin
+state {
+  confirmed: boolean = false
+  count: number = 0
+  message: string = ""
+}
+```
+
+Implemented types are `boolean`, `number`, and `string`. Initial values are type-checked.
+
+### `behavior`, `action`, `set`
+
+**Strict**
+
+```myelin
+behavior {
+  action confirm {
+    set confirmed = true
+    set count = 1
+  }
+}
+```
+
+`set` requires an existing state name and a value matching its declared type. Operations execute in source order.
+
+### `toggle`
+
+**Strict**
+
+```myelin
+behavior {
+  action toggleDetails {
+    toggle detailsOpen
+  }
+}
+```
+
+The referenced state must be boolean.
+
+### `invariant`
+
+**Recorded, not yet evaluated**
+
+```myelin
+invariant "Confirming records one response" assert action.confirm implies count = 1
+```
+
+The description and assertion tokens are stored in the AST. v0.1 does not parse or execute the expression after `assert`; do not rely on it for enforcement yet. A typed invariant expression language is **planned**.
+
+### `accessibility`
+
+**Strict metadata with selected validation/backend support**
+
+```myelin
+accessibility {
+  standard "WCAG 2.2 AA"
+  require "keyboard-navigation"
+  require "visible-focus"
+}
+```
+
+Implemented forms are `standard "<text>"` and repeated `require "<text>"`. Input labels are independently validated, and the vanilla backend emits native controls and focus styles. The block does not prove complete accessibility conformance.
+
+### `responsive`, `breakpoint`, `stack`, `hide`, `show`
+
+**Strict**
+
+```myelin
+responsive {
+  breakpoint compact max 640 {
+    stack actions
+    hide supportingText
+    show compactNav
+  }
+}
+```
+
+`max` must be a positive number. Rules must reference existing element IDs. The vanilla backend emits a `max-width` media query:
+
+| Operation | Effect |
+|---|---|
+| `stack <id>` | Flex column layout |
+| `hide <id>` | `display: none` |
+| `show <id>` | `display: revert` |
+
+### `design`, `token`
+
+**Strict**
+
+```myelin
+design {
+  token color.background = "#f5f2ea"
+  token radius.control = "12px"
+}
+```
+
+Token names are dot-separated identifiers. Values may use any implemented value form, though quoted strings and numbers are the practical token forms. Strict authored tokens override values proposed by the resolver.
+
+## Resolution and build forms
+
+These are CLI/toolchain forms, not `.myl` syntax:
+
+```bash
+myelin parse app.myl
+myelin check app.myl
+myelin check app.myl --allow-unresolved
+myelin resolve app.myl --config myelin.config.ts
+myelin build app.myl --config myelin.config.ts
+```
+
+Targets, output paths, styling strategy, resolver provider, and harness mode belong in `myelin.config.ts`, not source.
+
+## Planned, not implemented
+
+- Imports, reusable components, and multi-file composition.
+- State-to-view bindings and conditional rendering.
+- Navigation, persistence, async effects, and data fetching.
+- Typed invariant expressions and runtime invariant checking.
+- Dedicated list items and iteration.
+- A React generator.
+- Formatter, language server, IDE extension, visual editor, and bidirectional canvas.

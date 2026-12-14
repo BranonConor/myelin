@@ -1,0 +1,34 @@
+{
+  "lockVersion": 1,
+  "sourceFile": "examples/myelin-tour/app.myl",
+  "sourceHash": "61fff73d2ad7837f94649c3da40cbd9cd438b756da79a1a4080e667182797b09",
+  "resolver": {
+    "id": "mock",
+    "version": "1"
+  },
+  "decisions": [
+    {
+      "softIntentId": "soft-1",
+      "kind": "feel",
+      "prompt": "welcoming, calm, and quietly celebratory",
+      "values": {
+        "color.background": "#f5f2ea",
+        "color.surface": "#fffdf8",
+        "color.text": "#24312b",
+        "color.accent": "#365f4b",
+        "radius.control": "10px"
+      },
+      "rationale": "The deterministic mock selected its calm editorial preset."
+    },
+    {
+      "softIntentId": "soft-2",
+      "kind": "prefer",
+      "prompt": "friendly, highly readable, and editorial",
+      "values": {
+        "font.body": "Georgia, serif",
+        "font.heading": "Georgia, serif"
+      },
+      "rationale": "The deterministic mock maps editorial typography language to a system serif stack."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "myelin",
+  "version": "0.1.0",
+  "description": "An agent-oriented language for reviewable, deterministic software generation.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BranonConor/myelin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BranonConor/myelin/issues"
+  },
+  "homepage": "https://github.com/BranonConor/myelin#readme",
+  "type": "module",
+  "bin": {
+    "myelin": "./dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./config": "./dist/config.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "cli": "tsx src/cli.ts",
+    "example:resolve": "tsx src/cli.ts resolve examples/myelin-tour/app.myl --config examples/myelin-tour/myelin.config.ts",
+    "example:build": "tsx src/cli.ts build examples/myelin-tour/app.myl --config examples/myelin-tour/myelin.config.ts",
+    "example:test": "npm run example:build && node scripts/verify-example.mjs examples/myelin-tour/dist confirmAttendance confirmed true confirmationCount 1",
+    "example:serve": "node scripts/serve-static.mjs examples/myelin-tour/dist 4173",
+    "serve": "node scripts/serve-static.mjs",
+    "test": "node --import tsx --test test/**/*.test.ts",
+    "test:all": "npm run check && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

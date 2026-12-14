@@ -1,2 +1,177 @@
-# promptscript
-An agent-oriented programming language for reviewable, enforceable software intent.
+# Myelin
+
+Myelin is an agent-oriented programming and specification language for people who can direct software agents but cannot safely review ordinary React, HTML, CSS, or JavaScript output.
+
+Its thesis is simple: **natural-language intent should not be mistaken for executable software**. Myelin separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
+
+## Product model
+
+Myelin is primarily a **real language and deterministic toolchain intended for an IDE and, eventually, a visual editor**. The current CLI is the headless reference engine and MVP surface: it proves the parser, diagnostics, resolution artifact, validation rules, and compiler can run locally and in CI.
+
+An agent harness is not the Myelin runtime and does not generate code on every build. It is replaceable infrastructure used only when the user explicitly runs `resolve` for soft declarations such as `feel`. The accepted result is saved as a reviewable lock artifact. After that:
+
+- `check` reads source, validates strict declarations, and reports unresolved soft intent unless `--allow-unresolved` is explicit; it never calls an agent or model.
+- `build` reads source, config, and the accepted lock; it never calls an agent or model.
+- Rebuilding the same accepted inputs is deterministic.
+
+If forced to choose one primary product surface, it is the **IDE/visual editor**, not the agent harness.
+
+```mermaid
+flowchart LR
+  U[Designer in IDE or visual editor] --> S[Myelin .myl source]
+  S --> C[Parse and check\nno agent]
+  S -->|soft intent only| R[Explicit resolve command]
+  R --> A[Replaceable agent provider]
+  A --> L[Reviewable resolution lock]
+  S --> B[Deterministic build]
+  L --> B
+  B --> O[Generated application]
+```
+
+## Try Myelin in 5 minutes
+
+```bash
+npm install
+npm run example:build
+npm run example:test
+npm run example:serve
+```
+
+Open [http://localhost:4173](http://localhost:4173).
+
+- Follow the [from-empty-file tutorial](docs/tutorial.md).
+- Explore the [Myelin RSVP Tour](examples/myelin-tour/README.md), a Myelin-authored dogfood app.
+- Look up exact implemented forms in the [v0.1 syntax lexicon](docs/lexicon.md).
+
+The dogfood app is a Myelin-built showcase and educational surface; the compiler itself remains implemented in TypeScript. A full docs-site framework would be premature for the MVP, so these Markdown documents are structured to become docs-site content later without making the repository harder to understand now.
+
+## What the MVP includes
+
+- A bounded `.myl` language with soft `feel` and `prefer` declarations.
+- Strict structure, state, behavior, invariants, accessibility, responsive rules, and design tokens.
+- A typed AST that keeps soft intent separate from strict declarations.
+- A JSON resolution lock that materializes agent choices and binds them to a source hash.
+- `parse`, `check`, `resolve`, and `build` CLI commands.
+- A deterministic mock resolver requiring no credentials.
+- A working vanilla HTML/CSS/JS backend.
+- A typed React target configuration and backend boundary; React generation is deliberately an explicit not-implemented error in v0.1.
+- Focused parser, validation, resolution, and generation tests.
+
+The CLI is what exists today. The intended product progression is language server diagnostics, an IDE extension, a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
+
+## Quickstart
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run build
+
+# Inspect the parsed unresolved representation.
+node dist/cli.js parse examples/calm-journal.myl --json
+
+# Strict checks pass only when unresolved intent is permitted.
+node dist/cli.js check examples/calm-journal.myl --allow-unresolved
+
+# Materialize soft intent with the deterministic mock resolver.
+node dist/cli.js resolve examples/calm-journal.myl
+
+# Build deterministic assets from source + reviewed lock. No model is called.
+node dist/cli.js build
+```
+
+Generated files appear in `generated/calm-journal`. The resolution artifact appears at `.myelin/calm-journal.lock.json`.
+
+During development, `npm run cli -- <command>` runs the TypeScript entrypoint directly:
+
+```bash
+npm run cli -- resolve examples/calm-journal.myl
+npm run cli -- build
+```
+
+## A small example
+
+```myelin
+app "Calm Journal" {
+  feel "calm, trustworthy, and editorial"
+  prefer typography "serif-forward and readable"
+
+  structure {
+    screen home {
+      section hero {
+        heading title "A quieter place to think" level 1
+        input entry "Journal entry" label "Journal entry"
+        button save "Save entry" action saveEntry
+      }
+    }
+  }
+
+  state {
+    entrySaved: boolean = false
+  }
+
+  behavior {
+    action saveEntry {
+      set entrySaved = true
+    }
+  }
+
+  accessibility {
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "programmatic-input-labels"
+  }
+
+  responsive {
+    breakpoint compact max 640 {
+      stack hero
+    }
+  }
+}
+```
+
+Myelin source uses `.myl`. The extension is short enough for frequent authoring, directly recognizable as Myelin, and unlikely to be confused with a general-purpose implementation language.
+
+The visual distinction is intentional:
+
+- `feel` and `prefer` are soft, generative declarations. They cannot reach a production build until a resolver has turned them into concrete values.
+- Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
+- The lockfile contains the resolver's concrete choices, rationale, identity, version, and source hash.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `myelin parse <file> [--json]` | Parse source and inspect the unresolved AST. |
+| `myelin check <file> [--allow-unresolved]` | Validate strict semantics. By default, unresolved soft declarations are errors. |
+| `myelin resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
+| `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run configured deterministic targets. |
+
+`--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.
+
+## Where determinism begins
+
+Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and target generation are deterministic for the same Myelin version, source, lock, and configuration. `check` and `build` never invoke a resolver. An agent resolver is not deterministic merely because it is callable from the toolchain, so Myelin isolates that call inside the explicit `resolve` phase and stores its result as data rather than executable code.
+
+The included mock resolver is deterministic so examples and tests are reproducible. A real model-backed resolver remains probabilistic and must produce the same `ResolutionDecision[]` contract for review.
+
+## Documentation
+
+- [Language overview and v0.1 specification](docs/language.md)
+- [Step-by-step tutorial](docs/tutorial.md)
+- [Syntax lexicon and lookup reference](docs/lexicon.md)
+- [Compiler architecture and trust boundary](docs/architecture.md)
+- [Target and agent configuration](docs/configuration.md)
+- [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
+- [Limitations and roadmap](docs/roadmap.md)
+- [Myelin-built RSVP tour](examples/myelin-tour/README.md)
+
+## Development
+
+```bash
+npm run check
+npm test
+npm run build
+```
+
+The prototype intentionally favors a narrow coherent language over broad syntax. Invariants are preserved in the AST but not yet executable; React is a typed adapter stub; and only the vanilla backend is production-shaped enough to demonstrate the complete trust boundary.
