@@ -31,10 +31,10 @@ fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = uv * 2.0 - 1.0;
   let f = field(p);
   let bands = abs(fract(f * 9.0 - uniforms.time * .018) - .5);
-  let line = 1.0 - smoothstep(.075, .15, bands);
+  let line = 1.0 - smoothstep(.2, .27, bands);
   let halo = exp(-2.2 * length(p - (uniforms.pointer * 2.0 - 1.0) * .45));
   let vignette = smoothstep(1.45, .2, length(p));
-  let value = line * (.16 + halo * .27) * vignette;
+  let value = line * (.1 + halo * .2) * vignette;
   return vec4f(value, value, value, value);
 }
 `;

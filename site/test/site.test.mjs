@@ -27,6 +27,16 @@ test("mobile performance profile caps DPR and frame rate", () => {
   assert.equal(performanceProfile({ width: 1440, height: 900, devicePixelRatio: 3 }).dpr, 1.8);
 });
 
+test("small-screen CSS prevents page overflow and touch hover shifts", async () => {
+  const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
+  assert.match(css, /html \{[^}]*overflow-x: hidden/);
+  assert.match(css, /main \{[^}]*overflow-x: hidden/);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
+  assert.match(css, /\.path-list li:hover \{ padding-inline: 0; background: transparent; \}/);
+  assert.match(css, /\.button \{[^}]*width: auto/);
+  assert.match(css, /\.code-window pre \{[^}]*white-space: pre-wrap/);
+});
+
 test("critical semantic and accessibility markup is present", async () => {
   const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
   for (const fragment of [
