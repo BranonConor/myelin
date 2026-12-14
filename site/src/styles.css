@@ -29,7 +29,7 @@ button { font: inherit; }
   transform-origin: 70% 22%;
   animation: contour-drift 4.8s ease-in-out infinite;
   will-change: transform, background-position; }
-.gpu-active .contour-fallback { opacity: .16; }
+.gpu-active .contour-fallback { opacity: 0; animation: none; }
 .contour-paused .contour-fallback { animation: none; }
 @keyframes contour-drift {
   0%, 100% { background-position: 0 0, 0 0; transform: scale(1.04, 1.1) translate3d(-3%, 2%, 0); }
