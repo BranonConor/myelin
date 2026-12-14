@@ -26,6 +26,7 @@ export async function createResolutionLock(
   context: ResolutionContext,
 ): Promise<ResolutionLock> {
   const decisions = await resolver.resolve(document, context);
+  assertResolutionDecisions(document, decisions);
   return {
     lockVersion: 1,
     sourceFile: document.sourceFile,
@@ -33,6 +34,33 @@ export async function createResolutionLock(
     resolver: { id: resolver.id, version: resolver.version },
     decisions,
   };
+}
+
+const forbiddenDecisionTerms = /(?:^|\.)(?:capabilit(?:y|ies)|grant|adapter|origin|scope|event|payment|file|operation|effect|permission|policy|retry|timeout|cancel)(?:\.|$)/iu;
+
+function assertResolutionDecisions(
+  document: MyelinDocument,
+  decisions: ResolutionDecision[],
+): void {
+  const intents = new Map(document.softIntents.map((intent) => [intent.id, intent]));
+  const seen = new Set<string>();
+  for (const decision of decisions) {
+    const intent = intents.get(decision.softIntentId);
+    if (!intent) throw new Error(`Resolver returned a decision for unknown soft intent \`${decision.softIntentId}\`.`);
+    if (seen.has(decision.softIntentId)) throw new Error(`Resolver returned duplicate decision \`${decision.softIntentId}\`.`);
+    seen.add(decision.softIntentId);
+    if (decision.kind !== intent.kind || decision.prompt !== intent.prompt) {
+      throw new Error(`Resolver changed the identity or prompt of soft intent \`${decision.softIntentId}\`.`);
+    }
+    for (const name of Object.keys(decision.values)) {
+      if (forbiddenDecisionTerms.test(name)) {
+        throw new Error(`Resolver decision \`${name}\` attempts to create or widen security-relevant authority.`);
+      }
+    }
+  }
+  for (const intent of document.softIntents) {
+    if (!seen.has(intent.id)) throw new Error(`Resolver omitted soft intent \`${intent.id}\`.`);
+  }
 }
 
 export function createResolutionGraphInput(graph: ProjectGraph): ProjectSourceIdentity {

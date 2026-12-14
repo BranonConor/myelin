@@ -226,12 +226,12 @@ myelin build app.myl --config myelin.config.ts
 
 Targets, output paths, styling strategy, resolver provider, and harness mode belong in `myelin.config.ts`, not source.
 
-## Planned, not implemented
+## Explicitly deferred
 
-- Imports, reusable components, and multi-file composition.
-- State-to-view bindings and conditional rendering.
-- Navigation, persistence, async effects, and data fetching.
-- Typed invariant expressions and runtime invariant checking.
-- Dedicated list items and iteration.
-- Framework compatibility adapters that preserve vanilla-defined semantics.
-- Formatter, language server, IDE extension, visual editor, and bidirectional canvas.
+- SSR/server-executed effects, loaders, and pending-task hydration.
+- Service-worker persistence, background sync, offline mutation queues,
+  streams, subscriptions, task groups, and general `race`.
+- Arbitrary fetch, storage, router, filesystem, provider-secret, ambient SDK,
+  and target-language escape-hatch APIs.
+- Framework compatibility adapters beyond the deterministic vanilla reference.
+- Visual editing and a bidirectional canvas.

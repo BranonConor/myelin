@@ -535,7 +535,7 @@ and imports never grant state, tokens, resolver authority, or capabilities.
 
 **Current through language version 0.3.** Myelin has no effects.
 
-**Accepted and partially implemented for language version 0.4 by
+**Current for explicit language version 0.4 under
 [RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md).** Effects are
 typed operations available only through nominal capability contracts declared
 in the source graph, requested by the application, explicitly forwarded to
@@ -561,6 +561,13 @@ payments require observable user confirmation and reject automatic retries;
 files are user-mediated and return opaque handles; custom adapters require an
 exact registered identity and target-enforcement policy.
 
+Slice 7 completes product surfaces: semantic review highlights authority
+expansion and effective grants, the sandboxed preview accepts deterministic
+mock scripts and task controls, project tooling navigates capability contracts
+across modules, resolution output is rejected when it attempts to create or
+widen authority, and generated packages include source, capability, effective
+authority, and CSP reports.
+
 Capability references are not ordinary values. They cannot be stored, emitted,
 placed in records, or passed through ordinary component inputs. Importing a
 contract or component never grants authority. A resolver cannot add, broaden,
@@ -568,7 +575,7 @@ bind, or approve a capability.
 
 ### 8.2 Success, failure, and cancellation
 
-**Current in the slice 4 vanilla runtime for checker-approved adapters.** Every async effect has three explicit terminal
+**Current for checker-approved 0.4 adapters.** Every async effect has three explicit terminal
 outcomes:
 
 - **success** with a typed value;
@@ -591,7 +598,7 @@ deferred.
 
 ### 8.3 Forms
 
-**Proposed by RFC 0003.** Forms are typed capabilities providing field schemas,
+**Current in 0.4.** Forms are typed capabilities providing field schemas,
 values, validation failures, touched/submitting state, native submit behavior,
 accessible associated errors, and deterministic focus of invalid fields. A
 form capability does not gain network, storage, analytics, authentication, or
@@ -599,7 +606,7 @@ payment authority. File fields require a separate files capability.
 
 ### 8.4 Navigation
 
-**Proposed by RFC 0003.** Navigation capabilities enumerate internal route IDs
+**Current in 0.4.** Navigation capabilities enumerate internal route IDs
 with typed parameters and exact permitted external HTTPS origins. The vanilla
 reference defines history push/replace, `popstate` queueing, title update,
 focus movement, teardown cancellation, and external-origin denial without
@@ -608,7 +615,7 @@ deferred.
 
 ### 8.5 Storage
 
-**Proposed by RFC 0003.** Storage capabilities expose typed namespaces with
+**Current in 0.4.** Storage capabilities expose typed namespaces with
 declared keys/prefixes, operations, persistence, sensitivity, and quota.
 Source cannot select a browser or server storage mechanism. Reads, writes, and
 deletes have explicit outcomes. Browser storage is not secure secret storage.
@@ -617,7 +624,7 @@ deferred.
 
 ### 8.6 Network
 
-**Proposed by RFC 0003.** Network access exposes named service operations with
+**Current in 0.4.** Network access exposes named service operations with
 exact HTTPS origins, methods/path templates or operation IDs, credential mode,
 typed requests/successes/closed failures, size bounds, cancellation, and
 reviewable retry/idempotency. General `fetch`, arbitrary URLs/headers/decoders,
@@ -625,7 +632,7 @@ and provider exceptions are not portable semantics.
 
 ### 8.7 Permission model
 
-**Proposed by RFC 0003.** Capabilities are denied by default and use least
+**Current in 0.4.** Capabilities are denied by default and use least
 authority. Standard classes cover network, storage, navigation, forms, files,
 analytics, authentication, payments, and registered custom effects. Source
 declares the maximum required authority; project policy may grant no more; the
@@ -637,7 +644,7 @@ redaction, and CSP implications without credentials or runtime values.
 
 ### 8.8 Runtime, review, and deferred target boundaries
 
-**Proposed by RFC 0003.** Vanilla capability adapters implement a strict
+**Current in 0.4.** Vanilla capability adapters implement a strict
 one-terminal-outcome protocol and enter authored source only through runtime
 queues. Deterministic mock adapters provide the conformance oracle for success,
 every failure, cancellation, timeout, retry, races, teardown, late-result

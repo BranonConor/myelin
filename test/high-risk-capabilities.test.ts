@@ -326,7 +326,7 @@ test("high-risk built-ins and registered custom adapters enforce authority with 
   const second = await buildFixture();
   const browser = runBrowser(first.script);
   try {
-    for (const file of ["app.js", "myelin.manifest.json", "myelin.sources.json", "myelin.capabilities.json", "myelin.csp.json"]) {
+    for (const file of ["app.js", "myelin.manifest.json", "myelin.sources.json", "myelin.capabilities.json", "myelin.authority.json", "myelin.csp.json"]) {
       assert.equal(
         await readFile(path.join(first.root, "dist", file), "utf8"),
         await readFile(path.join(second.root, "dist", file), "utf8"),

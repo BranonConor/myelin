@@ -225,14 +225,16 @@ adapter outcomes, and resumes success, failure, or cancellation in a fresh
 atomic phase that reads current committed state. Deterministic mock adapters
 use logical turns, and public task/trace records are metadata-only.
 
-Slice 4 implements deterministic `latest` supersession and stale suppression,
+Myelin 0.4 is Current. Slice 4 implements deterministic `latest` supersession and stale suppression,
 typed keyed `all` holders, owned slot cancellation, teardown revocation,
 whole-sequence timeout, bounded idempotent retry with fresh adapter attempts,
 and FIFO one-winner race arbitration. Slice 5 adds trusted vanilla adapters
 for typed forms, navigation, storage, and network. Slice 6 adds consented typed
 analytics, trusted-provider authentication, confirmed payments, user-mediated
-files, and registered custom class enforcement. Slice 7 remains the final
-product-surface and complete conformance closure.
+files, and registered custom class enforcement. Slice 7 completes
+authority-expansion review, deterministic mock preview controls, project-aware
+capability intelligence, resolver authority restrictions, effective-authority
+and CSP reports, safe all-class examples, and final packaging/conformance.
 
 ## Precedence
 

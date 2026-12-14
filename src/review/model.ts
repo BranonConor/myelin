@@ -49,6 +49,7 @@ export interface SemanticChange {
   title: string;
   summary: string;
   strictness: "strict" | "soft" | "resolved";
+  risk: "none" | "authority-change" | "authority-expansion";
   baseMapping?: ReviewSourceMapping;
   proposedMapping?: ReviewSourceMapping;
 }
@@ -89,9 +90,18 @@ export interface ConfigReview {
     contract: string;
     digest: string;
     adapter: string;
+    adapterSource?: string;
     operations: string[];
-    permissions: string[];
+    permissions: Record<string, unknown>;
   }>;
+}
+
+export interface AuthoritySummary {
+  alias: string;
+  contract: string;
+  adapter: string;
+  operations: string[];
+  permissions: Record<string, unknown>;
 }
 
 export interface RelationshipNode {
@@ -136,6 +146,11 @@ export interface SemanticReview {
   relationships: {
     nodes: RelationshipNode[];
     edges: RelationshipEdge[];
+  };
+  authority: {
+    base: AuthoritySummary[];
+    proposed: AuthoritySummary[];
+    expansions: string[];
   };
   conformance: ConformanceReview;
 }
@@ -266,6 +281,7 @@ export function createSemanticReview(inputs: ReviewTextInputs): SemanticReview {
     changes,
     counts,
     relationships: createRelationships(proposed.document),
+    authority: createAuthorityReview(base, proposed, changes),
     conformance: createConformance(proposed),
   };
 }
@@ -331,6 +347,7 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
       strictness: category === "intent"
         ? key.startsWith("resolution:") ? "resolved" : "soft"
         : "strict",
+      risk: classifyRisk(category, kind, key, previous?.value, next?.value),
       baseMapping: previous?.span
         ? mapping(base.document, previous.span, previous.key, previous.previewElementId)
         : undefined,
@@ -523,6 +540,7 @@ function flattenComposition(nodes: StructuralNode[], owner: string): Entity[] {
           component: node.component,
           inputs: node.inputs.map(({ name, value }) => ({ name, value })),
           handlers: node.handlers.map(({ event, action }) => ({ event, action })),
+          capabilities: node.capabilities.map(({ requirement, capability }) => ({ requirement, capability })),
           slots: node.slots.map(({ name, children }) => ({ name, count: children.length })),
         },
         span: node.span,
@@ -610,7 +628,7 @@ function createConformance(side: ReviewSide): ConformanceReview {
         "Invariants are preserved and reported but are not runtime-enforced.",
       ] : []),
       ...(side.document.languageVersion === "0.4" ? [
-        "Preview exposes the deterministic task/phase trace and mock-adapter protocol, but installs no capability outcomes unless a review harness scripts them.",
+        "Preview capability outcomes run only through reviewer-provided deterministic mock scripts.",
         "Preview remains sandboxed on checker-approved deterministic mock adapters; it never performs real analytics, authentication, payments, file access, or custom authority.",
         "Production vanilla builds may bind trusted standard adapters; custom adapters still require exact project registration and host installation.",
       ] : []),
@@ -681,11 +699,84 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         contract: `${binding.contract.module}#${binding.contract.name}`,
         digest: binding.contract.digest,
         adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
+        adapterSource: binding.source
+          ? `${binding.source.module}${binding.source.export ? `#${binding.source.export}` : ""}${binding.source.integrity ? ` (${binding.source.integrity})` : ""}`
+          : undefined,
         operations: [...(grant?.operations ?? [])].sort(),
-        permissions: Object.keys(grant?.permissions ?? {}).sort(),
+        permissions: sortValue(grant?.permissions ?? {}) as Record<string, unknown>,
       };
     }),
   };
+}
+
+function createAuthorityReview(
+  base: ReviewSide,
+  proposed: ReviewSide,
+  changes: SemanticChange[],
+): SemanticReview["authority"] {
+  const summarize = (side: ReviewSide): AuthoritySummary[] =>
+    (side.config?.capabilities ?? []).map(({ alias, contract, adapter, operations, permissions }) => ({
+      alias,
+      contract,
+      adapter,
+      operations,
+      permissions,
+    }));
+  return {
+    base: summarize(base),
+    proposed: summarize(proposed),
+    expansions: changes
+      .filter((change) => change.risk === "authority-expansion")
+      .map((change) => `${change.title}: ${change.summary}`),
+  };
+}
+
+function classifyRisk(
+  category: ReviewCategory,
+  kind: ChangeKind,
+  key: string,
+  before: unknown,
+  after: unknown,
+): SemanticChange["risk"] {
+  if (category !== "capabilities" && !(category === "composition" && key.includes(":use:"))) return "none";
+  if (category === "composition") {
+    const previous = authorityStrings(compositionCapabilities(before));
+    const next = authorityStrings(compositionCapabilities(after));
+    if (previous.length === 0 && next.length === 0) return "none";
+    if (kind === "removed") return "authority-change";
+    return next.some((entry) => !previous.includes(entry)) ? "authority-expansion" : "authority-change";
+  }
+  if (kind === "added") return "authority-expansion";
+  if (kind === "removed") return "authority-change";
+  if (key.startsWith("project:")) {
+    const previous = authorityStrings(projectAuthority(before));
+    const next = authorityStrings(projectAuthority(after));
+    return next.some((entry) => !previous.includes(entry)) ? "authority-expansion" : "authority-change";
+  }
+  const previous = authorityStrings(before);
+  const next = authorityStrings(after);
+  return next.some((entry) => !previous.includes(entry)) ? "authority-expansion" : "authority-change";
+}
+
+function compositionCapabilities(value: unknown): unknown {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>).capabilities
+    : undefined;
+}
+
+function projectAuthority(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  return { contract: record.contract, operations: record.operations, permissions: record.permissions };
+}
+
+function authorityStrings(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (Array.isArray(value)) return value.flatMap(authorityStrings);
+  if (typeof value !== "object" || value === null) return [stableJson(value)];
+  return Object.entries(value as Record<string, unknown>)
+    .filter(([name]) => !["span", "digest"].includes(name))
+    .flatMap(([name, child]) => authorityStrings(child).map((entry) => `${name}:${entry}`));
 }
 
 function mapEntities(entities: Entity[]): Map<string, Entity> {

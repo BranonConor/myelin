@@ -90,6 +90,22 @@ addEventListener("message", (event) => {
     if (trigger) trigger.click();
     setTimeout(postState);
   }
+  if (message.type === "myelin-install-mock") {
+    const installed = globalThis.myelin?.installMockAdapter?.(message.alias, message.script) ?? false;
+    parent.postMessage({
+      type: "myelin-mock-status",
+      message: installed ? "Deterministic mock installed for " + message.alias + "." : "Mock installation was rejected by the checker-approved manifest."
+    }, "*");
+    postState();
+  }
+  if (message.type === "myelin-advance-mock") {
+    globalThis.myelin?.advanceMockScheduler?.(message.turns ?? 1);
+    postState();
+  }
+  if (message.type === "myelin-cancel-tasks") {
+    globalThis.myelin?.cancelOwner?.("$app", "target-shutdown");
+    postState();
+  }
 });
 addEventListener("click", () => setTimeout(postState));
 setTimeout(postState);

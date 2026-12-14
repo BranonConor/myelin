@@ -70,6 +70,7 @@ Open [localhost:4173](http://localhost:4173), then explore:
 - the [from-empty-file tutorial](docs/tutorial.md);
 - the Myelin-authored [RSVP tour](examples/myelin-tour/README.md);
 - the [0.3 keyed task list](examples/keyed-task-list/README.md);
+- the [0.4 capability workbench](examples/capability-workbench/README.md);
 - the exact implemented forms in the [syntax lexicon](docs/lexicon.md).
 
 ## What the MVP includes
@@ -229,4 +230,11 @@ npm run build:tooling
 npm run package:vscode
 ```
 
-The prototype intentionally favors a narrow coherent language over broad syntax. The current editor support is text-focused and single-file: it does not provide visual editing, previews, project-wide semantic navigation, or full context-aware intelligence. Invariants are preserved in the AST but not yet executable. Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend; future framework adapters must preserve its authored product semantics rather than becoming peer source models.
+The prototype intentionally favors a narrow coherent language over broad syntax.
+Editor support is text-focused but project-aware for configured diagnostics,
+cross-module capability/component navigation and references, completions, and
+authority hover. The local semantic reviewer provides deterministic sandboxed
+preview and mock task controls; visual editing remains deferred. Vanilla
+HTML/CSS/JavaScript is the sole supported target and semantic reference backend;
+future framework adapters must preserve its authored product semantics rather
+than becoming peer source models.

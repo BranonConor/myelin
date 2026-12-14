@@ -20,11 +20,14 @@ import {
   type CompletionItem,
   type Diagnostic,
   type Hover,
+  type Location,
   type Position,
   type Range,
   type TextEdit,
 } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export function getDiagnostics(document: TextDocument, languageVersion: LanguageVersion = "0.1"): Diagnostic[] {
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
@@ -55,6 +58,86 @@ export async function getProjectDiagnostics(
     byFile.set(file, entries);
   }
   return byFile;
+}
+
+export async function getProjectCompletions(
+    document: TextDocument,
+    position: Position,
+    entryFile: string,
+    projectRoot: string,
+    languageVersion: LanguageVersion = "0.4",
+  ): Promise<CompletionItem[]> {
+    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const local = getCompletions(document, position, languageVersion);
+    const projectSymbols = [...project.documents.entries()].flatMap(([modulePath, source]) => [
+      ...source.capabilities.filter((capability) => capability.exported || source === project.entry).map((capability) => ({
+        label: capability.name,
+        kind: CompletionItemKind.Interface,
+        detail: `${capability.effectClass} capability from ${modulePath}`,
+        documentation: { kind: MarkupKind.Markdown, value: capabilityContractMarkdown(capability) },
+        insertText: capability.name,
+        insertTextFormat: InsertTextFormat.PlainText,
+      })),
+      ...source.components.filter((component) => component.exported || source === project.entry).map((component) => ({
+        label: component.name,
+        kind: CompletionItemKind.Class,
+        detail: `Component from ${modulePath}`,
+        documentation: { kind: MarkupKind.Markdown, value: componentContractMarkdown(component) },
+        insertText: component.name,
+        insertTextFormat: InsertTextFormat.PlainText,
+      })),
+    ]);
+    return dedupeCompletions([...local, ...projectSymbols]);
+}
+
+export async function getDefinition(
+    document: TextDocument,
+    position: Position,
+    entryFile: string,
+    projectRoot: string,
+    languageVersion: LanguageVersion = "0.4",
+  ): Promise<Location[]> {
+    const token = tokenTextAt(document, position);
+    if (!token) return [];
+    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
+    const current = project.documents.get(currentFile);
+    const imported = current?.imports.flatMap((declaration) => declaration.items)
+      .find((item) => item.local === token);
+    const declarationName = imported?.imported ?? token;
+    const declaration = [...project.documents.entries()].flatMap(([modulePath, source]) => [
+      ...source.capabilities.filter((capability) => capability.name === declarationName).map((capability) => ({ modulePath, span: capability.span })),
+      ...source.components.filter((component) => component.name === declarationName).map((component) => ({ modulePath, span: component.span })),
+    ]);
+    return declaration.map(({ modulePath, span }) => spanLocation(projectRoot, modulePath, span));
+}
+
+export async function getReferences(
+    document: TextDocument,
+    position: Position,
+    entryFile: string,
+    projectRoot: string,
+    languageVersion: LanguageVersion = "0.4",
+  ): Promise<Location[]> {
+    const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion);
+    const token = tokenTextAt(document, position);
+    if (!token) return definitions;
+    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const locations = [...definitions];
+    for (const [modulePath, source] of project.documents) {
+      for (const declaration of source.imports) {
+        for (const item of declaration.items) {
+          if (item.imported === token || item.local === token) locations.push(spanLocation(projectRoot, modulePath, item.span));
+        }
+      }
+      for (const requirement of [
+        ...source.capabilityRequirements,
+        ...source.components.flatMap((component) => component.capabilityRequirements),
+      ]) {
+        if (requirement.contract === token) locations.push(spanLocation(projectRoot, modulePath, requirement.span));
+      }
+    }
+    return dedupeLocations(locations);
 }
 
 export function getCompletions(
@@ -266,6 +349,38 @@ function tokenRangeAt(document: TextDocument, position: Position): Range | undef
   while (end < text.length && isToken(text[end]!)) end += 1;
   if (start === end) return undefined;
   return { start: document.positionAt(start), end: document.positionAt(end) };
+}
+
+function tokenTextAt(document: TextDocument, position: Position): string | undefined {
+  const range = tokenRangeAt(document, position);
+  return range ? document.getText(range) : undefined;
+}
+
+function spanLocation(projectRoot: string, modulePath: string, span: SourceSpan): Location {
+  return {
+    uri: pathToFileURL(path.resolve(projectRoot, modulePath)).href,
+    range: spanToRange(span),
+  };
+}
+
+function dedupeCompletions(items: CompletionItem[]): CompletionItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${item.kind}:${item.label}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function dedupeLocations(locations: Location[]): Location[] {
+  const seen = new Set<string>();
+  return locations.filter((location) => {
+    const key = `${location.uri}:${location.range.start.line}:${location.range.start.character}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function uriToFile(uri: string): string {

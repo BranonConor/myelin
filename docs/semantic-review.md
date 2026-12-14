@@ -54,7 +54,8 @@ When a lock hash does not match the parsed source, it is labeled stale.
   invariants, accessibility, responsive rules, strict tokens, capabilities,
   project grants/bindings, and soft/resolved intent. Capability review shows
   contract digests, pinned adapter identities, reachable operations, and
-  permission-name authority summaries without option values or secrets.
+  effective permission values without public options, raw payloads, or secrets.
+  Added or widened authority is highlighted as a review risk.
 - Strict declarations, authored soft intent, and resolution-artifact decisions
   have distinct labels.
 - Lock cards show source binding, resolver provenance, and the current v0.1
@@ -62,13 +63,15 @@ When a lock hash does not match the parsed source, it is labeled stale.
   than inferred.
 - The proposed vanilla output runs in an iframe with `sandbox="allow-scripts"`
   and a restrictive Content Security Policy. It has no hosted backend.
-- Supported actions can be invoked from the review toolbar. The runtime reports
-  current Myelin state after interactions.
+- Supported actions can be invoked from the review toolbar. Reviewers can
+  install deterministic per-capability mock scripts, advance logical turns,
+  and cancel application-owned tasks. The runtime reports current Myelin state,
+  redacted task records, and metadata-only traces.
 - The state/behavior view relates triggering elements to actions and action
   operations to state declarations.
 - The conformance view reads the generated manifest and reports strict checker
-  diagnostics, recorded accessibility declarations, declarative-only
-  invariants, and unsupported behavior guards.
+  diagnostics, recorded accessibility declarations, enforced 0.2-0.4
+  invariants/guards, browser capability support, and effective authority.
 - Selecting a semantic structure change uses generated source-map spans to
   highlight the corresponding `.myl` lines and preview element.
 
@@ -104,12 +107,12 @@ does not claim full self-hosting.
 - Soft-intent IDs are source-order IDs. Structure, state, and action mappings
   are stable by authored identifier, but inserting earlier soft declarations
   can renumber resolution decision keys.
-- Invariants are specification metadata and are not runtime-enforced.
-- Behavior guards are unsupported by the current language and parser.
 - Accessibility requirements are recorded and checked only where current
   checker rules exist; the UI does not claim complete WCAG conformance.
-- Preview controls support current click-triggered actions and state
-  observation. Arbitrary state editing, time travel, keyboard trace capture,
+- Preview controls support actions, deterministic mock capability outcomes,
+  logical-turn advancement, cancellation, and state/task/trace observation.
+  Arbitrary state editing, time travel, keyboard trace capture,
   responsive viewport presets, and external asset bundling are not implemented.
-- The reviewer compares two individual source files. Imports, package graphs,
-  capability manifests, and multi-file semantic review are roadmap work.
+- The reviewer compares two entry source/config surfaces and reports source,
+  capability, forwarding, adapter, grant, operation, outcome, and policy
+  changes. A full graph-shaped visual diff remains roadmap work.

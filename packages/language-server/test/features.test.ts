@@ -6,9 +6,13 @@ import {
   getDiagnostics,
   getFormattingEdits,
   getHover,
+  getDefinition,
+  getProjectCompletions,
   getProjectDiagnostics,
+  getReferences,
 } from "../src/features.js";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 test("publishes parser and checker diagnostics with zero-based accurate ranges", () => {
   const document = TextDocument.create(
@@ -180,6 +184,25 @@ test("shares project graph diagnostics with CLI tooling", async () => {
   const diagnostics = await getProjectDiagnostics("app.myl", root);
 
   assert.ok(diagnostics.get("app.myl")?.some((diagnostic) => diagnostic.code === "MYL4021"));
+});
+
+test("indexes project capability definitions, references, and completions", async () => {
+  const root = path.resolve(import.meta.dirname, "../../../test/fixtures/capabilities/valid");
+  const document = TextDocument.create(
+    pathToFileURL(path.join(root, "app.myl")).href,
+    "myelin",
+    1,
+    await import("node:fs/promises").then(({ readFile }) => readFile(path.join(root, "app.myl"), "utf8")),
+  );
+  const capabilityOffset = document.getText().indexOf("Orders");
+  const position = document.positionAt(capabilityOffset + 2);
+  const definitions = await getDefinition(document, position, "app.myl", root);
+  const references = await getReferences(document, position, "app.myl", root);
+  const completions = await getProjectCompletions(document, position, "app.myl", root);
+
+  assert.ok(definitions.some((location) => location.uri.endsWith("/orders.myl")));
+  assert.ok(references.length >= 2);
+  assert.ok(completions.some((item) => item.label === "Orders" && item.detail?.includes("orders.myl")));
 });
 
 test("does not format malformed source", () => {

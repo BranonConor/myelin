@@ -27,7 +27,10 @@ The public `formatMyelin(source, file?)` API returns the formatted text, diagnos
 - whole-document formatting through the shared formatter;
 - completion snippets for implemented declarations, operations, element kinds, and blocks;
 - hover documentation for those shared constructs, including 0.4 capability
-  operations and requested authority.
+  operations, failures, permissions, policies, and requested authority;
+- project-config-aware diagnostics using the configured entry and language version;
+- project-wide component and capability completions; and
+- cross-module definitions and references for imported capability/component contracts.
 
 Run its focused checks with:
 
@@ -73,9 +76,9 @@ npm run package:vscode
 
 ## Current limitations
 
-- Diagnostics and formatting are single-file; there is no project index or cross-file navigation.
-- Completion and hover cover implemented syntax constructs, not context-aware symbols, references, or inferred values.
+- Formatting remains whole-document and parser-valid only.
+- Rename, refactoring, code actions, inferred runtime values, and generated-file
+  diagnostics are not implemented.
 - Formatting refuses parser-invalid source rather than attempting speculative recovery.
 - The extension has no preview, visual editor, canvas, refactoring, rename, code actions, or marketplace release pipeline.
-- Invariant expressions remain preserved metadata and do not receive expression-level semantic intelligence.
 - Syntax highlighting is lexical and can highlight words that the parser later rejects in their current context.
