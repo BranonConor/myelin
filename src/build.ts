@@ -47,9 +47,12 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
-  if (document.information.length || document.components.some((component) => component.information.length)) {
-    const declaration = document.information[0]
-      ?? document.components.find((component) => component.information.length)?.information[0];
+  const productDocuments = project ? project.documents.values() : [document];
+  const productDocument = [...productDocuments].find((candidate) =>
+    candidate.information.length || candidate.components.some((component) => component.information.length));
+  if (productDocument) {
+    const declaration = productDocument.information[0]
+      ?? productDocument.components.find((component) => component.information.length)?.information[0];
     diagnostics.push(errorDiagnostic(
       "MYL6006",
       "Myelin 0.6 information categories are syntax/model metadata in this layer; runtime lowering is not implemented.",

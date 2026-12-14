@@ -506,16 +506,32 @@ function validateInformation(
   }
 
   const groups = [
-    { declarations: document.information, validateNames: false },
-    ...document.components.map((component) => ({ declarations: component.information, validateNames: true })),
+    {
+      declarations: document.information,
+      occupiedNames: new Map([...document.state, ...document.derived].map((declaration) =>
+        [declaration.name, declaration.valueType])),
+      initializerNames: new Map<string, TypeNode>(),
+      validateNames: false,
+    },
+    ...document.components.map((component) => ({
+      declarations: component.information,
+      occupiedNames: new Map([...component.inputs, ...component.state, ...component.derived].map((declaration) =>
+        [declaration.name, declaration.valueType])),
+      initializerNames: new Map(component.inputs.map((input) => [input.name, input.valueType])),
+      validateNames: true,
+    })),
   ];
   for (const group of groups) {
-    const names = new Set<string>();
-    const valueTypes = new Map<string, TypeNode>();
+    const names = new Set(group.occupiedNames.keys());
+    const valueTypes = new Map(group.occupiedNames);
     const statusTypes = new Set<string>();
     for (const declaration of group.declarations) {
       if (group.validateNames && names.has(declaration.name)) {
-        diagnostics.push(errorDiagnostic("MYL6005", `Duplicate information declaration \`${declaration.name}\`.`, declaration.span));
+        diagnostics.push(errorDiagnostic(
+          "MYL6005",
+          `Information declaration \`${declaration.name}\` collides with an input, state, derived, or information value.`,
+          declaration.span,
+        ));
       }
       names.add(declaration.name);
       if (declaration.kind === "status") {
@@ -533,7 +549,11 @@ function validateInformation(
       if (declaration.kind === "status") continue;
       const actual = checkExpression(
         declaration.value,
-        { names: valueTypes, diagnostics, constantOnly: declaration.category !== "derived" },
+        {
+          names: declaration.category === "derived" ? valueTypes : group.initializerNames,
+          diagnostics,
+          constantOnly: declaration.category !== "derived" && group.initializerNames.size === 0,
+        },
         declaration.valueType,
       );
       if (actual && !assignable(actual, declaration.valueType)) {

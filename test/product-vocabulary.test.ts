@@ -151,6 +151,38 @@ test("accepts information metadata in component ownership scope", () => {
   assert.equal(parsed.document?.information.length, 0);
 });
 
+test("enforces component information ownership names and derived scope", () => {
+  const parsed = parseMyelin(`module
+  export component SearchBox
+    inputs
+      initialQuery: string
+    information
+      query: temporary string = initialQuery
+      visibleQuery: derived string = query
+    state
+      legacy: string = initialQuery
+    derived
+      legacyCopy: string = legacy
+    structure
+      input queryField label "Query"
+`, "search-box.myl", "0.6");
+  assert.deepEqual(parsed.diagnostics, []);
+  assert.deepEqual(validateDocument(parsed.document!, { languageVersion: "0.6", allowUnresolved: true }).diagnostics, []);
+
+  const collision = parseMyelin(`module
+  export component SearchBox
+    inputs
+      query: string
+    information
+      query: temporary string = ""
+    structure
+      input queryField label "Query"
+`, "collision.myl", "0.6");
+  assert.ok(collision.document);
+  assert.ok(validateDocument(collision.document, { languageVersion: "0.6", allowUnresolved: true })
+    .diagnostics.some((diagnostic) => diagnostic.code === "MYL6005"));
+});
+
 test("formats 0.6 information syntax canonically and idempotently", () => {
   const messy = `app   "Directory"
     information
@@ -189,6 +221,44 @@ test("keeps information declarations metadata-only until the lowering layer", as
       }, root, true, project),
       (error: unknown) => error instanceof MyelinError
         && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL6006"),
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("fails closed when imported components contain information metadata", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-imported-product-foundation-"));
+  try {
+    await writeFile(path.join(root, "app.myl"), `app "Directory"
+  import { SearchBox } from "./search-box.myl"
+  structure
+    screen home
+      use SearchBox search
+        input initialQuery = ""
+`);
+    await writeFile(path.join(root, "search-box.myl"), `module
+  export component SearchBox
+    inputs
+      initialQuery: string
+    information
+      query: temporary string = initialQuery
+    structure
+      input queryField label "Query"
+`);
+    const project = await loadProject("app.myl", root, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    await assert.rejects(
+      buildDocument(project.entry, undefined, {
+        languageVersion: "0.6",
+        entries: ["app.myl"],
+        targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
+        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+      }, root, true, project),
+      (error: unknown) => error instanceof MyelinError
+        && error.diagnostics.some((diagnostic) =>
+          diagnostic.code === "MYL6006"
+          && diagnostic.span?.start.file === "search-box.myl"),
     );
   } finally {
     await rm(root, { recursive: true, force: true });
