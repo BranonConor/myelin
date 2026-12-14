@@ -1,7 +1,7 @@
 {
   "lockVersion": 1,
   "sourceFile": "examples/calm-journal.myl",
-  "sourceHash": "972c44ddda05619c01b1d209384bb7570f54838627a099dcb696b9a615f469e2",
+  "sourceHash": "442d6ddd4ebfc06c8dbf8ae8c6182b23039d17b848d56209f42f8e2b43a84c8b",
   "resolver": {
     "id": "mock",
     "version": "1"

@@ -13,12 +13,23 @@ Myelin files use the `.myl` extension. It is concise, unambiguously tied to the 
 Each file contains one application:
 
 ```myelin
-app "Application name" {
+app "Application name"
   # declarations
-}
 ```
 
-Comments begin with `#` and continue to the end of the line. Declarations are line-oriented; braces delimit nested blocks. Identifiers use letters, numbers, `_`, and `-`. Literal values are strings, numbers, and booleans.
+Comments begin with `#` and continue to the end of the line. Declarations are line-oriented, and indentation delimits nested blocks.
+
+- Use exactly two spaces for each nesting level.
+- Tabs are invalid anywhere in `.myl` source.
+- A nested block starts on the line after its header and must be indented one level.
+- Dedentation must return to a previous indentation level.
+- Blank lines and comment-only lines do not open, close, or alter blocks.
+- Inline comments end a logical line after its declaration.
+- Block headers do not use `{`, `}`, or a trailing `:`.
+
+The lexer emits logical `NEWLINE`, `INDENT`, and `DEDENT` tokens with source spans. The parser consumes those tokens directly; indentation is grammar, not a preprocessing translation to braces.
+
+Identifiers use letters, numbers, `_`, and `-`. Literal values are strings, numbers, and booleans. A colon remains part of typed state declarations because `name: type = value` improves readability.
 
 ## Soft declarations
 
@@ -40,16 +51,13 @@ The MVP resolver contract emits design-token-like values because that is enough 
 `structure` defines a portable semantic UI tree:
 
 ```myelin
-structure {
-  screen home {
-    section hero {
+structure
+  screen home
+    section hero
       heading title "Welcome" level 1
       text intro "A short introduction."
       input email "Email" label "Email address"
       button submit "Continue" action submitForm
-    }
-  }
-}
 ```
 
 Supported element kinds are `screen`, `section`, `group`, `heading`, `text`, `button`, `input`, `image`, and `list`.
@@ -66,11 +74,10 @@ Element IDs are globally unique within a file.
 ### State
 
 ```myelin
-state {
+state
   submitted: boolean = false
   count: number = 0
   message: string = ""
-}
 ```
 
 The supported types are `boolean`, `number`, and `string`. Initial values are type-checked.
@@ -78,13 +85,11 @@ The supported types are `boolean`, `number`, and `string`. Initial values are ty
 ### Behavior
 
 ```myelin
-behavior {
-  action submitForm {
+behavior
+  action submitForm
     set submitted = true
     set count = 1
     toggle expanded
-  }
-}
 ```
 
 Actions contain ordered operations. `set` is type-checked against the state declaration. `toggle` is valid only for boolean state. The vanilla backend binds elements with an `action` property to these handlers.
@@ -102,12 +107,11 @@ The parser preserves the description and assertion text in the AST. v0.1 does **
 ### Accessibility
 
 ```myelin
-accessibility {
+accessibility
   standard "WCAG 2.2 AA"
   require "keyboard-navigation"
   require "visible-focus"
   require "programmatic-input-labels"
-}
 ```
 
 The block records the target standard and named requirements. The strict validator independently enforces labels for inputs. The vanilla backend emits native controls and visible focus styles. v0.1 does not claim complete WCAG conformance from these declarations.
@@ -115,13 +119,11 @@ The block records the target standard and named requirements. The strict validat
 ### Responsive layout
 
 ```myelin
-responsive {
-  breakpoint compact max 640 {
+responsive
+  breakpoint compact max 640
     stack hero
     hide intro
     show compactNav
-  }
-}
 ```
 
 Breakpoint widths must be positive. Rules must reference existing element IDs. The vanilla backend deterministically maps `stack`, `hide`, and `show` to media-query CSS.
@@ -129,26 +131,27 @@ Breakpoint widths must be positive. Rules must reference existing element IDs. T
 ### Design tokens
 
 ```myelin
-design {
+design
   token color.background = "#f5f2ea"
   token radius.control = "12px"
-}
 ```
 
 Strict authored tokens override values proposed by a resolver. This lets a designer leave broad visual judgment soft while pinning decisions that have become product constraints.
 
 ## Why targets are not source syntax
 
-Compiler targets live in project configuration, not `.myl` files. The authored source describes product semantics; React, vanilla DOM, styling strategy, and output directories are deployment concerns.
+Compiler targets live in project configuration, not `.myl` files. The authored source describes product semantics; DOM realization, styling strategy, and output directories are deployment concerns.
 
 Keeping those concerns separate provides:
 
-1. Portability: the same `.myl` file can be compiled by multiple backends.
+1. Portability: authored semantics do not depend on an implementation framework.
 2. Review clarity: a framework migration does not rewrite product semantics.
 3. Agent discipline: resolvers cannot hide framework code inside product intent.
-4. Testing: target backends can be compared against one resolved IR.
+4. Testing: future adapters can be checked against one resolved IR and the vanilla reference behavior.
 
 Source may eventually declare portable capabilities, such as persistence or navigation, but not implementation brands.
+
+Vanilla HTML/CSS/JavaScript is the v0.x semantic reference backend because it exposes browser behavior directly and makes deterministic source-to-output correspondence easiest to prove. Framework adapters may be useful later for SSR, hydration, ecosystem integration, or native targets, but they must reproduce the vanilla-defined semantics rather than changing the language model.
 
 ## Precedence
 

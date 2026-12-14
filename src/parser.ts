@@ -49,9 +49,13 @@ class Parser {
 
   parse(): ParseResult {
     this.skipNewlines();
-    const app = this.expectIdentifier("app", "MYL1100", 'A Myelin file must begin with `app "Name" {`.');
+    if (this.at("indent")) {
+      this.report("MYL1107", "Unexpected indentation before the app declaration.", this.peek().span);
+      this.skipIndentedRegion();
+    }
+    const app = this.expectIdentifier("app", "MYL1100", 'A Myelin file must begin with `app "Name"`.');
     const name = this.expect("string", "MYL1101", "Expected an app name string.");
-    this.expect("lbrace", "MYL1102", "Expected `{` after the app name.");
+    const hasBody = this.expectBlockStart("MYL1102", "Expected an indented app body after the app name.");
 
     const softIntents: SoftIntent[] = [];
     const structure: UiElement[] = [];
@@ -62,59 +66,65 @@ class Parser {
     const designTokens: DesignToken[] = [];
     let accessibility: AccessibilityDeclaration | undefined;
 
-    while (!this.at("rbrace") && !this.at("eof")) {
-      this.skipNewlines();
-      if (this.at("rbrace") || this.at("eof")) break;
-      const keyword = this.peek();
-      if (keyword.kind !== "identifier") {
-        this.report("MYL1103", `Expected a declaration, found ${keyword.kind}.`, keyword.span);
-        this.recoverLine();
-        continue;
-      }
-
-      switch (keyword.value) {
-        case "feel":
-          softIntents.push(this.parseFeel());
-          break;
-        case "prefer":
-          softIntents.push(this.parsePrefer());
-          break;
-        case "structure":
-          structure.push(...this.parseStructure());
-          break;
-        case "state":
-          state.push(...this.parseState());
-          break;
-        case "behavior":
-          actions.push(...this.parseBehavior());
-          break;
-        case "invariant":
-          invariants.push(this.parseInvariant());
-          break;
-        case "accessibility":
-          accessibility = this.parseAccessibility();
-          break;
-        case "responsive":
-          responsive.push(...this.parseResponsive());
-          break;
-        case "design":
-          designTokens.push(...this.parseDesign());
-          break;
-        default:
-          this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
+    if (hasBody) {
+      while (!this.at("dedent") && !this.at("eof")) {
+        this.skipNewlines();
+        if (this.at("dedent") || this.at("eof")) break;
+        if (this.at("indent")) {
+          this.report("MYL1108", "Unexpected indentation in the app body.", this.peek().span);
+          this.skipIndentedRegion();
+          continue;
+        }
+        const keyword = this.peek();
+        if (keyword.kind !== "identifier") {
+          this.report("MYL1103", `Expected a declaration, found ${keyword.kind}.`, keyword.span);
           this.recoverLine();
+          continue;
+        }
+
+        switch (keyword.value) {
+          case "feel":
+            softIntents.push(this.parseFeel());
+            break;
+          case "prefer":
+            softIntents.push(this.parsePrefer());
+            break;
+          case "structure":
+            structure.push(...this.parseStructure());
+            break;
+          case "state":
+            state.push(...this.parseState());
+            break;
+          case "behavior":
+            actions.push(...this.parseBehavior());
+            break;
+          case "invariant":
+            invariants.push(this.parseInvariant());
+            break;
+          case "accessibility":
+            accessibility = this.parseAccessibility();
+            break;
+          case "responsive":
+            responsive.push(...this.parseResponsive());
+            break;
+          case "design":
+            designTokens.push(...this.parseDesign());
+            break;
+          default:
+            this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
+            this.recoverLine();
+        }
       }
-      this.skipNewlines();
+      this.expect("dedent", "MYL1105", "Expected the app body to dedent.");
     }
 
-    const close = this.expect("rbrace", "MYL1105", "Expected `}` to close the app.");
     this.skipNewlines();
     if (!this.at("eof")) {
       this.report("MYL1106", "Unexpected content after the app declaration.", this.peek().span);
     }
 
     if (!app || !name || this.hasErrors()) return { diagnostics: this.diagnostics };
-    const span = { start: app.span.start, end: close?.span.end ?? this.peek().span.end };
+    const end = this.previous()?.span.end ?? name.span.end;
     const document: MyelinDocument = {
       kind: "MyelinDocument",
       version: 1,
@@ -129,7 +139,7 @@ class Parser {
       accessibility,
       responsive,
       designTokens,
-      span,
+      span: { start: app.span.start, end },
     };
     return { document, diagnostics: this.diagnostics };
   }
@@ -162,14 +172,17 @@ class Parser {
 
   private parseStructure(): UiElement[] {
     this.consume();
-    this.expect("lbrace", "MYL1120", "Expected `{` after `structure`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1120", "Expected an indented block after `structure`.")) return [];
     const elements: UiElement[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
-      elements.push(this.parseElement());
-      this.skipNewlines();
+    while (!this.at("dedent") && !this.at("eof")) {
+      if (this.at("indent")) {
+        this.report("MYL1121", "Unexpected indentation in `structure`.", this.peek().span);
+        this.skipIndentedRegion();
+      } else {
+        elements.push(this.parseElement());
+      }
     }
-    this.expect("rbrace", "MYL1121", "Expected `}` to close `structure`.");
+    this.expect("dedent", "MYL1121", "Expected `structure` to dedent.");
     return elements;
   }
 
@@ -194,41 +207,36 @@ class Parser {
       });
     }
 
-    const children: UiElement[] = [];
-    if (this.at("lbrace")) {
-      this.consume();
-      this.skipNewlines();
-      while (!this.at("rbrace") && !this.at("eof")) {
-        children.push(this.parseElement());
-        this.skipNewlines();
-      }
-      const close = this.expect("rbrace", "MYL1126", `Expected \`}\` to close element \`${id?.value ?? "unknown"}\`.`);
-      return {
-        kind,
-        id: id?.value ?? "missing",
-        content,
-        properties,
-        children,
-        span: this.spanFrom(start, close ?? id ?? start),
-      };
-    }
+    const headerEnd = properties.at(-1) ?? id ?? start;
     this.finishLine();
+    const children: UiElement[] = [];
+    if (this.at("indent")) {
+      this.consume();
+      while (!this.at("dedent") && !this.at("eof")) {
+        if (this.at("indent")) {
+          this.report("MYL1126", `Unexpected indentation inside element \`${id?.value ?? "unknown"}\`.`, this.peek().span);
+          this.skipIndentedRegion();
+        } else {
+          children.push(this.parseElement());
+        }
+      }
+      this.expect("dedent", "MYL1126", `Expected element \`${id?.value ?? "unknown"}\` to dedent.`);
+    }
     return {
       kind,
       id: id?.value ?? "missing",
       content,
       properties,
       children,
-      span: this.spanFrom(start, properties.at(-1) ?? id ?? start),
+      span: this.spanFrom(start, children.at(-1) ?? headerEnd),
     };
   }
 
   private parseState(): StateDeclaration[] {
     this.consume();
-    this.expect("lbrace", "MYL1130", "Expected `{` after `state`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1130", "Expected an indented block after `state`.")) return [];
     const declarations: StateDeclaration[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
+    while (!this.at("dedent") && !this.at("eof")) {
       const name = this.expect("identifier", "MYL1131", "Expected a state variable name.") ?? this.peek();
       this.expect("colon", "MYL1132", "Expected `:` after the state variable name.");
       const valueType = this.expect("identifier", "MYL1133", "Expected a state type.");
@@ -241,24 +249,23 @@ class Parser {
         span: this.spanFrom(name, initial.token),
       });
       this.finishLine();
-      this.skipNewlines();
     }
-    this.expect("rbrace", "MYL1136", "Expected `}` to close `state`.");
+    this.expect("dedent", "MYL1136", "Expected `state` to dedent.");
     return declarations;
   }
 
   private parseBehavior(): ActionDeclaration[] {
     this.consume();
-    this.expect("lbrace", "MYL1140", "Expected `{` after `behavior`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1140", "Expected an indented block after `behavior`.")) return [];
     const actions: ActionDeclaration[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
+    while (!this.at("dedent") && !this.at("eof")) {
       const start = this.expectIdentifier("action", "MYL1141", "Expected an `action` declaration.") ?? this.peek();
       const name = this.expect("identifier", "MYL1142", "Expected an action name.");
-      this.expect("lbrace", "MYL1143", "Expected `{` after the action name.");
-      this.skipNewlines();
+      if (!this.expectBlockStart("MYL1143", "Expected an indented action body after the action name.")) {
+        continue;
+      }
       const operations: ActionOperation[] = [];
-      while (!this.at("rbrace") && !this.at("eof")) {
+      while (!this.at("dedent") && !this.at("eof")) {
         const operation = this.expect("identifier", "MYL1144", "Expected `set` or `toggle`.") ?? this.peek();
         const state = this.expect("identifier", "MYL1145", "Expected a state variable name.");
         if (operation.value === "set") {
@@ -281,17 +288,15 @@ class Parser {
           });
         }
         this.finishLine();
-        this.skipNewlines();
       }
-      const close = this.expect("rbrace", "MYL1149", "Expected `}` to close the action.");
+      this.expect("dedent", "MYL1149", "Expected the action body to dedent.");
       actions.push({
         name: name?.value ?? "missing",
         operations,
-        span: this.spanFrom(start, close ?? name ?? start),
+        span: this.spanFrom(start, operations.at(-1) ?? name ?? start),
       });
-      this.skipNewlines();
     }
-    this.expect("rbrace", "MYL1150", "Expected `}` to close `behavior`.");
+    this.expect("dedent", "MYL1150", "Expected `behavior` to dedent.");
     return actions;
   }
 
@@ -300,7 +305,7 @@ class Parser {
     const description = this.expect("string", "MYL1151", "Expected an invariant description.");
     this.expectIdentifier("assert", "MYL1152", "Expected `assert` after the invariant description.");
     const expressionTokens: Token[] = [];
-    while (!this.at("newline") && !this.at("rbrace") && !this.at("eof")) expressionTokens.push(this.consume());
+    while (!this.at("newline") && !this.at("eof")) expressionTokens.push(this.consume());
     const expression = expressionTokens.map((token) => token.value).join(" ");
     this.finishLine();
     return {
@@ -312,37 +317,39 @@ class Parser {
 
   private parseAccessibility(): AccessibilityDeclaration {
     const start = this.consume();
-    this.expect("lbrace", "MYL1160", "Expected `{` after `accessibility`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1160", "Expected an indented block after `accessibility`.")) {
+      return { requirements: [], span: start.span };
+    }
     let standard: string | undefined;
     const requirements: string[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
+    let end: Token = start;
+    while (!this.at("dedent") && !this.at("eof")) {
       const keyword = this.expect("identifier", "MYL1161", "Expected `standard` or `require`.") ?? this.peek();
       const value = this.expect("string", "MYL1162", `Expected a quoted value after \`${keyword.value}\`.`);
       if (keyword.value === "standard") standard = value?.value;
       else if (keyword.value === "require") requirements.push(value?.value ?? "");
       else this.report("MYL1163", `Unknown accessibility declaration \`${keyword.value}\`.`, keyword.span);
+      end = value ?? keyword;
       this.finishLine();
-      this.skipNewlines();
     }
-    const close = this.expect("rbrace", "MYL1164", "Expected `}` to close `accessibility`.");
-    return { standard, requirements, span: this.spanFrom(start, close ?? start) };
+    this.expect("dedent", "MYL1164", "Expected `accessibility` to dedent.");
+    return { standard, requirements, span: this.spanFrom(start, end) };
   }
 
   private parseResponsive(): ResponsiveBreakpoint[] {
     this.consume();
-    this.expect("lbrace", "MYL1170", "Expected `{` after `responsive`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1170", "Expected an indented block after `responsive`.")) return [];
     const breakpoints: ResponsiveBreakpoint[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
+    while (!this.at("dedent") && !this.at("eof")) {
       const start = this.expectIdentifier("breakpoint", "MYL1171", "Expected a `breakpoint` declaration.") ?? this.peek();
       const name = this.expect("identifier", "MYL1172", "Expected a breakpoint name.");
       this.expectIdentifier("max", "MYL1173", "Expected `max` before the breakpoint width.");
       const width = this.expect("number", "MYL1174", "Expected a numeric breakpoint width.");
-      this.expect("lbrace", "MYL1175", "Expected `{` after the breakpoint width.");
-      this.skipNewlines();
+      if (!this.expectBlockStart("MYL1175", "Expected an indented breakpoint body after the width.")) {
+        continue;
+      }
       const rules: ResponsiveRule[] = [];
-      while (!this.at("rbrace") && !this.at("eof")) {
+      while (!this.at("dedent") && !this.at("eof")) {
         const operation = this.expect("identifier", "MYL1176", "Expected `stack`, `hide`, or `show`.") ?? this.peek();
         const element = this.expect("identifier", "MYL1177", "Expected an element identifier.");
         rules.push({
@@ -351,27 +358,24 @@ class Parser {
           span: this.spanFrom(operation, element ?? operation),
         });
         this.finishLine();
-        this.skipNewlines();
       }
-      const close = this.expect("rbrace", "MYL1178", "Expected `}` to close the breakpoint.");
+      this.expect("dedent", "MYL1178", "Expected the breakpoint body to dedent.");
       breakpoints.push({
         name: name?.value ?? "missing",
         maxWidth: Number(width?.value ?? 0),
         rules,
-        span: this.spanFrom(start, close ?? width ?? start),
+        span: this.spanFrom(start, rules.at(-1) ?? width ?? start),
       });
-      this.skipNewlines();
     }
-    this.expect("rbrace", "MYL1179", "Expected `}` to close `responsive`.");
+    this.expect("dedent", "MYL1179", "Expected `responsive` to dedent.");
     return breakpoints;
   }
 
   private parseDesign(): DesignToken[] {
     this.consume();
-    this.expect("lbrace", "MYL1180", "Expected `{` after `design`.");
-    this.skipNewlines();
+    if (!this.expectBlockStart("MYL1180", "Expected an indented block after `design`.")) return [];
     const tokens: DesignToken[] = [];
-    while (!this.at("rbrace") && !this.at("eof")) {
+    while (!this.at("dedent") && !this.at("eof")) {
       const start = this.expectIdentifier("token", "MYL1181", "Expected a `token` declaration.") ?? this.peek();
       const parts: string[] = [];
       const first = this.expect("identifier", "MYL1182", "Expected a token name.");
@@ -385,9 +389,8 @@ class Parser {
       const value = this.parseLiteral("MYL1185", "Expected a token value.");
       tokens.push({ name: parts.join("."), value: value.value, span: this.spanFrom(start, value.token) });
       this.finishLine();
-      this.skipNewlines();
     }
-    this.expect("rbrace", "MYL1186", "Expected `}` to close `design`.");
+    this.expect("dedent", "MYL1186", "Expected `design` to dedent.");
     return tokens;
   }
 
@@ -410,21 +413,46 @@ class Parser {
       return { value: token.value, token };
     }
     this.report(code, message, token.span);
-    this.consume();
+    if (!this.at("newline") && !this.at("dedent") && !this.at("eof")) this.consume();
     return { value: "", token };
+  }
+
+  private expectBlockStart(code: string, message: string): boolean {
+    if (!this.at("newline")) {
+      this.report("MYL1190", "Expected the block header to end on this line.", this.peek().span);
+      this.recoverLine();
+    } else {
+      this.consume();
+    }
+    if (this.at("indent")) {
+      this.consume();
+      return true;
+    }
+    this.report(code, message, this.peek().span);
+    return false;
   }
 
   private finishLine(): void {
     if (this.at("newline")) this.consume();
-    else if (!this.at("rbrace") && !this.at("eof")) {
+    else {
       this.report("MYL1190", "Expected the declaration to end on this line.", this.peek().span);
       this.recoverLine();
     }
   }
 
   private recoverLine(): void {
-    while (!this.at("newline") && !this.at("eof")) this.consume();
+    while (!this.at("newline") && !this.at("dedent") && !this.at("eof")) this.consume();
     if (this.at("newline")) this.consume();
+  }
+
+  private skipIndentedRegion(): void {
+    if (!this.at("indent")) return;
+    let depth = 0;
+    do {
+      const token = this.consume();
+      if (token.kind === "indent") depth += 1;
+      if (token.kind === "dedent") depth -= 1;
+    } while (depth > 0 && !this.at("eof"));
   }
 
   private skipNewlines(): void {
@@ -463,6 +491,10 @@ class Parser {
 
   private peek(): Token {
     return this.tokens[this.index] ?? this.tokens.at(-1)!;
+  }
+
+  private previous(): Token | undefined {
+    return this.tokens[this.index - 1];
   }
 
   private consume(): Token {

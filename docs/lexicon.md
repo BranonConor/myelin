@@ -17,12 +17,13 @@ This is a lookup reference for syntax implemented by the current parser, validat
 **Strict**
 
 ```myelin
-app "Application name" {
+app "Application name"
   # declarations
-}
 ```
 
 One application is supported per `.myl` file.
+
+Application declarations and every other block header are followed by a newline and a block indented exactly two additional spaces. Tabs, skipped indentation levels, dedents that do not match an earlier level, and missing blocks are errors. Blank and comment-only lines are ignored for nesting.
 
 ### Comment
 
@@ -48,7 +49,7 @@ compact-nav
 | Boolean | `true`, `false` |
 | Bare identifier value | `continueFlow`, `guestName` |
 
-Bare identifier values are stored as strings and are mainly used for references such as action names. Declarations are line-oriented. Braces delimit blocks.
+Bare identifier values are stored as strings and are mainly used for references such as action names. Declarations are line-oriented. `NEWLINE`, `INDENT`, and `DEDENT` tokens delimit blocks.
 
 ## Soft declarations
 
@@ -85,18 +86,17 @@ The deterministic mock has specific behavior for the `typography` subject. Other
 **Strict**
 
 ```myelin
-structure {
-  screen home {
+structure
+  screen home
     heading title "Welcome" level 1
     button continue "Continue" action continueFlow
-  }
-}
 ```
 
 General element form:
 
 ```text
-<kind> <id> ["content"] [<property> <literal> ...] [{ children }]
+<kind> <id> ["content"] [<property> <literal> ...]
+  [indented children]
 ```
 
 Implemented element kinds:
@@ -120,11 +120,10 @@ Element IDs must be unique. `action` references are validated against `behavior`
 **Strict / typed**
 
 ```myelin
-state {
+state
   confirmed: boolean = false
   count: number = 0
   message: string = ""
-}
 ```
 
 Implemented types are `boolean`, `number`, and `string`. Initial values are type-checked.
@@ -134,12 +133,10 @@ Implemented types are `boolean`, `number`, and `string`. Initial values are type
 **Strict**
 
 ```myelin
-behavior {
-  action confirm {
+behavior
+  action confirm
     set confirmed = true
     set count = 1
-  }
-}
 ```
 
 `set` requires an existing state name and a value matching its declared type. Operations execute in source order.
@@ -149,11 +146,9 @@ behavior {
 **Strict**
 
 ```myelin
-behavior {
-  action toggleDetails {
+behavior
+  action toggleDetails
     toggle detailsOpen
-  }
-}
 ```
 
 The referenced state must be boolean.
@@ -173,11 +168,10 @@ The description and assertion tokens are stored in the AST. v0.1 does not parse 
 **Strict metadata with selected validation/backend support**
 
 ```myelin
-accessibility {
+accessibility
   standard "WCAG 2.2 AA"
   require "keyboard-navigation"
   require "visible-focus"
-}
 ```
 
 Implemented forms are `standard "<text>"` and repeated `require "<text>"`. Input labels are independently validated, and the vanilla backend emits native controls and focus styles. The block does not prove complete accessibility conformance.
@@ -187,13 +181,11 @@ Implemented forms are `standard "<text>"` and repeated `require "<text>"`. Input
 **Strict**
 
 ```myelin
-responsive {
-  breakpoint compact max 640 {
+responsive
+  breakpoint compact max 640
     stack actions
     hide supportingText
     show compactNav
-  }
-}
 ```
 
 `max` must be a positive number. Rules must reference existing element IDs. The vanilla backend emits a `max-width` media query:
@@ -209,10 +201,9 @@ responsive {
 **Strict**
 
 ```myelin
-design {
+design
   token color.background = "#f5f2ea"
   token radius.control = "12px"
-}
 ```
 
 Token names are dot-separated identifiers. Values may use any implemented value form, though quoted strings and numbers are the practical token forms. Strict authored tokens override values proposed by the resolver.
@@ -238,5 +229,5 @@ Targets, output paths, styling strategy, resolver provider, and harness mode bel
 - Navigation, persistence, async effects, and data fetching.
 - Typed invariant expressions and runtime invariant checking.
 - Dedicated list items and iteration.
-- A React generator.
+- Framework compatibility adapters that preserve vanilla-defined semantics.
 - Formatter, language server, IDE extension, visual editor, and bidirectional canvas.

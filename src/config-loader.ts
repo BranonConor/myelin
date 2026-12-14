@@ -61,8 +61,21 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (!Array.isArray(value.targets) || !value.targets.every(isTarget)) {
-    throw configError(file, "`targets` must contain valid vanilla or React target objects.");
+  if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {
+    throw configError(file, "`targets`, when provided, must be a non-empty array.");
+  }
+  if (Array.isArray(value.targets)) {
+    for (const target of value.targets) {
+      if (isRecord(target) && target.type !== "vanilla") {
+        throw configError(
+          file,
+          `Unsupported target type ${JSON.stringify(target.type)}. Myelin currently supports only the deterministic \`vanilla\` target.`,
+        );
+      }
+      if (!isTarget(target)) {
+        throw configError(file, "`targets` must contain valid vanilla target objects.");
+      }
+    }
   }
   if (!isRecord(value.resolution) || !isRecord(value.resolution.provider) || !isRecord(value.resolution.harness)) {
     throw configError(file, "`resolution` must declare provider and harness objects.");
@@ -80,7 +93,7 @@ function isTarget(value: unknown): value is TargetConfig {
   return isRecord(value)
     && typeof value.id === "string"
     && typeof value.outDir === "string"
-    && (value.type === "vanilla" || value.type === "react");
+    && value.type === "vanilla";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

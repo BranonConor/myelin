@@ -9,13 +9,7 @@ export interface VanillaTargetConfig extends BaseTargetConfig {
   script?: "module" | "classic";
 }
 
-export interface ReactTargetConfig extends BaseTargetConfig {
-  type: "react";
-  styling?: "css-modules" | "plain-css";
-  componentFormat?: "tsx";
-}
-
-export type TargetConfig = VanillaTargetConfig | ReactTargetConfig;
+export type TargetConfig = VanillaTargetConfig;
 
 export interface AgentProviderConfig {
   adapter: string;
@@ -30,7 +24,7 @@ export interface AgentHarnessConfig {
 
 export interface MyelinConfig {
   entries: string[];
-  targets: TargetConfig[];
+  targets?: TargetConfig[];
   resolution: {
     lockDirectory?: string;
     provider: AgentProviderConfig;
@@ -40,4 +34,14 @@ export interface MyelinConfig {
 
 export function defineMyelinConfig(config: MyelinConfig): MyelinConfig {
   return config;
+}
+
+export function getTargetConfigs(config: MyelinConfig): TargetConfig[] {
+  return config.targets ?? [{
+    id: "web",
+    type: "vanilla",
+    outDir: "dist",
+    styling: "css-files",
+    script: "module",
+  }];
 }

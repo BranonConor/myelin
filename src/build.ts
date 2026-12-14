@@ -1,9 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { MyelinConfig, TargetConfig } from "./config.js";
+import { getTargetConfigs, type MyelinConfig, type TargetConfig } from "./config.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
-import { ReactBackend } from "./targets/react.js";
 import type { GeneratedFile } from "./targets/types.js";
 import { VanillaBackend } from "./targets/vanilla.js";
 import type { MyelinDocument, ResolutionLock } from "./types.js";
@@ -26,7 +25,7 @@ export async function buildDocument(
   const program = materializeResolvedDocument(document, resolution);
   const outputs: BuildOutput[] = [];
 
-  for (const target of config.targets) {
+  for (const target of getTargetConfigs(config)) {
     const files = generateTarget(program, target);
     const outDir = path.resolve(root, target.outDir);
     await mkdir(outDir, { recursive: true });
@@ -47,8 +46,6 @@ function generateTarget(
   switch (target.type) {
     case "vanilla":
       return new VanillaBackend().generate(program, target);
-    case "react":
-      return new ReactBackend().generate(program, target);
     default:
       throw new MyelinError("Unknown compiler target.", [
         errorDiagnostic("MYL4000", `Unknown target type: ${(target as TargetConfig).type}`),

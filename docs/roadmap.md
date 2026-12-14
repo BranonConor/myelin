@@ -9,7 +9,7 @@
 - Behavior supports only `set` and `toggle`; there are no effects, navigation, persistence, async operations, or computed expressions.
 - The vanilla runtime exposes state through a document data attribute but has no declarative state-to-view bindings.
 - Lists have no dedicated item syntax.
-- React configuration is typed, but the backend is an explicit stub.
+- Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend.
 - TypeScript configuration is intended to be data-oriented.
 - Resolution locks bind to the whole source hash and use source-order soft-intent IDs.
 - There is no formatter, language server, source-map from generated code, or visual review UI.
@@ -21,7 +21,7 @@
 3. Implement a small invariant and condition expression grammar.
 4. Add state-dependent visibility, text, attributes, and repeated data.
 5. Expand accessibility validation with semantic heading and landmark checks.
-6. Add a deterministic React/TSX backend with golden tests.
+6. Define a semantics-conformance suite for future framework compatibility adapters.
 7. Add `myelin format` and a language server with diagnostics.
 8. Define lock provenance, approval, and CI policy.
 9. Add a visual resolved-IR inspector that shows source, decisions, and preview together.

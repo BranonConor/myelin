@@ -1,6 +1,6 @@
 # Myelin
 
-Myelin is an agent-oriented programming and specification language for people who can direct software agents but cannot safely review ordinary React, HTML, CSS, or JavaScript output.
+Myelin is an agent-oriented programming and specification language for people who can direct software agents but cannot safely review ordinary framework, HTML, CSS, or JavaScript output.
 
 Its thesis is simple: **natural-language intent should not be mistaken for executable software**. Myelin separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
 
@@ -53,8 +53,7 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
-- A working vanilla HTML/CSS/JS backend.
-- A typed React target configuration and backend boundary; React generation is deliberately an explicit not-implemented error in v0.1.
+- A deterministic vanilla HTML/CSS/JavaScript backend that defines the reference semantics.
 - Focused parser, validation, resolution, and generation tests.
 
 The CLI is what exists today. The intended product progression is language server diagnostics, an IDE extension, a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
@@ -92,42 +91,32 @@ npm run cli -- build
 ## A small example
 
 ```myelin
-app "Calm Journal" {
+app "Calm Journal"
   feel "calm, trustworthy, and editorial"
   prefer typography "serif-forward and readable"
 
-  structure {
-    screen home {
-      section hero {
+  structure
+    screen home
+      section hero
         heading title "A quieter place to think" level 1
         input entry "Journal entry" label "Journal entry"
         button save "Save entry" action saveEntry
-      }
-    }
-  }
 
-  state {
+  state
     entrySaved: boolean = false
-  }
 
-  behavior {
-    action saveEntry {
+  behavior
+    action saveEntry
       set entrySaved = true
-    }
-  }
 
-  accessibility {
+  accessibility
     standard "WCAG 2.2 AA"
     require "keyboard-navigation"
     require "programmatic-input-labels"
-  }
 
-  responsive {
-    breakpoint compact max 640 {
+  responsive
+    breakpoint compact max 640
       stack hero
-    }
-  }
-}
 ```
 
 Myelin source uses `.myl`. The extension is short enough for frequent authoring, directly recognizable as Myelin, and unlikely to be confused with a general-purpose implementation language.
@@ -135,8 +124,10 @@ Myelin source uses `.myl`. The extension is short enough for frequent authoring,
 The visual distinction is intentional:
 
 - `feel` and `prefer` are soft, generative declarations. They cannot reach a production build until a resolver has turned them into concrete values.
-- Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
+- Two-space indentation is syntax. Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
 - The lockfile contains the resolver's concrete choices, rationale, identity, version, and source hash.
+
+The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains TypeScript because it is trusted, typed build configuration; ordinary TypeScript/JavaScript syntax still uses braces.
 
 ## Commands
 
@@ -145,13 +136,13 @@ The visual distinction is intentional:
 | `myelin parse <file> [--json]` | Parse source and inspect the unresolved AST. |
 | `myelin check <file> [--allow-unresolved]` | Validate strict semantics. By default, unresolved soft declarations are errors. |
 | `myelin resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
-| `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run configured deterministic targets. |
+| `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run the configured deterministic vanilla target. |
 
 `--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.
 
 ## Where determinism begins
 
-Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and target generation are deterministic for the same Myelin version, source, lock, and configuration. `check` and `build` never invoke a resolver. An agent resolver is not deterministic merely because it is callable from the toolchain, so Myelin isolates that call inside the explicit `resolve` phase and stores its result as data rather than executable code.
+Parsing, strict validation, source hashing, lock validation, resolved-token precedence, and vanilla generation are deterministic for the same Myelin version, source, lock, and configuration. `check` and `build` never invoke a resolver. An agent resolver is not deterministic merely because it is callable from the toolchain, so Myelin isolates that call inside the explicit `resolve` phase and stores its result as data rather than executable code.
 
 The included mock resolver is deterministic so examples and tests are reproducible. A real model-backed resolver remains probabilistic and must produce the same `ResolutionDecision[]` contract for review.
 
@@ -174,4 +165,4 @@ npm test
 npm run build
 ```
 
-The prototype intentionally favors a narrow coherent language over broad syntax. Invariants are preserved in the AST but not yet executable; React is a typed adapter stub; and only the vanilla backend is production-shaped enough to demonstrate the complete trust boundary.
+The prototype intentionally favors a narrow coherent language over broad syntax. Invariants are preserved in the AST but not yet executable. Vanilla HTML/CSS/JavaScript is the sole supported target and semantic reference backend; future framework adapters must preserve its authored product semantics rather than becoming peer source models.
