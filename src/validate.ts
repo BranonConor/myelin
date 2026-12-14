@@ -1,9 +1,23 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import {
+  assignable,
+  checkExpression,
+  evaluateExpression,
+  EvaluationFailure,
+  sameType,
+  scalarType,
+  typeName,
+} from "./semantic.js";
 import type {
   Diagnostic,
+  Expression,
+  LanguageVersion,
   Literal,
   MyelinDocument,
   ResolutionLock,
+  RuntimeValue,
+  StructuralNode,
+  TypeNode,
   UiElement,
   ValidationResult,
 } from "./types.js";
@@ -11,40 +25,46 @@ import type {
 export interface ValidationOptions {
   resolution?: ResolutionLock;
   allowUnresolved?: boolean;
+  languageVersion?: LanguageVersion;
 }
 
-export function validateDocument(
-  document: MyelinDocument,
-  options: ValidationOptions = {},
-): ValidationResult {
+const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | "boolean">>> = {
+  heading: { content: "string" },
+  text: { content: "string" },
+  button: { content: "string", disabled: "boolean" },
+  input: { disabled: "boolean", label: "string" },
+  image: { alt: "string" },
+};
+
+export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
+  const languageVersion = options.languageVersion ?? document.languageVersion ?? "0.1";
   const elementIds = new Map<string, UiElement>();
-  const state = new Map<string, MyelinDocument["state"][number]>();
-  const actions = new Set<string>();
+  const state = new Map(document.state.map((declaration) => [declaration.name, declaration]));
+  const derived = new Map(document.derived.map((declaration) => [declaration.name, declaration]));
+  const actions = new Map(document.actions.map((action) => [action.name, action]));
+  const names = new Map<string, TypeNode>();
 
+  validateDuplicates(document, diagnostics);
   for (const declaration of document.state) {
-    if (state.has(declaration.name)) {
-      diagnostics.push(errorDiagnostic("MYL2012", `Duplicate state name \`${declaration.name}\`.`, declaration.span));
-    }
-    state.set(declaration.name, declaration);
-    if (!["string", "number", "boolean"].includes(declaration.valueType)) {
-      diagnostics.push(errorDiagnostic("MYL2013", `Unsupported state type \`${declaration.valueType}\`.`, declaration.span));
-    }
+    validateType(declaration.valueType, languageVersion, diagnostics);
+    names.set(declaration.name, declaration.valueType);
   }
-  for (const action of document.actions) {
-    if (actions.has(action.name)) {
-      diagnostics.push(errorDiagnostic("MYL2014", `Duplicate action name \`${action.name}\`.`, action.span));
-    }
-    actions.add(action.name);
+  for (const declaration of document.derived) {
+    validateType(declaration.valueType, languageVersion, diagnostics);
+    names.set(declaration.name, declaration.valueType);
   }
 
-  visitElements(document.structure, (element) => {
+  if (languageVersion === "0.1") {
+    validateLegacyLanguage(document, diagnostics);
+  } else {
+    validateTypedLanguage(document, diagnostics, names, state, derived, actions);
+  }
+
+  visitStructure(document.structure, (element) => {
     const existing = elementIds.get(element.id);
-    if (existing) {
-      diagnostics.push(errorDiagnostic("MYL2001", `Duplicate element id \`${element.id}\`.`, element.span));
-    } else {
-      elementIds.set(element.id, element);
-    }
+    if (existing) diagnostics.push(errorDiagnostic("MYL2001", `Duplicate element id \`${element.id}\`.`, element.span));
+    else elementIds.set(element.id, element);
     const action = element.properties.find((property) => property.name === "action");
     if (action && (typeof action.value !== "string" || !actions.has(action.value))) {
       diagnostics.push(errorDiagnostic("MYL2002", `Element \`${element.id}\` references unknown action \`${String(action.value)}\`.`, action.span));
@@ -57,131 +77,354 @@ export function validateDocument(
     }
     if (element.kind === "input") {
       const label = element.properties.find((property) => property.name === "label");
-      if (!label || typeof label.value !== "string" || !label.value.trim()) {
+      if (!label || (label.expression === undefined && (typeof label.value !== "string" || !label.value.trim()))) {
         diagnostics.push(errorDiagnostic("MYL2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
       }
     }
   });
 
-  for (const declaration of document.state) {
-    if (!matchesType(declaration.initial, declaration.valueType)) {
-      diagnostics.push(errorDiagnostic(
-        "MYL2005",
-        `Initial value for \`${declaration.name}\` does not match type \`${declaration.valueType}\`.`,
-        declaration.span,
-      ));
-    }
-  }
-
-  for (const action of document.actions) {
-    for (const operation of action.operations) {
-      const declaration = state.get(operation.state);
-      if (!declaration) {
-        diagnostics.push(errorDiagnostic("MYL2006", `Action \`${action.name}\` references unknown state \`${operation.state}\`.`, operation.span));
-      } else if (operation.kind === "toggle" && declaration.valueType !== "boolean") {
-        diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${declaration.valueType}.`, operation.span));
-      } else if (operation.kind === "set" && !matchesType(operation.value, declaration.valueType)) {
-        diagnostics.push(errorDiagnostic("MYL2008", `Set value for \`${operation.state}\` does not match type \`${declaration.valueType}\`.`, operation.span));
-      }
-    }
-  }
-
   for (const breakpoint of document.responsive) {
-    if (breakpoint.maxWidth <= 0) {
-      diagnostics.push(errorDiagnostic("MYL2009", `Breakpoint \`${breakpoint.name}\` must have a positive max width.`, breakpoint.span));
-    }
+    if (breakpoint.maxWidth <= 0) diagnostics.push(errorDiagnostic("MYL2009", `Breakpoint \`${breakpoint.name}\` must have a positive max width.`, breakpoint.span));
     for (const rule of breakpoint.rules) {
-      if (!elementIds.has(rule.element)) {
-        diagnostics.push(errorDiagnostic("MYL2010", `Responsive rule references unknown element \`${rule.element}\`.`, rule.span));
-      }
-      if (!["stack", "hide", "show"].includes(rule.operation)) {
-        diagnostics.push(errorDiagnostic("MYL2011", `Unknown responsive operation \`${rule.operation}\`.`, rule.span));
-      }
+      if (!elementIds.has(rule.element)) diagnostics.push(errorDiagnostic("MYL2010", `Responsive rule references unknown element \`${rule.element}\`.`, rule.span));
+      if (!["stack", "hide", "show"].includes(rule.operation)) diagnostics.push(errorDiagnostic("MYL2011", `Unknown responsive operation \`${rule.operation}\`.`, rule.span));
     }
   }
-
-  for (const token of document.designTokens) {
-    validateCssToken(token.name, token.value, token.span, diagnostics);
-  }
-
-  visitElements(document.structure, (element) => {
+  for (const token of document.designTokens) validateCssToken(token.name, token.value, token.span, diagnostics);
+  visitStructure(document.structure, (element) => {
     if (element.kind !== "image") return;
     const source = element.properties.find((property) => property.name === "src");
     if (source && (typeof source.value !== "string" || !isSafeUrl(source.value))) {
-      diagnostics.push(errorDiagnostic(
-        "MYL2020",
-        `Image \`${element.id}\` has an unsafe or unsupported URL.`,
-        source.span,
-        "Use an http(s), root-relative, path-relative, or fragment URL.",
-      ));
+      diagnostics.push(errorDiagnostic("MYL2020", `Image \`${element.id}\` has an unsafe or unsupported URL.`, source.span, "Use an http(s), root-relative, path-relative, or fragment URL."));
     }
   });
 
   if (document.softIntents.length > 0) {
     if (!options.resolution && !options.allowUnresolved) {
-      diagnostics.push(errorDiagnostic(
-        "MYL2100",
-        `${document.softIntents.length} soft intent declaration(s) remain unresolved.`,
-        document.softIntents[0]?.span,
-        "Run `myelin resolve <file>` and review the generated resolution lock before building.",
-      ));
+      diagnostics.push(errorDiagnostic("MYL2100", `${document.softIntents.length} soft intent declaration(s) remain unresolved.`, document.softIntents[0]?.span, "Run `myelin resolve <file>` and review the generated resolution lock before building."));
     } else if (options.resolution) {
       validateResolution(document, options.resolution, diagnostics);
     }
   }
-
-  return {
-    diagnostics,
-    valid: !diagnostics.some((diagnostic) => diagnostic.severity === "error"),
-  };
+  return { diagnostics, valid: !diagnostics.some((diagnostic) => diagnostic.severity === "error") };
 }
 
-function validateResolution(
+function validateLegacyLanguage(document: MyelinDocument, diagnostics: Diagnostic[]): void {
+  for (const declaration of document.state) {
+    if (declaration.valueType.kind !== "scalar" || !["string", "number", "boolean"].includes(declaration.valueType.name)) {
+      diagnostics.push(errorDiagnostic("MYL3018", `Type \`${typeName(declaration.valueType)}\` requires languageVersion 0.2.`, declaration.valueType.span));
+    }
+    if (declaration.initial.kind !== "literal") {
+      diagnostics.push(errorDiagnostic("MYL3018", "State expressions require languageVersion 0.2.", declaration.initial.span));
+    } else if (declaration.valueType.kind === "scalar" && typeof declaration.initial.value !== declaration.valueType.name) {
+      diagnostics.push(errorDiagnostic("MYL2005", `Initial value for \`${declaration.name}\` does not match type \`${declaration.valueType.name}\`.`, declaration.initial.span));
+    }
+  }
+  if (document.derived.length) diagnostics.push(errorDiagnostic("MYL3018", "Derived values require languageVersion 0.2.", document.derived[0]!.span));
+  visitNodes(document.structure, (node) => {
+    if (node.nodeKind === "condition") diagnostics.push(errorDiagnostic("MYL3018", "Structural conditions require languageVersion 0.2.", node.span));
+    else {
+      for (const property of node.properties) {
+        if (property.expression) diagnostics.push(errorDiagnostic("MYL3018", "Expression bindings require languageVersion 0.2.", property.span));
+      }
+    }
+  });
+  const state = new Map(document.state.map((declaration) => [declaration.name, declaration]));
+  for (const action of document.actions) {
+    if (action.guard) diagnostics.push(errorDiagnostic("MYL3018", "Action guards require languageVersion 0.2.", action.guard.span));
+    for (const operation of action.operations) {
+      const declaration = state.get(operation.state);
+      if (!declaration) diagnostics.push(errorDiagnostic("MYL2006", `Action \`${action.name}\` references unknown state \`${operation.state}\`.`, operation.span));
+      else if (operation.kind === "toggle" && (declaration.valueType.kind !== "scalar" || declaration.valueType.name !== "boolean")) {
+        diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${typeName(declaration.valueType)}.`, operation.span));
+      } else if (operation.kind === "set" && operation.value?.kind !== "literal") {
+        diagnostics.push(errorDiagnostic("MYL3018", "Set expressions require languageVersion 0.2.", operation.value?.span ?? operation.span));
+      } else if (
+        operation.kind === "set"
+        && operation.value?.kind === "literal"
+        && declaration.valueType.kind === "scalar"
+        && typeof operation.value.value !== declaration.valueType.name
+      ) {
+        diagnostics.push(errorDiagnostic("MYL2008", `Set value for \`${operation.state}\` does not match type \`${declaration.valueType.name}\`.`, operation.value.span));
+      }
+    }
+  }
+  for (const invariant of document.invariants) {
+    if (invariant.class) diagnostics.push(errorDiagnostic("MYL3018", "Enforceable invariant classes require languageVersion 0.2.", invariant.span));
+  }
+}
+
+function validateTypedLanguage(
   document: MyelinDocument,
-  resolution: ResolutionLock,
+  diagnostics: Diagnostic[],
+  names: Map<string, TypeNode>,
+  state: Map<string, MyelinDocument["state"][number]>,
+  derived: Map<string, MyelinDocument["derived"][number]>,
+  actions: Map<string, MyelinDocument["actions"][number]>,
+): void {
+  const environment = { names, diagnostics };
+  for (const declaration of document.state) {
+    const type = checkExpression(declaration.initial, { names: new Map(), diagnostics, constantOnly: true }, declaration.valueType);
+    if (type && !assignable(type, declaration.valueType)) {
+      diagnostics.push(errorDiagnostic("MYL3003", `Initial expression has type ${typeName(type)}; expected ${typeName(declaration.valueType)}.`, declaration.initial.span));
+    }
+    checkConstantFinite(declaration.initial, diagnostics);
+  }
+  for (const declaration of document.derived) {
+    const type = checkExpression(declaration.expression, environment, declaration.valueType);
+    if (type && !assignable(type, declaration.valueType)) {
+      diagnostics.push(errorDiagnostic("MYL3003", `Derived expression has type ${typeName(type)}; expected ${typeName(declaration.valueType)}.`, declaration.expression.span));
+    }
+    checkConstantFinite(declaration.expression, diagnostics);
+  }
+  validateDerivedCycles(document, derived, diagnostics);
+  visitNodes(document.structure, (node) => {
+    if (node.nodeKind === "condition") {
+      const type = checkExpression(node.expression, environment);
+      if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Structural conditions must be boolean.", node.expression.span));
+      checkConstantFinite(node.expression, diagnostics);
+      return;
+    }
+    const seen = new Set<string>();
+    for (const property of node.properties) {
+      if (seen.has(property.name)) diagnostics.push(errorDiagnostic("MYL3002", `Duplicate property \`${property.name}\`.`, property.span));
+      seen.add(property.name);
+      if (!property.expression) continue;
+      const expectedName = bindingTypes[node.kind]?.[property.name];
+      if (!expectedName) {
+        checkExpression(property.expression, environment);
+        checkConstantFinite(property.expression, diagnostics);
+        diagnostics.push(errorDiagnostic("MYL3021", `Property \`${property.name}\` is not a portable expression binding on ${node.kind}.`, property.span));
+        continue;
+      }
+      const expected = scalarType(expectedName, property.span);
+      const actual = checkExpression(property.expression, environment, expected);
+      if (actual && !sameType(actual, expected)) {
+        diagnostics.push(errorDiagnostic("MYL3003", `Binding has type ${typeName(actual)}; expected ${expectedName}.`, property.expression.span));
+      }
+      checkConstantFinite(property.expression, diagnostics);
+    }
+  });
+  for (const action of document.actions) {
+    if (action.guard) {
+      const type = checkExpression(action.guard.expression, environment);
+      if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Action guards must be boolean.", action.guard.expression.span));
+      checkConstantFinite(action.guard.expression, diagnostics);
+    }
+    for (const operation of action.operations) {
+      const declaration = state.get(operation.state);
+      if (!declaration) {
+        diagnostics.push(errorDiagnostic("MYL2006", `Action \`${action.name}\` references unknown state \`${operation.state}\`.`, operation.span));
+        continue;
+      }
+      if (operation.kind === "toggle") {
+        if (!isBoolean(declaration.valueType)) diagnostics.push(errorDiagnostic("MYL2007", `Only boolean state can be toggled; \`${operation.state}\` is ${typeName(declaration.valueType)}.`, operation.span));
+      } else if (operation.value) {
+        const type = checkExpression(operation.value, environment, declaration.valueType);
+        if (type && !assignable(type, declaration.valueType)) {
+          diagnostics.push(errorDiagnostic("MYL3003", `Set expression has type ${typeName(type)}; expected ${typeName(declaration.valueType)}.`, operation.value.span));
+        }
+        checkConstantFinite(operation.value, diagnostics);
+      }
+    }
+  }
+  for (const invariant of document.invariants) {
+    if (!invariant.class) {
+      diagnostics.push(errorDiagnostic("MYL3016", "Legacy unclassified invariants are invalid in languageVersion 0.2.", invariant.span));
+      continue;
+    }
+    if (!invariant.expression) {
+      diagnostics.push(errorDiagnostic("MYL3011", "Invariant expression is missing.", invariant.span));
+      continue;
+    }
+    const constantFailure = checkConstantFinite(invariant.expression, diagnostics);
+    if (invariant.class === "static") {
+      const before = diagnostics.length;
+      const type = checkExpression(invariant.expression, { names, diagnostics, constantOnly: true });
+      if (type && !isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3014", "Invariant expression must be boolean.", invariant.expression.span));
+      if (diagnostics.length === before && !constantFailure) {
+        try {
+          if (evaluateExpression(invariant.expression, { read: () => undefined }) !== true) {
+            diagnostics.push(errorDiagnostic("MYL3013", "Static invariant evaluates to false.", invariant.expression.span));
+          }
+        } catch {
+          diagnostics.push(errorDiagnostic("MYL3020", "Expression produced a non-finite number.", invariant.expression.span));
+        }
+      }
+    } else if (invariant.class === "always") {
+      const type = checkExpression(invariant.expression, environment);
+      if (type && !isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3014", "Invariant expression must be boolean.", invariant.expression.span));
+    } else {
+      if (!invariant.action || !actions.has(invariant.action)) {
+        diagnostics.push(errorDiagnostic("MYL3015", `Unknown action \`${invariant.action ?? ""}\` in after invariant.`, invariant.span));
+      }
+      const snapshotFields = [...state.values(), ...derived.values()].map((declaration) => ({
+        name: declaration.name,
+        type: declaration.valueType,
+        span: declaration.span,
+      }));
+      const snapshot: TypeNode = { kind: "record", fields: snapshotFields, span: invariant.expression.span };
+      const type = checkExpression(invariant.expression, {
+        names: new Map([["before", snapshot], ["after", snapshot]]),
+        diagnostics,
+        allowChanged: true,
+        stateNames: new Set(state.keys()),
+      });
+      if (type && !isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3014", "Invariant expression must be boolean.", invariant.expression.span));
+    }
+  }
+}
+
+function validateDuplicates(document: MyelinDocument, diagnostics: Diagnostic[]): void {
+  const names = new Set<string>();
+  for (const declaration of [...document.state, ...document.derived]) {
+    if (names.has(declaration.name)) diagnostics.push(errorDiagnostic("MYL2012", `Duplicate state or derived name \`${declaration.name}\`.`, declaration.span));
+    names.add(declaration.name);
+  }
+  const actions = new Set<string>();
+  for (const action of document.actions) {
+    if (actions.has(action.name)) diagnostics.push(errorDiagnostic("MYL2014", `Duplicate action name \`${action.name}\`.`, action.span));
+    actions.add(action.name);
+  }
+}
+
+function validateType(type: TypeNode, languageVersion: LanguageVersion, diagnostics: Diagnostic[]): void {
+  if (type.kind === "scalar") {
+    if (!["string", "number", "boolean"].includes(type.name)) {
+      diagnostics.push(errorDiagnostic("MYL3018", `Type \`${type.name}\` is not available in languageVersion ${languageVersion}.`, type.span));
+    }
+    return;
+  }
+  if (languageVersion === "0.1") {
+    diagnostics.push(errorDiagnostic("MYL3018", `Type \`${typeName(type)}\` requires languageVersion 0.2.`, type.span));
+  }
+  if (type.kind === "list") validateType(type.element, languageVersion, diagnostics);
+  if (type.kind === "optional") validateType(type.inner, languageVersion, diagnostics);
+  if (type.kind === "record") {
+    const seen = new Set<string>();
+    for (const field of type.fields) {
+      if (seen.has(field.name)) diagnostics.push(errorDiagnostic("MYL3002", `Duplicate record type field \`${field.name}\`.`, field.span));
+      seen.add(field.name);
+      validateType(field.type, languageVersion, diagnostics);
+    }
+  }
+}
+
+function validateDerivedCycles(
+  document: MyelinDocument,
+  derived: Map<string, MyelinDocument["derived"][number]>,
   diagnostics: Diagnostic[],
 ): void {
+  const dependencies = new Map<string, Set<string>>();
+  for (const declaration of document.derived) {
+    dependencies.set(declaration.name, new Set(expressionNames(declaration.expression).filter((name) => derived.has(name))));
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (name: string): void => {
+    if (visiting.has(name)) {
+      diagnostics.push(errorDiagnostic("MYL3008", `Derived-value dependency cycle includes \`${name}\`.`, derived.get(name)?.span));
+      return;
+    }
+    if (visited.has(name)) return;
+    visiting.add(name);
+    for (const dependency of dependencies.get(name) ?? []) visit(dependency);
+    visiting.delete(name);
+    visited.add(name);
+  };
+  for (const name of dependencies.keys()) visit(name);
+}
+
+function expressionNames(expression: Expression): string[] {
+  const names: string[] = [];
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    if ((value as Expression).kind === "name") names.push((value as Extract<Expression, { kind: "name" }>).name);
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (["span", "operatorSpan", "fieldSpan", "calleeSpan"].includes(key)) continue;
+      if (Array.isArray(child)) child.forEach(visit);
+      else visit(child);
+    }
+  };
+  visit(expression);
+  return names;
+}
+
+function checkConstantFinite(expression: Expression, diagnostics: Diagnostic[]): boolean {
+  let childFailure = false;
+  for (const child of expressionChildren(expression)) {
+    childFailure = checkConstantFinite(child, diagnostics) || childFailure;
+  }
+  if (childFailure || !isConstantExpression(expression)) return childFailure;
+  try {
+    evaluateExpression(expression, { read: () => undefined });
+  } catch (error) {
+    if (error instanceof EvaluationFailure) {
+      diagnostics.push(errorDiagnostic("MYL3020", "Expression produced a non-finite number.", expression.span));
+      return true;
+    }
+  }
+  return false;
+}
+
+function isConstantExpression(expression: Expression): boolean {
+  if (expression.kind === "name") return false;
+  if (expression.kind === "call" && expression.callee === "changed") return false;
+  return expressionChildren(expression).every(isConstantExpression);
+}
+
+function expressionChildren(expression: Expression): Expression[] {
+  switch (expression.kind) {
+    case "literal":
+    case "none":
+    case "name":
+      return [];
+    case "list": return expression.items;
+    case "record": return expression.fields.map((field) => field.value);
+    case "interpolation": return expression.parts.filter((part): part is Expression => typeof part !== "string");
+    case "unary": return [expression.operand];
+    case "binary": return [expression.left, expression.right];
+    case "conditional": return [expression.condition, expression.then, expression.else];
+    case "is-none": return [expression.value];
+    case "member": return [expression.object];
+    case "index": return [expression.object, expression.index];
+    case "call": return expression.args;
+  }
+}
+
+function isBoolean(type: TypeNode | undefined): boolean {
+  return type?.kind === "scalar" && type.name === "boolean";
+}
+
+function visitNodes(nodes: StructuralNode[], visitor: (node: StructuralNode) => void): void {
+  for (const node of nodes) {
+    visitor(node);
+    visitNodes(node.children, visitor);
+  }
+}
+
+function visitStructure(nodes: StructuralNode[], visitor: (element: UiElement) => void): void {
+  for (const node of nodes) {
+    if (node.nodeKind === "element") visitor(node);
+    visitStructure(node.children, visitor);
+  }
+}
+
+function validateResolution(document: MyelinDocument, resolution: ResolutionLock, diagnostics: Diagnostic[]): void {
   if (resolution.sourceHash !== document.sourceHash) {
-    diagnostics.push(errorDiagnostic(
-      "MYL2101",
-      "Resolution lock does not match the current source.",
-      document.span,
-      "Re-run `myelin resolve` and review the changed decisions.",
-    ));
+    diagnostics.push(errorDiagnostic("MYL2101", "Resolution lock does not match the current source.", document.span, "Re-run `myelin resolve` and review the changed decisions."));
   }
   const decisions = new Set(resolution.decisions.map((decision) => decision.softIntentId));
   for (const intent of document.softIntents) {
-    if (!decisions.has(intent.id)) {
-      diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
-    }
+    if (!decisions.has(intent.id)) diagnostics.push(errorDiagnostic("MYL2102", `Resolution lock is missing decision \`${intent.id}\`.`, intent.span));
   }
   for (const decision of resolution.decisions) {
-    for (const [name, value] of Object.entries(decision.values)) {
-      validateCssToken(name, value, document.span, diagnostics);
-    }
+    for (const [name, value] of Object.entries(decision.values)) validateCssToken(name, value, document.span, diagnostics);
   }
 }
 
-function matchesType(value: Literal | undefined, type: "string" | "number" | "boolean"): boolean {
-  return typeof value === type;
-}
-
-function visitElements(elements: UiElement[], visitor: (element: UiElement) => void): void {
-  for (const element of elements) {
-    visitor(element);
-    visitElements(element.children, visitor);
-  }
-}
-
-function validateCssToken(
-  name: string,
-  value: Literal,
-  span: MyelinDocument["span"],
-  diagnostics: Diagnostic[],
-): void {
-  if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/i.test(name)) {
-    diagnostics.push(errorDiagnostic("MYL2021", `Design token name \`${name}\` is not safe for CSS output.`, span));
-  }
+function validateCssToken(name: string, value: Literal, span: MyelinDocument["span"], diagnostics: Diagnostic[]): void {
+  if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/i.test(name)) diagnostics.push(errorDiagnostic("MYL2021", `Design token name \`${name}\` is not safe for CSS output.`, span));
   if (typeof value === "string" && (
     /[{};]/.test(value)
     || /\/\*|\*\//.test(value)
@@ -189,24 +432,20 @@ function validateCssToken(
     || /expression\s*\(|@import/i.test(value)
     || /[\u0000-\u001f\u007f]/.test(value)
   )) {
-    diagnostics.push(errorDiagnostic(
-      "MYL2022",
-      `Design token \`${name}\` contains unsupported CSS syntax.`,
-      span,
-      "Token values must be inert CSS values and cannot contain declarations, blocks, comments, or url().",
-    ));
+    diagnostics.push(errorDiagnostic("MYL2022", `Design token \`${name}\` contains unsupported CSS syntax.`, span, "Token values must be inert CSS values and cannot contain declarations, blocks, comments, or url()."));
   }
 }
 
 function isSafeUrl(value: string): boolean {
   const trimmed = value.trim();
-  if (
-    !trimmed
-    || trimmed.startsWith("//")
-    || trimmed.includes("\\")
-    || /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(trimmed)
-    || /[\u0000-\u001f\u007f]/.test(trimmed)
-  ) return false;
+  if (!trimmed || trimmed.startsWith("//") || trimmed.includes("\\") || /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(trimmed) || /[\u0000-\u001f\u007f]/.test(trimmed)) return false;
   if (/^(?:https?:|\/|\.{1,2}\/|#)/i.test(trimmed)) return true;
   return !trimmed.includes(":");
+}
+
+export function evaluateInitialState(document: MyelinDocument): Record<string, RuntimeValue> {
+  return Object.fromEntries(document.state.map((declaration) => [
+    declaration.name,
+    evaluateExpression(declaration.initial, { read: () => undefined }),
+  ]));
 }

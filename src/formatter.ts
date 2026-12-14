@@ -113,19 +113,30 @@ function formatCodeLine(body: string): string {
   let formatted = "";
 
   for (const token of tokens) {
-    if (token === ".") {
-      formatted = formatted.trimEnd() + ".";
+    if (token === "." || token === "?.") {
+      formatted = formatted.trimEnd() + token;
+    } else if (token === "?") {
+      formatted = formatted.trimEnd() + token;
     } else if (token === ":") {
       formatted = `${formatted.trimEnd()}: `;
-    } else if (token === "=" || /^(?:!?=|[<>]=?)$/u.test(token)) {
+    } else if (token === ",") {
+      formatted = `${formatted.trimEnd()}, `;
+    } else if (token === ")" || token === "]" || token === "}") {
+      formatted = formatted.trimEnd() + (token === "}" && formatted.trimEnd().endsWith("{") ? "}" : token);
+    } else if (token === "(" || token === "[") {
+      formatted = formatted.trimEnd() + token;
+    } else if (token === "{") {
+      if (formatted && !formatted.endsWith(" ") && !formatted.endsWith("=")) formatted += " ";
+      formatted += "{ ";
+    } else if (token === "=" || /^(?:==|!=|[<>]=?|\?\?|\+|-|\*)$/u.test(token)) {
       formatted = `${formatted.trimEnd()} ${token} `;
     } else {
-      if (formatted && !formatted.endsWith(" ") && !formatted.endsWith(".")) formatted += " ";
+      if (formatted && !formatted.endsWith(" ") && !formatted.endsWith(".") && !formatted.endsWith("?.") && !formatted.endsWith("(") && !formatted.endsWith("[")) formatted += " ";
       formatted += token;
     }
   }
 
-  const result = formatted.trimEnd();
+  const result = formatted.trimEnd().replace(/\s+\}/gu, " }");
   return comment === undefined ? result : `${result}${result ? "  " : ""}#${comment}`;
 }
 
@@ -174,7 +185,17 @@ function tokenize(code: string): string[] {
       tokens.push(code.slice(start, index));
       continue;
     }
-    if (".:=".includes(code[index]!)) {
+    if (code.slice(index, index + 2) === "?.") {
+      tokens.push("?.");
+      index += 2;
+      continue;
+    }
+    if (["==", "!=", "<=", ">=", "??"].includes(code.slice(index, index + 2))) {
+      tokens.push(code.slice(index, index + 2));
+      index += 2;
+      continue;
+    }
+    if (".:=?,()[]{}+-*".includes(code[index]!)) {
       tokens.push(code[index++]!);
       continue;
     }
@@ -184,7 +205,7 @@ function tokenize(code: string): string[] {
       tokens.push(code.slice(start, index));
       continue;
     }
-    while (index < code.length && !/\s|[.:=!<>"]/u.test(code[index]!)) index += 1;
+    while (index < code.length && !/\s|[.:=!<>?",()[\]{}+\-*]/u.test(code[index]!)) index += 1;
     tokens.push(code.slice(start, index));
   }
   return tokens;

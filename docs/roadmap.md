@@ -72,6 +72,9 @@ must follow an accepted semantic contract and conformance plan.
 
 **Design contract:** [RFC 0001: Typed semantic core](rfcs/0001-typed-semantic-core.md).
 
+**Status:** Current in explicit language version 0.2. Language version 0.1
+remains the default compatibility mode.
+
 **Scope**
 
 - accepted RFC for typed values and pure expressions;

@@ -1,4 +1,4 @@
-# Myelin language overview (v0.1)
+# Myelin language overview (v0.1 and v0.2)
 
 > **Informative overview.** The
 > [normative language specification](specification.md) defines current, proposed,
@@ -34,7 +34,10 @@ Comments begin with `#` and continue to the end of the line. Declarations are li
 
 The lexer emits logical `NEWLINE`, `INDENT`, and `DEDENT` tokens with source spans. The parser consumes those tokens directly; indentation is grammar, not a preprocessing translation to braces.
 
-Identifiers use letters, numbers, `_`, and `-`. Literal values are strings, numbers, and booleans. A colon remains part of typed state declarations because `name: type = value` improves readability.
+Identifiers use letters, numbers, `_`, and `-`. Version 0.1 literal values are
+strings, numbers, and booleans. Version 0.2 adds `none`, lists, records,
+interpolation, and pure expressions. A colon remains part of typed declarations
+because `name: type = value` improves readability.
 
 ## Soft declarations
 
@@ -76,7 +79,7 @@ Each element has an ID, optional string content, optional properties, and option
 
 Element IDs are globally unique within a file.
 
-### State
+### State and derived values
 
 ```myelin
 state
@@ -85,7 +88,18 @@ state
   message: string = ""
 ```
 
-The supported types are `boolean`, `number`, and `string`. Initial values are type-checked.
+Version 0.1 supports `boolean`, `number`, and `string` with literal
+initializers. Version 0.2 additionally supports `T?`, `list<T>`, and structural
+`record { field: T }` types. Initializers are pure compile-time expressions.
+
+Version 0.2 derived values are typed, pure, read-only, and may reference state
+and other derived values:
+
+```myelin
+derived
+  displayName: string = trim("${firstName} ${lastName}")
+  canRetry: boolean = attempts < 3
+```
 
 ### Behavior
 
@@ -97,9 +111,26 @@ behavior
     toggle expanded
 ```
 
-Actions contain ordered operations. `set` is type-checked against the state declaration. `toggle` is valid only for boolean state. The vanilla backend binds elements with an `action` property to these handlers.
+Actions contain ordered operations. `set` is type-checked against the state
+declaration. `toggle` is valid only for boolean state. In 0.2, `set`
+right-hand sides are expressions over the transaction working state and actions
+may use boolean `when` or `unless` guards.
 
-The behavior model is deliberately small: no arbitrary code, network requests, loops, or expressions can enter the generated runtime.
+Every unguarded 0.2 action uses an atomic transaction. Later operations observe
+earlier writes, invariant or evaluation failure rolls back the complete action,
+reentrant invocations queue FIFO, and a successful action produces one final
+render observation.
+
+The behavior model remains deliberately bounded: no arbitrary code, network
+requests, loops, time, randomness, DOM access, or ambient capabilities can
+enter expressions.
+
+### Conditions and bindings
+
+Version 0.2 supports structural `when` and `unless` blocks. Absent branches
+contribute no DOM, accessibility-tree, focus-order, form, or browser-local
+identity. Portable expression bindings use `property = expression` for text
+content, disabled state, input labels, and image alternative text.
 
 ### Invariants
 
@@ -107,11 +138,19 @@ The behavior model is deliberately small: no arbitrary code, network requests, l
 invariant "Saving records an entry" assert action.save implies count >= 1
 ```
 
-The parser preserves the description and assertion text in the AST. v0.1 does **not** evaluate invariant expressions. This is intentionally visible rather than simulated: invariants are reviewable specification metadata today and are planned to become a typed expression language.
+Version 0.1 preserves the description and assertion text as declarative
+metadata and does not evaluate it. Version 0.2 requires an explicit class:
 
-The proposed 0.2 syntax and enforcement boundaries are specified by
-[RFC 0001](rfcs/0001-typed-semantic-core.md). They are not Current until the
-reference implementation and conformance suite land.
+```myelin
+invariant "Limit is positive" static assert 3 > 0
+invariant "Count stays nonnegative" always assert count >= 0
+invariant "Retry increments" after retry assert after.count == before.count + 1
+```
+
+`static` is checked at compile time. `always` is checked after initialization
+and at action commit boundaries. `after` checks one action using explicit
+`before` and `after` snapshots plus `changed(stateName)`. Runtime failures roll
+back and emit redacted `myelin:invariant-violation` events.
 
 ### Accessibility
 

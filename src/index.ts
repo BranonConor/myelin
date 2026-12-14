@@ -9,5 +9,6 @@ export * from "./resolved.js";
 export * from "./resolver.js";
 export * from "./review/model.js";
 export * from "./review/server.js";
+export * from "./semantic.js";
 export * from "./types.js";
 export * from "./validate.js";

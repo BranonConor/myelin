@@ -144,8 +144,9 @@ namespaces. The exact qualification syntax is unresolved.
 The current numeric lexer is intentionally prototype-level: malformed sequences
 such as multiple dots are not yet specified as a stable numeric grammar.
 
-**Proposed, specified by [RFC 0001](rfcs/0001-typed-semantic-core.md).** Language
-version 0.2 defines finite decimal number literals, negative numbers through
+**Current in language version 0.2, specified by
+[RFC 0001](rfcs/0001-typed-semantic-core.md).** Language version 0.2 defines
+finite decimal number literals, negative numbers through
 unary `-`, checked name references, list and record literals, and `none`/optional
 values. Bare identifiers are names resolved by the checker rather than a
 generic substitute for string references. Integer refinements, named types,
@@ -170,7 +171,8 @@ current limitations.
 ### 5.1 Top-level declarations
 
 **Current.** The application body accepts `feel`, `prefer`, `structure`, `state`,
-`behavior`, `invariant`, `accessibility`, `responsive`, and `design`.
+`behavior`, `invariant`, `accessibility`, `responsive`, and `design`. Language
+version 0.2 additionally accepts `derived`.
 Declarations are accumulated by category. Except where this specification says
 order is meaningful, category order does not change semantics.
 
@@ -261,12 +263,12 @@ cancel, navigate, access storage, or perform network I/O.
 
 ### 5.5 Conditions and view bindings
 
-**Current.** There is no condition expression, conditional rendering, computed
-value, state-to-content binding, state-to-attribute binding, or iteration
-syntax. State changes are observable but do not otherwise update authored view
-structure.
+**Current in language version 0.1.** There is no condition expression,
+conditional rendering, computed value, state-to-content binding, or
+state-to-attribute binding. State changes are observable but do not otherwise
+update authored view structure.
 
-**Proposed, specified for M1 by
+**Current in language version 0.2, specified by
 [RFC 0001](rfcs/0001-typed-semantic-core.md).** Conditions are typed boolean
 expressions. `when` and `unless` are structural declarations; false branches
 contribute no semantic nodes and are removed from the DOM, accessibility tree,
@@ -281,7 +283,7 @@ the same lexical expression model in later milestones.
 
 ### 5.6 Invariants
 
-**Current.**
+**Current in language version 0.1.**
 
 ```myelin
 invariant "Saving records an entry" assert action.save implies count >= 1
@@ -291,7 +293,7 @@ The parser records the description and remaining assertion tokens as text.
 Current checking and runtime behavior do not parse or enforce the assertion.
 An invariant is therefore specification metadata, not a current safety claim.
 
-**Proposed, specified for M1 by
+**Current in language version 0.2, specified by
 [RFC 0001](rfcs/0001-typed-semantic-core.md).** Invariants use typed boolean
 expressions and declare one class:
 
@@ -379,22 +381,22 @@ an explicit override construct is accepted.
 
 ## 6. Typed values and expressions
 
-### 6.1 Current contract
+### 6.1 Language version 0.1 contract
 
 **Current.** Type checking is limited to declared scalar state, initial values,
 literal `set` operations, boolean `toggle`, and selected structural properties.
-There is no general expression AST.
+There is no general expression AST in 0.1.
 
-### 6.2 Specified M1 design
+### 6.2 Language version 0.2 typed semantic core
 
 The complete M1 grammar, precedence, typing, optional narrowing, standard
 functions, conditions, transaction boundary, invariant classes, diagnostics,
 formatting, compatibility, and conformance requirements are defined by
 [RFC 0001](rfcs/0001-typed-semantic-core.md). The design targets explicit
-language version 0.2 and remains Proposed until the reference implementation and
-conformance evidence permit stabilization.
+language version 0.2 and is Current when explicitly selected in project
+configuration. Omitted `languageVersion` remains 0.1.
 
-**Proposed.** M1 source values include:
+**Current.** M1 source values include:
 
 - `boolean`, `number`, and `string`;
 - optional values;

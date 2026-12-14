@@ -43,6 +43,26 @@ test("offers shared construct completions and hover documentation", () => {
   const document = TextDocument.create("file:///workspace/hover.myl", "myelin", 1, "structure\n");
   const hover = getHover(document, { line: 0, character: 4 });
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /semantic UI element tree/u);
+
+  const operatorDocument = TextDocument.create("file:///workspace/operator.myl", "myelin", 1, "value ?? fallback\n");
+  const operatorHover = getHover(operatorDocument, { line: 0, character: 7 });
+  assert.match(String(operatorHover && "value" in operatorHover.contents ? operatorHover.contents.value : ""), /expression operator/u);
+});
+
+test("publishes 0.2 typed semantic diagnostics with exact ranges", () => {
+  const document = TextDocument.create(
+    "file:///workspace/typed.myl",
+    "myelin",
+    1,
+    'app "Typed"\n  derived\n    value: number = missing\n',
+  );
+  const diagnostics = getDiagnostics(document, "0.2");
+  const unknown = diagnostics.find((diagnostic) => diagnostic.code === "MYL3001");
+  assert.ok(unknown);
+  assert.deepEqual(unknown.range, {
+    start: { line: 2, character: 20 },
+    end: { line: 2, character: 27 },
+  });
 });
 
 test("returns a whole-document formatting edit only when needed", () => {

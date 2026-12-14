@@ -8,6 +8,7 @@ export interface RuntimeStep {
 export interface ConformanceFixture {
   name: string;
   source: string;
+  languageVersion?: "0.1" | "0.2";
   sourceFile?: string;
   resolution?: "mock" | ((sourceHash: string) => ResolutionLock);
   validation: {
@@ -56,6 +57,48 @@ const semanticSource = `app "Conformance"
 `;
 
 export const conformanceFixtures: ConformanceFixture[] = [
+  {
+    name: "typed 0.2 expressions, bindings, conditions, guards, and invariants",
+    languageVersion: "0.2",
+    source: `app "Typed conformance"
+  structure
+    screen home
+      heading title content = "Count: \${label}" level 1
+      when enabled
+        button increment "Increment" disabled = not enabled action increment
+  state
+    count: number = 0
+    names: list<string> = ["Ada"]
+    profile: record { name: string }? = none
+  derived
+    label: string = if profile is not none then profile.name else names[0] ?? ""
+    enabled: boolean = count < 2
+  behavior
+    action increment when enabled
+      set count = count + 1
+  invariant "constant" static assert 2 * 2 == 4
+  invariant "nonnegative" always assert count >= 0
+  invariant "changed" after increment assert changed(count)
+`,
+    validation: { valid: true },
+    generated: {
+      "app.js": ["const queue", "MYLR3001", "MYLR3002", "myelin:evaluation-failure"],
+      "myelin.manifest.json": ['"languageVersion": "0.2"', '"mode": "enforced"', '"transactions": "atomic-fifo-one-render"'],
+      "myelin.sources.json": ['"version": 2', '"conditions"', '"bindings"', '"invariant-3"'],
+    },
+  },
+  {
+    name: "typed 0.2 rejects legacy invariants and unsafe optional access",
+    languageVersion: "0.2",
+    source: `app "Invalid typed conformance"
+  state
+    profile: record { name: string }? = none
+  derived
+    name: string = profile.name
+  invariant "legacy" assert true
+`,
+    validation: { valid: false, codes: ["MYL3006", "MYL3016"] },
+  },
   {
     name: "reference semantics and runtime actions",
     source: semanticSource,

@@ -14,9 +14,13 @@ import {
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
+let languageVersion: "0.1" | "0.2" = "0.1";
 
-connection.onInitialize(() => ({
-  capabilities: {
+connection.onInitialize((params) => {
+  const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
+  if (selected === "0.2") languageVersion = "0.2";
+  return {
+    capabilities: {
     textDocumentSync: TextDocumentSyncKind.Incremental,
     completionProvider: {
       resolveProvider: false,
@@ -25,11 +29,12 @@ connection.onInitialize(() => ({
     hoverProvider: true,
     documentFormattingProvider: true,
   },
-  serverInfo: {
-    name: "Myelin Language Server",
-    version: "0.1.0",
-  },
-}));
+    serverInfo: {
+      name: "Myelin Language Server",
+      version: "0.1.0",
+    },
+  };
+});
 
 documents.onDidOpen((event) => publishDiagnostics(event.document));
 documents.onDidChangeContent((event) => publishDiagnostics(event.document));
@@ -51,7 +56,7 @@ function publishDiagnostics(document: TextDocument): void {
   void connection.sendDiagnostics({
     uri: document.uri,
     version: document.version,
-    diagnostics: getDiagnostics(document),
+    diagnostics: getDiagnostics(document, languageVersion),
   });
 }
 

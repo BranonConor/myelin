@@ -21,6 +21,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "myelin" }],
+    initializationOptions: {
+      languageVersion: vscode.workspace.getConfiguration("myelin").get("languageVersion", "0.1"),
+    },
     synchronize: {
       fileEvents: vscode.workspace.createFileSystemWatcher("**/*.myl"),
     },

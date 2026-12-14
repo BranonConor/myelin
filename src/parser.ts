@@ -6,18 +6,23 @@ import type {
   AccessibilityDeclaration,
   ActionDeclaration,
   ActionOperation,
+  ConditionDeclaration,
+  DerivedDeclaration,
   DesignToken,
   Diagnostic,
+  Expression,
   InvariantDeclaration,
   Literal,
-  ParseResult,
   MyelinDocument,
+  ParseResult,
   PropertyDeclaration,
   ResponsiveBreakpoint,
   ResponsiveRule,
   SoftIntent,
   SourceSpan,
   StateDeclaration,
+  StructuralNode,
+  TypeNode,
   UiElement,
   UiElementKind,
 } from "./types.js";
@@ -26,6 +31,7 @@ class Parser {
   private index = 0;
   private readonly diagnostics: Diagnostic[];
   private softIntentCount = 0;
+  private invariantCount = 0;
 
   constructor(
     private readonly tokens: Token[],
@@ -47,8 +53,9 @@ class Parser {
     const hasBody = this.expectBlockStart("MYL1102", "Expected an indented app body after the app name.");
 
     const softIntents: SoftIntent[] = [];
-    const structure: UiElement[] = [];
+    const structure: StructuralNode[] = [];
     const state: StateDeclaration[] = [];
+    const derived: DerivedDeclaration[] = [];
     const actions: ActionDeclaration[] = [];
     const invariants: InvariantDeclaration[] = [];
     const responsive: ResponsiveBreakpoint[] = [];
@@ -70,35 +77,17 @@ class Parser {
           this.recoverLine();
           continue;
         }
-
         switch (keyword.value) {
-          case "feel":
-            softIntents.push(this.parseFeel());
-            break;
-          case "prefer":
-            softIntents.push(this.parsePrefer());
-            break;
-          case "structure":
-            structure.push(...this.parseStructure());
-            break;
-          case "state":
-            state.push(...this.parseState());
-            break;
-          case "behavior":
-            actions.push(...this.parseBehavior());
-            break;
-          case "invariant":
-            invariants.push(this.parseInvariant());
-            break;
-          case "accessibility":
-            accessibility = this.parseAccessibility();
-            break;
-          case "responsive":
-            responsive.push(...this.parseResponsive());
-            break;
-          case "design":
-            designTokens.push(...this.parseDesign());
-            break;
+          case "feel": softIntents.push(this.parseFeel()); break;
+          case "prefer": softIntents.push(this.parsePrefer()); break;
+          case "structure": structure.push(...this.parseStructure()); break;
+          case "state": state.push(...this.parseState()); break;
+          case "derived": derived.push(...this.parseDerived()); break;
+          case "behavior": actions.push(...this.parseBehavior()); break;
+          case "invariant": invariants.push(this.parseInvariant()); break;
+          case "accessibility": accessibility = this.parseAccessibility(); break;
+          case "responsive": responsive.push(...this.parseResponsive()); break;
+          case "design": designTokens.push(...this.parseDesign()); break;
           default:
             this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
             this.recoverLine();
@@ -108,41 +97,37 @@ class Parser {
     }
 
     this.skipNewlines();
-    if (!this.at("eof")) {
-      this.report("MYL1106", "Unexpected content after the app declaration.", this.peek().span);
-    }
-
+    if (!this.at("eof")) this.report("MYL1106", "Unexpected content after the app declaration.", this.peek().span);
     if (!app || !name || this.hasErrors()) return { diagnostics: this.diagnostics };
     const end = this.previous()?.span.end ?? name.span.end;
-    const document: MyelinDocument = {
-      kind: "MyelinDocument",
-      version: 1,
-      name: name.value,
-      sourceFile: this.file,
-      sourceHash: hashSource(this.source),
-      softIntents,
-      structure,
-      state,
-      actions,
-      invariants,
-      accessibility,
-      responsive,
-      designTokens,
-      span: { start: app.span.start, end },
+    return {
+      document: {
+        kind: "MyelinDocument",
+        version: 2,
+        languageVersion: "0.1",
+        name: name.value,
+        sourceFile: this.file,
+        sourceHash: hashSource(this.source),
+        softIntents,
+        structure,
+        state,
+        derived,
+        actions,
+        invariants,
+        accessibility,
+        responsive,
+        designTokens,
+        span: { start: app.span.start, end },
+      },
+      diagnostics: this.diagnostics,
     };
-    return { document, diagnostics: this.diagnostics };
   }
 
   private parseFeel(): SoftIntent {
     const start = this.consume();
     const prompt = this.expect("string", "MYL1110", "Expected a quoted description after `feel`.");
     this.finishLine();
-    return {
-      id: `soft-${++this.softIntentCount}`,
-      kind: "feel",
-      prompt: prompt?.value ?? "",
-      span: this.spanFrom(start, prompt ?? start),
-    };
+    return { id: `soft-${++this.softIntentCount}`, kind: "feel", prompt: prompt?.value ?? "", span: this.spanFrom(start, prompt ?? start) };
   }
 
   private parsePrefer(): SoftIntent {
@@ -159,59 +144,82 @@ class Parser {
     };
   }
 
-  private parseStructure(): UiElement[] {
+  private parseStructure(): StructuralNode[] {
     this.consume();
     if (!this.expectBlockStart("MYL1120", "Expected an indented block after `structure`.")) return [];
-    const elements: UiElement[] = [];
+    const nodes = this.parseStructuralBlock();
+    this.expect("dedent", "MYL1121", "Expected `structure` to dedent.");
+    return nodes;
+  }
+
+  private parseStructuralBlock(): StructuralNode[] {
+    const nodes: StructuralNode[] = [];
     while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
       if (this.at("indent")) {
-        this.report("MYL1121", "Unexpected indentation in `structure`.", this.peek().span);
+        this.report("MYL1121", "Unexpected indentation in structural content.", this.peek().span);
         this.skipIndentedRegion();
+      } else if (this.isIdentifier("when") || this.isIdentifier("unless")) {
+        nodes.push(this.parseCondition());
       } else {
-        elements.push(this.parseElement());
+        nodes.push(this.parseElement());
       }
     }
-    this.expect("dedent", "MYL1121", "Expected `structure` to dedent.");
-    return elements;
+    return nodes;
+  }
+
+  private parseCondition(): ConditionDeclaration {
+    const start = this.consume();
+    const expression = this.parseExpression();
+    this.finishLine();
+    const children: StructuralNode[] = [];
+    if (this.at("indent")) {
+      this.consume();
+      children.push(...this.parseStructuralBlock());
+      this.expect("dedent", "MYL1126", "Expected condition contents to dedent.");
+    } else {
+      this.report("MYL1120", "Expected an indented structural block after the condition.", this.peek().span);
+    }
+    return {
+      nodeKind: "condition",
+      kind: "condition",
+      mode: start.value as "when" | "unless",
+      expression,
+      children,
+      span: this.spanFrom(start, children.at(-1) ?? expression),
+    };
   }
 
   private parseElement(): UiElement {
     const start = this.expect("identifier", "MYL1122", "Expected an element kind.") ?? this.peek();
     const kind = start.value as UiElementKind;
-    if (!UI_ELEMENT_KIND_SET.has(kind)) {
-      this.report("MYL1123", `Unknown element kind \`${start.value}\`.`, start.span);
-    }
+    if (!UI_ELEMENT_KIND_SET.has(kind)) this.report("MYL1123", `Unknown element kind \`${start.value}\`.`, start.span);
     const id = this.expect("identifier", "MYL1124", "Expected an element identifier.");
     let content: string | undefined;
     if (this.at("string")) content = this.consume().value;
-
     const properties: PropertyDeclaration[] = [];
     while (this.at("identifier")) {
       const property = this.consume();
-      const value = this.parseLiteral("MYL1125", `Expected a literal value for property \`${property.value}\`.`);
-      properties.push({
-        name: property.value,
-        value: value.value,
-        span: this.spanFrom(property, value.token),
-      });
+      if (this.at("equals")) {
+        this.consume();
+        const expression = this.parseExpression();
+        properties.push({ name: property.value, expression, span: this.spanFrom(property, expression) });
+      } else {
+        const literal = this.parseLiteral("MYL1125", `Expected a literal value for property \`${property.value}\`.`);
+        properties.push({ name: property.value, value: literal.value, span: this.spanFrom(property, literal.token) });
+      }
     }
-
     const headerEnd = properties.at(-1) ?? id ?? start;
     this.finishLine();
-    const children: UiElement[] = [];
+    const children: StructuralNode[] = [];
     if (this.at("indent")) {
       this.consume();
-      while (!this.at("dedent") && !this.at("eof")) {
-        if (this.at("indent")) {
-          this.report("MYL1126", `Unexpected indentation inside element \`${id?.value ?? "unknown"}\`.`, this.peek().span);
-          this.skipIndentedRegion();
-        } else {
-          children.push(this.parseElement());
-        }
-      }
+      children.push(...this.parseStructuralBlock());
       this.expect("dedent", "MYL1126", `Expected element \`${id?.value ?? "unknown"}\` to dedent.`);
     }
     return {
+      nodeKind: "element",
       kind,
       id: id?.value ?? "missing",
       content,
@@ -228,19 +236,66 @@ class Parser {
     while (!this.at("dedent") && !this.at("eof")) {
       const name = this.expect("identifier", "MYL1131", "Expected a state variable name.") ?? this.peek();
       this.expect("colon", "MYL1132", "Expected `:` after the state variable name.");
-      const valueType = this.expect("identifier", "MYL1133", "Expected a state type.");
+      const valueType = this.parseType();
       this.expect("equals", "MYL1134", "Expected `=` before the initial state value.");
-      const initial = this.parseLiteral("MYL1135", "Expected an initial state value.");
-      declarations.push({
-        name: name.value,
-        valueType: (valueType?.value ?? "string") as StateDeclaration["valueType"],
-        initial: initial.value,
-        span: this.spanFrom(name, initial.token),
-      });
+      const initial = this.parseExpression();
+      declarations.push({ name: name.value, valueType, initial, span: this.spanFrom(name, initial) });
       this.finishLine();
     }
     this.expect("dedent", "MYL1136", "Expected `state` to dedent.");
     return declarations;
+  }
+
+  private parseDerived(): DerivedDeclaration[] {
+    this.consume();
+    if (!this.expectBlockStart("MYL1137", "Expected an indented block after `derived`.")) return [];
+    const declarations: DerivedDeclaration[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      const name = this.expect("identifier", "MYL1138", "Expected a derived value name.") ?? this.peek();
+      this.expect("colon", "MYL1139", "Expected `:` after the derived value name.");
+      const valueType = this.parseType();
+      this.expect("equals", "MYL1134", "Expected `=` before the derived expression.");
+      const expression = this.parseExpression();
+      declarations.push({ name: name.value, valueType, expression, span: this.spanFrom(name, expression) });
+      this.finishLine();
+    }
+    this.expect("dedent", "MYL1136", "Expected `derived` to dedent.");
+    return declarations;
+  }
+
+  private parseType(): TypeNode {
+    const start = this.expect("identifier", "MYL1133", "Expected a state type.") ?? this.peek();
+    let type: TypeNode;
+    if (start.value === "list") {
+      this.expectOperator("<", "MYL1133", "Expected `<` after `list`.");
+      const element = this.parseType();
+      const end = this.expectOperator(">", "MYL1133", "Expected `>` after the list element type.") ?? element;
+      type = { kind: "list", element, span: this.spanFrom(start, end) };
+    } else if (start.value === "record") {
+      this.expect("left-brace", "MYL1133", "Expected `{` after `record`.");
+      const fields: Array<{ name: string; type: TypeNode; span: SourceSpan }> = [];
+      while (!this.at("right-brace") && !this.at("newline") && !this.at("eof")) {
+        const name = this.expect("identifier", "MYL1133", "Expected a record field name.") ?? this.peek();
+        this.expect("colon", "MYL1133", "Expected `:` after the record field name.");
+        const fieldType = this.parseType();
+        fields.push({ name: name.value, type: fieldType, span: this.spanFrom(name, fieldType) });
+        if (!this.at("comma")) break;
+        this.consume();
+      }
+      const end = this.expect("right-brace", "MYL1133", "Expected `}` after record fields.") ?? fields.at(-1)?.type ?? start;
+      type = { kind: "record", fields, span: this.spanFrom(start, end) };
+    } else {
+      type = { kind: "scalar", name: start.value as "string" | "number" | "boolean", span: start.span };
+    }
+    if (this.at("question")) {
+      const question = this.consume();
+      type = { kind: "optional", inner: type, span: this.spanFrom(start, question) };
+      if (this.at("question")) {
+        this.report("MYL3003", "Nested optional types are invalid; `T?` already includes `none`.", this.peek().span);
+        this.consume();
+      }
+    }
+    return type;
   }
 
   private parseBehavior(): ActionDeclaration[] {
@@ -250,40 +305,29 @@ class Parser {
     while (!this.at("dedent") && !this.at("eof")) {
       const start = this.expectIdentifier("action", "MYL1141", "Expected an `action` declaration.") ?? this.peek();
       const name = this.expect("identifier", "MYL1142", "Expected an action name.");
-      if (!this.expectBlockStart("MYL1143", "Expected an indented action body after the action name.")) {
-        continue;
+      let guard: ActionDeclaration["guard"];
+      if (this.isIdentifier("when") || this.isIdentifier("unless")) {
+        const mode = this.consume();
+        const expression = this.parseExpression();
+        guard = { mode: mode.value as "when" | "unless", expression, span: this.spanFrom(mode, expression) };
       }
+      if (!this.expectBlockStart("MYL1143", "Expected an indented action body after the action name.")) continue;
       const operations: ActionOperation[] = [];
       while (!this.at("dedent") && !this.at("eof")) {
         const operation = this.expect("identifier", "MYL1144", "Expected `set` or `toggle`.") ?? this.peek();
         const state = this.expect("identifier", "MYL1145", "Expected a state variable name.");
         if (operation.value === "set") {
           this.expect("equals", "MYL1146", "Expected `=` in a set operation.");
-          const value = this.parseLiteral("MYL1147", "Expected a value in a set operation.");
-          operations.push({
-            kind: "set",
-            state: state?.value ?? "missing",
-            value: value.value,
-            span: this.spanFrom(operation, value.token),
-          });
+          const value = this.parseExpression();
+          operations.push({ kind: "set", state: state?.value ?? "missing", value, span: this.spanFrom(operation, value) });
         } else {
-          if (operation.value !== "toggle") {
-            this.report("MYL1148", `Unknown behavior operation \`${operation.value}\`.`, operation.span);
-          }
-          operations.push({
-            kind: "toggle",
-            state: state?.value ?? "missing",
-            span: this.spanFrom(operation, state ?? operation),
-          });
+          if (operation.value !== "toggle") this.report("MYL1148", `Unknown behavior operation \`${operation.value}\`.`, operation.span);
+          operations.push({ kind: "toggle", state: state?.value ?? "missing", span: this.spanFrom(operation, state ?? operation) });
         }
         this.finishLine();
       }
       this.expect("dedent", "MYL1149", "Expected the action body to dedent.");
-      actions.push({
-        name: name?.value ?? "missing",
-        operations,
-        span: this.spanFrom(start, operations.at(-1) ?? name ?? start),
-      });
+      actions.push({ name: name?.value ?? "missing", guard, operations, span: this.spanFrom(start, operations.at(-1) ?? guard ?? name ?? start) });
     }
     this.expect("dedent", "MYL1150", "Expected `behavior` to dedent.");
     return actions;
@@ -292,23 +336,331 @@ class Parser {
   private parseInvariant(): InvariantDeclaration {
     const start = this.consume();
     const description = this.expect("string", "MYL1151", "Expected an invariant description.");
-    this.expectIdentifier("assert", "MYL1152", "Expected `assert` after the invariant description.");
-    const expressionTokens: Token[] = [];
-    while (!this.at("newline") && !this.at("eof")) expressionTokens.push(this.consume());
-    const expression = expressionTokens.map((token) => token.value).join(" ");
-    this.finishLine();
+    let invariantClass: InvariantDeclaration["class"];
+    let action: string | undefined;
+    if (this.isIdentifier("static") || this.isIdentifier("always")) invariantClass = this.consume().value as "static" | "always";
+    else if (this.isIdentifier("after")) {
+      invariantClass = "after";
+      this.consume();
+      action = this.expect("identifier", "MYL3015", "Expected an action name after `after`.")?.value;
+    } else if (!this.isIdentifier("assert")) {
+      this.report("MYL3011", `Unknown invariant class \`${this.peek().value}\`.`, this.peek().span);
+      this.consume();
+    }
+    this.expectIdentifier("assert", "MYL1152", "Expected `assert` after the invariant class.");
+    let expression: Expression | undefined;
+    let legacyExpression: string | undefined;
+    let expressionSpan = this.peek().span;
+    if (invariantClass) {
+      if (this.at("newline")) {
+        this.consume();
+        if (this.at("indent")) {
+          this.consume();
+          expression = this.parseExpression();
+          expressionSpan = expression.span;
+          this.finishLine();
+          this.expect("dedent", "MYL1153", "Expected invariant expression to dedent.");
+        } else {
+          this.report("MYL1153", "Expected an invariant expression.", this.peek().span);
+        }
+      } else {
+        expression = this.parseExpression();
+        expressionSpan = expression.span;
+        this.finishLine();
+      }
+    } else {
+      const expressionTokens: Token[] = [];
+      while (!this.at("newline") && !this.at("eof")) expressionTokens.push(this.consume());
+      legacyExpression = expressionTokens.map((token) => token.raw ?? token.value).join(" ");
+      expressionSpan = expressionTokens.length
+        ? this.spanFrom(expressionTokens[0]!, expressionTokens.at(-1)!)
+        : this.peek().span;
+      this.finishLine();
+    }
     return {
+      id: `invariant-${++this.invariantCount}`,
       description: description?.value ?? "",
+      class: invariantClass,
+      action,
       expression,
-      span: this.spanFrom(start, expressionTokens.at(-1) ?? description ?? start),
+      legacyExpression,
+      expressionSpan,
+      span: this.spanFrom(start, expression ?? description ?? start),
     };
+  }
+
+  private parseExpression(): Expression {
+    return this.parseConditional();
+  }
+
+  private parseConditional(): Expression {
+    if (this.isIdentifier("if")) {
+      const start = this.consume();
+      const condition = this.parseExpression();
+      this.expectIdentifier("then", "MYL1191", "Expected `then` in conditional expression.");
+      const then = this.parseExpression();
+      this.expectIdentifier("else", "MYL1191", "Expected `else` in conditional expression.");
+      const otherwise = this.parseExpression();
+      return { kind: "conditional", condition, then, else: otherwise, span: this.spanFrom(start, otherwise) };
+    }
+    return this.parseImplication();
+  }
+
+  private parseImplication(): Expression {
+    let expression = this.parseCoalesce();
+    if (this.isIdentifier("implies")) {
+      const operator = this.consume();
+      const right = this.parseImplication();
+      expression = { kind: "binary", operator: "implies", left: expression, right, operatorSpan: operator.span, span: this.spanFrom(expression, right) };
+    }
+    return expression;
+  }
+
+  private parseCoalesce(): Expression {
+    let expression = this.parseOr();
+    if (this.isOperator("??")) {
+      const operator = this.consume();
+      const right = this.parseCoalesce();
+      expression = { kind: "binary", operator: "??", left: expression, right, operatorSpan: operator.span, span: this.spanFrom(expression, right) };
+    }
+    return expression;
+  }
+
+  private parseOr(): Expression {
+    return this.parseLeftAssociative(() => this.parseAnd(), ["or"]);
+  }
+
+  private parseAnd(): Expression {
+    return this.parseLeftAssociative(() => this.parseEquality(), ["and"]);
+  }
+
+  private parseEquality(): Expression {
+    let expression = this.parseComparison();
+    if (this.isOperator("==") || this.isOperator("!=")) {
+      const operator = this.consume();
+      const right = this.parseComparison();
+      expression = {
+        kind: "binary",
+        operator: operator.value as "==" | "!=",
+        left: expression,
+        right,
+        operatorSpan: operator.span,
+        span: this.spanFrom(expression, right),
+      };
+    } else if (this.isIdentifier("is")) {
+      const operator = this.consume();
+      let negated = false;
+      if (this.isIdentifier("not")) {
+        negated = true;
+        this.consume();
+      }
+      this.expectIdentifier("none", "MYL1191", "Expected `none` after `is`.");
+      expression = { kind: "is-none", value: expression, negated, operatorSpan: operator.span, span: this.spanFrom(expression, this.previous()!) };
+    }
+    return expression;
+  }
+
+  private parseComparison(): Expression {
+    let expression = this.parseAdditive();
+    if (["<", "<=", ">", ">="].some((operator) => this.isOperator(operator))) {
+      const operator = this.consume();
+      const right = this.parseAdditive();
+      expression = {
+        kind: "binary",
+        operator: operator.value as "<" | "<=" | ">" | ">=",
+        left: expression,
+        right,
+        operatorSpan: operator.span,
+        span: this.spanFrom(expression, right),
+      };
+    }
+    return expression;
+  }
+
+  private parseAdditive(): Expression {
+    return this.parseLeftAssociative(() => this.parseMultiplicative(), ["+", "-"]);
+  }
+
+  private parseMultiplicative(): Expression {
+    return this.parseLeftAssociative(() => this.parseUnary(), ["*"]);
+  }
+
+  private parseLeftAssociative(next: () => Expression, operators: string[]): Expression {
+    let expression = next();
+    while (
+      (this.peek().kind === "operator" && operators.includes(this.peek().value))
+      || (this.peek().kind === "identifier" && operators.includes(this.peek().value))
+    ) {
+      const operator = this.consume();
+      const right = next();
+      expression = {
+        kind: "binary",
+        operator: operator.value as Extract<Expression, { kind: "binary" }>["operator"],
+        left: expression,
+        right,
+        operatorSpan: operator.span,
+        span: this.spanFrom(expression, right),
+      };
+    }
+    return expression;
+  }
+
+  private parseUnary(): Expression {
+    if (this.isIdentifier("not") || this.isOperator("-")) {
+      const operator = this.consume();
+      const operand = this.parseUnary();
+      return {
+        kind: "unary",
+        operator: operator.value as "not" | "-",
+        operand,
+        operatorSpan: operator.span,
+        span: this.spanFrom(operator, operand),
+      };
+    }
+    return this.parsePostfix();
+  }
+
+  private parsePostfix(): Expression {
+    let expression = this.parsePrimary();
+    while (true) {
+      if (this.at("dot") || this.at("safe-dot")) {
+        const operator = this.consume();
+        const field = this.expect("identifier", "MYL1191", "Expected a field name after `.`.") ?? operator;
+        expression = {
+          kind: "member",
+          object: expression,
+          field: field.value,
+          safe: operator.kind === "safe-dot",
+          fieldSpan: field.span,
+          span: this.spanFrom(expression, field),
+        };
+      } else if (this.at("left-bracket")) {
+        this.consume();
+        const index = this.parseExpression();
+        const end = this.expect("right-bracket", "MYL1191", "Expected `]` after list index.") ?? index;
+        expression = { kind: "index", object: expression, index, span: this.spanFrom(expression, end) };
+      } else if (this.at("left-paren") && expression.kind === "name") {
+        this.consume();
+        const args: Expression[] = [];
+        while (!this.at("right-paren") && !this.at("newline") && !this.at("eof")) {
+          args.push(this.parseExpression());
+          if (!this.at("comma")) break;
+          this.consume();
+        }
+        const end = this.expect("right-paren", "MYL1191", "Expected `)` after function arguments.") ?? args.at(-1) ?? expression;
+        expression = { kind: "call", callee: expression.name, args, calleeSpan: expression.span, span: this.spanFrom(expression, end) };
+      } else {
+        break;
+      }
+    }
+    return expression;
+  }
+
+  private parsePrimary(): Expression {
+    const token = this.peek();
+    if (token.kind === "number") {
+      this.consume();
+      return { kind: "literal", value: Number(token.value), span: token.span };
+    }
+    if (token.kind === "boolean") {
+      this.consume();
+      return { kind: "literal", value: token.value === "true", span: token.span };
+    }
+    if (token.kind === "string") {
+      this.consume();
+      return this.parseStringExpression(token);
+    }
+    if (token.kind === "identifier") {
+      this.consume();
+      if (token.value === "none") return { kind: "none", span: token.span };
+      return { kind: "name", name: token.value, span: token.span };
+    }
+    if (token.kind === "left-paren") {
+      const start = this.consume();
+      const expression = this.parseExpression();
+      const end = this.expect("right-paren", "MYL1191", "Expected `)` after expression.") ?? expression;
+      return { ...expression, span: this.spanFrom(start, end) };
+    }
+    if (token.kind === "left-bracket") {
+      const start = this.consume();
+      const items: Expression[] = [];
+      while (!this.at("right-bracket") && !this.at("newline") && !this.at("eof")) {
+        items.push(this.parseExpression());
+        if (!this.at("comma")) break;
+        this.consume();
+      }
+      const end = this.expect("right-bracket", "MYL1191", "Expected `]` after list literal.") ?? items.at(-1) ?? start;
+      return { kind: "list", items, span: this.spanFrom(start, end) };
+    }
+    if (token.kind === "left-brace") {
+      const start = this.consume();
+      const fields: Array<{ name: string; value: Expression; span: SourceSpan }> = [];
+      while (!this.at("right-brace") && !this.at("newline") && !this.at("eof")) {
+        const name = this.expect("identifier", "MYL1191", "Expected a record field name.") ?? this.peek();
+        this.expect("colon", "MYL1191", "Expected `:` after record field name.");
+        const value = this.parseExpression();
+        fields.push({ name: name.value, value, span: this.spanFrom(name, value) });
+        if (!this.at("comma")) break;
+        this.consume();
+      }
+      const end = this.expect("right-brace", "MYL1191", "Expected `}` after record literal.") ?? fields.at(-1)?.value ?? start;
+      return { kind: "record", fields, span: this.spanFrom(start, end) };
+    }
+    this.report("MYL1191", "Expected an expression.", token.span);
+    if (!this.at("newline") && !this.at("dedent") && !this.at("eof")) this.consume();
+    return { kind: "literal", value: "", span: token.span };
+  }
+
+  private parseStringExpression(token: Token): Expression {
+    const raw = token.raw?.slice(1, -1) ?? token.value;
+    const parts: Array<string | Expression> = [];
+    let text = "";
+    for (let index = 0; index < raw.length; index += 1) {
+      if (raw[index] === "\\" && raw.slice(index + 1, index + 3) === "${") {
+        text += "${";
+        index += 2;
+        continue;
+      }
+      if (raw.slice(index, index + 2) !== "${") {
+        text += raw[index]!;
+        continue;
+      }
+      if (text) {
+        parts.push(decodeStringFragment(text));
+        text = "";
+      }
+      let depth = 1;
+      let end = index + 2;
+      while (end < raw.length && depth > 0) {
+        if (raw[end] === "{") depth += 1;
+        else if (raw[end] === "}") depth -= 1;
+        end += 1;
+      }
+      if (depth !== 0) {
+        this.report("MYL1001", "Unterminated interpolation expression.", token.span);
+        break;
+      }
+      const fragment = raw.slice(index + 2, end - 1);
+      const fragmentResult = lex(fragment, this.file);
+      const parser = new Parser(fragmentResult.tokens, fragmentResult.diagnostics, fragment, this.file);
+      const expression = parser.parseExpression();
+      parser.skipNewlines();
+      if (!parser.at("eof")) parser.report("MYL1190", "Unexpected content in interpolation expression.", parser.peek().span);
+      this.diagnostics.push(...parser.diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        span: diagnostic.span ? shiftSpan(diagnostic.span, token.span.start, index + 3) : undefined,
+      })));
+      parts.push(shiftExpression(expression, token.span.start, index + 3));
+      index = end - 1;
+    }
+    if (text) parts.push(decodeStringFragment(text));
+    if (parts.some((part) => typeof part !== "string")) return { kind: "interpolation", parts, span: token.span };
+    return { kind: "literal", value: token.value, span: token.span };
   }
 
   private parseAccessibility(): AccessibilityDeclaration {
     const start = this.consume();
-    if (!this.expectBlockStart("MYL1160", "Expected an indented block after `accessibility`.")) {
-      return { requirements: [], span: start.span };
-    }
+    if (!this.expectBlockStart("MYL1160", "Expected an indented block after `accessibility`.")) return { requirements: [], span: start.span };
     let standard: string | undefined;
     const requirements: string[] = [];
     let end: Token = start;
@@ -334,27 +686,16 @@ class Parser {
       const name = this.expect("identifier", "MYL1172", "Expected a breakpoint name.");
       this.expectIdentifier("max", "MYL1173", "Expected `max` before the breakpoint width.");
       const width = this.expect("number", "MYL1174", "Expected a numeric breakpoint width.");
-      if (!this.expectBlockStart("MYL1175", "Expected an indented breakpoint body after the width.")) {
-        continue;
-      }
+      if (!this.expectBlockStart("MYL1175", "Expected an indented breakpoint body after the width.")) continue;
       const rules: ResponsiveRule[] = [];
       while (!this.at("dedent") && !this.at("eof")) {
         const operation = this.expect("identifier", "MYL1176", "Expected `stack`, `hide`, or `show`.") ?? this.peek();
         const element = this.expect("identifier", "MYL1177", "Expected an element identifier.");
-        rules.push({
-          operation: operation.value as ResponsiveRule["operation"],
-          element: element?.value ?? "missing",
-          span: this.spanFrom(operation, element ?? operation),
-        });
+        rules.push({ operation: operation.value as ResponsiveRule["operation"], element: element?.value ?? "missing", span: this.spanFrom(operation, element ?? operation) });
         this.finishLine();
       }
       this.expect("dedent", "MYL1178", "Expected the breakpoint body to dedent.");
-      breakpoints.push({
-        name: name?.value ?? "missing",
-        maxWidth: Number(width?.value ?? 0),
-        rules,
-        span: this.spanFrom(start, rules.at(-1) ?? width ?? start),
-      });
+      breakpoints.push({ name: name?.value ?? "missing", maxWidth: Number(width?.value ?? 0), rules, span: this.spanFrom(start, rules.at(-1) ?? width ?? start) });
     }
     this.expect("dedent", "MYL1179", "Expected `responsive` to dedent.");
     return breakpoints;
@@ -407,12 +748,18 @@ class Parser {
   }
 
   private expectBlockStart(code: string, message: string): boolean {
+    if (this.at("left-brace")) {
+      this.report(
+        "MYL1002",
+        "Unexpected brace-delimited block.",
+        this.peek().span,
+      );
+      this.diagnostics.at(-1)!.hint = "Myelin blocks use two-space indentation, not braces.";
+    }
     if (!this.at("newline")) {
       this.report("MYL1190", "Expected the block header to end on this line.", this.peek().span);
       this.recoverLine();
-    } else {
-      this.consume();
-    }
+    } else this.consume();
     if (this.at("indent")) {
       this.consume();
       return true;
@@ -455,6 +802,13 @@ class Parser {
     return undefined;
   }
 
+  private expectOperator(value: string, code: string, message: string): Token | undefined {
+    const token = this.peek();
+    if (token.kind === "operator" && token.value === value) return this.consume();
+    this.report(code, message, token.span);
+    return undefined;
+  }
+
   private expect(kind: TokenKind, code: string, message: string): Token | undefined {
     const token = this.peek();
     if (token.kind === kind) return this.consume();
@@ -470,12 +824,20 @@ class Parser {
     return this.diagnostics.some((diagnostic) => diagnostic.severity === "error");
   }
 
-  private spanFrom(start: Pick<Token, "span">, end: Pick<Token, "span">): SourceSpan {
+  private spanFrom(start: { span: SourceSpan }, end: { span: SourceSpan }): SourceSpan {
     return { start: start.span.start, end: end.span.end };
   }
 
   private at(kind: TokenKind): boolean {
     return this.peek().kind === kind;
+  }
+
+  private isIdentifier(value: string): boolean {
+    return this.peek().kind === "identifier" && this.peek().value === value;
+  }
+
+  private isOperator(value: string): boolean {
+    return this.peek().kind === "operator" && this.peek().value === value;
   }
 
   private peek(): Token {
@@ -491,7 +853,50 @@ class Parser {
   }
 }
 
-export function parseMyelin(source: string, file = "<memory>"): ParseResult {
+function decodeStringFragment(value: string): string {
+  return value.replace(/\\([nrt"\\])/gu, (_, escape: string) => ({ n: "\n", r: "\r", t: "\t", '"': '"', "\\": "\\" })[escape] ?? escape);
+}
+
+function shiftExpression(expression: Expression, origin: SourceSpan["start"], columnOffset: number): Expression {
+  const shift = (span: SourceSpan): SourceSpan => shiftSpan(span, origin, columnOffset);
+  const shifted = structuredClone(expression);
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    if (record.span && typeof record.span === "object") record.span = shift(record.span as SourceSpan);
+    if (record.operatorSpan && typeof record.operatorSpan === "object") record.operatorSpan = shift(record.operatorSpan as SourceSpan);
+    if (record.fieldSpan && typeof record.fieldSpan === "object") record.fieldSpan = shift(record.fieldSpan as SourceSpan);
+    if (record.calleeSpan && typeof record.calleeSpan === "object") record.calleeSpan = shift(record.calleeSpan as SourceSpan);
+    for (const [key, child] of Object.entries(record)) {
+      if (["span", "operatorSpan", "fieldSpan", "calleeSpan"].includes(key)) continue;
+      if (Array.isArray(child)) child.forEach(visit);
+      else visit(child);
+    }
+  };
+  visit(shifted);
+  return shifted;
+}
+
+function shiftSpan(span: SourceSpan, origin: SourceSpan["start"], columnOffset: number): SourceSpan {
+  return {
+    start: {
+      file: origin.file,
+      line: origin.line + span.start.line - 1,
+      column: span.start.line === 1 ? origin.column + columnOffset + span.start.column - 1 : span.start.column,
+      offset: origin.offset + columnOffset + span.start.offset,
+    },
+    end: {
+      file: origin.file,
+      line: origin.line + span.end.line - 1,
+      column: span.end.line === 1 ? origin.column + columnOffset + span.end.column - 1 : span.end.column,
+      offset: origin.offset + columnOffset + span.end.offset,
+    },
+  };
+}
+
+export function parseMyelin(source: string, file = "<memory>", languageVersion: "0.1" | "0.2" = "0.1"): ParseResult {
   const result = lex(source, file);
-  return new Parser(result.tokens, result.diagnostics, source, file).parse();
+  const parsed = new Parser(result.tokens, result.diagnostics, source, file).parse();
+  if (parsed.document) parsed.document.languageVersion = languageVersion;
+  return parsed;
 }
