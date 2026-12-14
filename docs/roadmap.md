@@ -21,9 +21,11 @@ flowchart LR
   M0[M0 Prototype baseline] --> M1[M1 Semantic core]
   M1 --> M2[M2 Composition and reactive UI]
   M2 --> M3[M3 Effects and application capabilities]
+  M3 --> MP[Next: Product vocabulary and dogfood]
   M1 --> M4[M4 Resolution governance]
   M2 --> M5[M5 Accessibility and conformance]
   M3 --> M5
+  MP --> M5
   M4 --> M5
   M5 --> M6[M6 Authoring product]
   M6 --> M7[M7 1.0 stabilization]
@@ -172,6 +174,63 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 - a representative production-style application uses no generated-file edits or
   arbitrary JavaScript escape hatch.
 
+## Next language milestone — Product vocabulary and dogfood
+
+**Depends on:** M3.
+
+**Design contract:**
+[RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
+
+**Status:** Proposed. This is the next major language priority; the syntax is
+not implemented and must not appear in executable current examples.
+
+The 0.4 capability and structured-concurrency machinery remains the semantic
+foundation. The next public language milestone should make that power read like
+a product specification rather than exposing the foundation as Myelin's
+personality.
+
+**Scope**
+
+- a coherent product-native vocabulary for information, remembered values,
+  temporary interaction values, derived information, and closed product status;
+- bounded domain verbs such as `load`, `remember`, `forget`, `go to`, `sign in`,
+  `choose a file`, `pay`, `submit`, and `record analytics`;
+- experience-oriented waiting, success, failure, timeout, retry, and
+  keep-newest wording with exact deterministic lowering to 0.4;
+- executable product rules using `after`, `while`, `whenever`, and
+  `cannot ... unless`;
+- clear separation between ordinary product source, integration definitions,
+  and trusted project bindings;
+- visual before/after review showing that product meaning survives lowering;
+- substantial dogfood applications covering directory/search, preferences,
+  forms, navigation, checkout, offline behavior, and cancellation; and
+- agent-authoring conformance proving agents produce bounded canonical source
+  rather than falling back to capability mechanics or host-language code.
+
+**Measurable exit criteria**
+
+- product/design reviewers can explain representative diffs without reading
+  capability declarations, `await`, promise-like terminology, or generated JS;
+- every product form has a normative typed lowering to existing strict
+  primitives with no inferred permissions, outcomes, retries, or concurrency;
+- formatter, parser, checker, language server, semantic review, source maps,
+  and conformance fixtures agree on the accepted grammar;
+- at least four substantial dogfood applications use the product surface
+  without arbitrary JavaScript or edits to generated files;
+- before/after review tests preserve exact behavior, permissions, transaction
+  boundaries, cancellation, and late-result suppression;
+- agent conformance fixtures reject vague natural-language prompting,
+  undeclared bridges, invented failures, and non-canonical technical syntax;
+- current 0.4 source has a documented compatibility and migration path; and
+- advanced technical syntax remains available as an explicit escape hatch,
+  never the default shown to product authors.
+
+M4 approval work is not removed or weakened. Its implemented identity/schema
+foundation remains valuable, and the unfinished trust/approval slices remain
+required closure before 1.0. Until they land, current locks must continue to be
+described as reviewable prototype inputs rather than independent cryptographic
+approval.
+
 ## M4 — Resolution provenance and approval
 
 **Depends on:** M1. May proceed in parallel with M2 and M3.
@@ -299,21 +358,20 @@ implemented M3 authority model. Every slice must land before M4 is Current.
 
 ## Recommended dependent branch order
 
-After this specification foundation merges, implementation branches should be
-stacked in this order:
+From the current 0.4 baseline, implementation should proceed in this order:
 
-1. expression/type-system RFC and conformance fixtures;
-2. expression AST, checker, and formatter extension;
-3. conditions, bindings, and enforceable invariants;
-4. component/input/slot/event RFC;
-5. components and keyed lists;
-6. module graph and transitive identity;
-7. async/effect and capability RFC;
-8. forms/navigation/storage/network implementations;
-9. resolution artifact v2 and approval policy;
-10. accessibility and target-conformance harness;
-11. project-aware language service and IDE approval workflow; and
-12. 1.0 stabilization applications and release hardening.
+1. accept the product-vocabulary grammar and exact 0.4 lowering contract;
+2. implement product value categories, domain verbs, and product rules;
+3. add semantic before/after review and 0.4 compatibility tooling;
+4. build substantial dogfood applications and agent-authoring conformance;
+5. finish resolution-v2 trust, independent approval, exact build, and CI
+   closure on the clearer product surface;
+6. expand accessibility and target-conformance coverage;
+7. complete the project-aware language service and visual approval workflow;
+   and
+8. stabilize representative applications and release processes for 1.0.
 
-Resolution artifact design may run beside composition work after M1 semantics are
-stable, but capability-sensitive approval must land after the capability model.
+Resolution artifact closure may proceed in parallel where its dependencies
+allow, but expanding security machinery should support the product language
+rather than displacing designer comprehension, dogfood evidence, and authoring
+quality as the next public milestone.

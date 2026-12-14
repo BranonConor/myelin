@@ -5,6 +5,34 @@
 > target semantics. The [governance policy](governance.md) defines compatibility
 > and adapter conformance.
 
+## The three layers in plain language
+
+**Product source** is the ordinary `.myl` that product designers, PMs,
+developers, and agents change frequently. It says what people see, what the
+interface knows or remembers, what happens, visible outcomes, and product
+rules. It should read like the product, not like transport or framework code.
+
+**Integration definitions** give external abilities small product-facing names
+such as `teamDirectory`, `preferences`, or `checkout`. An engineer or
+technically inclined product developer defines each bridge once: the
+information it accepts, what it returns, and a closed set of safe named
+failures. Ordinary product source can then say conceptually “load people from
+teamDirectory” without containing HTTP, SDK, database, auth-token, promise, or
+adapter details. Definitions may be authored Myelin declarations, generated
+from an API schema, or supplied by a package. The provider implementation stays
+normal JavaScript/TypeScript or another host language outside product source.
+
+**Trusted project setup** connects those names to real services and
+permissions. It chooses the URL/provider/SDK implementation, exact origins and
+routes, storage scopes, credential source, and operational defaults. This
+configuration is reviewed infrequently and does not belong in ordinary product
+diffs. Candidate source and resolver output are untrusted: they cannot install,
+broaden, or rewrite bindings, and missing or incompatible setup fails closed.
+
+Real external systems therefore require some engineering setup, but it is
+one-time boundary work—not engineers rewriting the product UI in Myelin or
+designers managing transport details. Pure/local UIs require little or none.
+
 ## Product architecture
 
 Myelin is a language/toolchain first. Its primary intended surface is an IDE and later a visual editor. The CLI is the current headless reference implementation of the same engine, suitable for local scripts and CI. An agent provider is a replaceable dependency of one command, `resolve`; it is not the compiler and is not part of `check` or `build`.
@@ -92,8 +120,9 @@ and keyed roots are reconciled in place by source identity plus opaque typed-key
 identity. Keyed moves preserve component state, DOM objects, focus, and
 browser-owned control state; duplicate dynamic keys roll back atomically with
 `MYLR4001`.
-Lock v1 remains the accepted approval artifact; graph-bound lock v2 is still
-required before 0.3 soft intent can build.
+Lock v1 remains the current reviewable prototype input; it does not prove
+independent approval. The v2 proposal/approval boundary and deployable build
+acceptance remain unfinished and fail closed.
 
 **Future product expansion**
 
@@ -152,7 +181,11 @@ Resolution is never implicit. `check` validates source without calling this phas
 
 ### 5. Generation
 
-Backends implement `TargetBackend<TConfig>` and return an in-memory list of paths and contents. `src/build.ts` writes those files. The vanilla backend emits HTML, CSS, JavaScript, and a generation manifest.
+Backends implement `TargetBackend<TConfig>` and return an in-memory list of paths and contents. `src/build.ts` writes those files. The vanilla backend emits ordinary portable HTML, CSS, JavaScript, and a
+generation manifest. Generated JavaScript includes a small compiler-owned
+runtime where state, events, components, or effects need it. It requires no
+React or framework runtime, but it is derived compiler output rather than a
+one-to-one or deliberately hand-written-looking translation of `.myl`.
 
 Vanilla is not merely the first convenient emitter. It is the semantic reference backend for the MVP: browser primitives make generated behavior inspectable, minimize hidden runtime semantics, and provide the clearest environment for proving deterministic correspondence from source plus lock to output.
 
