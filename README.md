@@ -20,9 +20,15 @@
   ·
   <a href="site/README.md"><strong>Website</strong></a>
   ·
+  <a href="https://branonconor.github.io/myelin/"><strong>Live site</strong></a>
+  ·
   <a href="docs/roadmap.md"><strong>Roadmap</strong></a>
   ·
   <a href="examples/myelin-tour/README.md"><strong>RSVP tour</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/BranonConor/myelin/actions/workflows/pages.yml"><img src="https://github.com/BranonConor/myelin/actions/workflows/pages.yml/badge.svg" alt="GitHub Pages deployment status"></a>
 </p>
 
 ---

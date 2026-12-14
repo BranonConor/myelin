@@ -10,6 +10,7 @@ const out = path.join(site, "dist");
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, "assets"), { recursive: true });
 await cp(path.join(site, "src"), out, { recursive: true });
+await writeFile(path.join(out, ".nojekyll"), "");
 for (const asset of ["favicon.svg", "myelin-icon.svg", "myelin-icon-white.svg", "myelin-lockup.svg"]) {
   await cp(path.join(root, "brand/assets", asset), path.join(out, "assets", asset));
 }
