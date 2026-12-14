@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getTargetConfigs, type MyelinConfig, type TargetConfig } from "./config.js";
 import { validateCapabilityBindings, type CapabilityManifest } from "./capability-checker.js";
+import { mergeCapabilityManifests, validateIntegrationBindings } from "./integration-lowering.js";
 import { validateProject } from "./component-checker.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
@@ -63,8 +64,15 @@ export async function buildDocument(
   if ((document.languageVersion === "0.4" || document.languageVersion === "0.6") && project) {
     for (const target of getTargetConfigs(config)) {
       const preflight = validateCapabilityBindings(project, config, target);
+      const integrationPreflight = validateIntegrationBindings(project, config, target);
       diagnostics.push(...preflight.diagnostics);
-      if (preflight.manifest) capabilityManifests.set(target.id, preflight.manifest);
+      diagnostics.push(...integrationPreflight.diagnostics);
+      if (preflight.manifest || integrationPreflight.manifest) {
+        capabilityManifests.set(target.id, mergeCapabilityManifests(project, target, [
+          preflight.manifest,
+          integrationPreflight.manifest,
+        ]));
+      }
     }
   }
   if (document.languageVersion === "0.4" || document.languageVersion === "0.6") {

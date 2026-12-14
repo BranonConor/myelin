@@ -120,6 +120,69 @@ test("supports 0.6 information diagnostics, formatting, completion, and hover", 
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /product-facing information metadata/u);
 });
 
+test("supports 0.6 integration diagnostics, formatting, completion, and hover", () => {
+  const source = `app "Product"
+  integration teamDirectory
+    class network
+    requires authority teamDirectoryRead
+    load people
+      accepts record { query: string }
+      returns list<Person>
+      may be unavailable retryable
+      safe to retry
+`;
+  const document = TextDocument.create("file:///workspace/product.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.6"), []);
+  assert.ok(getDiagnostics(document, "0.5").some((diagnostic) => diagnostic.code === "MYL1104"));
+  const messy = TextDocument.create(document.uri, "myelin", 2, source.replace(
+    "accepts record { query: string }",
+    "accepts record{query:string}",
+  ));
+  assert.match(getFormattingEdits(messy, "0.6")[0]!.newText, /accepts record \{ query: string\}/u);
+  const completions = getCompletions(document, { line: 2, character: 6 }, "0.6");
+  assert.ok(completions.some((entry) => entry.label === "integration"));
+  assert.ok(completions.some((entry) => entry.label === "teamDirectory"));
+  assert.ok(!getCompletions(document, { line: 2, character: 6 }, "0.5").some((entry) => entry.label === "integration"));
+  const hover = getHover(document, { line: 1, character: 18 }, "0.6");
+  const value = String(hover && "value" in hover.contents ? hover.contents.value : "");
+  assert.match(value, /Authority profile/u);
+  assert.match(value, /No provider.*is inferred/us);
+});
+
+test("publishes trusted integration profile and binding diagnostics for projects", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-integration-lsp-"));
+  try {
+    const source = `app "Product"
+  integration teamDirectory
+    class network
+    requires authority teamDirectoryRead
+    load people
+      accepts record {}
+      returns record {}
+      may be unavailable
+`;
+    await writeFile(path.join(root, "app.myl"), source);
+    const config: MyelinConfig = {
+      languageVersion: "0.6",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "ide" } },
+      integrations: {
+        authorityProfiles: {
+          teamDirectoryRead: {
+            effectClass: "network",
+            permissions: { origin: ["https://api.example.test"], method: ["GET"] },
+          },
+        },
+        bindings: {},
+      },
+    };
+    const diagnostics = await getProjectDiagnostics("app.myl", root, "0.6", config);
+    assert.ok(diagnostics.get("app.myl")?.some((diagnostic) => diagnostic.code === "MYL6019"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("publishes 0.2 typed semantic diagnostics with exact ranges", () => {
   const document = TextDocument.create(
     "file:///workspace/typed.myl",

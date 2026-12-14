@@ -365,12 +365,13 @@ implemented M3 authority model. Every slice must land before M4 is Current.
 From the current 0.4 baseline, implementation should proceed in independently
 reviewable layers:
 
-1. accept RFC 0005 with a complete 0.6 grammar, closed AST, and normative 0.4
-   lowering snapshots;
-2. add 0.6 selection plus parser/formatter support for information categories
-   and closed status metadata, without changing 0.1-0.5 parsing;
-3. add integration declarations, explicit effect class/authority profiles, and
-   lowering to nominal 0.4 capability contracts and manifests;
+1. **Complete:** accept RFC 0005 with a complete 0.6 grammar, closed AST, and
+   normative 0.4 lowering snapshots;
+2. **Complete:** add 0.6 selection plus parser/formatter support for information
+   categories and closed status metadata, without changing 0.1-0.5 parsing;
+3. **Complete:** add integration declarations, explicit effect
+   class/authority profiles, and lowering to nominal 0.4 capability contracts
+   and manifests;
 4. add product calls, exhaustive outcomes, keep-newest/keyed-each policies,
    retry, timeout-to-cancelled behavior, and source-map preservation;
 5. add synchronous and async-phase product rules plus exact action-guard and

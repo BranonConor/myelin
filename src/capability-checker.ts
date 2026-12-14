@@ -117,6 +117,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
       operations: Record<string, Array<"input" | "success" | "failure">>;
       redaction: "metadata-only" | "opaque";
     };
+    integration?: import("./integration-lowering.js").IntegrationManifestMetadata;
   }
 
   export interface CapabilityPreflight {

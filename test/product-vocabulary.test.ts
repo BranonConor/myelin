@@ -117,7 +117,7 @@ test("rejects malformed, duplicate, and later-layer product declarations determi
   assert.ok(validateDocument(duplicateDeclaration.document, { languageVersion: "0.6", allowUnresolved: true })
     .diagnostics.some((diagnostic) => diagnostic.code === "MYL2012"));
 
-  for (const declaration of ["integration directory", "rules"]) {
+  for (const declaration of ["rules"]) {
     const deferred = parseMyelin(`app "Deferred"
   ${declaration}
     placeholder

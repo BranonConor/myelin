@@ -22,6 +22,8 @@ import type {
   Expression,
   ImportDeclaration,
   InformationDeclaration,
+  IntegrationDeclaration,
+  IntegrationDomainVerb,
   InvariantDeclaration,
   KeyedListDeclaration,
   Literal,
@@ -82,6 +84,7 @@ class Parser {
 
     const imports: ImportDeclaration[] = [];
     const capabilities: CapabilityDeclaration[] = [];
+    const integrations: IntegrationDeclaration[] = [];
     const capabilityRequirements: CapabilityRequirement[] = [];
     const components: ComponentDeclaration[] = [];
     const softIntents: SoftIntent[] = [];
@@ -117,7 +120,7 @@ class Parser {
         if (keyword.value !== "import") seenNonImport = true;
         if (
           moduleKind === "module"
-          && !["import", "component", "capability", "export"].includes(keyword.value)
+          && !["import", "component", "capability", "integration", "export"].includes(keyword.value)
         ) {
           this.report(
             "MYL4027",
@@ -147,6 +150,12 @@ class Parser {
             }
             break;
           case "integration":
+            if (this.languageVersion === "0.6") integrations.push(this.parseIntegration());
+            else {
+              this.report("MYL1104", "Unknown top-level declaration `integration`.", keyword.span);
+              this.recoverLine();
+            }
+            break;
           case "rules":
             if (this.languageVersion === "0.6") {
               this.rejectDeferredProductBlock(keyword);
@@ -184,6 +193,7 @@ class Parser {
         sourceFile: this.file,
         sourceHash: hashSource(this.source),
         imports,
+        integrations,
         capabilities,
         capabilityRequirements,
         components,
@@ -385,6 +395,159 @@ class Parser {
     }
     this.expectIdentifier("component", "MYL4001", "Only component and capability declarations may be exported.");
     return this.parseComponent(true, start);
+  }
+
+  private parseIntegration(): IntegrationDeclaration {
+      const start = this.consume();
+      const name = this.expect("identifier", "MYL6008", "Expected an integration name.") ?? start;
+      if (!this.expectBlockStart("MYL6008", "Expected an indented integration body.")) {
+        return {
+          name: name.value,
+          effectClass: "custom",
+          authorityProfile: "",
+          operations: [],
+          nameSpan: name.span,
+          classSpan: name.span,
+          authoritySpan: name.span,
+          span: this.spanFrom(start, name),
+        };
+      }
+
+      const classKeyword = this.expectIdentifier("class", "MYL6008", "An integration must begin with `class <effect-class>`.");
+      const effectClass = this.expect("identifier", "MYL6008", "Expected an explicit integration effect class.") ?? name;
+      if (!["network", "storage", "navigation", "form", "files", "analytics", "authentication", "payments", "custom"].includes(effectClass.value)) {
+        this.report("MYL6009", `Unknown integration effect class \`${effectClass.value}\`.`, effectClass.span);
+      }
+      this.finishLine();
+
+      const requires = this.expectIdentifier("requires", "MYL6010", "Expected `requires authority <profile>` after the integration class.");
+      this.expectIdentifier("authority", "MYL6010", "Expected `authority` after `requires`.");
+      const authority = this.expect("identifier", "MYL6010", "Expected an authority-profile name.") ?? requires ?? name;
+      this.finishLine();
+
+      const operations: IntegrationDeclaration["operations"] = [];
+      while (!this.at("dedent") && !this.at("eof")) {
+        this.skipNewlines();
+        if (this.at("dedent") || this.at("eof")) break;
+        operations.push(this.parseIntegrationOperation());
+      }
+      const end = operations.at(-1) ?? authority;
+      this.expect("dedent", "MYL6008", "Expected the integration declaration to dedent.");
+      if (operations.length === 0) this.report("MYL6011", `Integration \`${name.value}\` must declare at least one operation.`, name.span);
+      return {
+        name: name.value,
+        effectClass: effectClass.value as EffectClass,
+        authorityProfile: authority.value,
+        operations,
+        nameSpan: name.span,
+        classSpan: this.spanFrom(classKeyword ?? effectClass, effectClass),
+        authoritySpan: this.spanFrom(requires ?? authority, authority),
+        span: this.spanFrom(start, end),
+      };
+  }
+
+  private parseIntegrationOperation(): IntegrationDeclaration["operations"][number] {
+      const start = this.peek();
+      const verbTokens: Token[] = [];
+      const consumeWord = (word: string): boolean => {
+        if (!this.isIdentifier(word)) return false;
+        verbTokens.push(this.consume());
+        return true;
+      };
+      let verb: IntegrationDomainVerb | undefined;
+      if (consumeWord("load")) verb = "load";
+      else if (consumeWord("save")) verb = "save";
+      else if (consumeWord("remember")) verb = "remember";
+      else if (consumeWord("forget")) verb = "forget";
+      else if (consumeWord("pay")) verb = "pay";
+      else if (consumeWord("submit")) verb = "submit";
+      else if (consumeWord("go") && consumeWord("to")) verb = "go to";
+      else if (consumeWord("sign") && consumeWord("in")) verb = "sign in";
+      else if (verbTokens.length === 1 && verbTokens[0]?.value === "sign" && consumeWord("out")) verb = "sign out";
+      else if (consumeWord("choose") && consumeWord("a")) {
+        if (consumeWord("file")) verb = "choose a file";
+        else if (consumeWord("document")) verb = "choose a document";
+      } else if (consumeWord("record") && consumeWord("analytics")) verb = "record analytics";
+      if (!verb) {
+        this.report("MYL6012", "Expected a closed RFC 0005 integration domain verb.", start.span);
+        this.recoverLine();
+        return {
+          verb: "load",
+          name: start.value,
+          inputType: { kind: "record", fields: [], span: start.span },
+          resultType: { kind: "record", fields: [], span: start.span },
+          failures: [],
+          safeToRetry: false,
+          verbSpan: start.span,
+          nameSpan: start.span,
+          inputSpan: start.span,
+          resultSpan: start.span,
+          span: start.span,
+        };
+      }
+      const name = this.expect("identifier", "MYL6012", "Expected a nominal integration operation name.") ?? start;
+      if (!this.expectBlockStart("MYL6012", "Expected an indented integration operation body.")) {
+        return {
+          verb,
+          name: name.value,
+          inputType: { kind: "record", fields: [], span: name.span },
+          resultType: { kind: "record", fields: [], span: name.span },
+          failures: [],
+          safeToRetry: false,
+          verbSpan: this.spanFrom(verbTokens[0] ?? start, verbTokens.at(-1) ?? start),
+          nameSpan: name.span,
+          inputSpan: name.span,
+          resultSpan: name.span,
+          span: this.spanFrom(start, name),
+        };
+      }
+      const accepts = this.expectIdentifier("accepts", "MYL6013", "An integration operation must begin with `accepts <type>`.");
+      const inputType = this.parseType();
+      this.finishLine();
+      const returns = this.expectIdentifier("returns", "MYL6013", "Expected `returns <type>` after integration input.");
+      const resultType = this.parseType();
+      this.finishLine();
+      const failures: IntegrationDeclaration["operations"][number]["failures"] = [];
+      let safeToRetry = false;
+      let end: Token | TypeNode = resultType;
+      while (!this.at("dedent") && !this.at("eof")) {
+        if (this.isIdentifier("may")) {
+          const failureStart = this.consume();
+          this.expectIdentifier("be", "MYL6014", "Expected `be` after `may`.");
+          const failureName = this.expect("identifier", "MYL6014", "Expected a closed failure-case name.") ?? failureStart;
+          let payloadType: TypeNode | undefined;
+          if (!this.at("newline") && !this.isIdentifier("retryable")) payloadType = this.parseType();
+          const retryable = this.isIdentifier("retryable");
+          end = retryable ? this.consume() : payloadType ?? failureName;
+          failures.push({ name: failureName.value, payloadType, retryable, span: this.spanFrom(failureStart, end) });
+          this.finishLine();
+        } else if (this.isIdentifier("safe")) {
+          const safe = this.consume();
+          this.expectIdentifier("to", "MYL6015", "Expected `to retry` after `safe`.");
+          end = this.expectIdentifier("retry", "MYL6015", "Expected `retry` after `safe to`.") ?? safe;
+          if (safeToRetry) this.report("MYL6015", "`safe to retry` may appear at most once.", safe.span);
+          safeToRetry = true;
+          this.finishLine();
+        } else {
+          this.report("MYL6014", "Expected `may be <failure>` or `safe to retry` in an integration operation.", this.peek().span);
+          this.recoverLine();
+        }
+      }
+      this.expect("dedent", "MYL6012", "Expected the integration operation to dedent.");
+      if (failures.length === 0) this.report("MYL6014", `Integration operation \`${name.value}\` must declare at least one closed failure case.`, name.span);
+      return {
+        verb,
+        name: name.value,
+        inputType,
+        resultType,
+        failures,
+        safeToRetry,
+        verbSpan: this.spanFrom(verbTokens[0] ?? start, verbTokens.at(-1) ?? start),
+        nameSpan: name.span,
+        inputSpan: this.spanFrom(accepts ?? inputType, inputType),
+        resultSpan: this.spanFrom(returns ?? resultType, resultType),
+        span: this.spanFrom(start, end),
+      };
   }
 
   private parseComponent(exported: boolean, exportStart?: Token): ComponentDeclaration {

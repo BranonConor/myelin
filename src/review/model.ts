@@ -114,6 +114,19 @@ export interface ConfigReview {
     operations: string[];
     permissions: Record<string, unknown>;
   }>;
+  integrations: Array<{
+    name: string;
+    contract: string;
+    digest: string;
+    effectClass: string;
+    authorityProfile: string;
+    requestedPermissions: Record<string, unknown>;
+    effectivePermissions: Record<string, unknown>;
+    adapter: string;
+    implementation: string;
+    credentialSource: string;
+    operations: string[];
+  }>;
 }
 
 export interface AuthoritySummary {
@@ -470,6 +483,23 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           },
           span: capability.span,
         })),
+        ...document.integrations.map((integration) => ({
+          key: `integration:${integration.name}`,
+          title: `integration ${integration.name}`,
+          value: {
+            effectClass: integration.effectClass,
+            authorityProfile: integration.authorityProfile,
+            operations: integration.operations.map((operation) => ({
+              verb: operation.verb,
+              name: operation.name,
+              inputType: operation.inputType,
+              resultType: operation.resultType,
+              failures: operation.failures,
+              safeToRetry: operation.safeToRetry,
+            })),
+          },
+          span: integration.span,
+        })),
         ...document.capabilityRequirements.map((requirement) => ({
           key: `application:${requirement.alias}`,
           title: `application capability ${requirement.alias}`,
@@ -486,6 +516,11 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           key: `project:${capability.alias}`,
           title: `project grant ${capability.alias}`,
           value: capability,
+        })),
+        ...(side.config?.integrations ?? []).map((integration) => ({
+          key: `project:integration:${integration.name}`,
+          title: `project integration grant ${integration.name}`,
+          value: integration,
         })),
       ]);
     case "async-effects":
@@ -804,6 +839,23 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         permissions: sortValue(grant?.permissions ?? {}) as Record<string, unknown>,
       };
     }),
+    integrations: Object.keys(config.integrations?.bindings ?? {}).sort().map((name) => {
+      const binding = config.integrations!.bindings[name]!;
+      const profile = config.integrations!.authorityProfiles[binding.authorityProfile];
+      return {
+        name,
+        contract: `${binding.contract.module}#${binding.contract.name}`,
+        digest: binding.contract.digest,
+        effectClass: profile?.effectClass ?? "missing",
+        authorityProfile: binding.authorityProfile,
+        requestedPermissions: sortValue(profile?.permissions ?? {}) as Record<string, unknown>,
+        effectivePermissions: sortValue(binding.grant.permissions) as Record<string, unknown>,
+        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
+        implementation: `${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""} (${binding.implementation.integrity})`,
+        credentialSource: binding.credentialSource.id,
+        operations: [...binding.grant.operations].sort(),
+      };
+    }),
   };
 }
 
@@ -813,13 +865,22 @@ function createAuthorityReview(
   changes: SemanticChange[],
 ): SemanticReview["authority"] {
   const summarize = (side: ReviewSide): AuthoritySummary[] =>
-    (side.config?.capabilities ?? []).map(({ alias, contract, adapter, operations, permissions }) => ({
-      alias,
-      contract,
-      adapter,
-      operations,
-      permissions,
-    }));
+    [
+      ...(side.config?.capabilities ?? []).map(({ alias, contract, adapter, operations, permissions }) => ({
+        alias,
+        contract,
+        adapter,
+        operations,
+        permissions,
+      })),
+      ...(side.config?.integrations ?? []).map((integration) => ({
+        alias: integration.name,
+        contract: integration.contract,
+        adapter: `${integration.adapter}; ${integration.implementation}; authority ${integration.authorityProfile}`,
+        operations: integration.operations,
+        permissions: integration.effectivePermissions,
+      })),
+    ];
   return {
     base: summarize(base),
     proposed: summarize(proposed),
@@ -865,7 +926,16 @@ function compositionCapabilities(value: unknown): unknown {
 function projectAuthority(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return undefined;
   const record = value as Record<string, unknown>;
-  return { contract: record.contract, operations: record.operations, permissions: record.permissions };
+  return {
+    contract: record.contract,
+    effectClass: record.effectClass,
+    authorityProfile: record.authorityProfile,
+    adapter: record.adapter,
+    implementation: record.implementation,
+    credentialSource: record.credentialSource,
+    operations: record.operations,
+    permissions: record.permissions ?? record.effectivePermissions,
+  };
 }
 
 function authorityStrings(value: unknown): string[] {

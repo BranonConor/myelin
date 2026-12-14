@@ -65,11 +65,59 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
 
   validateDuplicates(document, diagnostics);
   validateInformation(document, languageVersion, diagnostics);
+  validateIntegrations(document, languageVersion, diagnostics);
   validateCompositionVersion(document, languageVersion, diagnostics);
   validateCapabilityLanguage(document, languageVersion, diagnostics);
   for (const declaration of document.state) {
     validateType(declaration.valueType, languageVersion, diagnostics);
     names.set(declaration.name, declaration.valueType);
+  }
+
+  function validateIntegrations(
+    document: MyelinDocument,
+    languageVersion: LanguageVersion,
+    diagnostics: Diagnostic[],
+  ): void {
+    if (document.integrations.length > 0 && languageVersion !== "0.6") {
+      diagnostics.push(errorDiagnostic("MYL3018", "Integration declarations require languageVersion 0.6.", document.integrations[0]!.span));
+      return;
+    }
+    const names = new Set<string>();
+    for (const integration of document.integrations) {
+      if (names.has(integration.name)) {
+        diagnostics.push(errorDiagnostic("MYL6016", `Duplicate integration \`${integration.name}\`.`, integration.span));
+      }
+      names.add(integration.name);
+      const operations = new Set<string>();
+      for (const operation of integration.operations) {
+        if (operations.has(operation.name)) {
+          diagnostics.push(errorDiagnostic("MYL6016", `Duplicate integration operation \`${operation.name}\` in \`${integration.name}\`.`, operation.span));
+        }
+        operations.add(operation.name);
+        validateIntegrationType(operation.inputType, diagnostics);
+        validateIntegrationType(operation.resultType, diagnostics);
+        const failures = new Set<string>();
+        for (const failure of operation.failures) {
+          if (failures.has(failure.name)) {
+            diagnostics.push(errorDiagnostic("MYL6016", `Duplicate failure case \`${failure.name}\` in \`${integration.name}.${operation.name}\`.`, failure.span));
+          }
+          failures.add(failure.name);
+          if (failure.payloadType) validateIntegrationType(failure.payloadType, diagnostics);
+        }
+      }
+
+      function validateIntegrationType(type: TypeNode, diagnostics: Diagnostic[]): void {
+        if (type.kind === "scalar") return;
+        if (type.kind === "list") return validateIntegrationType(type.element, diagnostics);
+        if (type.kind === "optional") return validateIntegrationType(type.inner, diagnostics);
+        const seen = new Set<string>();
+        for (const field of type.fields) {
+          if (seen.has(field.name)) diagnostics.push(errorDiagnostic("MYL3002", `Duplicate record type field \`${field.name}\`.`, field.span));
+          seen.add(field.name);
+          validateIntegrationType(field.type, diagnostics);
+        }
+      }
+    }
   }
   for (const declaration of document.derived) {
     validateType(declaration.valueType, languageVersion, diagnostics);

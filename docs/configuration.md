@@ -85,14 +85,83 @@ Every checker-approved 0.4 build also emits:
 `languageVersion: "0.5"` selects the RFC 0004 authored-intent identity and
 resolution-v2 foundation. Its approval and build path remains fail-closed.
 
-`languageVersion: "0.6"` currently adds the RFC 0005 syntax/model foundation:
+`languageVersion: "0.6"` currently adds RFC 0005 roadmap layers 2 and 3:
 application- and component-local `information` blocks, the `information`,
 `remembered`, `temporary`, and `derived` categories, and closed nominal
-`status` metadata with canonical string case values. This layer does not lower
-those declarations into runtime state. `check`, formatting, AST JSON, and
-editor syntax services are available; executable builds containing product
-information fail with `MYL6006` until the lowering layer lands. Later RFC 0005
-integrations, calls/outcomes, and rules are not accepted.
+`status` metadata with canonical string case values, plus exact integration
+declarations with explicit effect classes and authority-profile names.
+Information/status declarations do not yet lower into runtime state and builds
+containing them fail with `MYL6006`. Valid integrations lower
+deterministically to nominal 0.4 capability contracts and manifests. Product
+calls/outcomes, product retry/timeout/concurrency syntax, and rules are not
+accepted.
+
+## Integration authority profiles and bindings
+
+RFC 0005 integration source names an authority profile but cannot define or
+broaden its authority. Trusted project configuration supplies:
+
+```ts
+integrations: {
+  authorityProfiles: {
+    teamDirectoryRead: {
+      effectClass: "network",
+      permissions: {
+        origin: ["https://api.example.test"],
+        method: ["GET"],
+      },
+    },
+  },
+  schemas: {
+    Person: {
+      module: "@company/directory-schemas",
+      name: "Person",
+      type: {
+        record: {
+          id: "string",
+          name: "string",
+        },
+      },
+    },
+  },
+  bindings: {
+    teamDirectory: {
+      contract: {
+        module: "app.myl",
+        name: "teamDirectory",
+        digest: "<lowered contract digest>",
+      },
+      authorityProfile: "teamDirectoryRead",
+      adapter: {
+        id: "company.team-directory",
+        version: "1.0.0",
+        integrity: "sha256-<base64 digest>",
+        targets: ["vanilla"],
+      },
+      implementation: {
+        module: "@company/team-directory-adapter",
+        export: "createTeamDirectory",
+        integrity: "sha256-<base64 digest>",
+      },
+      credentialSource: { id: "team-directory-service-account" },
+      grant: {
+        operations: ["people"],
+        permissions: {
+          origin: ["https://api.example.test"],
+          method: ["GET"],
+        },
+      },
+    },
+  },
+},
+```
+
+`lowerIntegrationDeclaration(modulePath, declaration, config)` returns the
+canonical lowered contract and digest used by the binding. Schema entries are
+trusted imported aliases and accept only finite closed `string`, `number`,
+`boolean`, `list`, `optional`, and `record` structures. Configuration rejects
+secret-shaped public options; credentials are referenced by non-secret ID and
+never embedded in public configuration or manifests.
 
 ## Capability bindings and grants
 

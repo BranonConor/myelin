@@ -245,7 +245,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [RFC 0004: Resolution artifact v2 (slices 1-2; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
-- [RFC 0005: Product vocabulary surface (0.6 information/status foundation current)](docs/rfcs/0005-product-vocabulary.md)
+- [RFC 0005: Product vocabulary surface (0.6 information/status and integration lowering current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

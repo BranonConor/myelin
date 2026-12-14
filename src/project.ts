@@ -131,6 +131,7 @@ export async function loadProject(
         [
           ...imported.document.components.filter((component) => component.exported),
           ...imported.document.capabilities.filter((capability) => capability.exported),
+          ...imported.document.integrations,
         ].map((declaration) => declaration.name),
       );
       for (const item of declaration.items) {
@@ -231,6 +232,17 @@ function validateLocalDeclarations(document: MyelinDocument, diagnostics: Diagno
         `Duplicate component or capability declaration/export \`${capability.name}\`.`,
         capability.span,
       ));
+    }
+    for (const integration of document.integrations) {
+      if (declarations.has(integration.name) || exports.has(integration.name)) {
+        diagnostics.push(errorDiagnostic(
+          "MYL6016",
+          `Duplicate component, capability, or integration declaration/export \`${integration.name}\`.`,
+          integration.span,
+        ));
+      }
+      declarations.add(integration.name);
+      if (document.moduleKind === "module") exports.add(integration.name);
     }
     declarations.add(capability.name);
     if (capability.exported) exports.add(capability.name);
@@ -433,6 +445,7 @@ function emptyDocument(sourceFile: string, languageVersion: LanguageVersion): My
     sourceFile,
     sourceHash: hashSource(""),
     imports: [],
+    integrations: [],
     capabilities: [],
     capabilityRequirements: [],
     components: [],

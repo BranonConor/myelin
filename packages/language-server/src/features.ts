@@ -2,6 +2,7 @@ import {
   validateProject,
   findMyelinConstruct,
   formatMyelin,
+  getTargetConfigs,
   loadProject,
   loadIntentIndex,
   createIntentDependencyGraph,
@@ -11,6 +12,7 @@ import {
   sortProjectDiagnostics,
   typeName,
   validateDocument,
+  validateIntegrationBindings,
   type Diagnostic as MyelinDiagnostic,
   type LanguageVersion,
   type MyelinConfig,
@@ -58,6 +60,10 @@ export async function getProjectDiagnostics(
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
     ...validateProject(project).diagnostics,
+    ...(config && languageVersion === "0.6"
+      ? getTargetConfigs(config).flatMap((target) =>
+        validateIntegrationBindings(project, config, target).diagnostics)
+      : []),
   ]);
   const byFile = new Map<string, Diagnostic[]>();
   for (const diagnostic of diagnostics) {
@@ -118,6 +124,14 @@ export async function getProjectCompletions(
         insertText: capability.name,
         insertTextFormat: InsertTextFormat.PlainText,
       })),
+      ...source.integrations.map((integration) => ({
+        label: integration.name,
+        kind: CompletionItemKind.Interface,
+        detail: `${integration.effectClass} integration from ${modulePath}`,
+        documentation: { kind: MarkupKind.Markdown, value: integrationContractMarkdown(integration) },
+        insertText: integration.name,
+        insertTextFormat: InsertTextFormat.PlainText,
+      })),
       ...source.components.filter((component) => component.exported || source === project.entry).map((component) => ({
         label: component.name,
         kind: CompletionItemKind.Class,
@@ -153,6 +167,7 @@ export async function getDefinition(
     const declarationName = imported?.imported ?? token;
     const declaration = [...project.documents.entries()].flatMap(([modulePath, source]) => [
       ...source.capabilities.filter((capability) => capability.name === declarationName).map((capability) => ({ modulePath, span: capability.span })),
+      ...source.integrations.filter((integration) => integration.name === declarationName).map((integration) => ({ modulePath, span: integration.span })),
       ...source.components.filter((component) => component.name === declarationName).map((component) => ({ modulePath, span: component.span })),
     ]);
     return declaration.map(({ modulePath, span }) => spanLocation(projectRoot, modulePath, span));
@@ -193,7 +208,7 @@ export function getCompletions(
 ): CompletionItem[] {
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
-    if (["information", "remembered", "temporary", "status"].includes(construct.label)) return languageVersion === "0.6";
+    if (["information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry"].includes(construct.label)) return languageVersion === "0.6";
     return true;
   }).map((construct) => ({
     label: construct.label,
@@ -229,10 +244,21 @@ export function getCompletions(
     insertText: capability.name,
     insertTextFormat: InsertTextFormat.PlainText,
   }));
+  const localIntegrations = parsed.document.integrations.map((integration) => ({
+    label: integration.name,
+    kind: CompletionItemKind.Interface,
+    detail: `${integration.effectClass} integration`,
+    documentation: {
+      kind: MarkupKind.Markdown,
+      value: integrationContractMarkdown(integration),
+    },
+    insertText: integration.name,
+    insertTextFormat: InsertTextFormat.PlainText,
+  }));
   const use = findUseAt(parsed.document.structure, document.offsetAt(position));
-  if (!use) return [...shared, ...localComponents, ...localCapabilities];
+  if (!use) return [...shared, ...localComponents, ...localCapabilities, ...localIntegrations];
   const component = parsed.document.components.find((candidate) => candidate.name === use.component);
-  if (!component) return [...shared, ...localComponents, ...localCapabilities];
+  if (!component) return [...shared, ...localComponents, ...localCapabilities, ...localIntegrations];
   const supplied = new Set(use.inputs.map((input) => input.name));
   const handled = new Set(use.handlers.map((handler) => handler.event));
   const filled = new Set(use.slots.map((slot) => slot.name));
@@ -240,6 +266,7 @@ export function getCompletions(
     ...shared,
     ...localComponents,
     ...localCapabilities,
+    ...localIntegrations,
     ...component.inputs.filter((input) => !supplied.has(input.name)).map((input) => ({
       label: input.name,
       kind: CompletionItemKind.Property,
@@ -278,17 +305,25 @@ export function getHover(document: TextDocument, position: Position, languageVer
   const construct = findMyelinConstruct(document.getText(range));
   if (
     construct
-    && ["information", "remembered", "temporary", "status"].includes(construct.label)
+    && ["information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry"].includes(construct.label)
     && languageVersion !== "0.6"
   ) return null;
   if (!construct) {
     const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
     const component = parsed.document?.components.find((candidate) => candidate.name === document.getText(range));
     const capability = parsed.document?.capabilities.find((candidate) => candidate.name === document.getText(range));
-    if (!component && !capability) return null;
+    const integration = parsed.document?.integrations.find((candidate) => candidate.name === document.getText(range));
+    if (!component && !capability && !integration) return null;
     return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: component ? componentContractMarkdown(component) : capabilityContractMarkdown(capability!) },
+      contents: {
+        kind: MarkupKind.Markdown,
+        value: component
+          ? componentContractMarkdown(component)
+          : capability
+            ? capabilityContractMarkdown(capability)
+            : integrationContractMarkdown(integration!),
+      },
     };
   }
 
@@ -299,6 +334,20 @@ export function getHover(document: TextDocument, position: Position, languageVer
       value: `**${construct.label}** — ${construct.detail}\n\n${construct.documentation}`,
     },
   };
+}
+
+function integrationContractMarkdown(integration: import("myelin").IntegrationDeclaration): string {
+  const operations = integration.operations.map((operation) =>
+    `- \`${operation.verb} ${operation.name}\`: accepts \`${typeName(operation.inputType)}\`, returns \`${typeName(operation.resultType)}\``
+    + ` — failures: ${operation.failures.map((failure) => `\`${failure.name}${failure.retryable ? " retryable" : ""}\``).join(", ")}`
+    + (operation.safeToRetry ? " — safe to retry" : ""));
+  return [
+    `**integration ${integration.name}**`,
+    `\n**Effect class:** \`${integration.effectClass}\``,
+    `\n**Authority profile:** \`${integration.authorityProfile}\``,
+    operations.length ? `\n**Operations**\n${operations.join("\n")}` : "",
+    "\nThe authority profile, adapter, implementation, credential source, and final grant come only from trusted project configuration. No provider, URL, permission, retry, timeout, failure, storage namespace, or implementation is inferred.",
+  ].join("\n");
 }
 
 function capabilityContractMarkdown(capability: import("myelin").CapabilityDeclaration): string {
