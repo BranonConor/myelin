@@ -1,5 +1,10 @@
 # Compiler architecture and trust boundary
 
+> **Informative architecture.** The
+> [normative language specification](specification.md) defines language and
+> target semantics. The [governance policy](governance.md) defines compatibility
+> and adapter conformance.
+
 ## Product architecture
 
 Myelin is a language/toolchain first. Its primary intended surface is an IDE and later a visual editor. The CLI is the current headless reference implementation of the same engine, suitable for local scripts and CI. An agent provider is a replaceable dependency of one command, `resolve`; it is not the compiler and is not part of `check` or `build`.
@@ -9,7 +14,7 @@ If forced to choose between an IDE product and an agent-harness product, Myelin 
 ```mermaid
 flowchart TB
   subgraph ProductSurfaces[Product surfaces]
-    IDE[IDE extension\nfuture]
+    IDE[VS Code text extension\ncurrent]
     VIS[Visual editor and bidirectional canvas\nfuture]
     CLI[CLI reference engine\ncurrent]
     CI[CI and automation\ncurrent]
@@ -57,8 +62,8 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 | Vanilla compiler backend | Current | CLI process or CI runner | No |
 | Framework compatibility adapters | Future | CLI process or CI runner | No |
 | Resolver adapter/provider | Current boundary; mock included | CLI, IDE host, or external harness | Yes, only for `resolve` |
-| Language server | Future | IDE extension host | No |
-| IDE extension | Future | Code editor | No, except when explicitly requesting resolution |
+| Formatter and language server | Current, single-file | CLI or IDE extension host | No |
+| VS Code text extension | Current development package | Code editor | No |
 | Visual review UI | Future | IDE or dedicated desktop/web surface | No |
 | Preview runtime | Future | Local browser or IDE preview panel | No |
 | Bidirectional canvas | Future | Visual editor backed by `.myl` source | No; it edits source and may explicitly request resolution |
@@ -70,12 +75,14 @@ The arrows to the resolver exist only during an explicit resolution operation. T
 - Textual `.myl` language.
 - Headless CLI for parse, check, resolve, and build.
 - Typed AST, indentation-aware diagnostics, lockfile contract, mock resolver, and deterministic vanilla backend.
+- Shared formatter, single-file language server, and development-installable VS Code extension.
 - Files and diffs as the review surface.
 
-**Future product**
+**Future product expansion**
 
-- Language server with completion, diagnostics, navigation, and formatting.
-- IDE extension that displays strict declarations and soft decisions distinctly.
+- Project-aware language service with symbol navigation, rename, refactoring, and
+  semantic completion.
+- IDE extension that distinguishes strict declarations from soft decisions.
 - Visual lock-diff and approval UI.
 - Deterministic preview runtime tied to exact source, lock, compiler, and target versions.
 - Bidirectional canvas that reads and writes the same `.myl` source.

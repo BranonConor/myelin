@@ -4,6 +4,11 @@ Myelin is an agent-oriented programming and specification language for people wh
 
 Its thesis is simple: **natural-language intent should not be mistaken for executable software**. Myelin separates agent judgment from deterministic product semantics, records the judgment in a reviewable resolution lock, and only then allows a conventional compiler backend to generate code.
 
+The [normative language specification](docs/specification.md) defines current,
+proposed, and unresolved semantics. Myelin 1.0 is deliberately bounded to
+production-quality stateful web interfaces; it is not a general-purpose or
+backend programming language.
+
 ## Product model
 
 Myelin is primarily a **real language and deterministic toolchain intended for an IDE and, eventually, a visual editor**. The current CLI is the headless reference engine and MVP surface: it proves the parser, diagnostics, resolution artifact, validation rules, and compiler can run locally and in CI.
@@ -55,6 +60,9 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - A deterministic mock resolver requiring no credentials.
 - A deterministic vanilla HTML/CSS/JavaScript backend that defines the reference semantics.
 - A language server and development-installable VS Code extension for `.myl` diagnostics, formatting, highlighting, completion, and hover.
+- A typed semantic conformance baseline with runtime traces, security validation,
+  portable source maps, compiler/backend identity, and byte-identical rebuild
+  checks.
 - Focused parser, validation, resolution, and generation tests.
 
 The CLI and initial text-authoring tools exist today. The intended product progression continues with a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
@@ -154,13 +162,15 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 ## Documentation
 
-- [Language overview and v0.1 specification](docs/language.md)
+- [Normative language specification](docs/specification.md)
+- [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
+- [Official roadmap to 1.0](docs/roadmap.md)
+- [Language overview](docs/language.md)
 - [Step-by-step tutorial](docs/tutorial.md)
 - [Syntax lexicon and lookup reference](docs/lexicon.md)
 - [Compiler architecture and trust boundary](docs/architecture.md)
 - [Target and agent configuration](docs/configuration.md)
 - [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
-- [Limitations and roadmap](docs/roadmap.md)
 - [Formatter, language server, and VS Code development guide](docs/authoring-tooling.md)
 - [Myelin-built RSVP tour](examples/myelin-tour/README.md)
 

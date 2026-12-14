@@ -1,5 +1,10 @@
 # Target and agent configuration
 
+> **Current configuration reference.** Normative language, determinism, and
+> target-adapter requirements are defined by the
+> [language specification](specification.md) and
+> [governance policy](governance.md).
+
 Myelin discovers these files in order:
 
 1. `myelin.config.ts`

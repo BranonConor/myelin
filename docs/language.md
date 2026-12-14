@@ -1,8 +1,13 @@
 # Myelin language overview (v0.1)
 
+> **Informative overview.** The
+> [normative language specification](specification.md) defines current, proposed,
+> and unresolved semantics. If this overview conflicts with it, the specification
+> wins.
+
 ## Goals and non-goals
 
-Myelin is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics.
+Myelin is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics. Its 1.0 domain is production-quality stateful web interfaces, not arbitrary application or backend programming.
 
 The MVP is not a general-purpose language, a replacement for JavaScript, or a claim that visual quality can be made deterministic. It is a bounded declarative language with an explicit phase where an agent may exercise judgment.
 
