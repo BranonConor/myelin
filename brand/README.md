@@ -7,12 +7,13 @@ the user's anatomical reference.
 
 ## Recommended direction: Layered Channel
 
-`Layered Channel` uses one continuous M-shaped route nested inside a rounded
-square:
+`Layered Channel` uses one continuous M-shaped route repeated at progressively
+larger widths inside a rounded square:
 
 - the Ink square is the stable, deterministic product boundary;
-- progressively wider violet paths fill the tile as structured sheath layers;
-- the warm central trace is agentic intent moving through that channel.
+- alternating graphite, silver, Paper, and Ink contours fill every region of
+  the tile, including the spaces above and below the central M;
+- the narrow central route is the protected signal path.
 
 It is the strongest direction because the M silhouette reads before the
 metaphor, the construction remains legible at interface sizes, and the same
@@ -22,33 +23,30 @@ signal conduction without relying on motion effects or a generic AI sparkle.
 ## Selected concept
 
 Layered Channel was selected from the initial exploration and refined into a
-rounded square tile. The M layers grow outward until they visually fill the
-container, making the outermost sheath and product surface the same shape.
-Generous round caps and joins keep the dense construction approachable. The
-nested channel and signal remain visible without making the mark feel
+rounded square contour tile. The M layers grow outward until they fill the
+entire container, making the negative space above and below the letter part of
+the sheath system. Generous round caps and joins keep the dense construction
+approachable. The nested channel remains visible without making the mark feel
 diagrammatic.
 
 ## Palette
 
 | Role | Value | Use |
 | --- | --- | --- |
-| Ink | `#211B35` | Dark backgrounds, text, app-icon field |
-| Sheath | `#382B73` | Primary outer layer |
-| Channel | `#7559C7` | Secondary structural layer |
-| Layer | `#B6A8E5` | Light layer on dark fields |
-| Signal | `#F2A65A` | Signal trace and restrained accent |
-| Paper | `#F7F3E8` | Warm light background |
+| Ink | `#08080A` | Darkest contour, text, app-icon field |
+| Graphite | `#222226` | Primary dark structural layer |
+| Steel | `#55555D` | Mid-tone channel detail |
+| Silver | `#A7A7AF` | Light structural layer |
+| Paper | `#F5F5F2` | Bright contour and light background |
 
-The palette references neural conduction through the contrast of cool,
-protective layers and a warm signal, while remaining distinct from literal
-anatomical coloring.
+The monochrome palette shifts the metaphor away from anatomy and toward a
+precise, contemporary software product. Layer distinction comes from value and
+geometry rather than hue.
 
-For accessible interfaces, use Ink on Paper (approximately 14.9:1 contrast) or
-Paper on Ink. Sheath on Paper is also suitable for normal text (approximately
-10.8:1). Channel on Paper passes WCAG AA for normal text (approximately 4.7:1),
-but is best reserved for large text and graphics. Signal is an accent, not a
-text color on Paper; pair it with Ink when meaning must be communicated. Never
-rely on layer color alone to convey state.
+For accessible interfaces, use Ink on Paper (approximately 18.3:1 contrast) or
+Paper on Ink. Graphite on Paper is also suitable for normal text. Steel is best
+reserved for large text, borders, and graphics. Never rely on layer value alone
+to convey state.
 
 ## Usage
 
@@ -63,11 +61,11 @@ rely on layer color alone to convey state.
 
 Keep clear space around the tile equal to at least one eighth of its width. Do
 not compress, rotate, outline, recolor individual layers, add effects, or place
-the full-color icon on a low-contrast violet field.
+the icon on a low-contrast gray field.
 
-At 16px, use the favicon asset: it reduces the mark to two visible layers and a
-dark field. At 24px, the standard icon is acceptable. At 32px and above, all
-three paths read clearly.
+At 16px, use the favicon asset: it reduces the contour count while preserving
+the nested rhythm. At 24px, the standard icon is acceptable. At 32px and above,
+the full contour field reads clearly.
 
 ## Preview
 
@@ -80,8 +78,9 @@ node scripts/serve-static.mjs brand 4174
 Then open <http://localhost:4174/gallery.html>. Opening `brand/gallery.html`
 directly in a browser also works.
 
-The gallery compares every concept on light and dark backgrounds, at 16, 24,
-32, and 128 pixels, in simulated monochrome, and beside the `Myelin` name.
+The gallery shows the selected direction on light and dark backgrounds, at 16,
+24, 32, and 128 pixels, in strict black and white, and beside the `Myelin`
+name.
 
 ## Assets
 
