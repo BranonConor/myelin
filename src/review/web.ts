@@ -277,7 +277,7 @@ document.querySelector("#conformance-view").innerHTML = \`
         <p><strong>Mock scheduling:</strong> \${escapeHtml(review.conformance.asyncRuntime.mockScheduling)}</p>
       \` : ""}
       \${review.conformance.browserCapabilities ? \`
-        <p><strong>Core browser capabilities:</strong> form, navigation, storage, and network use trusted vanilla adapter semantics in production builds; review preview remains mock-only.</p>
+        <p><strong>Browser capabilities:</strong> standard form, navigation, storage, network, analytics, authentication, payments, and files use trusted vanilla adapter semantics; registered custom adapters are host-installed. Review preview remains deterministic and mock-only.</p>
       \` : ""}
     </div>
     <div class="panel"><h2>Honest limitations</h2>

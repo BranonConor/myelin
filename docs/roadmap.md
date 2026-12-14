@@ -142,10 +142,12 @@ browser/runtime conformance fixtures. Slice 5 adds trusted production vanilla
 adapters for typed forms, navigation, storage, and network, with native
 validation/focus, history and navigation cancellation, canonical versioned
 storage, exact network operations, CSP reporting, and browser conformance.
+Slice 6 adds consented typed analytics, trusted-provider authentication,
+confirmed payment operations, user-mediated files, and registered custom
+class/adapter enforcement with redacted deterministic conformance fixtures.
 
-M3 is not yet Current. Analytics, authentication, payments, files, and custom
-capability adapters remain fail-closed for slice 6, followed by final product
-surface and conformance closure.
+M3 is not yet Current. Final product-surface and complete conformance closure
+remain slice 7.
 
 **Scope**
 

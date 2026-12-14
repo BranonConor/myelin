@@ -17,7 +17,9 @@ import type {
   CapabilityRequirement,
   ComponentDeclaration,
   Diagnostic,
+  EffectDeclaration,
   Expression,
+  Literal,
   MyelinDocument,
   MyelinProject,
   StructuralNode,
@@ -113,7 +115,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     };
     sensitivity: {
       operations: Record<string, Array<"input" | "success" | "failure">>;
-      redaction: "metadata-only";
+      redaction: "metadata-only" | "opaque";
     };
   }
 
@@ -137,9 +139,9 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     navigation: new Set(["route", "externalOrigin", "history", "replace"]),
     form: new Set(["form", "field", "validation"]),
     files: new Set(["operation", "accept", "count", "size"]),
-    analytics: new Set(["event", "property", "purpose"]),
-    authentication: new Set(["operation", "provider", "origin", "redirectOrigin", "scope"]),
-    payments: new Set(["operation", "currency", "amount", "provider", "confirmation", "origin"]),
+    analytics: new Set(["operation", "event", "property", "purpose", "consent"]),
+    authentication: new Set(["operation", "provider", "providerIntegrity", "origin", "redirectOrigin", "scope"]),
+    payments: new Set(["operation", "currency", "amount", "provider", "providerIntegrity", "confirmation", "origin"]),
     custom: new Set(["class", "operation", "resource", "redaction"]),
   };
 
@@ -200,7 +202,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
           requirement.requirement.span,
         ));
       } else if (binding) {
-        validateBindingIdentity(requirement, binding, expectedDigest, target, configFile, diagnostics);
+        validateBindingIdentity(requirement, binding, expectedDigest, target, config, configFile, diagnostics);
       }
       if (!grant && reachable) {
         diagnostics.push(errorDiagnostic(
@@ -244,7 +246,11 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
             .filter((effect) => requirement.operations.has(effect.name))
             .sort((left, right) => compareBytes(left.name, right.name))
             .map((effect) => [effect.name, [...effect.sensitive].sort()])),
-          redaction: "metadata-only",
+          redaction: requirement.contract.declaration.effectClass === "custom"
+            && requirement.contract.declaration.permissions.some((permission) =>
+              permission.name === "redaction" && permission.value === "opaque")
+            ? "opaque"
+            : "metadata-only",
         },
       });
     }
@@ -384,6 +390,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     binding: CapabilityBindingConfig,
     digest: string,
     target: TargetConfig,
+    config: MyelinConfig,
     configFile: string,
     diagnostics: Diagnostic[],
   ): void {
@@ -425,13 +432,61 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
           ));
         }
       }
-    } else if (["analytics", "authentication", "payments", "files", "custom"].includes(expected.declaration.effectClass)
-      && !binding.adapter.id.startsWith("test.")) {
-      diagnostics.push(errorDiagnostic(
-        "MYL5018",
-        `${expected.declaration.effectClass} capability adapters remain fail-closed until Myelin 0.4 slice 6.`,
-        requirement.requirement.span,
-      ));
+      if (builtIn.effectClass === "authentication" || builtIn.effectClass === "payments") {
+        const providers = expected.declaration.permissions.filter((permission) => permission.name === "provider").map((permission) => permission.value);
+        const integrities = expected.declaration.permissions.filter((permission) => permission.name === "providerIntegrity").map((permission) => permission.value);
+        const options = binding.publicOptions?.providers;
+        const providerTable = options && typeof options === "object" && !Array.isArray(options)
+          ? options as Record<string, PublicConfigValue>
+          : {};
+        if (providers.length !== 1 || integrities.length !== 1
+          || typeof providers[0] !== "string" || typeof integrities[0] !== "string") {
+          diagnostics.push(errorDiagnostic(
+            "MYL5006",
+            `Built-in ${builtIn.effectClass} adapter \`${requirement.alias}\` requires one exact provider and providerIntegrity constraint.`,
+            requirement.requirement.span,
+          ));
+        } else {
+          const provider = providerTable[providers[0]];
+          const integrity = provider && typeof provider === "object" && !Array.isArray(provider)
+            ? provider.integrity
+            : undefined;
+          if (integrity !== integrities[0]) {
+            diagnostics.push(errorDiagnostic(
+              "MYL5019",
+              `Built-in ${builtIn.effectClass} adapter \`${requirement.alias}\` must declare matching public provider integrity metadata.`,
+              requirement.requirement.span,
+            ));
+          }
+        }
+      }
+      if (builtIn.effectClass === "files") {
+        for (const name of ["count", "size"]) {
+          if (expected.declaration.permissions.filter((permission) => permission.name === name).length !== 1) {
+            diagnostics.push(errorDiagnostic(
+              "MYL5006",
+              `Built-in files adapter \`${requirement.alias}\` requires one exact ${name} limit.`,
+              requirement.requirement.span,
+            ));
+          }
+        }
+      }
+    } else if (expected.declaration.effectClass === "custom") {
+      const classId = expected.declaration.permissions.find((permission) => permission.name === "class")?.value;
+      const policy = typeof classId === "string" ? config.capabilities?.policy?.customClasses?.[classId] : undefined;
+      const registered = policy?.adapters?.find((adapter) =>
+        adapter.id === binding.adapter.id
+        && adapter.version === binding.adapter.version
+        && adapter.integrity === binding.adapter.integrity
+        && adapter.targets.length === binding.adapter.targets.length
+        && adapter.targets.every((entry) => binding.adapter.targets.includes(entry)));
+      if (!registered) {
+        diagnostics.push(errorDiagnostic(
+          "MYL5019",
+          `Custom adapter \`${binding.adapter.id}@${binding.adapter.version}\` is not registered with the exact integrity and targets for class \`${String(classId ?? "")}\`.`,
+          requirement.requirement.span,
+        ));
+      }
     }
     if (!/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(binding.adapter.integrity)) {
       diagnostics.push(errorDiagnostic("MYL5019", `Adapter \`${binding.adapter.id}\` must use a pinned sha256/sha384/sha512 integrity identity in ${configFile}.`, requirement.requirement.span));
@@ -526,13 +581,13 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
         requireNames(["operation", "accept", "count", "size"]);
         break;
       case "analytics":
-        requireNames(["event", "purpose"]);
+        requireNames(["operation", "event", "property", "purpose", "consent"]);
         break;
       case "authentication":
-        requireNames(["operation", "provider", "redirectOrigin", "scope"]);
+        requireNames(["operation", "provider", "providerIntegrity", "redirectOrigin", "scope"]);
         break;
       case "payments":
-        requireNames(["operation", "currency", "amount", "provider", "confirmation"]);
+        requireNames(["operation", "currency", "amount", "provider", "providerIntegrity", "confirmation"]);
         if (!contract.permissions.some((permission) => permission.name === "confirmation" && permission.value === true)) {
           diagnostics.push(errorDiagnostic("MYL5006", "Payment capabilities must require explicit user confirmation.", contract.span));
         }
@@ -586,10 +641,11 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     if (contract.effectClass === "files" && contract.permissions.some((permission) => permission.name === "path")) {
       diagnostics.push(errorDiagnostic("MYL5018", "File capabilities must be user-mediated and cannot receive ambient filesystem paths.", contract.span));
     }
+    validateHighRiskContract(contract, diagnostics);
     if (contract.effectClass === "custom") {
       const classId = contract.permissions.find((permission) => permission.name === "class")?.value;
       const policy = typeof classId === "string" ? config.capabilities?.policy?.customClasses?.[classId] : undefined;
-      if (!policy || (!policy.targets.includes(target.type) && !policy.targets.includes(target.id))) {
+      if (!policy || policy.enforcement !== "runtime" || (!policy.targets.includes(target.type) && !policy.targets.includes(target.id))) {
         diagnostics.push(errorDiagnostic("MYL5018", `Custom capability class \`${String(classId ?? "")}\` has no target-enforceable registered project policy.`, contract.span));
       } else {
         const operations = contract.permissions.filter((permission) => permission.name === "operation").map((permission) => String(permission.value));
@@ -601,6 +657,170 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
           diagnostics.push(errorDiagnostic("MYL5006", `Custom capability class \`${classId}\` exceeds its registered operation, resource, or redaction policy.`, contract.span));
         }
       }
+    }
+  }
+
+  function validateHighRiskContract(
+    contract: CapabilityDeclaration,
+    diagnostics: Diagnostic[],
+  ): void {
+    const permissionValues = (name: string): Literal[] =>
+      contract.permissions.filter((permission) => permission.name === name)
+        .flatMap((permission) => permission.value === undefined ? [] : [permission.value]);
+    const invalidPermission = (name: string, allowed: string[], message: string): void => {
+      for (const permission of contract.permissions.filter((candidate) => candidate.name === name)) {
+        if (typeof permission.value !== "string" || !allowed.includes(permission.value)) {
+          diagnostics.push(errorDiagnostic("MYL5006", message, permission.span));
+        }
+      }
+    };
+    const requireSensitive = (effect: EffectDeclaration, fields: Array<"input" | "success" | "failure">): void => {
+      const missing = fields.filter((field) => !effect.sensitive.includes(field));
+      if (missing.length > 0) {
+        diagnostics.push(errorDiagnostic(
+          "MYL5017",
+          `${contract.effectClass} effect \`${contract.name}.${effect.name}\` must redact ${missing.join(", ")} values.`,
+          effect.span,
+        ));
+      }
+    };
+    if (contract.effectClass === "analytics") {
+      invalidPermission("operation", ["record"], "Analytics operations must be explicitly enumerated as `record`.");
+      invalidPermission("consent", ["required"], "Analytics consent policy must be `required`.");
+      const events = new Set(permissionValues("event").map(String));
+      const properties = new Set(permissionValues("property").map(String));
+      for (const effect of contract.effects) {
+        if (effect.name !== "record" || !permissionValues("operation").includes(effect.name)) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Analytics contracts may expose only the granted `record` operation.", effect.span));
+        }
+        requireRecordFields(effect.inputType, ["event", "purpose", "consent", "properties"], "Analytics input", effect.span, diagnostics);
+        const propertyType = recordField(effect.inputType, "properties");
+        if (propertyType?.kind !== "record") {
+          diagnostics.push(errorDiagnostic("MYL5007", "Analytics `properties` must be a closed typed record.", effect.span));
+        } else {
+          for (const field of propertyType.fields) {
+            if (!properties.has(field.name) || forbiddenTelemetryField(field.name)) {
+              diagnostics.push(errorDiagnostic("MYL5017", `Analytics property \`${field.name}\` is not an explicitly granted safe property.`, field.span));
+            }
+          }
+        }
+        if (events.size === 0) diagnostics.push(errorDiagnostic("MYL5006", "Analytics must enumerate at least one event.", contract.span));
+        requireSensitive(effect, ["input", "success", "failure"]);
+      }
+    }
+    if (contract.effectClass === "authentication") {
+      invalidPermission("operation", ["sign-in", "sign-out", "session"], "Authentication operations must be sign-in, sign-out, or session.");
+      for (const effect of contract.effects) {
+        if (!permissionValues("operation").includes(effect.name)) {
+          diagnostics.push(errorDiagnostic("MYL5006", `Authentication effect \`${effect.name}\` is not an enumerated operation.`, effect.span));
+        }
+        rejectSecretFields(effect.inputType, "Authentication input", diagnostics);
+        rejectSecretFields(effect.successType, "Authentication success", diagnostics);
+        effect.failures.forEach((failure) => {
+          if (failure.payloadType) rejectSecretFields(failure.payloadType, "Authentication failure", diagnostics);
+        });
+        requireSensitive(effect, ["input", "success", "failure"]);
+      }
+    }
+    if (contract.effectClass === "payments") {
+      invalidPermission("operation", ["create-intent", "confirm"], "Payment operations must be create-intent or confirm.");
+      for (const permission of contract.permissions.filter((candidate) => candidate.name === "currency")) {
+        if (typeof permission.value !== "string" || !/^[A-Z]{3}$/u.test(permission.value)) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Payment currencies must be explicit uppercase ISO-style three-letter codes.", permission.span));
+        }
+      }
+      for (const permission of contract.permissions.filter((candidate) => candidate.name === "amount")) {
+        if (typeof permission.value !== "number" || !Number.isSafeInteger(permission.value) || permission.value <= 0) {
+          diagnostics.push(errorDiagnostic("MYL5006", "Payment amounts must be positive safe integers in minor units.", permission.span));
+        }
+      }
+      for (const effect of contract.effects) {
+        if (!permissionValues("operation").includes(effect.name)) {
+          diagnostics.push(errorDiagnostic("MYL5006", `Payment effect \`${effect.name}\` is not an enumerated operation.`, effect.span));
+        }
+        if (effect.name === "confirm" && effect.idempotent) {
+          diagnostics.push(errorDiagnostic("MYL5012", "Payment confirmation cannot be declared idempotent or retried.", effect.span));
+        }
+        if (effect.name === "create-intent" && !effect.idempotent) {
+          diagnostics.push(errorDiagnostic("MYL5012", "Payment intent creation must be idempotent.", effect.span));
+        }
+        rejectSecretFields(effect.inputType, "Payment input", diagnostics);
+        rejectSecretFields(effect.successType, "Payment success", diagnostics);
+        effect.failures.forEach((failure) => {
+          if (failure.payloadType) rejectSecretFields(failure.payloadType, "Payment failure", diagnostics);
+        });
+        requireSensitive(effect, ["input", "success", "failure"]);
+      }
+    }
+    if (contract.effectClass === "files") {
+      invalidPermission("operation", ["open", "save"], "File operations must be open or save.");
+      for (const permission of contract.permissions.filter((candidate) => candidate.name === "accept")) {
+        if (typeof permission.value !== "string"
+          || !(/^[a-z0-9][a-z0-9.+-]*\/(?:[a-z0-9][a-z0-9.+-]*|\*)$/iu.test(permission.value)
+            || /^\.[A-Za-z0-9]+$/u.test(permission.value))) {
+          diagnostics.push(errorDiagnostic("MYL5006", "File accept constraints must be explicit media types or extensions.", permission.span));
+        }
+      }
+      for (const permission of contract.permissions.filter((candidate) => ["count", "size"].includes(candidate.name))) {
+        if (typeof permission.value !== "number" || !Number.isSafeInteger(permission.value) || permission.value <= 0) {
+          diagnostics.push(errorDiagnostic("MYL5006", `File ${permission.name} limits must be positive safe integers.`, permission.span));
+        }
+      }
+      for (const effect of contract.effects) {
+        if (!permissionValues("operation").includes(effect.name)) {
+          diagnostics.push(errorDiagnostic("MYL5006", `File effect \`${effect.name}\` is not an enumerated operation.`, effect.span));
+        }
+        rejectFields(effect.inputType, ["path", "directory", "directoryPath", "filePath"], "File inputs cannot contain ambient paths or directory scan requests.", diagnostics);
+        rejectFields(effect.successType, ["path", "directory", "directoryPath", "filePath"], "File results must use opaque handles rather than filesystem paths.", diagnostics);
+        requireSensitive(effect, ["input", "success", "failure"]);
+      }
+    }
+  }
+
+  function recordField(type: TypeNode, name: string): TypeNode | undefined {
+    return type.kind === "record" ? type.fields.find((field) => field.name === name)?.type : undefined;
+  }
+
+  function requireRecordFields(
+    type: TypeNode,
+    names: string[],
+    label: string,
+    span: CapabilityDeclaration["span"],
+    diagnostics: Diagnostic[],
+  ): void {
+    const fields = type.kind === "record" ? new Set(type.fields.map((field) => field.name)) : new Set<string>();
+    const missing = names.filter((name) => !fields.has(name));
+    if (type.kind !== "record" || missing.length > 0) {
+      diagnostics.push(errorDiagnostic("MYL5007", `${label} must be a closed record containing ${names.join(", ")}.`, span));
+    }
+  }
+
+  function forbiddenTelemetryField(name: string): boolean {
+    return /(?:error|form|snapshot|state|token|cookie|claim|assertion|password|secret|card)/iu.test(name);
+  }
+
+  function rejectSecretFields(type: TypeNode, label: string, diagnostics: Diagnostic[]): void {
+    rejectFields(type, [
+      "token", "accessToken", "refreshToken", "cookie", "claims", "rawClaims",
+      "rawAssertion", "password", "secret", "card", "cardNumber",
+      "bankAccount", "paymentMethod", "providerMessage",
+    ], `${label} contains a secret or provider-private field.`, diagnostics);
+  }
+
+  function rejectFields(
+    type: TypeNode,
+    forbidden: string[],
+    message: string,
+    diagnostics: Diagnostic[],
+  ): void {
+    if (type.kind === "optional") return rejectFields(type.inner, forbidden, message, diagnostics);
+    if (type.kind === "list") return rejectFields(type.element, forbidden, message, diagnostics);
+    if (type.kind !== "record") return;
+    for (const field of type.fields) {
+      if (forbidden.some((name) => name.toLowerCase() === field.name.toLowerCase())) {
+        diagnostics.push(errorDiagnostic("MYL5017", `${message} Found \`${field.name}\`.`, field.span));
+      }
+      rejectFields(field.type, forbidden, message, diagnostics);
     }
   }
 
@@ -680,7 +900,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
 
   function findSecretOption(value: Record<string, PublicConfigValue> | undefined): string | undefined {
     if (!value) return undefined;
-    const pattern = /(?:api[-_]?key|auth|authorization|cookie|credential|header|password|private[-_]?key|secret|session|token)/iu;
+    const pattern = /^(?:api[-_]?key|auth|auth(?:orization)?[-_]?header|authorization|card|card[-_]?number|claim|claims|cookie|cookie[-_]?header|credential|headers?|password|payment[-_]?detail|private[-_]?key|provider[-_]?assertion|raw[-_]?assertion|refresh[-_]?token|secret|session|token|access[-_]?token)$/iu;
     const visit = (entry: PublicConfigValue, prefix: string): string | undefined => {
       if (Array.isArray(entry)) {
         for (let index = 0; index < entry.length; index += 1) {
@@ -859,6 +1079,9 @@ function validateAction(
       }
     }
     if (step.retry?.kind === "bounded") {
+      if (contract.effectClass === "authentication" || contract.effectClass === "payments") {
+        diagnostics.push(errorDiagnostic("MYL5012", `${contract.effectClass} operations cannot use automatic retry.`, step.retry.span));
+      }
       if (!effect.idempotent) diagnostics.push(errorDiagnostic("MYL5012", `Retries require \`${contract.name}.${effect.name}\` to be idempotent.`, step.retry.span));
       for (const failureName of step.retry.failures) {
         const failure = declared.get(failureName);

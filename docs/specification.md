@@ -554,8 +554,12 @@ trusted vanilla form, navigation, storage, and network adapters with exact
 runtime grant enforcement, typed browser outcomes, CSP reporting, and
 browser-observable conformance.
 
-Analytics, authentication, payments, files, and custom adapters remain slice 6
-and fail closed without checker-approved target implementations.
+Slice 6 adds trusted vanilla analytics, authentication, payments, and files
+adapters plus registered custom class enforcement. Analytics is consented and
+schema-closed; authentication exposes only typed public session shapes;
+payments require observable user confirmation and reject automatic retries;
+files are user-mediated and return opaque handles; custom adapters require an
+exact registered identity and target-enforcement policy.
 
 Capability references are not ordinary values. They cannot be stored, emitted,
 placed in records, or passed through ordinary component inputs. Importing a

@@ -1665,6 +1665,238 @@ function networkAdapter(options) {
     },
   };
 }
+function analyticsAdapter() {
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      if (request.operation !== "record" || !permissionIncludes(request, "operation", "record")) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "analytics-operation-denied" });
+        return;
+      }
+      const event = request.input?.event;
+      const purpose = request.input?.purpose;
+      const consent = request.input?.consent;
+      const properties = request.input?.properties;
+      if (typeof event !== "string" || !permissionIncludes(request, "event", event)
+        || typeof purpose !== "string" || !permissionIncludes(request, "purpose", purpose)
+        || !permissionIncludes(request, "consent", "required")
+        || consent !== "granted"
+        || !properties || typeof properties !== "object" || Array.isArray(properties)) {
+        safeFailure(request, complete, consent === "granted" ? ["denied", "invalid"] : ["consent", "denied"], { code: "analytics-consent-or-event-denied" });
+        return;
+      }
+      const allowed = permissionValues(request, "property");
+      if (Object.keys(properties).some((name) => !allowed.includes(name))) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "analytics-property-denied" });
+        return;
+      }
+      dispatch("myelin:analytics", {
+        event,
+        purpose,
+        properties: Object.keys(properties).sort(),
+        outcome: "recorded",
+      });
+      complete({ kind: "success", value: defaultForType(request.signature.success, { recorded: true }) });
+      operationStatus(request, "completed", { outcome: "success", event, purpose });
+    },
+  };
+}
+function authenticationAdapter(options) {
+  const providers = options.providers && typeof options.providers === "object" ? options.providers : {};
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      if (!permissionIncludes(request, "operation", request.operation)
+        || !["sign-in", "sign-out", "session"].includes(request.operation)) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "authentication-operation-denied" });
+        return;
+      }
+      const provider = request.input?.provider ?? onlyPermission(request, "provider");
+      const providerConfig = typeof provider === "string" ? providers[provider] : null;
+      const expectedIntegrity = onlyPermission(request, "providerIntegrity");
+      if (typeof provider !== "string" || !permissionIncludes(request, "provider", provider)
+        || !providerConfig || providerConfig.integrity !== expectedIntegrity) {
+        safeFailure(request, complete, ["denied", "provider"], { code: "authentication-provider-denied" });
+        return;
+      }
+      if (request.operation === "sign-in") {
+        const redirectOrigin = request.input?.redirectOrigin;
+        const scopes = request.input?.scopes;
+        let exactOrigin = null;
+        try { exactOrigin = new URL(String(redirectOrigin)).origin; } catch {}
+        if (exactOrigin !== redirectOrigin || !permissionIncludes(request, "redirectOrigin", exactOrigin)
+          || !Array.isArray(scopes) || scopes.some((scope) => typeof scope !== "string" || !permissionIncludes(request, "scope", scope))) {
+          safeFailure(request, complete, ["denied", "invalid"], { code: "authentication-redirect-or-scope-denied" });
+          return;
+        }
+        cancelForNavigation(request.taskId);
+        dispatch("myelin:authentication-navigation", {
+          provider,
+          redirectOrigin: exactOrigin,
+          scopes: [...scopes].sort(),
+        });
+      }
+      if (request.signal.aborted) {
+        complete({ kind: "cancelled", reason: "adapter" });
+        operationStatus(request, "failed", { outcome: "cancelled", provider });
+        return;
+      }
+      const seed = { provider, authenticated: request.operation !== "sign-out" };
+      complete({ kind: "success", value: defaultForType(request.signature.success, seed) });
+      operationStatus(request, "completed", { outcome: "success", provider });
+    },
+  };
+}
+function paymentsAdapter(options) {
+  const providers = options.providers && typeof options.providers === "object" ? options.providers : {};
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      if (!permissionIncludes(request, "operation", request.operation)
+        || !["create-intent", "confirm"].includes(request.operation)) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "payment-operation-denied" });
+        return;
+      }
+      const provider = request.input?.provider ?? onlyPermission(request, "provider");
+      const providerConfig = typeof provider === "string" ? providers[provider] : null;
+      if (typeof provider !== "string" || !permissionIncludes(request, "provider", provider)
+        || !providerConfig || providerConfig.integrity !== onlyPermission(request, "providerIntegrity")) {
+        safeFailure(request, complete, ["denied", "provider"], { code: "payment-provider-denied" });
+        return;
+      }
+      const currency = request.input?.currency;
+      const amount = request.input?.amount;
+      if (typeof currency !== "string" || !permissionIncludes(request, "currency", currency)
+        || typeof amount !== "number" || !permissionIncludes(request, "amount", amount)) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "payment-amount-denied" });
+        return;
+      }
+      if (request.operation === "create-intent" && !request.idempotencyKey) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "payment-idempotency-required" });
+        return;
+      }
+      if (request.operation === "confirm") {
+        dispatch("myelin:payment-confirmation", {
+          provider,
+          currency,
+          amount,
+          boundary: "native-user-confirmation",
+        });
+        if (!permissionIncludes(request, "confirmation", true)
+          || typeof globalThis.confirm !== "function"
+          || globalThis.confirm("Confirm payment?") !== true) {
+          complete({ kind: "cancelled", reason: "adapter" });
+          operationStatus(request, "failed", { outcome: "cancelled", provider, currency, amount });
+          return;
+        }
+      }
+      const seed = {
+        provider,
+        currency,
+        amount,
+        confirmed: request.operation === "confirm",
+        intent: request.input?.intent ?? request.idempotencyKey ?? "",
+      };
+      complete({ kind: "success", value: defaultForType(request.signature.success, seed) });
+      operationStatus(request, "completed", { outcome: "success", provider, currency, amount });
+    },
+  };
+}
+const browserFileHandles = new Map();
+function acceptedFile(request, file) {
+  const accepted = permissionValues(request, "accept");
+  return accepted.some((constraint) => {
+    if (typeof constraint !== "string") return false;
+    if (constraint.startsWith(".")) return String(file.name ?? "").toLowerCase().endsWith(constraint.toLowerCase());
+    if (constraint.endsWith("/*")) return String(file.type ?? "").startsWith(constraint.slice(0, -1));
+    return file.type === constraint;
+  });
+}
+function filesAdapter() {
+  return {
+    invoke(request, complete) {
+      operationStatus(request, "started");
+      if (!permissionIncludes(request, "operation", request.operation)
+        || !["open", "save"].includes(request.operation)) {
+        safeFailure(request, complete, ["denied", "invalid"], { code: "file-operation-denied" });
+        return;
+      }
+      const countLimit = Number(onlyPermission(request, "count"));
+      const sizeLimit = Number(onlyPermission(request, "size"));
+      if (!Number.isSafeInteger(countLimit) || countLimit <= 0 || !Number.isSafeInteger(sizeLimit) || sizeLimit <= 0) {
+        safeFailure(request, complete, ["denied"], { code: "file-limits-invalid" });
+        return;
+      }
+      if (request.operation === "save") {
+        const content = request.input?.content;
+        const mediaType = request.input?.mediaType;
+        if (typeof content !== "string" || typeof mediaType !== "string"
+          || !permissionIncludes(request, "accept", mediaType) || utf8Size(content) > sizeLimit) {
+          safeFailure(request, complete, ["size", "type", "invalid", "denied"], { code: "file-save-denied" });
+          return;
+        }
+        if (typeof Blob !== "function" || typeof URL?.createObjectURL !== "function") {
+          safeFailure(request, complete, ["unavailable", "denied"], { code: "file-save-unavailable" });
+          return;
+        }
+        const anchor = document.createElement("a");
+        const objectUrl = URL.createObjectURL(new Blob([content], { type: mediaType }));
+        anchor.href = objectUrl;
+        anchor.download = "download";
+        anchor.click();
+        URL.revokeObjectURL?.(objectUrl);
+        const handle = "file-" + hashOpaque(request.invocationId).slice(0, 20);
+        browserFileHandles.set(handle, { mediaType, size: utf8Size(content) });
+        complete({ kind: "success", value: defaultForType(request.signature.success, { handle, mediaType, size: utf8Size(content) }) });
+        operationStatus(request, "completed", { outcome: "success", mediaType, size: utf8Size(content) });
+        return;
+      }
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = permissionValues(request, "accept").join(",");
+      input.multiple = countLimit > 1;
+      input.hidden = true;
+      let settled = false;
+      const settleCancelled = () => {
+        if (settled) return;
+        settled = true;
+        input.remove();
+        complete({ kind: "cancelled", reason: "adapter" });
+        operationStatus(request, "failed", { outcome: "cancelled" });
+      };
+      request.signal.addEventListener?.("abort", settleCancelled);
+      input.addEventListener("change", () => {
+        if (settled) return;
+        const files = [...(input.files ?? [])];
+        if (files.length === 0) return settleCancelled();
+        if (files.length > countLimit || files.some((file) => file.size > sizeLimit || !acceptedFile(request, file))) {
+          settled = true;
+          input.remove();
+          safeFailure(request, complete, files.some((file) => file.size > sizeLimit) ? ["size", "invalid", "denied"] : ["type", "invalid", "denied"], { code: "file-selection-denied" });
+          return;
+        }
+        const values = files.map((file, index) => {
+          const handle = "file-" + hashOpaque(request.invocationId + "\\u0000" + index + "\\u0000" + file.size + "\\u0000" + file.lastModified).slice(0, 20);
+          const metadata = { handle, mediaType: file.type, size: file.size, lastModified: file.lastModified };
+          browserFileHandles.set(handle, { file, ...metadata });
+          return metadata;
+        });
+        settled = true;
+        input.remove();
+        const seed = request.signature.success.kind === "list"
+          ? values
+          : values.length === 1 ? values[0] : { files: values };
+        const value = request.signature.success.kind === "list"
+          ? values.map((entry) => defaultForType(request.signature.success.element, entry))
+          : defaultForType(request.signature.success, seed);
+        complete({ kind: "success", value });
+        operationStatus(request, "completed", { outcome: "success", count: values.length });
+      }, { once: true });
+      root.append(input);
+      input.click();
+    },
+  };
+}
 function cancelForNavigation(exceptTaskId) {
   for (const task of internalTasks.values()) {
     if (task.record.id !== exceptTaskId) cancelTask(task.record.id, "navigation", false);
@@ -1678,6 +1910,10 @@ function installBuiltInAdapters() {
       : entry.contract.effectClass === "navigation" ? navigationAdapter
       : entry.contract.effectClass === "storage" ? storageAdapter
       : entry.contract.effectClass === "network" ? networkAdapter
+      : entry.contract.effectClass === "analytics" ? analyticsAdapter
+      : entry.contract.effectClass === "authentication" ? authenticationAdapter
+      : entry.contract.effectClass === "payments" ? paymentsAdapter
+      : entry.contract.effectClass === "files" ? filesAdapter
       : null;
     if (factory) installAdapter(entry.alias, { ...binding, invoke: factory(binding.publicOptions ?? {}).invoke });
   }

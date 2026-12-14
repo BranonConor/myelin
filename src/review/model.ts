@@ -611,8 +611,8 @@ function createConformance(side: ReviewSide): ConformanceReview {
       ] : []),
       ...(side.document.languageVersion === "0.4" ? [
         "Preview exposes the deterministic task/phase trace and mock-adapter protocol, but installs no capability outcomes unless a review harness scripts them.",
-        "Preview remains sandboxed on checker-approved deterministic mock adapters; production vanilla builds may bind the trusted form, navigation, storage, and network adapters.",
-        "Analytics, authentication, payments, files, and custom capability adapters remain fail-closed until slice 6.",
+        "Preview remains sandboxed on checker-approved deterministic mock adapters; it never performs real analytics, authentication, payments, file access, or custom authority.",
+        "Production vanilla builds may bind trusted standard adapters; custom adapters still require exact project registration and host installation.",
       ] : []),
       "Lock v1 has resolver provenance but no reviewer identity, signature, or approval timestamp.",
       "Preview state can be inspected after supported click actions; arbitrary state editing is not implemented.",

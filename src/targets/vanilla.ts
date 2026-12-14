@@ -84,7 +84,11 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
             navigation: "typed-routes-history-focus-and-owner-cancellation",
             storage: "canonical-versioned-browser-storage",
             network: "exact-operation-fetch-with-typed-decoding-and-limits",
-            deferred: ["analytics", "authentication", "payments", "files", "custom"],
+            analytics: "enumerated-events-typed-properties-explicit-consent",
+            authentication: "trusted-providers-exact-redirects-scopes-and-public-session-shapes",
+            payments: "typed-intents-native-confirmation-idempotency-and-redacted-failures",
+            files: "user-mediated-open-save-bounded-opaque-handles",
+            custom: "registered-policy-exact-adapter-integrity-and-runtime-enforcement",
           },
           structuredConcurrency: {
             latest: "deterministic-supersession-and-stale-result-suppression",
@@ -166,6 +170,13 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
             "script-src": ["'self'"],
             "style-src": inline ? ["'self'", "'unsafe-inline'"] : ["'self'"],
             "connect-src": ["'self'", ...capabilityManifest.connectivity.connectSrc],
+            "form-action": ["'self'", ...new Set(capabilityManifest.capabilities.flatMap((entry) =>
+              entry.contract.effectClass === "authentication" || entry.contract.effectClass === "payments"
+                ? [
+                    ...(entry.permissions.effective.redirectOrigin ?? []),
+                    ...(entry.permissions.effective.origin ?? []),
+                  ].filter((value): value is string => typeof value === "string")
+                : []).sort())],
             "object-src": ["'none'"],
             "base-uri": ["'none'"],
           },
@@ -565,6 +576,7 @@ function createSourceMap(program: ResolvedMyelin, capabilityManifest?: Capabilit
             operations: entry.operations,
             requested: entry.permissions.requested,
             effective: entry.permissions.effective,
+            redaction: entry.sensitivity.redaction,
             adapter: entry.adapter
               ? {
                   id: entry.adapter.id,
