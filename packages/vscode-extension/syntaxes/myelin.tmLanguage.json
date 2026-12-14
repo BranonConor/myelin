@@ -11,11 +11,11 @@
     },
     {
       "name": "keyword.control.myelin",
-      "match": "\\b(app|module|import|from|as|export|component|inputs|slots|events|use|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|derived|behavior|action|set|toggle|invariant|assert|static|always|after|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|require|responsive|breakpoint|max|stack|hide|show|design|token)\\b"
+      "match": "\\b(app|module|import|from|as|export|component|capability|capabilities|permissions|effect|inputs|slots|events|use|require|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|derived|behavior|action|set|toggle|await|policy|latest|all|timeout|retry|max|backoff|outcome|success|failure|case|otherwise|finally|cancelled|cancel|idempotent|sensitive|retryable|invariant|assert|static|always|after|phase|start|next|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|responsive|breakpoint|stack|hide|show|design|token)\\b"
     },
     {
       "name": "storage.type.myelin",
-      "match": "\\b(string|number|boolean|record|list)\\b"
+      "match": "\\b(string|number|boolean|record|list|network|storage|navigation|form|files|analytics|authentication|payments|custom)\\b"
     },
     {
       "name": "constant.language.boolean.myelin",

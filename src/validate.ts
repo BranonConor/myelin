@@ -47,6 +47,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
 
   validateDuplicates(document, diagnostics);
   validateCompositionVersion(document, languageVersion, diagnostics);
+  validateCapabilityLanguage(document, languageVersion, diagnostics);
   for (const declaration of document.state) {
     validateType(declaration.valueType, languageVersion, diagnostics);
     names.set(declaration.name, declaration.valueType);
@@ -72,10 +73,11 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     visitNodes(document.structure, (node) => {
       if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
     });
-    if (languageVersion !== "0.3") {
+    if (languageVersion !== "0.3" && languageVersion !== "0.4") {
       if (document.moduleKind === "module") {
         diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
       }
+
       if (document.imports.length) {
         diagnostics.push(errorDiagnostic("MYL3018", "Imports require languageVersion 0.3.", document.imports[0]!.span));
       }
@@ -138,6 +140,147 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     }
   }
   return { diagnostics, valid: !diagnostics.some((diagnostic) => diagnostic.severity === "error") };
+}
+
+function validateCapabilityLanguage(
+  document: MyelinDocument,
+  languageVersion: LanguageVersion,
+  diagnostics: Diagnostic[],
+): void {
+  const contracts = document.capabilities;
+  const requirements = [
+    ...document.capabilityRequirements,
+    ...document.components.flatMap((component) => component.capabilityRequirements),
+  ];
+  const actions = [...document.actions, ...document.components.flatMap((component) => component.actions)];
+  const awaits = actions.flatMap((action) => allActionSteps(action.steps).filter((step) => step.kind === "await"));
+  const phaseInvariant = [...document.invariants, ...document.components.flatMap((component) => component.invariants)]
+    .find((invariant) => invariant.phase);
+  if (
+    languageVersion !== "0.4"
+    && (contracts.length || requirements.length || awaits.length || phaseInvariant
+      || hasCapabilitySupplies(document.structure)
+      || document.components.some((component) => hasCapabilitySupplies(component.structure)))
+  ) {
+    diagnostics.push(errorDiagnostic(
+      "MYL3018",
+      "Capability contracts, requirements, forwarding, awaits, and phase invariants require languageVersion 0.4.",
+      contracts[0]?.span ?? requirements[0]?.span ?? awaits[0]?.span ?? phaseInvariant?.span ?? document.span,
+    ));
+    return;
+  }
+  if (languageVersion !== "0.4") return;
+
+  const contractNames = new Set<string>();
+  for (const contract of contracts) {
+    if (contractNames.has(contract.name)) diagnostics.push(errorDiagnostic("MYL5001", `Duplicate capability contract \`${contract.name}\`.`, contract.span));
+    contractNames.add(contract.name);
+    if (contract.permissions.length === 0) diagnostics.push(errorDiagnostic("MYL5006", `Capability \`${contract.name}\` must declare explicit permissions.`, contract.span));
+    if (contract.effects.length === 0) diagnostics.push(errorDiagnostic("MYL5002", `Capability \`${contract.name}\` must declare at least one effect.`, contract.span));
+    const operationNames = new Set<string>();
+    const permissions = new Set<string>();
+    for (const permission of contract.permissions) {
+      const key = `${permission.name}:${String(permission.value)}`;
+      if (permissions.has(key)) diagnostics.push(errorDiagnostic("MYL5006", `Duplicate permission \`${permission.name}\`.`, permission.span));
+      permissions.add(key);
+      if (contract.effectClass === "network" && permission.name === "origin") {
+        const validOrigin = typeof permission.value === "string" && isExactHttpsOrigin(permission.value);
+        if (!validOrigin) diagnostics.push(errorDiagnostic("MYL5006", "Network origins must be exact HTTPS origins without wildcards, credentials, paths, queries, or fragments.", permission.span));
+      }
+    }
+    for (const effect of contract.effects) {
+      if (operationNames.has(effect.name)) diagnostics.push(errorDiagnostic("MYL5001", `Duplicate effect operation \`${effect.name}\` in \`${contract.name}\`.`, effect.span));
+      operationNames.add(effect.name);
+      if (effect.failures.length === 0) diagnostics.push(errorDiagnostic("MYL5002", `Effect \`${contract.name}.${effect.name}\` must declare a closed failure variant.`, effect.span));
+      const failures = new Set<string>();
+      for (const failure of effect.failures) {
+        if (failures.has(failure.name)) diagnostics.push(errorDiagnostic("MYL5002", `Duplicate failure case \`${failure.name}\` in \`${contract.name}.${effect.name}\`.`, failure.span));
+        failures.add(failure.name);
+      }
+      const sensitive = new Set<string>();
+      for (const target of effect.sensitive) {
+        if (sensitive.has(target)) diagnostics.push(errorDiagnostic("MYL5002", `Duplicate sensitive attribute for \`${target}\`.`, effect.span));
+        sensitive.add(target);
+      }
+
+    }
+  }
+  for (const group of [document.capabilityRequirements, ...document.components.map((component) => component.capabilityRequirements)]) {
+    const aliases = new Set<string>();
+    for (const requirement of group) {
+      if (aliases.has(requirement.alias)) diagnostics.push(errorDiagnostic("MYL5003", `Duplicate capability alias \`${requirement.alias}\`.`, requirement.span));
+      aliases.add(requirement.alias);
+    }
+  }
+  for (const action of actions) {
+    const sites = new Set<string>();
+    for (const step of allActionSteps(action.steps)) {
+      if (step.kind !== "await") continue;
+      if (sites.has(step.site)) diagnostics.push(errorDiagnostic("MYL5008", `Duplicate await site \`${step.site}\` in action \`${action.name}\`.`, step.span));
+      sites.add(step.site);
+      if (!step.policy) diagnostics.push(errorDiagnostic("MYL5011", `Await site \`${step.site}\` must declare exactly one concurrency policy.`, step.span));
+      if (step.policy?.kind === "all" && !step.policy.key) diagnostics.push(errorDiagnostic("MYL5011", "`policy all` requires an explicit key expression.", step.policy.span));
+      if (step.policy?.kind === "all" && step.policy.key?.kind === "literal" && typeof step.policy.key.value === "boolean") {
+        diagnostics.push(errorDiagnostic("MYL5011", "`policy all` keys must be non-optional strings or finite numbers.", step.policy.key.span));
+      }
+      if (!step.outcome) diagnostics.push(errorDiagnostic("MYL5009", `Await site \`${step.site}\` must declare success, failure, and cancelled branches.`, step.span));
+      if (step.retry?.kind === "bounded" && !step.timeout) diagnostics.push(errorDiagnostic("MYL5012", "A bounded retry policy requires an explicit finite timeout.", step.retry.span));
+      if (step.retry?.kind === "bounded" && new Set(step.retry.failures).size !== step.retry.failures.length) {
+        diagnostics.push(errorDiagnostic("MYL5012", "Retry failure names must be unique.", step.retry.span));
+      }
+    }
+  }
+  const asyncActions = new Map(actions.filter((action) => allActionSteps(action.steps).some((step) => step.kind === "await")).map((action) => [action.name, action]));
+  for (const invariant of [...document.invariants, ...document.components.flatMap((component) => component.invariants)]) {
+    if (invariant.class !== "after" || !invariant.action) continue;
+    const action = asyncActions.get(invariant.action);
+    if (action && !invariant.phase) diagnostics.push(errorDiagnostic("MYL5013", `Async action \`${invariant.action}\` requires a phase-qualified invariant.`, invariant.span));
+    if (invariant.phase && (!action || !validPhase(action, invariant.phase))) diagnostics.push(errorDiagnostic("MYL5014", `Unknown async phase \`${invariant.phase}\` for action \`${invariant.action}\`.`, invariant.span));
+  }
+}
+
+function isExactHttpsOrigin(value: string): boolean {
+  if (value.includes("*")) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && !url.username
+      && !url.password
+      && url.pathname === "/"
+      && !url.search
+      && !url.hash
+      && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+function hasCapabilitySupplies(nodes: StructuralNode[]): boolean {
+  let found = false;
+  visitNodes(nodes, (node) => {
+    if (node.nodeKind === "use" && node.capabilities.length > 0) found = true;
+  });
+  return found;
+}
+
+function validPhase(action: MyelinDocument["actions"][number], phase: string): boolean {
+  const [site, outcome] = phase.split(".");
+  return Boolean(site && outcome && ["start", "success", "failure", "cancelled", "next"].includes(outcome)
+    && allActionSteps(action.steps).some((step) => step.kind === "await" && step.site === site));
+}
+
+function allActionSteps(steps: import("./types.js").ActionStep[]): import("./types.js").ActionStep[] {
+  return steps.flatMap((step) => {
+    if (step.kind !== "await" || !step.outcome) return [step];
+    return [
+      step,
+      ...allActionSteps(step.outcome.success.steps),
+      ...step.outcome.failure.cases.flatMap((branch) => allActionSteps(branch.steps)),
+      ...(step.outcome.failure.otherwise ? allActionSteps(step.outcome.failure.otherwise.steps) : []),
+      ...(step.outcome.failure.finally ? allActionSteps(step.outcome.failure.finally.steps) : []),
+      ...allActionSteps(step.outcome.cancelled.steps),
+    ];
+  });
 }
 
 function validateLegacyLanguage(document: MyelinDocument, diagnostics: Diagnostic[]): void {

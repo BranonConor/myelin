@@ -1,0 +1,10 @@
+app "Orders"
+  import { Orders, OrderList } from "./orders.myl"
+
+  capabilities
+    use orders: Orders
+
+  structure
+    screen home
+      use OrderList list
+        capability orders = orders

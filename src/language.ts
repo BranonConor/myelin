@@ -47,6 +47,55 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     snippet: "component ${1:Name}\n  structure\n    $0",
   },
   {
+    label: "capability",
+    detail: "Nominal capability contract",
+    documentation: "Declares a Myelin 0.4 nominal effect contract. Importing it grants no authority.",
+    snippet: "capability ${1:Name}: ${2|network,storage,navigation,form,files,analytics,authentication,payments,custom|}\n  permissions\n    ${3:permission} ${4:\"value\"}\n  effect ${5:operation}(input: ${6:record {}})\n    success ${7:record {}}\n    failure ${8:unavailable}",
+  },
+  {
+    label: "capabilities",
+    detail: "Capability requirements",
+    documentation: "Declares application uses or component requirements without binding an implementation.",
+    snippet: "capabilities\n  ${1|use,require|} ${2:alias}: ${3:Contract}",
+  },
+  {
+    label: "effect",
+    detail: "Typed effect operation",
+    documentation: "Declares explicit input, success, and closed failure shapes for one capability operation.",
+    snippet: "effect ${1:name}(input: ${2:record {}})\n  success ${3:record {}}\n  failure ${4:unavailable}",
+  },
+  {
+    label: "await",
+    detail: "Async effect site",
+    documentation: "Invokes one declared capability operation with explicit concurrency and exhaustive outcomes.",
+    snippet: "await ${1:site} = ${2:capability}.${3:operation}(${4:input})\n  policy ${5:latest}\n  outcome\n    success ${6:value}\n      $0\n    failure\n      otherwise\n        ${7:set state = value}\n    cancelled\n      ${8:set state = value}",
+  },
+  {
+    label: "outcome",
+    detail: "Exhaustive effect outcome",
+    documentation: "Contains exactly one success, failure, and cancelled branch.",
+  },
+  {
+    label: "policy",
+    detail: "Await concurrency policy",
+    documentation: "Selects explicit `latest` or keyed `all` structured concurrency.",
+  },
+  {
+    label: "timeout",
+    detail: "Finite await timeout",
+    documentation: "Bounds the complete effect attempt and retry sequence with an integer `ms` or `s` duration.",
+  },
+  {
+    label: "retry",
+    detail: "Deterministic retry policy",
+    documentation: "Declares no retries or a bounded deterministic backoff over declared retryable failures.",
+  },
+  {
+    label: "cancel",
+    detail: "Owned task cancellation",
+    documentation: "Cancels an await slot owned by the current action.",
+  },
+  {
     label: "inputs",
     detail: "Immutable component inputs",
     documentation: "Declares typed immutable component inputs, optionally with compile-time defaults.",
@@ -205,6 +254,16 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     label,
     detail: "Source type",
     documentation: `The Myelin 0.2 \`${label}\` type.`,
+  })),
+  ...["permissions", "use", "require", "success", "failure", "case", "otherwise", "finally", "cancelled", "latest", "all", "phase", "start", "next", "idempotent", "sensitive", "input", "backoff", "retryable"].map((label) => ({
+    label,
+    detail: "Myelin 0.4 capability syntax",
+    documentation: `The Myelin 0.4 \`${label}\` capability/effect construct.`,
+  })),
+  ...["network", "storage", "navigation", "form", "files", "analytics", "authentication", "payments", "custom"].map((label) => ({
+    label,
+    detail: "Capability effect class",
+    documentation: `The reserved Myelin 0.4 \`${label}\` effect class.`,
   })),
   ...["if", "then", "else", "not", "and", "or", "implies", "is", "??", "==", "!=", "<", "<=", ">", ">=", "+", "-", "*"].map((label) => ({
     label,

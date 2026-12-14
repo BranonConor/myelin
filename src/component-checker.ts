@@ -1,4 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { validateCapabilityProject } from "./capability-checker.js";
 import {
   assignable,
   checkExpression,
@@ -68,6 +69,7 @@ export function validateProject(project: MyelinProject): ValidationResult {
     }
   }
   validateCompositionCycles(symbols, componentEdges, diagnostics);
+  diagnostics.push(...validateCapabilityProject(project).diagnostics);
   const ordered = sortProjectDiagnostics(diagnostics);
   return { diagnostics: ordered, valid: !ordered.some((diagnostic) => diagnostic.severity === "error") };
 }

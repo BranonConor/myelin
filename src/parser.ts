@@ -6,6 +6,10 @@ import type {
   AccessibilityDeclaration,
   ActionDeclaration,
   ActionOperation,
+  ActionStep,
+  AwaitOperation,
+  CapabilityDeclaration,
+  CapabilityRequirement,
   ComponentDeclaration,
   ComponentInputDeclaration,
   ComponentUse,
@@ -14,6 +18,7 @@ import type {
   DesignToken,
   Diagnostic,
   EventDeclaration,
+  EffectClass,
   Expression,
   ImportDeclaration,
   InvariantDeclaration,
@@ -74,6 +79,8 @@ class Parser {
     );
 
     const imports: ImportDeclaration[] = [];
+    const capabilities: CapabilityDeclaration[] = [];
+    const capabilityRequirements: CapabilityRequirement[] = [];
     const components: ComponentDeclaration[] = [];
     const softIntents: SoftIntent[] = [];
     const structure: StructuralNode[] = [];
@@ -107,7 +114,7 @@ class Parser {
         if (keyword.value !== "import") seenNonImport = true;
         if (
           moduleKind === "module"
-          && !["import", "component", "export"].includes(keyword.value)
+          && !["import", "component", "capability", "export"].includes(keyword.value)
         ) {
           this.report(
             "MYL4027",
@@ -118,7 +125,14 @@ class Parser {
         switch (keyword.value) {
           case "import": imports.push(this.parseImport()); break;
           case "component": components.push(this.parseComponent(false)); break;
-          case "export": components.push(this.parseExportedComponent()); break;
+          case "capability": capabilities.push(this.parseCapability(false)); break;
+          case "export": {
+            const exported = this.parseExportedDeclaration();
+            if ("effectClass" in exported) capabilities.push(exported);
+            else components.push(exported);
+            break;
+          }
+          case "capabilities": capabilityRequirements.push(...this.parseCapabilities("use")); break;
           case "feel": softIntents.push(this.parseFeel()); break;
           case "prefer": softIntents.push(this.parsePrefer()); break;
           case "structure": structure.push(...this.parseStructure()); break;
@@ -151,6 +165,8 @@ class Parser {
         sourceFile: this.file,
         sourceHash: hashSource(this.source),
         imports,
+        capabilities,
+        capabilityRequirements,
         components,
         softIntents,
         structure,
@@ -178,6 +194,7 @@ class Parser {
         this.consume();
         local = this.expect("identifier", "MYL4020", "Expected a local component name after `as`.") ?? imported;
       }
+
       items.push({ imported: imported.value, local: local.value, span: this.spanFrom(imported, local) });
       if (!this.at("comma")) break;
       this.consume();
@@ -195,9 +212,158 @@ class Parser {
     };
   }
 
-  private parseExportedComponent(): ComponentDeclaration {
+  private parseCapability(exported: boolean, exportStart?: Token): CapabilityDeclaration {
+    const start = exportStart ?? this.consume();
+    const name = this.expect("identifier", "MYL5001", "Expected a capability contract name.") ?? this.peek();
+    this.expect("colon", "MYL5001", "Expected `:` after the capability contract name.");
+    const effectClass = this.expect("identifier", "MYL5002", "Expected a capability effect class.") ?? name;
+    if (!["network", "storage", "navigation", "form", "files", "analytics", "authentication", "payments", "custom"].includes(effectClass.value)) {
+      this.report("MYL5002", `Unknown effect class \`${effectClass.value}\`.`, effectClass.span);
+    }
+    if (!this.expectBlockStart("MYL5001", "Expected an indented capability contract body.")) {
+      return { name: name.value, exported, effectClass: effectClass.value as EffectClass, permissions: [], effects: [], span: this.spanFrom(start, effectClass) };
+    }
+    const permissions: CapabilityDeclaration["permissions"] = [];
+    const effects: CapabilityDeclaration["effects"] = [];
+    let seenPermissions = false;
+    let seenEffect = false;
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.isIdentifier("permissions")) {
+        const permissionStart = this.consume();
+        if (seenPermissions || seenEffect) this.report("MYL5006", "The single permissions block must precede all effect declarations.", permissionStart.span);
+        seenPermissions = true;
+        if (!this.expectBlockStart("MYL5006", "Expected an indented permissions block.")) continue;
+        while (!this.at("dedent") && !this.at("eof")) {
+          const permissionName = this.expect("identifier", "MYL5006", "Expected a permission name.") ?? this.peek();
+          let value: Literal | undefined;
+          let end: Token = permissionName;
+          if (this.at("string") || this.at("number") || this.at("boolean")) {
+            const literal = this.parseLiteral("MYL5006", "Expected a literal permission value.");
+            value = literal.value;
+            end = literal.token;
+          }
+          permissions.push({ name: permissionName.value, value, span: this.spanFrom(permissionName, end) });
+          this.finishLine();
+        }
+        this.expect("dedent", "MYL5006", "Expected the permissions block to dedent.");
+        if (permissions.length === 0) this.report("MYL5006", "A permissions block must declare at least one permission.", permissionStart.span);
+      } else if (this.isIdentifier("effect")) {
+        seenEffect = true;
+        effects.push(this.parseEffect());
+      } else {
+        this.report("MYL5001", "Expected `permissions` or `effect` in a capability contract.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    const end = effects.at(-1) ?? permissions.at(-1) ?? effectClass;
+    this.expect("dedent", "MYL5001", "Expected the capability contract to dedent.");
+    return { name: name.value, exported, effectClass: effectClass.value as EffectClass, permissions, effects, span: this.spanFrom(start, end) };
+  }
+
+  private parseEffect(): CapabilityDeclaration["effects"][number] {
     const start = this.consume();
-    this.expectIdentifier("component", "MYL4001", "Only component declarations may be exported.");
+    const name = this.expect("identifier", "MYL5002", "Expected an effect operation name.") ?? start;
+    this.expect("left-paren", "MYL5002", "Expected `(` after the effect operation name.");
+    const multilineInput = this.at("newline");
+    if (multilineInput) {
+      this.consume();
+      this.expect("indent", "MYL5002", "Expected an indented effect input.");
+    }
+    this.expectIdentifier("input", "MYL5002", "Expected the explicit `input` parameter.");
+    this.expect("colon", "MYL5002", "Expected `:` after `input`.");
+    const inputType = this.parseType();
+    if (multilineInput) {
+      this.finishLine();
+      this.expect("dedent", "MYL5002", "Expected the effect input to dedent.");
+    }
+    this.expect("right-paren", "MYL5002", "Expected `)` after the effect input type.");
+    if (!this.expectBlockStart("MYL5002", "Expected an indented effect signature body.")) {
+      return {
+        name: name.value,
+        inputType,
+        successType: { kind: "record", fields: [], span: inputType.span },
+        failures: [],
+        idempotent: false,
+        sensitive: [],
+        span: this.spanFrom(start, inputType),
+      };
+    }
+    let successType: TypeNode | undefined;
+    const failures: CapabilityDeclaration["effects"][number]["failures"] = [];
+    let idempotent = false;
+    const sensitive: CapabilityDeclaration["effects"][number]["sensitive"] = [];
+    let end: Token | TypeNode = inputType;
+    while (!this.at("dedent") && !this.at("eof")) {
+      if (this.isIdentifier("success")) {
+        const success = this.consume();
+        if (successType) this.report("MYL5002", "An effect must declare exactly one success type.", success.span);
+        successType = this.parseType();
+        end = successType;
+        this.finishLine();
+      } else if (this.isIdentifier("failure")) {
+        const failureStart = this.consume();
+        const failureName = this.expect("identifier", "MYL5002", "Expected a failure case name.") ?? failureStart;
+        let payloadType: TypeNode | undefined;
+        if (!this.at("newline") && !this.isIdentifier("retryable")) payloadType = this.parseType();
+        const retryable = this.isIdentifier("retryable");
+        end = retryable ? this.consume() : payloadType ?? failureName;
+        failures.push({ name: failureName.value, payloadType, retryable, span: this.spanFrom(failureStart, end) });
+        this.finishLine();
+      } else if (this.isIdentifier("idempotent")) {
+        end = this.consume();
+        idempotent = true;
+        this.finishLine();
+      } else if (this.isIdentifier("sensitive")) {
+        const sensitiveStart = this.consume();
+        const target = this.expect("identifier", "MYL5002", "Expected `input`, `success`, or `failure` after `sensitive`.") ?? sensitiveStart;
+        if (!["input", "success", "failure"].includes(target.value)) this.report("MYL5002", `Unknown sensitive target \`${target.value}\`.`, target.span);
+        else sensitive.push(target.value as "input" | "success" | "failure");
+        end = target;
+        this.finishLine();
+      } else {
+        this.report("MYL5002", "Expected `success`, `failure`, `idempotent`, or `sensitive` in an effect.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    this.expect("dedent", "MYL5002", "Expected the effect signature to dedent.");
+    if (!successType) this.report("MYL5002", `Effect \`${name.value}\` must declare exactly one success type.`, name.span);
+    if (failures.length === 0) this.report("MYL5002", `Effect \`${name.value}\` must declare at least one failure case.`, name.span);
+    return {
+      name: name.value,
+      inputType,
+      successType: successType ?? { kind: "record", fields: [], span: name.span },
+      failures,
+      idempotent,
+      sensitive,
+      span: this.spanFrom(start, end),
+    };
+  }
+
+  private parseCapabilities(mode: CapabilityRequirement["mode"]): CapabilityRequirement[] {
+    const start = this.consume();
+    if (!this.expectBlockStart("MYL5003", "Expected an indented capabilities block.")) return [];
+    const requirements: CapabilityRequirement[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      const declarationMode = this.expectIdentifier(mode, "MYL5003", `Expected \`${mode}\` in this capabilities block.`) ?? this.peek();
+      const alias = this.expect("identifier", "MYL5003", "Expected a capability alias.") ?? declarationMode;
+      this.expect("colon", "MYL5003", "Expected `:` after the capability alias.");
+      const contract = this.expect("identifier", "MYL5003", "Expected a nominal capability contract name.") ?? alias;
+      requirements.push({ mode, alias: alias.value, contract: contract.value, span: this.spanFrom(declarationMode, contract) });
+      this.finishLine();
+    }
+    this.expect("dedent", "MYL5003", "Expected the capabilities block to dedent.");
+    if (requirements.length === 0) this.report("MYL5003", "A capabilities block must declare at least one requirement.", start.span);
+    return requirements;
+  }
+
+  private parseExportedDeclaration(): ComponentDeclaration | CapabilityDeclaration {
+    const start = this.consume();
+    if (this.isIdentifier("capability")) {
+      this.consume();
+      return this.parseCapability(true, start);
+    }
+    this.expectIdentifier("component", "MYL4001", "Only component and capability declarations may be exported.");
     return this.parseComponent(true, start);
   }
 
@@ -211,6 +377,7 @@ class Parser {
         inputs: [],
         slots: [],
         events: [],
+        capabilityRequirements: [],
         state: [],
         derived: [],
         structure: [],
@@ -223,6 +390,7 @@ class Parser {
     const inputs: ComponentInputDeclaration[] = [];
     const slots: SlotDeclaration[] = [];
     const events: EventDeclaration[] = [];
+    const capabilityRequirements: CapabilityRequirement[] = [];
     const state: StateDeclaration[] = [];
     const derived: DerivedDeclaration[] = [];
     const structure: StructuralNode[] = [];
@@ -242,6 +410,7 @@ class Parser {
         case "inputs": inputs.push(...this.parseInputs()); break;
         case "slots": slots.push(...this.parseSlots()); break;
         case "events": events.push(...this.parseEvents()); break;
+        case "capabilities": capabilityRequirements.push(...this.parseCapabilities("require")); break;
         case "state": state.push(...this.parseState()); break;
         case "derived": derived.push(...this.parseDerived()); break;
         case "structure": structure.push(...this.parseStructure()); break;
@@ -261,6 +430,7 @@ class Parser {
       inputs,
       slots,
       events,
+      capabilityRequirements,
       state,
       derived,
       structure,
@@ -397,6 +567,7 @@ class Parser {
       const inputs: ComponentUse["inputs"] = [];
       const handlers: ComponentUse["handlers"] = [];
       const slots: ComponentUse["slots"] = [];
+      const capabilities: ComponentUse["capabilities"] = [];
       if (this.at("indent")) {
         this.consume();
         while (!this.at("dedent") && !this.at("eof")) {
@@ -424,8 +595,19 @@ class Parser {
             const end = children.at(-1) ?? name;
             this.expect("dedent", "MYL4007", "Expected projected slot content to dedent.");
             slots.push({ name: name.value, children, span: this.spanFrom(slotStart, end) });
+          } else if (this.isIdentifier("capability")) {
+            const capabilityStart = this.consume();
+            const requirement = this.expect("identifier", "MYL5003", "Expected a component capability requirement name.") ?? capabilityStart;
+            this.expect("equals", "MYL5003", "Expected `=` before the forwarded capability reference.");
+            const capability = this.expect("identifier", "MYL5003", "Expected a caller capability reference.") ?? requirement;
+            capabilities.push({
+              requirement: requirement.value,
+              capability: capability.value,
+              span: this.spanFrom(capabilityStart, capability),
+            });
+            this.finishLine();
           } else {
-            this.report("MYL4004", "Expected `input`, `on`, or `slot` in a component use.", this.peek().span);
+            this.report("MYL4004", "Expected `input`, `on`, `slot`, or `capability` in a component use.", this.peek().span);
             this.recoverLine();
           }
         }
@@ -437,9 +619,10 @@ class Parser {
         id: id.value,
         inputs,
         handlers,
+        capabilities,
         slots,
         children: slots.flatMap((slot) => slot.children),
-        span: this.spanFrom(start, slots.at(-1) ?? handlers.at(-1) ?? inputs.at(-1) ?? id),
+        span: this.spanFrom(start, slots.at(-1) ?? capabilities.at(-1) ?? handlers.at(-1) ?? inputs.at(-1) ?? id),
       };
     }
 
@@ -586,14 +769,26 @@ class Parser {
     } else if (start.value === "record") {
       this.expect("left-brace", "MYL1133", "Expected `{` after `record`.");
       const fields: Array<{ name: string; type: TypeNode; span: SourceSpan }> = [];
+      const multiline = this.at("newline");
+      if (multiline) {
+        this.consume();
+        this.expect("indent", "MYL1133", "Expected indented record fields.");
+      }
       while (!this.at("right-brace") && !this.at("newline") && !this.at("eof")) {
         const name = this.expect("identifier", "MYL1133", "Expected a record field name.") ?? this.peek();
         this.expect("colon", "MYL1133", "Expected `:` after the record field name.");
         const fieldType = this.parseType();
         fields.push({ name: name.value, type: fieldType, span: this.spanFrom(name, fieldType) });
-        if (!this.at("comma")) break;
-        this.consume();
+        if (multiline) {
+          if (this.at("comma")) this.consume();
+          this.finishLine();
+          if (this.at("dedent")) break;
+        } else {
+          if (!this.at("comma")) break;
+          this.consume();
+        }
       }
+      if (multiline) this.expect("dedent", "MYL1133", "Expected record fields to dedent.");
       const end = this.expect("right-brace", "MYL1133", "Expected `}` after record fields.") ?? fields.at(-1)?.type ?? start;
       type = { kind: "record", fields, span: this.spanFrom(start, end) };
     } else {
@@ -637,32 +832,11 @@ class Parser {
         guard = { mode: mode.value as "when" | "unless", expression, span: this.spanFrom(mode, expression) };
       }
       if (!this.expectBlockStart("MYL1143", "Expected an indented action body after the action name.")) continue;
-      const operations: ActionOperation[] = [];
-      const emissions: ActionDeclaration["emissions"] = [];
-      while (!this.at("dedent") && !this.at("eof")) {
-        const operation = this.expect("identifier", "MYL1144", "Expected `set` or `toggle`.") ?? this.peek();
-        const state = this.expect("identifier", "MYL1145", "Expected a state variable name.");
-        if (operation.value === "emit") {
-          let value: Expression | undefined;
-          if (this.at("equals")) {
-            this.consume();
-            value = this.parseExpression();
-          }
-          emissions.push({
-            event: state?.value ?? "missing",
-            value,
-            span: this.spanFrom(operation, value ?? state ?? operation),
-          });
-        } else if (operation.value === "set") {
-          this.expect("equals", "MYL1146", "Expected `=` in a set operation.");
-          const value = this.parseExpression();
-          operations.push({ kind: "set", state: state?.value ?? "missing", value, span: this.spanFrom(operation, value) });
-        } else {
-          if (operation.value !== "toggle") this.report("MYL1148", `Unknown behavior operation \`${operation.value}\`.`, operation.span);
-          operations.push({ kind: "toggle", state: state?.value ?? "missing", span: this.spanFrom(operation, state ?? operation) });
-        }
-        this.finishLine();
-      }
+      const steps = this.parseActionSteps();
+      const operations = steps.filter((step): step is ActionOperation => step.kind === "set" || step.kind === "toggle");
+      const emissions = steps
+        .filter((step): step is Extract<ActionStep, { kind: "emit" }> => step.kind === "emit")
+        .map(({ event, value, span }) => ({ event, value, span }));
       this.expect("dedent", "MYL1149", "Expected the action body to dedent.");
       actions.push({
         name: name?.value ?? "missing",
@@ -670,11 +844,253 @@ class Parser {
         guard,
         operations,
         emissions,
-        span: this.spanFrom(start, emissions.at(-1) ?? operations.at(-1) ?? guard ?? name ?? start),
+        steps,
+        span: this.spanFrom(start, steps.at(-1) ?? guard ?? name ?? start),
       });
     }
     this.expect("dedent", "MYL1150", "Expected `behavior` to dedent.");
     return actions;
+  }
+
+  private parseActionSteps(): ActionStep[] {
+    const steps: ActionStep[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
+      if (this.isIdentifier("await")) {
+        steps.push(this.parseAwait());
+        continue;
+      }
+      const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
+      if (operation.value === "cancel") {
+        const action = this.expect("identifier", "MYL5015", "Expected an action name after `cancel`.") ?? operation;
+        this.expect("dot", "MYL5015", "Expected `.` between the action and await-site names.");
+        const site = this.expect("identifier", "MYL5015", "Expected an await-site name.") ?? action;
+        steps.push({ kind: "cancel", action: action.value, site: site.value, span: this.spanFrom(operation, site) });
+        this.finishLine();
+        continue;
+      }
+      const state = this.expect("identifier", "MYL1145", "Expected a state or event name.");
+      if (operation.value === "emit") {
+        let value: Expression | undefined;
+        if (this.at("equals")) {
+          this.consume();
+          value = this.parseExpression();
+        }
+        steps.push({
+          kind: "emit",
+          event: state?.value ?? "missing",
+          value,
+          span: this.spanFrom(operation, value ?? state ?? operation),
+        });
+      } else if (operation.value === "set") {
+        this.expect("equals", "MYL1146", "Expected `=` in a set operation.");
+        const value = this.parseExpression();
+        steps.push({ kind: "set", state: state?.value ?? "missing", value, span: this.spanFrom(operation, value) });
+      } else {
+        if (operation.value !== "toggle") this.report("MYL1148", `Unknown behavior operation \`${operation.value}\`.`, operation.span);
+        steps.push({ kind: "toggle", state: state?.value ?? "missing", span: this.spanFrom(operation, state ?? operation) });
+      }
+      this.finishLine();
+    }
+    return steps;
+  }
+
+  private parseAwait(): AwaitOperation {
+    const start = this.consume();
+    const site = this.expect("identifier", "MYL5008", "Expected a unique await-site name.") ?? start;
+    this.expect("equals", "MYL5008", "Expected `=` after the await-site name.");
+    const capability = this.expect("identifier", "MYL5004", "Expected a capability reference.") ?? site;
+    this.expect("dot", "MYL5007", "Expected `.` before the effect operation name.");
+    const operation = this.expect("identifier", "MYL5007", "Expected an effect operation name.") ?? capability;
+    this.expect("left-paren", "MYL5008", "Expected `(` before the effect input.");
+    const input = this.parseExpression();
+    this.expect("right-paren", "MYL5008", "Expected `)` after the effect input.");
+    if (!this.expectBlockStart("MYL5008", "Expected an indented await policy and outcome block.")) {
+      return { kind: "await", site: site.value, capability: capability.value, operation: operation.value, input, span: this.spanFrom(start, input) };
+    }
+    let policy: AwaitOperation["policy"];
+    let timeout: AwaitOperation["timeout"];
+    let retry: AwaitOperation["retry"];
+    let outcome: AwaitOperation["outcome"];
+    let stage = 0;
+    while (!this.at("dedent") && !this.at("eof")) {
+      if (this.isIdentifier("policy")) {
+        const policyStart = this.consume();
+        if (policy || stage > 0) this.report("MYL5011", "The concurrency policy must appear exactly once and first in an await site.", policyStart.span);
+        stage = Math.max(stage, 1);
+        const kind = this.expect("identifier", "MYL5011", "Expected `latest` or `all`.") ?? policyStart;
+        let key: Expression | undefined;
+        if (kind.value === "all") {
+          this.expectIdentifier("key", "MYL5011", "Expected `key` after `policy all`.");
+          key = this.parseExpression();
+        } else if (kind.value !== "latest") {
+          this.report("MYL5011", `Unknown concurrency policy \`${kind.value}\`.`, kind.span);
+        }
+        policy = { kind: kind.value as "latest" | "all", key, span: this.spanFrom(policyStart, key ?? kind) };
+        this.finishLine();
+      } else if (this.isIdentifier("timeout")) {
+        const timeoutStart = this.consume();
+        if (timeout || stage > 1) this.report("MYL5012", "Timeout must appear at most once before retry and outcome.", timeoutStart.span);
+        stage = Math.max(stage, 2);
+        timeout = this.parseDuration(timeoutStart);
+        this.finishLine();
+      } else if (this.isIdentifier("retry")) {
+        if (retry || stage > 2) this.report("MYL5012", "Retry must appear at most once before the outcome block.", this.peek().span);
+        stage = Math.max(stage, 3);
+        retry = this.parseRetry();
+      } else if (this.isIdentifier("outcome")) {
+        if (outcome) this.report("MYL5009", "An await site must contain exactly one outcome block.", this.peek().span);
+        stage = 4;
+        outcome = this.parseOutcome();
+      } else {
+        this.report("MYL5008", "Expected `policy`, `timeout`, `retry`, or `outcome` in an await site.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    this.expect("dedent", "MYL5008", "Expected the await site to dedent.");
+    return {
+      kind: "await",
+      site: site.value,
+      capability: capability.value,
+      operation: operation.value,
+      input,
+      policy,
+      timeout,
+      retry,
+      outcome,
+      span: this.spanFrom(start, outcome ?? retry ?? timeout ?? policy ?? input),
+    };
+  }
+
+  private parseDuration(start: Token): NonNullable<AwaitOperation["timeout"]> {
+    const value = this.expect("number", "MYL5012", "Expected a positive integer duration.") ?? start;
+    const unit = this.expect("identifier", "MYL5012", "Expected duration unit `ms` or `s`.") ?? value;
+    if (!/^[1-9][0-9]*$/u.test(value.value) || !["ms", "s"].includes(unit.value)) {
+      this.report("MYL5012", "Durations must be positive integer literals ending in `ms` or `s`.", this.spanFrom(value, unit));
+    }
+    return { value: Number(value.value), unit: unit.value as "ms" | "s", span: this.spanFrom(start, unit) };
+  }
+
+  private parseRetry(): NonNullable<AwaitOperation["retry"]> {
+    const start = this.consume();
+    if (this.isIdentifier("none")) {
+      const end = this.consume();
+      this.finishLine();
+      return { kind: "none", failures: [], span: this.spanFrom(start, end) };
+    }
+    this.expectIdentifier("max", "MYL5012", "Expected `none` or `max` after `retry`.");
+    const max = this.expect("number", "MYL5012", "Expected a positive integer retry bound.") ?? start;
+    this.expectIdentifier("backoff", "MYL5012", "Expected `backoff` after the retry bound.");
+    const backoffStart = this.peek();
+    const backoff = this.parseDuration(backoffStart);
+    this.expectIdentifier("on", "MYL5012", "Expected `on` before retryable failure names.");
+    this.expect("left-bracket", "MYL5012", "Expected `[` before retryable failure names.");
+    const failures: string[] = [];
+    while (!this.at("right-bracket") && !this.at("newline") && !this.at("eof")) {
+      failures.push((this.expect("identifier", "MYL5012", "Expected a retryable failure name.") ?? this.peek()).value);
+      if (!this.at("comma")) break;
+      this.consume();
+    }
+    const end = this.expect("right-bracket", "MYL5012", "Expected `]` after retryable failure names.") ?? backoff;
+    if (!/^[1-9][0-9]*$/u.test(max.value) || failures.length === 0) {
+      this.report("MYL5012", "Retry bounds must be positive integers and name at least one failure.", this.spanFrom(max, end));
+    }
+    this.finishLine();
+    return { kind: "bounded", max: Number(max.value), backoff, failures, span: this.spanFrom(start, end) };
+  }
+
+  private parseOutcome(): NonNullable<AwaitOperation["outcome"]> {
+    const start = this.consume();
+    if (!this.expectBlockStart("MYL5009", "Expected an indented outcome block.")) {
+      const empty = { steps: [], span: start.span };
+      return {
+        success: { ...empty, binding: "missing" },
+        failure: { cases: [], span: start.span },
+        cancelled: empty,
+        span: start.span,
+      };
+    }
+    let success: NonNullable<AwaitOperation["outcome"]>["success"] | undefined;
+    let failure: NonNullable<AwaitOperation["outcome"]>["failure"] | undefined;
+    let cancelled: NonNullable<AwaitOperation["outcome"]>["cancelled"] | undefined;
+    while (!this.at("dedent") && !this.at("eof")) {
+      if (this.isIdentifier("success")) {
+        const branch = this.consume();
+        if (success) this.report("MYL5009", "Duplicate success branch.", branch.span);
+        const binding = this.expect("identifier", "MYL5009", "Expected a success binding.") ?? branch;
+        const block = this.parseOutcomeActionBlock(branch, "success");
+        success = { ...block, binding: binding.value };
+      } else if (this.isIdentifier("failure")) {
+        const branch = this.consume();
+        if (failure) this.report("MYL5009", "Duplicate failure branch.", branch.span);
+        failure = this.parseFailureBranch(branch);
+      } else if (this.isIdentifier("cancelled")) {
+        const branch = this.consume();
+        if (cancelled) this.report("MYL5009", "Duplicate cancelled branch.", branch.span);
+        cancelled = this.parseOutcomeActionBlock(branch, "cancelled");
+      } else {
+        this.report("MYL5009", "Expected `success`, `failure`, or `cancelled` in an outcome block.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    this.expect("dedent", "MYL5009", "Expected the outcome block to dedent.");
+    if (!success) this.report("MYL5009", "Outcome block is missing its success branch.", start.span);
+    if (!failure) this.report("MYL5009", "Outcome block is missing its failure branch.", start.span);
+    if (!cancelled) this.report("MYL5009", "Outcome block is missing its cancelled branch.", start.span);
+    const empty = { steps: [], span: start.span };
+    return {
+      success: success ?? { ...empty, binding: "missing" },
+      failure: failure ?? { cases: [], span: start.span },
+      cancelled: cancelled ?? empty,
+      span: this.spanFrom(start, cancelled ?? failure ?? success ?? start),
+    };
+  }
+
+  private parseOutcomeActionBlock(start: Token, name: string) {
+    if (!this.expectBlockStart("MYL5009", `Expected an indented ${name} branch.`)) return { steps: [], span: start.span };
+    const steps = this.parseActionSteps();
+    this.expect("dedent", "MYL5009", `Expected the ${name} branch to dedent.`);
+    return { steps, span: this.spanFrom(start, steps.at(-1) ?? start) };
+  }
+
+  private parseFailureBranch(start: Token): NonNullable<AwaitOperation["outcome"]>["failure"] {
+    if (!this.expectBlockStart("MYL5009", "Expected an indented failure branch.")) return { cases: [], span: start.span };
+    const cases: NonNullable<AwaitOperation["outcome"]>["failure"]["cases"] = [];
+    let otherwise: NonNullable<AwaitOperation["outcome"]>["failure"]["otherwise"];
+    let finallyBlock: NonNullable<AwaitOperation["outcome"]>["failure"]["finally"];
+    while (!this.at("dedent") && !this.at("eof")) {
+      if (this.isIdentifier("case")) {
+        const caseStart = this.consume();
+        if (otherwise || finallyBlock) this.report("MYL5010", "Failure cases must precede `otherwise` and `finally`.", caseStart.span);
+        const name = this.expect("identifier", "MYL5010", "Expected a declared failure case name.") ?? caseStart;
+        let binding: string | undefined;
+        if (this.at("identifier")) binding = this.consume().value;
+        const block = this.parseOutcomeActionBlock(caseStart, `failure case ${name.value}`);
+        cases.push({ ...block, name: name.value, binding });
+      } else if (this.isIdentifier("otherwise")) {
+        const branch = this.consume();
+        if (otherwise || finallyBlock) this.report("MYL5010", "Failure `otherwise` must appear at most once before `finally`.", branch.span);
+        otherwise = this.parseOutcomeActionBlock(branch, "failure fallback");
+      } else if (this.isIdentifier("finally")) {
+        const branch = this.consume();
+        if (finallyBlock) this.report("MYL5010", "Failure `finally` must appear at most once and last.", branch.span);
+        finallyBlock = this.parseOutcomeActionBlock(branch, "failure finally");
+      } else {
+        this.report("MYL5010", "Expected `case`, `otherwise`, or `finally` in a failure branch.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    this.expect("dedent", "MYL5009", "Expected the failure branch to dedent.");
+    if (cases.length === 0 && !otherwise) {
+      this.report("MYL5010", "Failure handling requires declared cases or an explicit `otherwise` fallback.", start.span);
+    }
+    return {
+      cases,
+      otherwise,
+      finally: finallyBlock,
+      span: this.spanFrom(start, finallyBlock ?? otherwise ?? cases.at(-1) ?? start),
+    };
   }
 
   private parseInvariant(): InvariantDeclaration {
@@ -682,11 +1098,19 @@ class Parser {
     const description = this.expect("string", "MYL1151", "Expected an invariant description.");
     let invariantClass: InvariantDeclaration["class"];
     let action: string | undefined;
+    let phase: string | undefined;
     if (this.isIdentifier("static") || this.isIdentifier("always")) invariantClass = this.consume().value as "static" | "always";
     else if (this.isIdentifier("after")) {
       invariantClass = "after";
       this.consume();
       action = this.expect("identifier", "MYL3015", "Expected an action name after `after`.")?.value;
+      if (this.isIdentifier("phase")) {
+        this.consume();
+        const site = this.expect("identifier", "MYL5014", "Expected an await-site name after `phase`.") ?? this.peek();
+        this.expect("dot", "MYL5014", "Expected `.` in a phase-qualified invariant.");
+        const outcome = this.expect("identifier", "MYL5014", "Expected a phase name after the await site.") ?? site;
+        phase = `${site.value}.${outcome.value}`;
+      }
     } else if (!this.isIdentifier("assert")) {
       this.report("MYL3011", `Unknown invariant class \`${this.peek().value}\`.`, this.peek().span);
       this.consume();
@@ -726,6 +1150,7 @@ class Parser {
       description: description?.value ?? "",
       class: invariantClass,
       action,
+      phase,
       expression,
       legacyExpression,
       expressionSpan,
@@ -939,14 +1364,26 @@ class Parser {
     if (token.kind === "left-brace") {
       const start = this.consume();
       const fields: Array<{ name: string; value: Expression; span: SourceSpan }> = [];
+      const multiline = this.at("newline");
+      if (multiline) {
+        this.consume();
+        this.expect("indent", "MYL1191", "Expected indented record fields.");
+      }
       while (!this.at("right-brace") && !this.at("newline") && !this.at("eof")) {
         const name = this.expect("identifier", "MYL1191", "Expected a record field name.") ?? this.peek();
         this.expect("colon", "MYL1191", "Expected `:` after record field name.");
         const value = this.parseExpression();
         fields.push({ name: name.value, value, span: this.spanFrom(name, value) });
-        if (!this.at("comma")) break;
-        this.consume();
+        if (multiline) {
+          if (this.at("comma")) this.consume();
+          this.finishLine();
+          if (this.at("dedent")) break;
+        } else {
+          if (!this.at("comma")) break;
+          this.consume();
+        }
       }
+      if (multiline) this.expect("dedent", "MYL1191", "Expected record fields to dedent.");
       const end = this.expect("right-brace", "MYL1191", "Expected `}` after record literal.") ?? fields.at(-1)?.value ?? start;
       return { kind: "record", fields, span: this.spanFrom(start, end) };
     }
@@ -1243,7 +1680,7 @@ export function parseMyelin(source: string, file = "<memory>", languageVersion: 
   const parsed = new Parser(result.tokens, result.diagnostics, source, file).parse();
   if (parsed.document) {
     parsed.document.languageVersion = languageVersion;
-    parsed.document.version = languageVersion === "0.3" ? 3 : 2;
+    parsed.document.version = languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
   }
   return parsed;
 }

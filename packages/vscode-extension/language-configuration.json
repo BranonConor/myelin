@@ -20,7 +20,7 @@
     ]
   ],
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:app\\s+\"|structure\\s*$|state\\s*$|behavior\\s*$|action\\s+[A-Za-z_-][A-Za-z0-9_-]*\\s*$|accessibility\\s*$|responsive\\s*$|breakpoint\\s+.*\\s+max\\s+\\d+(?:\\.\\d+)?\\s*$|design\\s*$|(?:screen|section|group|heading|text|button|input|image|list)\\s+[A-Za-z_-][A-Za-z0-9_-]*(?:\\s+.*)?$)",
+    "increaseIndentPattern": "^\\s*(?:app\\s+\"|module\\s*$|(?:export\\s+)?component\\s+.*$|(?:export\\s+)?capability\\s+.*$|capabilities\\s*$|permissions\\s*$|effect\\s+.*$|structure\\s*$|state\\s*$|derived\\s*$|behavior\\s*$|action\\s+.*$|await\\s+.*$|outcome\\s*$|success\\s+.*$|failure\\s*$|case\\s+.*$|otherwise\\s*$|finally\\s*$|cancelled\\s*$|accessibility\\s*$|responsive\\s*$|breakpoint\\s+.*\\s+max\\s+\\d+(?:\\.\\d+)?\\s*$|design\\s*$|(?:screen|section|group|heading|text|button|input|image|list|use|slot|for|when|unless)\\s+.*$)",
     "decreaseIndentPattern": "^\\s*$"
   }
 }

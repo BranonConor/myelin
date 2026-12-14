@@ -1,0 +1,46 @@
+app "Invalid"
+  import { Orders, OrderList } from "./orders.myl"
+
+  capabilities
+    use orders: Orders
+
+  state
+    leaked: string = ""
+
+  derived
+    leakedCapability: string = orders
+
+  structure
+    screen home
+      use OrderList list
+
+  behavior
+    action load
+      await request = orders.missing({})
+        policy all key true
+        timeout 10s
+        retry max 2 backoff 1ms on [offline]
+        outcome
+          success value
+            set leaked = ""
+          failure
+            case offline details
+              set leaked = ""
+          cancelled
+            set leaked = ""
+
+    action loadKnown
+      await request = orders.list({})
+        policy latest
+        timeout 10s
+        retry max 2 backoff 1ms on [offline]
+        outcome
+          success value
+            set leaked = ""
+          failure
+            case offline details
+              set leaked = ""
+          cancelled
+            set leaked = ""
+
+  invariant "Invalid whole action invariant" after load assert after.leaked == ""

@@ -133,6 +133,8 @@ title.textContent = review.title;
 
 const labels = {
   modules: "Modules / imports",
+  capabilities: "Capability contracts / requirements",
+  "async-effects": "Await sites / policies / outcomes",
   components: "Component contracts",
   composition: "Uses / slots / keyed lists",
   structure: "Structure",

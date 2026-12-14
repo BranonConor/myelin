@@ -1,4 +1,6 @@
 import type {
+  ActionDeclaration,
+  ActionStep,
   ComponentDeclaration,
   MyelinProject,
   ProjectSourceIdentity,
@@ -8,8 +10,8 @@ import type {
 import { hashValue } from "./hash.js";
 
 export interface ProjectSourceMap {
-  version: 3;
-  languageVersion: "0.3";
+  version: 3 | 4;
+  languageVersion: "0.3" | "0.4";
   project: ProjectSourceIdentity;
   modules: ProjectSourceMapModule[];
 }
@@ -24,6 +26,20 @@ export interface ProjectSourceMapModule {
     specifierSpan: SourceSpan;
     names: Array<{ imported: string; local: string; span: SourceSpan }>;
   }>;
+  capabilities: Array<{
+    name: string;
+    effectClass: string;
+    span: SourceSpan;
+    permissions: Array<{ name: string; span: SourceSpan }>;
+    effects: Array<{
+      name: string;
+      span: SourceSpan;
+      failures: Array<{ name: string; retryable: boolean; span: SourceSpan }>;
+    }>;
+  }>;
+  capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
+  actions: ProjectSourceMapAction[];
+  invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
   components: ProjectSourceMapComponent[];
   structure: ProjectSourceMapNode[];
 }
@@ -35,11 +51,32 @@ export interface ProjectSourceMapComponent {
   inputs: Array<{ name: string; span: SourceSpan }>;
   slots: Array<{ name: string; span: SourceSpan }>;
   events: Array<{ name: string; span: SourceSpan }>;
+  capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
   state: Array<{ name: string; span: SourceSpan }>;
   derived: Array<{ name: string; span: SourceSpan }>;
-  actions: Array<{ name: string; span: SourceSpan }>;
-  invariants: Array<{ id: string; span: SourceSpan }>;
+  actions: ProjectSourceMapAction[];
+  invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
   structure: ProjectSourceMapNode[];
+}
+
+export interface ProjectSourceMapAction {
+  name: string;
+  span: SourceSpan;
+  awaits: Array<{
+    site: string;
+    capability: string;
+    operation: string;
+    span: SourceSpan;
+    inputSpan: SourceSpan;
+    policySpan?: SourceSpan;
+    timeoutSpan?: SourceSpan;
+    retrySpan?: SourceSpan;
+    outcomeSpan?: SourceSpan;
+    successSpan?: SourceSpan;
+    failureSpan?: SourceSpan;
+    cancelledSpan?: SourceSpan;
+  }>;
+  cancellations: Array<{ action: string; site: string; span: SourceSpan }>;
 }
 
 export interface ProjectSourceMapNode {
@@ -51,6 +88,7 @@ export interface ProjectSourceMapNode {
   keySpan?: SourceSpan;
   inputs?: Array<{ name: string; span: SourceSpan }>;
   handlers?: Array<{ event: string; action: string; span: SourceSpan }>;
+  capabilities?: Array<{ requirement: string; capability: string; span: SourceSpan }>;
   slots?: Array<{ name: string; span: SourceSpan; children: ProjectSourceMapNode[] }>;
   children: ProjectSourceMapNode[];
 }
@@ -59,8 +97,8 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
   const identity = project.entry.project;
   if (!identity) throw new Error("Project source identity is unavailable.");
   return {
-    version: 3,
-    languageVersion: "0.3",
+    version: project.entry.languageVersion === "0.4" ? 4 : 3,
+    languageVersion: project.entry.languageVersion === "0.4" ? "0.4" : "0.3",
     project: identity,
     modules: project.graph.modules.map((record) => {
       const document = project.documents.get(record.path);
@@ -79,6 +117,20 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
             span: item.span,
           })),
         })),
+        capabilities: document.capabilities.map((capability) => ({
+          name: capability.name,
+          effectClass: capability.effectClass,
+          span: capability.span,
+          permissions: capability.permissions.map(({ name, span }) => ({ name, span })),
+          effects: capability.effects.map((effect) => ({
+            name: effect.name,
+            span: effect.span,
+            failures: effect.failures.map(({ name, retryable, span }) => ({ name, retryable, span })),
+          })),
+        })),
+        capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
+        actions: document.actions.map(mapAction),
+        invariants: document.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
         components: document.components.map((component) => mapComponent(component, record.path)),
         structure: document.structure.map((node) => mapNode(node, record.path, "$app")),
       };
@@ -94,12 +146,54 @@ function mapComponent(component: ComponentDeclaration, modulePath: string): Proj
     inputs: component.inputs.map(({ name, span }) => ({ name, span })),
     slots: component.slots.map(({ name, span }) => ({ name, span })),
     events: component.events.map(({ name, span }) => ({ name, span })),
+    capabilityRequirements: component.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
     state: component.state.map(({ name, span }) => ({ name, span })),
     derived: component.derived.map(({ name, span }) => ({ name, span })),
-    actions: component.actions.map(({ name, span }) => ({ name, span })),
-    invariants: component.invariants.map(({ id, span }) => ({ id, span })),
+    actions: component.actions.map(mapAction),
+    invariants: component.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
     structure: component.structure.map((node) => mapNode(node, modulePath, `component:${component.name}`)),
   };
+}
+
+function mapAction(action: ActionDeclaration): ProjectSourceMapAction {
+  const steps = allActionSteps(action.steps);
+  return {
+    name: action.name,
+    span: action.span,
+    awaits: steps.filter((step) => step.kind === "await").map((step) => ({
+      site: step.site,
+      capability: step.capability,
+      operation: step.operation,
+      span: step.span,
+      inputSpan: step.input.span,
+      policySpan: step.policy?.span,
+      timeoutSpan: step.timeout?.span,
+      retrySpan: step.retry?.span,
+      outcomeSpan: step.outcome?.span,
+      successSpan: step.outcome?.success.span,
+      failureSpan: step.outcome?.failure.span,
+      cancelledSpan: step.outcome?.cancelled.span,
+    })),
+    cancellations: steps.filter((step) => step.kind === "cancel").map((step) => ({
+      action: step.action,
+      site: step.site,
+      span: step.span,
+    })),
+  };
+}
+
+function allActionSteps(steps: ActionStep[]): ActionStep[] {
+  return steps.flatMap((step) => {
+    if (step.kind !== "await" || !step.outcome) return [step];
+    return [
+      step,
+      ...allActionSteps(step.outcome.success.steps),
+      ...step.outcome.failure.cases.flatMap((branch) => allActionSteps(branch.steps)),
+      ...(step.outcome.failure.otherwise ? allActionSteps(step.outcome.failure.otherwise.steps) : []),
+      ...(step.outcome.failure.finally ? allActionSteps(step.outcome.failure.finally.steps) : []),
+      ...allActionSteps(step.outcome.cancelled.steps),
+    ];
+  });
 }
 
 function mapNode(node: StructuralNode, modulePath: string, parentTemplate: string): ProjectSourceMapNode {
@@ -132,6 +226,7 @@ function mapNode(node: StructuralNode, modulePath: string, parentTemplate: strin
         identity: node.id,
         inputs: node.inputs.map(({ name, span }) => ({ name, span })),
         handlers: node.handlers.map(({ event, action, span }) => ({ event, action, span })),
+        capabilities: node.capabilities.map(({ requirement, capability, span }) => ({ requirement, capability, span })),
         slots: node.slots.map(({ name, span, children }) => ({
           name,
           span,

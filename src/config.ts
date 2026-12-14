@@ -23,7 +23,7 @@ export interface AgentHarnessConfig {
 }
 
 export interface MyelinConfig {
-  languageVersion?: "0.1" | "0.2" | "0.3";
+  languageVersion?: "0.1" | "0.2" | "0.3" | "0.4";
   entries: string[];
   targets?: TargetConfig[];
   resolution: {

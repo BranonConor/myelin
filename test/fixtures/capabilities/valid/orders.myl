@@ -1,0 +1,44 @@
+module
+  export capability Orders: network
+    permissions
+      origin "https://api.example.test"
+      method "GET"
+
+    effect list(input: record { cursor: string? })
+      success record { items: list<record { id: string, title: string }> }
+      failure offline
+      failure unavailable retryable
+      idempotent
+
+  export component OrderList
+    capabilities
+      require orders: Orders
+
+    state
+      loading: boolean = false
+      message: string = ""
+
+    structure
+      section root
+
+    behavior
+      action refresh
+        set loading = true
+        await request = orders.list({ cursor: none })
+          policy latest
+          timeout 10s
+          retry max 2 backoff 250ms on [unavailable]
+          outcome
+            success value
+              set loading = false
+            failure
+              case offline
+                set message = "Offline."
+              case unavailable
+                set message = "Unavailable."
+              finally
+                set loading = false
+            cancelled
+              set loading = false
+
+    invariant "Refresh starts visibly" after refresh phase request.start assert after.loading

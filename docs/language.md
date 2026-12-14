@@ -209,15 +209,18 @@ named structural slots, private local state, mandatory keyed lists, and static
 modules. It preserves the 0.2 atomic action boundary: an emitter commits and
 renders before a separately atomic parent handler runs.
 
-## Proposed 0.4 async and capability design
+## Partial/proposed 0.4 async and capability design
 
 [RFC 0003](rfcs/0003-async-effects-and-typed-capabilities.md) defines the
 proposed language version 0.4 contract for typed capabilities, deny-by-default
 permissions, explicit effect outcomes, and structured task ownership. Each
 await splits an action into separately atomic phases; the pre-await phase
 commits before an adapter starts, and a terminal outcome resumes from a queue
-against current committed state. The RFC does not implement 0.4 or make it
-available to the current toolchain.
+against current committed state. The current toolchain recognizes the 0.4
+contracts and static language model for parsing, formatting, source mapping,
+review, editor tooling, and fail-closed shape diagnostics. Trusted permission
+binding, adapters, async execution, and runtime conformance are not implemented,
+so `check` and `build` deliberately reject executable 0.4 projects.
 
 ## Precedence
 

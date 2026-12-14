@@ -102,6 +102,47 @@ test("recognizes statically checked 0.3 component syntax", () => {
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /reusable component contract/u);
 });
 
+test("recognizes Myelin 0.4 capability syntax, diagnostics, completions, and hover", () => {
+  const source = `module
+  export capability Orders: network
+    permissions
+      origin "https://api.example.test"
+    effect list(input: record {})
+      success record {}
+      failure unavailable retryable
+      idempotent
+`;
+  const document = TextDocument.create("file:///workspace/orders.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.4"), []);
+  const completions = getCompletions(document, { line: 7, character: 16 }, "0.4");
+  assert.ok(completions.some((item) => item.label === "capability"));
+  assert.ok(completions.some((item) => item.label === "await"));
+  assert.ok(completions.some((item) => item.label === "Orders" && item.detail?.includes("network capability")));
+  const hover = getHover(document, { line: 1, character: 22 });
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /Importing this contract does not grant/u);
+
+  const invalid = TextDocument.create(
+    "file:///workspace/invalid.myl",
+    "myelin",
+    1,
+    `app "Invalid"
+  behavior
+    action load
+      await request = orders.list({})
+        outcome
+          success value
+            set message = ""
+          failure
+            otherwise
+              set message = ""
+          cancelled
+            set message = ""
+`,
+  );
+  const diagnostics = getDiagnostics(invalid, "0.4");
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "MYL5011"));
+});
+
 test("offers component-contract completions and hover", () => {
   const source = `app "Completions"
   component Notice
