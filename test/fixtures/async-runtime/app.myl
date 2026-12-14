@@ -1,0 +1,88 @@
+app "Async runtime"
+  import { Service, Worker } from "./service.myl"
+
+  capabilities
+    use service: Service
+
+  state
+    counter: number = 0
+    observed: number = 0
+    phase: string = "idle"
+    workerEvents: number = 0
+    showWorker: boolean = true
+
+  structure
+    screen home
+      text phase-text content = phase
+      text observed-text content = "Observed {observed}"
+      button load "Load" action load
+      button bump "Bump" action bump
+      button hide "Hide" action hideWorker
+      when showWorker
+        use Worker worker
+          on started action workerStarted
+          on finished action workerFinished
+          capability service = service
+
+  behavior
+    action load
+      set phase = "pending"
+      set observed = counter
+      await request = service.read({ request: "app" })
+        policy latest
+        outcome
+          success value
+            set phase = value.message
+            set observed = counter
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action failInvariant
+      set phase = "pending-invalid"
+      await request = service.read({ request: "invalid" })
+        policy latest
+        outcome
+          success value
+            set counter = -1
+            set phase = value.message
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action failStart
+      set counter = -1
+      await request = service.read({ request: "invalid-start" })
+        policy latest
+        outcome
+          success value
+            set phase = value.message
+          failure
+            case offline
+              set phase = "offline"
+            case rejected error
+              set phase = error.message
+          cancelled
+            set phase = "cancelled"
+
+    action bump
+      set counter = counter + 1
+
+    action workerStarted
+      set workerEvents = workerEvents + 1
+
+    action workerFinished(message: string)
+      set phase = message
+
+    action hideWorker
+      toggle showWorker
+
+  invariant "Counter remains nonnegative" always assert counter >= 0

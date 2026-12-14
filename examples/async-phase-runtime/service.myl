@@ -1,0 +1,10 @@
+module
+  export capability GreetingService: network
+    permissions
+      origin "https://api.example.test"
+      method "POST"
+
+    effect greet(input: record { name: string })
+      success record { message: string }
+      failure unavailable
+

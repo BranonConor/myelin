@@ -1,4 +1,5 @@
 import type { TargetConfig } from "../config.js";
+import type { CapabilityManifest } from "../capability-checker.js";
 import type { ResolvedMyelin } from "../types.js";
 
 export interface GeneratedFile {
@@ -8,5 +9,5 @@ export interface GeneratedFile {
 
 export interface TargetBackend<TConfig extends TargetConfig = TargetConfig> {
   readonly type: TConfig["type"];
-  generate(program: ResolvedMyelin, config: TConfig): GeneratedFile[];
+  generate(program: ResolvedMyelin, config: TConfig, capabilityManifest?: CapabilityManifest): GeneratedFile[];
 }

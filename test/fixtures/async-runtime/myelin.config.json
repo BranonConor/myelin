@@ -1,0 +1,49 @@
+{
+  "languageVersion": "0.4",
+  "entries": ["app.myl"],
+  "targets": [
+    { "id": "web", "type": "vanilla", "outDir": "dist", "styling": "css-files", "script": "module" }
+  ],
+  "capabilities": {
+    "bindings": {
+      "service": {
+        "contract": {
+          "module": "service.myl",
+          "name": "Service",
+          "digest": "d4eab0439a81499f0281b83ed4c35bbfbedd0897c146a64dd41139c4c8b78bac"
+        },
+        "adapter": {
+          "id": "test.service",
+          "version": "1.0.0",
+          "integrity": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "targets": ["vanilla"]
+        }
+      }
+    },
+    "grants": {
+      "service": {
+        "operations": ["read"],
+        "permissions": {
+          "class": ["com.example.runtime-test"],
+          "operation": ["read"],
+          "resource": ["fixture"],
+          "redaction": ["metadata-only"]
+        }
+      }
+    },
+    "policy": {
+      "customClasses": {
+        "com.example.runtime-test": {
+          "operations": ["read"],
+          "resources": ["fixture"],
+          "redaction": "metadata-only",
+          "targets": ["vanilla"]
+        }
+      }
+    }
+  },
+  "resolution": {
+    "provider": { "adapter": "mock" },
+    "harness": { "mode": "cli" }
+  }
+}

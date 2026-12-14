@@ -66,6 +66,14 @@ export interface ProjectSourceMapAction {
     site: string;
     capability: string;
     operation: string;
+    operationEntityId: string;
+    taskEntityId: string;
+    phaseEntityIds: {
+      start: string;
+      success: string;
+      failure: string;
+      cancelled: string;
+    };
     span: SourceSpan;
     inputSpan: SourceSpan;
     policySpan?: SourceSpan;
@@ -129,7 +137,7 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
           })),
         })),
         capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
-        actions: document.actions.map(mapAction),
+        actions: document.actions.map((action) => mapAction(action, `${record.path}#$app`)),
         invariants: document.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
         components: document.components.map((component) => mapComponent(component, record.path)),
         structure: document.structure.map((node) => mapNode(node, record.path, "$app")),
@@ -149,13 +157,13 @@ function mapComponent(component: ComponentDeclaration, modulePath: string): Proj
     capabilityRequirements: component.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
     state: component.state.map(({ name, span }) => ({ name, span })),
     derived: component.derived.map(({ name, span }) => ({ name, span })),
-    actions: component.actions.map(mapAction),
+    actions: component.actions.map((action) => mapAction(action, `${modulePath}#${component.name}`)),
     invariants: component.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
     structure: component.structure.map((node) => mapNode(node, modulePath, `component:${component.name}`)),
   };
 }
 
-function mapAction(action: ActionDeclaration): ProjectSourceMapAction {
+function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAction {
   const steps = allActionSteps(action.steps);
   return {
     name: action.name,
@@ -164,6 +172,33 @@ function mapAction(action: ActionDeclaration): ProjectSourceMapAction {
       site: step.site,
       capability: step.capability,
       operation: step.operation,
+      operationEntityId: hashValue({
+        kind: "effect-operation",
+        owner,
+        action: action.name,
+        site: step.site,
+        capability: step.capability,
+        operation: step.operation,
+        offset: step.span.start.offset,
+      }),
+      taskEntityId: hashValue({
+        kind: "runtime-task",
+        owner,
+        action: action.name,
+        site: step.site,
+        offset: step.span.start.offset,
+      }),
+      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled"].map((phase) => [
+        phase,
+        hashValue({
+          kind: "async-phase",
+          owner,
+          action: action.name,
+          site: step.site,
+          phase,
+          offset: step.span.start.offset,
+        }),
+      ])) as ProjectSourceMapAction["awaits"][number]["phaseEntityIds"],
       span: step.span,
       inputSpan: step.input.span,
       policySpan: step.policy?.span,

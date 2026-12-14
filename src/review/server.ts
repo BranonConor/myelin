@@ -63,7 +63,11 @@ function injectPreviewBridge(html: string, appScript: string): string {
   const bridge = `<script>
 const postState = () => parent.postMessage({
   type: "myelin-preview-state",
-  state: document.documentElement.dataset.myelinState || "{}"
+  state: JSON.stringify({
+    state: globalThis.myelin?.getState?.() ?? JSON.parse(document.documentElement.dataset.myelinState || "{}"),
+    tasks: globalThis.myelin?.getTasks?.() ?? [],
+    trace: globalThis.myelin?.getTrace?.() ?? []
+  })
 }, "*");
 addEventListener("message", (event) => {
   const message = event.data || {};

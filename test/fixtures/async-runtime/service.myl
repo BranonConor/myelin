@@ -1,0 +1,49 @@
+module
+  export capability Service: custom
+    permissions
+      class "com.example.runtime-test"
+      operation "read"
+      resource "fixture"
+      redaction "metadata-only"
+
+    effect read(input: record { request: string })
+      success record { message: string }
+      failure offline
+      failure rejected record { message: string }
+      sensitive input
+      sensitive success
+      sensitive failure
+
+  export component Worker
+    capabilities
+      require service: Service
+
+    state
+      status: string = "idle"
+
+    events
+      started
+      finished: string
+
+    structure
+      section worker
+        text status-text content = status
+        button run "Run" action run
+
+    behavior
+      action run
+        set status = "pending"
+        emit started
+        await request = service.read({ request: "worker" })
+          policy latest
+          outcome
+            success value
+              set status = value.message
+              emit finished = value.message
+            failure
+              case offline
+                set status = "offline"
+              case rejected error
+                set status = error.message
+            cancelled
+              set status = "cancelled"

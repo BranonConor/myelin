@@ -270,6 +270,12 @@ document.querySelector("#conformance-view").innerHTML = \`
     <div class="panel"><h2>Semantic support</h2>
       <p><strong>Invariants:</strong> \${review.conformance.invariantMode}</p>
       <p><strong>Behavior guards:</strong> \${review.conformance.behaviorGuards}</p>
+      \${review.conformance.asyncRuntime ? \`
+        <p><strong>Async tasks:</strong> \${escapeHtml(review.conformance.asyncRuntime.tasks)}</p>
+        <p><strong>Adapters:</strong> \${escapeHtml(review.conformance.asyncRuntime.adapters)}</p>
+        <p><strong>Traces:</strong> \${escapeHtml(review.conformance.asyncRuntime.traces)}</p>
+        <p><strong>Mock scheduling:</strong> \${escapeHtml(review.conformance.asyncRuntime.mockScheduling)}</p>
+      \` : ""}
     </div>
     <div class="panel"><h2>Honest limitations</h2>
       <ul>\${review.conformance.unsupported.map((item) => \`<li>\${escapeHtml(item)}</li>\`).join("")}</ul>
