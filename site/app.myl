@@ -27,6 +27,10 @@ app "Myelin — The programming language for agent-built UIs"
         text capabilities "Network, storage, navigation, analytics, sign-in, payments, and files are blocked by default and granted one exact operation at a time."
         text status "Myelin is usable today, but it is still early and not yet a production 1.0 release."
 
+      section dogfood
+        heading dogfoodTitle "This website explains itself in Myelin." level 2
+        text dogfoodIntro "Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."
+
   state
     reviewVisible: boolean = false
     comparisonExpanded: boolean = false

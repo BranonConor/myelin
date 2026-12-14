@@ -57,6 +57,28 @@ test("critical semantic and accessibility markup is present", async () => {
   }
 });
 
+test("official wordmark typography and dogfooded site source stay aligned", async () => {
+  const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
+  const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
+  const myelin = await readFile(path.join(root, "site/app.myl"), "utf8");
+
+  assert.match(css, /\.brand \{[^}]*font-family: var\(--sans\)/);
+  assert.equal((html.match(/class="brand"/g) ?? []).length, 2);
+  assert.ok(html.includes('class="dogfood-section"'));
+  assert.ok(html.includes('href="https://github.com/BranonConor/myelin/blob/main/site/app.myl"'));
+  assert.ok(html.includes('href="./myelin-reference/"'));
+  const showcaseText = html
+    .slice(html.indexOf('<div class="source-workspace"'), html.indexOf("</section>", html.indexOf('<div class="source-workspace"')))
+    .replace(/<[^>]+>/g, "");
+  for (const source of [
+    'heading dogfoodTitle "This website explains itself in Myelin." level 2',
+    'text dogfoodIntro "Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."',
+  ]) {
+    assert.ok(myelin.includes(source), `site/app.myl is missing ${source}`);
+    assert.ok(showcaseText.includes(source), `source showcase is missing ${source}`);
+  }
+});
+
 test("logo layers have exactly equal visible thickness", async () => {
   const expectedWidths = new Map([
     ["myelin-icon.svg", [55, 45, 35, 25, 15, 5]],
