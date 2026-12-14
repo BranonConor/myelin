@@ -1,0 +1,52 @@
+app "Travel readiness"
+  feel "reassuring, calm, and quietly premium"
+  prefer typography "editorial headings with highly readable controls"
+
+  structure
+    screen dashboard
+      section tripSummary
+        heading title "Ready for departure?" level 1
+        text statusCopy "Review identity, timing, and accessibility details before departure."
+        group actions
+          button confirm "Approve trip readiness" action markReady
+          button reset "Reset review" action resetReview
+          text interactionHelp "Use the preview controls to inspect both supported actions and their resulting state."
+      section checklist
+        heading checklistTitle "Departure checklist" level 2
+        input passport "Passport verified" label "Passport verification status"
+        image routeMap src "./route-map.svg" alt "Abstract route from origin to destination"
+
+  state
+    ready: boolean = false
+    reviewCount: number = 0
+    needsFollowUp: boolean = true
+
+  behavior
+    action markReady
+      set ready = true
+      set reviewCount = 1
+      set needsFollowUp = false
+    action resetReview
+      set ready = false
+      set reviewCount = 0
+      set needsFollowUp = true
+
+  invariant "A ready trip has exactly one accepted review" assert ready implies reviewCount = 1
+  invariant "Reset returns the trip to follow-up" assert action.resetReview implies needsFollowUp = true
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+    require "meaningful-image-alternatives"
+
+  responsive
+    breakpoint compact max 720
+      stack actions
+      hide routeMap
+
+  design
+    token color.accent = "#8b4b3f"
+    token color.background = "#f3eee6"
+    token radius.control = "12px"

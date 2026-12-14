@@ -8,6 +8,8 @@ import { getTargetConfigs, type MyelinConfig } from "./config.js";
 import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { formatMyelin } from "./formatter.js";
 import { parseMyelin } from "./parser.js";
+import { loadSemanticReview } from "./review/model.js";
+import { startReviewServer } from "./review/server.js";
 import {
   createResolutionLock,
   MockResolver,
@@ -54,10 +56,42 @@ async function main(): Promise<void> {
         allowUnresolved: args.flags.has("allow-unresolved"),
       });
       break;
+    case "review":
+      await reviewCommand(args, cwd);
+      break;
     default:
       throw new MyelinError(`Unknown command: ${args.command}`, [
         errorDiagnostic("MYL0001", `Unknown command \`${args.command}\`.`),
       ]);
+  }
+
+  async function reviewCommand(args: Arguments, cwd: string): Promise<void> {
+    const baseSource = args.positional[0];
+    const proposedSource = args.positional[1];
+    if (!baseSource || !proposedSource) {
+      throw new MyelinError("Base and proposed source files are required.", [
+        errorDiagnostic("MYL0006", "Usage: myelin review <base.myl> <proposed.myl> [options]"),
+      ]);
+    }
+    const review = await loadSemanticReview({
+      baseSource: path.resolve(cwd, baseSource),
+      proposedSource: path.resolve(cwd, proposedSource),
+      baseLock: resolveFlagPath(args, cwd, "base-lock"),
+      proposedLock: resolveFlagPath(args, cwd, "proposed-lock"),
+      baseConfig: resolveFlagPath(args, cwd, "base-config"),
+      proposedConfig: resolveFlagPath(args, cwd, "proposed-config"),
+    });
+    const portValue = flagString(args, "port");
+    const port = portValue ? Number(portValue) : 4174;
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      throw new MyelinError("Invalid review port.", [
+        errorDiagnostic("MYL0007", "`--port` must be an integer from 0 to 65535."),
+      ]);
+    }
+    const server = await startReviewServer(review, { port });
+    console.log(`Myelin semantic review: ${server.url}`);
+    console.log(`Comparing ${baseSource} → ${proposedSource}`);
+    console.log("Press Ctrl+C to stop.");
   }
 }
 
@@ -242,6 +276,11 @@ function flagString(args: Arguments, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+function resolveFlagPath(args: Arguments, cwd: string, name: string): string | undefined {
+  const value = flagString(args, name);
+  return value ? path.resolve(cwd, value) : undefined;
+}
+
 function printHelp(): void {
   console.log(`Myelin v0.1
 
@@ -251,6 +290,8 @@ Usage:
   myelin format <file> [--check | --write]
   myelin resolve <file> [--config <file>] [--lock <file>]
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
+  myelin review <base.myl> <proposed.myl> [--base-lock <file>] [--proposed-lock <file>]
+    [--base-config <file>] [--proposed-config <file>] [--port <number>]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
 uses backend defaults and should only be used for exploration.

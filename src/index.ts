@@ -7,5 +7,7 @@ export * from "./language.js";
 export * from "./parser.js";
 export * from "./resolved.js";
 export * from "./resolver.js";
+export * from "./review/model.js";
+export * from "./review/server.js";
 export * from "./types.js";
 export * from "./validate.js";

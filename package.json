@@ -35,6 +35,7 @@
     "example:build": "tsx src/cli.ts build examples/myelin-tour/app.myl --config examples/myelin-tour/myelin.config.ts",
     "example:test": "npm run example:build && node scripts/verify-example.mjs examples/myelin-tour/dist confirmAttendance confirmed true confirmationCount 1",
     "example:serve": "node scripts/serve-static.mjs examples/myelin-tour/dist 4173",
+    "review:example": "tsx src/cli.ts review examples/semantic-review/base.myl examples/semantic-review/proposed.myl --base-lock examples/semantic-review/.myelin/base.lock.json --proposed-lock examples/semantic-review/.myelin/proposed.lock.json --base-config examples/semantic-review/myelin.config.ts --proposed-config examples/semantic-review/myelin.config.ts",
     "serve": "node scripts/serve-static.mjs",
     "test": "node --import tsx --test test/*.test.ts test/**/*.test.ts",
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",

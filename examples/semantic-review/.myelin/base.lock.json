@@ -1,0 +1,34 @@
+{
+  "lockVersion": 1,
+  "sourceFile": "examples/semantic-review/base.myl",
+  "sourceHash": "800fbb8d5a00113ea70db792f61e1c763e392a2471a4176191006a1e262cad0e",
+  "resolver": {
+    "id": "mock",
+    "version": "1"
+  },
+  "decisions": [
+    {
+      "softIntentId": "soft-1",
+      "kind": "feel",
+      "prompt": "clear, calm, and operational",
+      "values": {
+        "color.background": "#f5f2ea",
+        "color.surface": "#fffdf8",
+        "color.text": "#24312b",
+        "color.accent": "#365f4b",
+        "radius.control": "10px"
+      },
+      "rationale": "The deterministic mock selected its calm editorial preset."
+    },
+    {
+      "softIntentId": "soft-2",
+      "kind": "prefer",
+      "prompt": "compact and highly readable",
+      "values": {
+        "font.body": "Inter, system-ui, sans-serif",
+        "font.heading": "Inter, system-ui, sans-serif"
+      },
+      "rationale": "The deterministic mock maps general typography preferences to a system sans-serif stack."
+    }
+  ]
+}

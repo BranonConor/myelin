@@ -60,12 +60,18 @@ The dogfood app is a Myelin-built showcase and educational surface; the compiler
 - A deterministic mock resolver requiring no credentials.
 - A deterministic vanilla HTML/CSS/JavaScript backend that defines the reference semantics.
 - A language server and development-installable VS Code extension for `.myl` diagnostics, formatting, highlighting, completion, and hover.
+- A backend-free local semantic review UI with source/lock comparison,
+  sandboxed vanilla preview, state/action inspection, relationship
+  visualization, conformance reporting, and stable source navigation.
 - A typed semantic conformance baseline with runtime traces, security validation,
   portable source maps, compiler/backend identity, and byte-identical rebuild
   checks.
-- Focused parser, validation, resolution, and generation tests.
+- Focused parser, validation, resolution, generation, and review-workflow tests.
 
-The CLI and initial text-authoring tools exist today. The intended product progression continues with a visual source-and-resolution review UI, an embedded preview runtime, and eventually a bidirectional canvas that edits the same `.myl` source rather than creating a separate design format.
+The CLI, text-authoring tools, and first local source-and-resolution review UI
+exist today. The intended product progression continues toward a bidirectional
+canvas that edits the same `.myl` source rather than creating a separate design
+format.
 
 ## Quickstart
 
@@ -99,6 +105,7 @@ During development, `npm run cli -- <command>` runs the TypeScript entrypoint di
 ```bash
 npm run cli -- resolve examples/calm-journal.myl
 npm run cli -- build
+npm run review:example
 ```
 
 ## A small example
@@ -151,6 +158,7 @@ The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains
 | `myelin format <file> [--check \| --write]` | Print, verify, or write canonical two-space Myelin formatting. |
 | `myelin resolve <file> [--config file] [--lock file]` | Invoke the configured resolver and write a reviewable lock. |
 | `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run the configured deterministic vanilla target. |
+| `myelin review <base.myl> <proposed.myl> [review options]` | Run the local semantic source, resolution-artifact, conformance, and preview review UI. |
 
 `--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.
 
@@ -171,6 +179,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Compiler architecture and trust boundary](docs/architecture.md)
 - [Target and agent configuration](docs/configuration.md)
 - [Resolution lifecycle, lockfile review, IDEs, and harnesses](docs/resolution.md)
+- [Local semantic review UI, run instructions, and limitations](docs/semantic-review.md)
 - [Formatter, language server, and VS Code development guide](docs/authoring-tooling.md)
 - [Myelin-built RSVP tour](examples/myelin-tour/README.md)
 
