@@ -1,6 +1,6 @@
 # Local semantic review
 
-`myelin review` is the first local product surface for reviewing a Myelin change
+`myelin review` is the primary adoption surface for reviewing a Myelin change
 without treating generated JavaScript as the primary artifact. It consumes the
 exported parser, checker, resolution-lock schema, deterministic vanilla backend,
 manifest, and source map. It does not define alternate language semantics.
@@ -74,7 +74,9 @@ When a lock hash does not match the parsed source, it is labeled stale.
   prototype approval rule. Missing 1.0 approval metadata is called out rather
   than inferred.
 - Deterministic base and proposed vanilla outputs run side by side in iframes
-  with `sandbox="allow-scripts"` and a restrictive Content Security Policy.
+  with `sandbox="allow-scripts"`, external generated scripts, and a restrictive
+  Content Security Policy. Generated JavaScript is never rewritten into an
+  inline script.
   Missing, stale, invalid, or trace-mismatched sides are clearly withheld rather
   than rendered.
 - Supported actions can be invoked from the review toolbar. Reviewers can
@@ -125,7 +127,7 @@ and output identity before reporting those states.
 
 The seeded review subject is a meaningful Myelin-authored application and the
 reviewer compiles it through the real vanilla backend. The reviewer host remains
-TypeScript/browser JavaScript because Myelin v0.1 cannot express dynamic
+TypeScript/browser JavaScript because Myelin does not currently express dynamic
 artifact loading, semantic change collections, source navigation, iframe
 sandboxing, relationship diagrams, or developer-server behavior. The project
 does not claim full self-hosting.

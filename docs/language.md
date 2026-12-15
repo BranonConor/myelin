@@ -1,4 +1,4 @@
-# Myelin language overview (v0.1 and v0.2)
+# Myelin language overview
 
 > **Informative overview.** The
 > [normative language specification](specification.md) defines current, proposed,
@@ -209,14 +209,17 @@ named structural slots, private local state, mandatory keyed lists, and static
 modules. It preserves the 0.2 atomic action boundary: an emitter commits and
 renders before a separately atomic parent handler runs.
 
-## Experimental 0.5 authored intent identity
+## Current 0.5 authored intent identity and exact build foundation
 
-The [RFC 0004 slice-1 foundation](resolution-v2-foundation.md) adds explicit
+The [RFC 0004 foundation](resolution-v2-foundation.md) adds explicit
 entry-only `feel "..." id palette` and `prefer typography "..." id typography`
 declarations under language version 0.5. IDs are project-unique, registered
 and preserved by formatting and entry moves. Modules and components cannot
-declare soft intent. Identity never implies context equivalence or approval;
-v2 resolution and build remain unavailable. Versions 0.1-0.4 are unchanged.
+declare soft intent. Identity never implies context equivalence or approval.
+Resolution v2 supports bounded proposals, trust and independent approval,
+exact preview/build input reconstruction, and atomic vanilla output. Legacy
+migration and protected-policy CI closure remain deferred. Versions 0.1-0.4
+are unchanged.
 
 ## Accepted 0.4 async and capability design
 

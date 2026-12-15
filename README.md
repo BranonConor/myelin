@@ -34,29 +34,35 @@
 
 ---
 
-Myelin lets people and AI agents build interfaces together without hiding
-product decisions inside generated code. You write what people see, what the
-interface knows or remembers, what happens, visible outcomes, and product rules
-in readable `.myl` source. Agents can suggest only the creative choices you
-deliberately leave open. You review those choices before the compiler produces
+Myelin lets teams author and review what a product shows, knows or remembers,
+does, and guarantees without hiding those decisions inside implementation code.
+People and agents can write bounded `.myl` source; agents can suggest only the
+creative choices deliberately left open. Deterministic compilation then emits
 ordinary portable HTML, CSS, and JavaScript, including a small generated runtime
-where behavior needs it. No React or framework runtime is required.
+where behavior needs it. No framework runtime is required.
 
 Start with the [policy settings example](examples/policy-settings/README.md) to
 compile a local interaction and review a proposed rule change. Read the
 [product principles and boundaries](docs/product-principles.md) for what the
 language can and cannot guarantee.
 
+The deployed marketing site is currently hand-authored under `site/src`;
+`site/app.myl` compiles only a separate semantic companion. The next central
+milestone, **Myelin Compiles Myelin**, will add a generated
+`/myelin-compiled/` candidate and close measured visual, semantic, interaction,
+responsive, accessibility, and lifecycle gaps before it can replace the
+handcrafted production site.
+
 ## From idea to interface
 
 | 01 · Describe the product | 02 · Review every choice | 03 · Compile with confidence |
 | --- | --- | --- |
-| Write concise `.myl` source for what people see, remember, do, and experience. | See the exact values and reasoning an agent proposes before accepting them into the current prototype lock. | `check` and `build` never call a model. The same source, resolved choices, compiler version, and build configuration reproduce the same output. |
+| Write concise `.myl` source for structure, information, actions, outcomes, and product rules. | Review product meaning, exact source changes, delegated choices, and deterministic before/after previews. | `check` and `build` never call a model. Exact accepted inputs reproduce the same portable output. |
 
 ```mermaid
 flowchart LR
   I[Describe] --> S[Readable Myelin source]
-  S --> R[Review agent suggestions]
+  S --> R[Review product meaning]
   R --> C[Compile source plus reviewed inputs]
   C --> O[Standard web application]
 ```
@@ -127,16 +133,17 @@ Open [localhost:4174](http://localhost:4174) to compare the policy proposal, the
   checked-in build/review/migration expectations, and a 20-task agent-authoring
   conformance suite. The checked-in fixture result is not a live-model score.
 
-The CLI, text-authoring tools, and first local source-and-resolution review UI
-exist today. The intended product progression continues toward a bidirectional
-canvas that edits the same `.myl` source rather than creating a separate design
-format.
+The CLI, project-aware text tooling, product vocabulary, dogfood applications,
+and local semantic review UI exist today. The next product work improves
+product-level review summaries, generated vanilla UI quality, representative
+applications, and editor workflows before a bidirectional canvas edits the same
+`.myl` source.
 
 The current v1 lock is a reviewable input, not proof of independent approval.
 V2 supports signed approval, exact preview and atomic vanilla builds; protected
 policy CI enforcement and legacy migration remain deferred.
 
-## Product source and engineering boundaries
+## Product source and implementation boundaries
 
 Myelin separates three kinds of work:
 
@@ -196,44 +203,39 @@ npm run cli -- build
 npm run review:example
 ```
 
-## A small example
+## A small product example
 
 ```myelin
-app "Calm Journal"
-  feel "calm, trustworthy, and editorial"
-  prefer typography "serif-forward and readable"
-
+app "Policy settings"
+  information
+    changeSummary: temporary string = "Require review before publishing"
+    reviewStatus: status ReviewStatus = draft | reviewed | saved
   structure
-    screen home
-      section hero
-        heading title "A quieter place to think" level 1
-        input entry "Journal entry" label "Journal entry"
-        button save "Save entry" action saveEntry
-
-  state
-    entrySaved: boolean = false
-
+    screen settings
+      heading title "Policy settings" level 1
+      text status content = reviewStatus
+      button review "Mark reviewed" action reviewChange
+      button save "Save change" disabled = reviewStatus != reviewed action save
   behavior
-    action saveEntry
-      set entrySaved = true
-
-  accessibility
-    standard "WCAG 2.2 AA"
-    require "keyboard-navigation"
-    require "programmatic-input-labels"
-
-  responsive
-    breakpoint compact max 640
-      stack hero
+    action reviewChange
+      set reviewStatus = reviewed
+    action save
+      set reviewStatus = saved
+  rules
+    cannot save unless reviewStatus = reviewed
+    after save
+      reviewStatus = saved
 ```
 
 Myelin source uses `.myl`. The extension is short enough for frequent authoring, directly recognizable as Myelin, and unlikely to be confused with a general-purpose implementation language.
 
 The visual distinction is intentional:
 
-- `feel` and `prefer` are soft, generative declarations. They cannot reach a production build until a resolver has turned them into concrete values.
-- Two-space indentation is syntax. Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
-- The lockfile contains the resolver's concrete choices, rationale, identity, version, and source hash.
+- `information` distinguishes product information, remembered values,
+  temporary interaction values, derived values, and closed visible statuses.
+- `rules` are executable acceptance criteria, not documentation prose.
+- Two-space indentation is syntax. Structure, information, behavior, and rules
+  have parser, type, reference, and compiler semantics.
 
 The brace-free rule applies to `.myl` product source. `myelin.config.ts` uses TypeScript object-literal syntax, but Myelin statically evaluates only closed declarative data; imports of runtime values, calls, computed values, accessors, and other executable code are rejected.
 
@@ -263,7 +265,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
-- [RFC 0004: Resolution artifact v2 (slices 1-4; migration and protected CI deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0004: Resolution artifact v2 (through layer 8b; migration and protected CI deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)

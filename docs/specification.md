@@ -32,9 +32,10 @@ are interpreted as requirements on conforming implementations.
 
 ### 2.1 Myelin 1.0 goal
 
-**Proposed 1.0 contract.** Myelin is an indentation-sensitive domain-specific
-language for production-quality, stateful web interfaces. A complete 1.0 program
-can define:
+**Proposed 1.0 contract.** Myelin is an indentation-sensitive language for
+executable UI product intent. Its ordinary source is written and reviewed in
+terms of what a product shows, knows or remembers, does, and guarantees. A
+complete 1.0 program can define:
 
 - semantic UI structure and reusable components;
 - typed local state, derived values, conditions, and lists;
@@ -102,14 +103,11 @@ app "Application name"
 The file MUST begin with `app` followed by a quoted name and an indented body.
 Content after the application body is invalid.
 
-**Proposed by
-[RFC 0002](rfcs/0002-components-composition-and-modules.md).** Modules
-preserve one `app` entry point. Imported files begin with `module`, contain
-static declarations, and cannot execute loading code. The proposed 0.3 design
-uses explicit relative `.myl` imports and exported components; the complete
-graph is acyclic, deterministic, and source-hash-bound. These semantics remain
-Proposed until the RFC is accepted and the 0.3 implementation and conformance
-suite land.
+**Current in explicit language versions 0.3, 0.4, and 0.6 under
+[RFC 0002](rfcs/0002-components-composition-and-modules.md).** Modules preserve
+one `app` entry point. Imported files begin with `module`, contain static
+declarations, and cannot execute loading code. Imports are explicit relative
+`.myl` paths; the complete graph is acyclic, deterministic, and source-bound.
 
 ### 4.2 Lines, comments, and indentation
 
@@ -170,9 +168,10 @@ It validates normalized source and refuses malformed input rather than emitting
 partial output. The CLI, language server, and development VS Code extension use
 the same parser, checker, formatter, and construct metadata.
 
-The current language server provides single-file diagnostics, whole-document
-formatting, implemented-syntax completion, and basic construct hover. These are
-authoring services over the language; they do not add semantics. See the
+The current language server provides project-config-aware diagnostics,
+whole-document formatting, product-aware completion and hover, and bounded
+cross-module definition, references, and rename. These are authoring services
+over the language; they do not add semantics. See the
 [authoring tooling guide](authoring-tooling.md) for commands, packaging, and
 current limitations.
 
@@ -717,9 +716,10 @@ granted by project policy.
 
 The 0.4 contracts, static source model, trusted binding configuration,
 deny-by-default grants, canonical capability manifest, permission diagnostics,
-and authority-aware review/tooling are implemented. Producer trust and
-independently reconstructed BuildInput approval are implemented; the layer 8b vanilla
-runtime also implements deterministic task records, queued pre-await and
+and authority-aware review/tooling are implemented. Resolution-v2 producer
+trust and independently reconstructed BuildInput approval are separate shipped
+infrastructure; they are not part of the 0.4 effect model. The vanilla runtime
+implements deterministic task records, queued pre-await and
 terminal continuation phases, typed checker-approved adapter dispatch,
 logical-turn mock adapters, per-phase rollback/invariants/rendering,
 metadata-only traces, `latest` supersession, keyed `all`, cancellation,
@@ -897,9 +897,9 @@ repository-verifiable approval.
 ### 9.4 Proposed resolution artifact
 
 **Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-4 implemented,
-migration and protected-policy CI closure Proposed.** The source-bound resolution
-artifact will additionally record:
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); layers through 8b implemented,
+legacy migration and protected-policy CI closure Proposed.** The source-bound
+resolution artifact records:
 
 - language, schema, checker, and target-contract versions;
 - canonical transitive source digest and per-intent stable identity/digest;
@@ -1096,12 +1096,12 @@ deterministic. A model call is outside this guarantee.
 The current manifest records compiler/backend identity, source hash, full
 resolution hash, target ID, target-configuration hash, and explicit semantic
 support metadata. `myelin.sources.json` records portable source traceability.
-The conformance harness builds each successful fixture in two independent
-temporary directories and requires byte-identical files. These are meaningful
-current reproducibility guarantees, but not yet a complete 1.0 attestation.
-Current 0.3/0.4 graph and capability metadata do not supply one complete,
-approval-bound build-input digest; external asset inventory and independent
-resolution approval remain M4 work.
+The conformance harness builds successful fixtures in independent temporary
+directories and requires byte-identical files. Resolution v2 additionally
+supports independently reconstructed exact BuildInput approval, deterministic
+preview/output identity, complete vanilla inventories, atomic publication, and
+stage receipts. Legacy v1 locks do not gain those guarantees. Protected-policy
+CI enforcement and legacy migration remain outside current `main`.
 
 ### 12.2 Proposed 1.0 guarantee
 

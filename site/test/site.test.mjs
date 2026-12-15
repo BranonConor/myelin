@@ -34,6 +34,8 @@ test("small-screen CSS prevents page overflow and touch hover shifts", async () 
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
   assert.match(css, /\.path-list li:hover \{ padding-inline: 0; background: transparent; \}/);
   assert.match(css, /\.button \{[^}]*width: auto/);
+  assert.match(css, /\.hero-actions \.button, \.try-actions \.button \{ width: 100%/);
+  assert.match(css, /\.site-header nav \{ display: none; \}/);
   assert.match(css, /\.code-window pre \{[^}]*white-space: pre-wrap/);
 });
 
@@ -59,7 +61,7 @@ test("critical semantic and accessibility markup is present", async () => {
   assert.doesNotMatch(html, /<header class="site-header"[^>]*data-reveal/);
 });
 
-test("official wordmark typography and dogfooded site source stay aligned", async () => {
+test("official wordmark typography and semantic companion stay aligned", async () => {
   const html = await readFile(path.join(root, "site/src/index.html"), "utf8");
   const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
   const myelin = await readFile(path.join(root, "site/app.myl"), "utf8");
@@ -67,12 +69,12 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   assert.match(css, /\.brand \{[^}]*font-family: var\(--sans\)/);
   assert.equal((html.match(/class="brand"/g) ?? []).length, 2);
   assert.ok(html.includes('class="dogfood-section"'));
-  assert.ok(html.includes('href="https://github.com/BranonConor/myelin/blob/main/site/app.myl"'));
+  assert.ok(html.includes('href="https://github.com/BranonConor/myelin/tree/main/site/src"'));
   assert.ok(html.includes('href="./myelin-reference/"'));
   assert.ok(html.includes('class="compile-output"'));
   assert.ok(html.indexOf('class="dogfood-section"') < html.indexOf('class="try-section"'));
   assert.ok(html.indexOf('class="try-section"') < html.indexOf('class="status-section section-shell"'));
-  assert.ok(html.includes("07 / BUILT IN MYELIN"));
+  assert.ok(html.includes("07 / CURRENT BOUNDARY"));
   assert.ok(html.includes("09 / TODAY"));
   assert.doesNotMatch(html, /not yet a production 1\.0 release/);
   assert.doesNotMatch(myelin, /not yet a production 1\.0 release/);
@@ -86,8 +88,8 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
     .slice(showcaseStart, html.indexOf("</section>", showcaseStart))
     .replace(/<[^>]+>/g, "");
   for (const source of [
-    'heading dogfoodTitle "This website explains itself in Myelin." level 2',
-    'text dogfoodIntro "Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."',
+    'heading companionTitle "This is a semantic companion, not the production site." level 2',
+    'text companionIntro "The deployed site is hand-authored under site/src. site/app.myl compiles a separate bounded reference that exposes current language gaps honestly."',
   ]) {
     assert.ok(myelin.includes(source), `site/app.myl is missing ${source}`);
     assert.ok(showcaseText.includes(source), `source showcase is missing ${source}`);
@@ -118,7 +120,11 @@ test("plain-language architecture and truthful approval status are visible", asy
     "Trusted project setup",
     "one-time boundary work",
     "V2 supports signed approval and exact build binding",
-    "no React or framework runtime required",
+    "no framework runtime required",
+    "Portable output.",
+    "This site is not",
+    "Myelin Compiles Myelin",
+    "/myelin-compiled/",
   ]) {
     assert.ok(html.includes(phrase), `site is missing ${phrase}`);
   }
@@ -195,7 +201,7 @@ async function digestDirectory(directory) {
   return hash.digest("hex");
 }
 
-test("production build is byte-stable and includes dogfood output", async () => {
+test("production build is byte-stable and includes semantic companion output", async () => {
   const command = [path.join(root, "site/scripts/build.mjs")];
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const result = spawnSync(process.execPath, command, { cwd: root, encoding: "utf8" });

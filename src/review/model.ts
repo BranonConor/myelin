@@ -221,6 +221,7 @@ export interface SemanticReview {
 export interface ReviewFileInputs {
   baseSource: string;
   proposedSource: string;
+  projectRoot?: string;
   baseLock?: string;
   proposedLock?: string;
   baseConfig?: string;
@@ -311,6 +312,7 @@ const categories: ReviewCategory[] = [
 ];
 
 export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<SemanticReview> {
+  const explicitProjectRoot = inputs.projectRoot ? path.resolve(inputs.projectRoot) : undefined;
   const [baseSource, proposedSource, baseLock, proposedLock, baseConfig, proposedConfig] = await Promise.all([
     readFile(inputs.baseSource, "utf8"),
     readFile(inputs.proposedSource, "utf8"),
@@ -326,8 +328,9 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     configFile: string | undefined,
   ) => {
     if (!lockFile || !config) return undefined;
-    const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(sourceFile);
-    const entry = path.relative(root, sourceFile);
+    const root = explicitProjectRoot
+      ?? (configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile)));
+    const entry = path.relative(root, path.resolve(sourceFile));
     const inspection = await inspectResolution(
       entry,
       config,
@@ -337,7 +340,8 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     return inspection;
   };
   const projectFor = async (sourceFile: string, config: MyelinConfig | undefined, configFile: string | undefined) => {
-    const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile));
+    const root = explicitProjectRoot
+      ?? (configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile)));
     return loadProject(path.relative(root, path.resolve(sourceFile)), root, config?.languageVersion ?? "0.1");
   };
   const [baseInspection, proposedInspection, baseProject, proposedProject] = await Promise.all([

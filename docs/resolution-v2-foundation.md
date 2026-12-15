@@ -1,4 +1,4 @@
-# Resolution artifact v2: slices 1-4
+# Resolution artifact v2: current foundation through layer 8b
 
 RFC 0004 is accepted; its schema/identity/canonical foundation and bounded
 context/decision slice plus cryptographic provenance and independent trust

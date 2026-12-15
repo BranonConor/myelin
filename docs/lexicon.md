@@ -2,6 +2,11 @@
 
 This is a non-normative lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. The [normative language specification](specification.md) controls semantics. Anything marked **planned** is not accepted or enforced today.
 
+For ordinary product work, begin with language version 0.6 `information`,
+bounded product operations, and `rules`. The older `state`, capability, and
+`await` forms remain current foundations and advanced syntax, not the preferred
+product-facing starting point.
+
 ## Classification
 
 | Class | Meaning |

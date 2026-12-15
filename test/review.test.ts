@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import vm from "node:vm";
 import { createSemanticReview, loadSemanticReview } from "../src/review/model.js";
 import { startReviewServer } from "../src/review/server.js";
 import { parseMyelin } from "../src/parser.js";
@@ -150,25 +149,59 @@ test("serves a backend-free review app and sandboxed interactive preview", async
   assert.equal(app.status, 200);
   assert.match(await app.text(), /sandbox="allow-scripts"/);
   assert.equal(data.status, 200);
-  const payload = await data.json() as { changes: unknown[]; proposed: { previewFiles: object } };
+  const payload = await data.json() as {
+    changes: unknown[];
+    previewCapability: string;
+    proposed: { previewFiles: object };
+  };
   assert.ok(payload.changes.length > 0);
+  assert.match(payload.previewCapability, /^[A-Za-z0-9_-]{32}$/);
   assert.deepEqual(payload.proposed.previewFiles, {});
   assert.equal(preview.status, 200);
   const previewHtml = await preview.text();
-  assert.match(previewHtml, /myelin-preview-state/);
-  assert.match(previewHtml, /getTasks/);
-  assert.match(previewHtml, /getTrace/);
-  assert.match(previewHtml, /const state =/);
-  assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
-  for (const [, script] of previewHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-    assert.doesNotThrow(() => new vm.Script(script!));
-  }
-  assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.match(previewHtml, new RegExp(`src="\\.\\/app\\.js\\?cap=${payload.previewCapability}"`));
+  assert.match(previewHtml, /src="\/preview-bridge\.js"/);
+  assert.doesNotMatch(previewHtml, /<script>[\s\S]*const state =/);
+  assert.match(
+    preview.headers.get("content-security-policy") ?? "",
+    new RegExp(`default-src 'none'; script-src ${server.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+  );
+  const unscopedScript = await fetch(`${server.url}/preview/proposed/app.js`);
+  assert.equal(unscopedScript.status, 403);
+  const generatedScript = await fetch(
+    `${server.url}/preview/proposed/app.js?cap=${payload.previewCapability}`,
+  );
+  assert.equal(generatedScript.status, 200);
+  assert.equal(generatedScript.headers.get("access-control-allow-origin"), "null");
+  const bridge = await fetch(`${server.url}/preview-bridge.js`);
+  assert.equal(bridge.status, 200);
+  const bridgeScript = await bridge.text();
+  assert.match(bridgeScript, /myelin-preview-state/);
+  assert.match(bridgeScript, /getTasks/);
+  assert.match(bridgeScript, /getTrace/);
+  assert.match(bridgeScript, /event\.source !== parent/);
+  assert.match(bridgeScript, /addEventListener\("load", postState/);
   const reviewScript = await script.text();
   assert.match(reviewScript, /myelin-highlight/);
   assert.match(reviewScript, /myelin-install-mock/);
   assert.match(reviewScript, /myelin-advance-mock/);
   assert.match(reviewScript, /Authority expansion requires explicit review/);
+});
+
+test("loads imported 0.6 projects from the explicit project root", async () => {
+  const source = path.join(root, "examples/product-dogfood/support-directory/app.myl");
+  const config = path.join(root, "examples/product-dogfood/support-directory/myelin.config.ts");
+  const review = await loadSemanticReview({
+    projectRoot: root,
+    baseSource: source,
+    proposedSource: source,
+    baseConfig: config,
+    proposedConfig: config,
+  });
+  assert.equal(review.base.preview.status, "ready");
+  assert.equal(review.proposed.preview.status, "ready");
+  assert.equal(review.changes.length, 0);
+  assert.ok([...review.base.documents.keys()].some((file) => file.endsWith("support-person.myl")));
 });
 
 async function loadExampleReview() {

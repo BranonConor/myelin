@@ -89,9 +89,11 @@ Every checker-approved 0.4 build also emits:
   await sites, policies, outcomes, and generated entities.
 
 `languageVersion: "0.5"` selects the RFC 0004 authored-intent identity and
-resolution-v2 foundation. Its approval and build path remains fail-closed.
+resolution-v2 foundation. Exact approval, preview, materialization, and atomic
+vanilla build acceptance are implemented. Legacy migration and protected-policy
+CI closure remain deferred.
 
-`languageVersion: "0.6"` currently adds RFC 0005 roadmap layers 2-5:
+`languageVersion: "0.6"` implements RFC 0005 roadmap layers 1-7:
 application- and component-local `information` blocks, the `information`,
 `remembered`, `temporary`, and `derived` categories, and closed nominal
 `status` metadata with canonical string case values, plus exact integration
@@ -104,10 +106,11 @@ safe bounded retry and unified timeout cancellation. Bounded `rules` lower
 exactly to synchronous or named-phase after invariants, always invariants, and
 action-header guards; product success/failure bindings remain branch-local
 closed typed values and cannot shadow source values or expose authority fields.
-Layer-6 tooling provides broad product before/after review and an explicit
+Layer-6 tooling provides product before/after review and an explicit
 analysis-first migration report. Migration does not mutate configuration or
 source, infer an authority profile/binding, or automatically apply ambiguous
-rewrites.
+rewrites. Layer 7 adds representative executable product applications and
+bounded authoring-conformance fixtures.
 
 ## Integration authority profiles and bindings
 
@@ -283,7 +286,7 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete v2 slices 1-4 example and migration guidance](resolution-v2-foundation.md).
+See the [current v2 foundation and exact-build guidance](resolution-v2-foundation.md).
 This opt-in enables authored-ID checking, bounded proposal generation and
 context/dependency inspection, offline producer/approval trust verification,
 and exact approved preview/materialization/build for the vanilla target.

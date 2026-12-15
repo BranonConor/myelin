@@ -1,9 +1,28 @@
 # Myelin tutorial: from an empty file to a running app
 
-This tutorial starts from a clean checkout and an empty `playground/` directory. It uses the current CLI reference engine, deterministic mock resolver, and vanilla target.
+This tutorial starts from a clean checkout and an empty `playground/`
+directory. It uses the current CLI reference engine, deterministic mock
+resolver, and vanilla target. It teaches the soft-intent lifecycle after the
+product-first workflow below; it is not the canonical 0.6 product vocabulary
+example.
 
-For a shorter product-review first step, run the
-[policy settings example](../examples/policy-settings/README.md).
+## 0. Start with product meaning and semantic review
+
+Before building from an empty file, run the 0.6
+[publishing-policy example](../examples/policy-settings/README.md):
+
+```bash
+npm install
+npm run policy:check
+npm run policy:build
+npm run policy:review
+```
+
+It demonstrates the preferred authoring surface: `information` for what the
+interface knows, `behavior` for what it does, and executable `rules` for what
+it guarantees. The local reviewer compares those product concepts and separate
+deterministic previews before generated JavaScript. The rest of this tutorial
+then shows how explicitly delegated soft visual intent becomes reviewed data.
 
 ## 1. Install and build the CLI
 

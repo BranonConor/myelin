@@ -7,18 +7,19 @@ import { loadSemanticReview } from "../src/review/model.js";
 test("policy review reports the actual guard and control change and previews both outcomes", async () => {
   const root = "examples/policy-settings/";
   const review = await loadSemanticReview({
+    projectRoot: process.cwd(),
     baseSource: `${root}base.myl`, proposedSource: `${root}proposed.myl`,
     baseConfig: `${root}myelin.config.ts`, proposedConfig: `${root}myelin.config.ts`,
   });
   assert.equal(review.base.preview.status, "ready");
   assert.equal(review.proposed.preview.status, "ready");
   assert.deepEqual(review.changes.map(({ category, title }) => [category, title]), [
-    ["product-rules", "cannot save unless guard"],
+    ["product-rules", "cannot savePolicy unless guard"],
     ["structure", "button save"],
-    ["invariants", "cannot save unless guard"],
+    ["invariants", "cannot savePolicy unless guard"],
   ]);
   const rule = review.changes[0]!;
-  assert.match(rule.summary, /cannot save unless manager and verified/);
+  assert.match(rule.summary, /cannot savePolicy unless ownerAssigned and reviewStatus = reviewed/);
   assert.ok(rule.baseMapping && rule.proposedMapping);
 
   function runtime(script: string) {
@@ -38,14 +39,20 @@ test("policy review reports the actual guard and control change and previews bot
   const base = runtime(review.base.previewFiles["app.js"]!);
   const proposed = runtime(review.proposed.previewFiles["app.js"]!);
   try {
-    base.runtime.invoke("save");
-    assert.equal(base.runtime.getState().saved, true);
-    proposed.runtime.invoke("save");
-    assert.equal(proposed.runtime.getState().saved, false);
+    base.runtime.invoke("savePolicy");
+    assert.equal(base.runtime.getState().saveStatus, "saved");
+    proposed.runtime.invoke("savePolicy");
+    assert.equal(proposed.runtime.getState().saveStatus, "unchanged");
     assert.ok(proposed.runtime.getTrace().some((event) => event.type === "transaction-skip"));
-    proposed.runtime.invoke("verify");
-    proposed.runtime.invoke("save");
-    assert.equal(proposed.runtime.getState().saved, true);
+    const saveButton = proposed.window.document.querySelector('[data-action="savePolicy"]');
+    assert.ok(saveButton);
+    assert.equal(saveButton.hasAttribute("disabled"), true);
+    proposed.runtime.invoke("reviewChange");
+    assert.equal(saveButton.hasAttribute("disabled"), false);
+    proposed.runtime.invoke("savePolicy");
+    assert.equal(proposed.runtime.getState().saveStatus, "saved");
+    proposed.runtime.invoke("resetReview");
+    assert.equal(proposed.runtime.getState().reviewStatus, "draft");
   } finally {
     base.window.close(); proposed.window.close();
   }

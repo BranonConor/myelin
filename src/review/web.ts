@@ -195,7 +195,8 @@ for (const side of ["base", "proposed"]) {
   document.querySelector("#" + side + "-preview-status").innerHTML =
     '<span class="status ' + (preview.status === "ready" ? "pass" : "fail") + '">' + escapeHtml(preview.status) + '</span> ' + escapeHtml(preview.reason);
   if (preview.status === "ready") {
-    document.querySelector(side === "base" ? "#base-preview" : "#preview").src = "/preview/" + side + "/index.html";
+    document.querySelector(side === "base" ? "#base-preview" : "#preview").src =
+      "/preview/" + side + "/index.html?cap=" + encodeURIComponent(review.previewCapability);
   }
 }
 
@@ -325,6 +326,9 @@ document.querySelector("#cancel-tasks").addEventListener("click", () => {
   document.querySelector("#preview").contentWindow.postMessage({ type: "myelin-cancel-tasks" }, "*");
 });
 addEventListener("message", (event) => {
+  const baseWindow = document.querySelector("#base-preview").contentWindow;
+  const proposedWindow = document.querySelector("#preview").contentWindow;
+  if (event.source !== baseWindow && event.source !== proposedWindow) return;
   if (event.data?.type === "myelin-mock-status") {
     document.querySelector("#mock-status").textContent = event.data.message;
     return;

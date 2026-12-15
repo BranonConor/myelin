@@ -1,51 +1,112 @@
-# Product principles and current boundary
+# Product principles
 
-Myelin is an experimental language for executable product intent. Its initial
-focus is stateful administrative interfaces, settings, forms, onboarding,
-dashboards and configuration. People and agents can contribute source and
-concrete choices; people review those inputs as version-controlled product
-intent. The compiler derives implementation, rather than asking a model to
-write it at build time.
+Myelin is a programming language for executable UI product intent. Its core
+promise is simple:
 
-- **Strict is enforceable, soft is discretionary.** Supported strict syntax
-  specifies behavior or checks; `feel` and `prefer` leave visual decisions
-  open for resolution. The current mock resolver produces concrete token values.
-- **Review inputs before compilation.** Source, resolution decisions and
-  configuration are inspectable. A current v1 lock is not evidence of independent
-  approval. V2 supports signed approval, exact preview and atomic vanilla
-  builds; protected-policy CI enforcement and legacy migration remain deferred.
-- **Determinism has inputs.** Identical source, resolved choices, compiler
-  version and build configuration produce the same output. Resolution may vary;
-  check and build do not call a model.
-- **Review product meaning, not invented intent.** Show changed rules,
-  behavior, capabilities and source locations where available. A reason is not
-  inferred from a diff; a reviewer must supply context and decide whether to
-  accept a proposal. Review does not itself enforce acceptance.
-- **Name the kind of evidence.** Static checks, runtime guards and invariants,
-  recorded requirements, and aspirations are different. Accessibility
-  declarations are not a WCAG proof. Browser-side guards are not server-side
-  authorization. Example adapters can be simulated, not real services.
+> Author and review what the product shows, knows or remembers, does, and
+> guarantees. Compile that intent deterministically to portable HTML, CSS, and
+> JavaScript.
 
-The local [policy settings example](../examples/policy-settings/README.md)
-shows a supported guard change and its limits. Existing components, integrations
-and tooling remain available; broader ecosystem and orchestration ambitions are
-not prerequisites for the initial product experience. See the
-[specification](specification.md) and [semantic review](semantic-review.md) for
-exact support and limitations.
+The primary users are product designers, product managers, design engineers,
+frontend engineers, and agents working inside a bounded language. Myelin should
+let them discuss a product change in product terms before implementation detail
+obscures it. Semantic review is the initial adoption wedge: a useful Myelin
+change should be easier to understand as a change in screens, information,
+actions, outcomes, and rules than as generated code churn.
 
-## Audit and next steps
+## Evaluation lens
 
-The current compiler covers typed local state, actions, guards, runtime
-invariants and a bounded 0.6 product vocabulary. The local reviewer compares
-source entities, rules, capabilities and locks and can run sandboxed previews.
-The marketing page is an editorial shell with a separate compiled Myelin
-reference, not a fully generated site. The larger capability and integration
-surface adds substantial setup; the dogfood service examples use mocks.
+Every language, tooling, example, and roadmap proposal should be judged in this
+order:
 
-This iteration starts with the local policy comparison, accurate review and
-clearer onboarding rather than replacing those features. Next priorities are
-more accessible product-level summaries, durable human decision context and
-review across complete project graphs. Current summaries do not infer intent
-or record acceptance; source-order rule identities can shift when rules are
-inserted. Protected-policy CI enforcement, production integrations and broader
-ecosystem orchestration remain deferred, not implied by the demo.
+1. **Does ordinary source read like the product?** Prefer product concepts over
+   transport, framework, task, permission, or compiler vocabulary.
+2. **Can a product reviewer understand the change?** Review should lead with
+   visible behavior and guarantees, then expose lower-level evidence when
+   needed.
+3. **Is the meaning executable and bounded?** Product wording must lower to one
+   typed, deterministic contract. Myelin is not a prose prompt.
+4. **Does vanilla output remain high quality and portable?** The reference
+   compiler emits ordinary HTML, CSS, and JavaScript with no required framework
+   runtime and no generated-file authoring.
+5. **Can agents help without becoming the compiler?** Agents may author bounded
+   `.myl` source and propose explicitly delegated soft choices. `check` and
+   `build` do not call a model.
+6. **Does engineering rigor serve the product?** Type checking, capabilities,
+   provenance, approval, exact build binding, conformance, and sandboxing are
+   enabling infrastructure. They protect readable product intent; they are not
+   the public personality of the language.
+
+## Product rules
+
+- **Product meaning is the primary source surface.** Ordinary source describes
+  semantic structure, information, remembered preferences, temporary
+  interaction values, visible status, actions, outcomes, and executable rules.
+- **Strict is enforceable; soft is deliberate discretion.** Strict syntax has
+  deterministic checking or compilation semantics. `feel` and `prefer` delegate
+  bounded creative choices that must become reviewable data before a normal
+  build.
+- **Review before implementation detail.** Semantic review shows product
+  changes, source locations, exact authority changes, and deterministic
+  before/after previews. It must not invent a rationale or treat review as
+  acceptance.
+- **Determinism names all inputs.** Source, accepted resolution data,
+  configuration, compiler/backend identity, and target inputs determine output.
+  Resolution may be probabilistic; compilation is not.
+- **Integrations stay at the boundary.** Product source names small typed
+  abilities and their visible outcomes. Providers, URLs, credentials, SDKs,
+  adapters, and exact grants remain trusted project setup.
+- **Evidence is labeled honestly.** Static checks, runtime guards, executable
+  invariants, recorded requirements, signed approval, and aspirations are
+  different evidence. Accessibility declarations are not a WCAG proof.
+  Browser-side rules are not server authorization. Mock integrations are not
+  production services.
+- **Framework compatibility is secondary.** Vanilla web output defines the
+  reference behavior. A future adapter is useful only if it preserves that
+  behavior; framework breadth is not a product milestone by itself.
+
+## Current boundary
+
+Current language versions include typed values and actions, components and
+modules, structured asynchronous effects, product information and statuses,
+integration declarations, bounded product operations, and executable product
+rules. The local reviewer compares complete project semantics where supported
+and runs separate sandboxed base/proposed previews. Three 0.6 dogfood
+applications, project-aware tooling, agent-authoring fixtures, and the
+resolution-v2 approval/exact-build foundation are shipped.
+
+The current v1 lock remains a reviewable input without independent approval.
+Resolution v2 can verify producer and independent approval evidence and bind
+exact preview and vanilla build inputs. Legacy migration and protected-policy
+CI closure are not on `main`; PR #65 remains separate and must not be implied by
+examples or marketing.
+
+The deployed website at `/myelin/` is hand-authored in `site/src`. The compiled
+`site/app.myl` output is only a semantic companion; it is not the production
+site and must never be presented as one. Production integrations still require
+trusted host implementation and setup. The policy-settings example is
+intentionally local: its guards are product behavior, not authorization.
+
+## Bounded next implementation sequence
+
+1. **Myelin Compiles Myelin:** keep the handcrafted production site at
+   `/myelin/` as the oracle and build a generated `/myelin-compiled/` candidate
+   entirely from Myelin source. Close concrete language/backend gaps until the
+   candidate reaches independently verified visual, semantic, interaction,
+   responsive, accessibility, lifecycle, and deterministic-output parity.
+2. Make 0.6 product vocabulary the default path through the tutorial, examples,
+   editor help, and semantic review.
+3. Improve product-level semantic summaries, stable rule identity, review
+   decision context, and complete graph navigation before expanding low-level
+   machinery.
+4. Grow representative applications and measure designer/PM comprehension and
+   agent authoring quality against canonical source.
+5. Add visual editing only as another editor for `.myl`, never as a second
+   product model.
+6. Continue accessibility, conformance, approval, and release hardening where
+   they directly protect authoring, review, and shipping.
+
+Avoid an uncontrolled syntax rewrite. Existing 0.2-0.6 semantics, exact build
+binding, capabilities, approvals, tooling, conformance, and shipped dogfood
+remain supported while ordinary authoring progressively moves toward the
+product-native surface.

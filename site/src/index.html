@@ -22,7 +22,7 @@
     <nav aria-label="Primary">
       <a href="#language">Language</a>
       <a href="#review">Review</a>
-      <a href="#boundary">Permissions</a>
+      <a href="#boundary">Boundaries</a>
       <a class="nav-github" href="https://github.com/BranonConor/myelin">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -34,7 +34,7 @@
         Myelin <span aria-hidden="true">/</span> Experimental language for executable product intent
       </div>
       <h1 id="hero-title" data-reveal><span>Program the intent.</span><br><em>Compile the implementation.</em></h1>
-      <p class="hero-lede" data-reveal>People and agents contribute readable product intent. Review the decisions, then compile stateful interfaces to portable HTML, CSS, and JavaScript—no React or framework runtime required.</p>
+      <p class="hero-lede" data-reveal>Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required.</p>
       <div class="hero-actions" data-reveal>
         <a class="button button-light" href="#review">See how it works <span aria-hidden="true">↓</span></a>
         <a class="button button-ghost" href="#language">Explore the language <span aria-hidden="true">↗</span></a>
@@ -66,8 +66,8 @@
         <h2 id="conduction-title" data-reveal>Between a prompt<br>and a program.</h2>
       </div>
       <ol class="path-list">
-        <li data-reveal><span class="path-number">01</span><div><h3>Natural language describes wants</h3><p>Write the screens, state, actions, rules, and accessibility requirements in readable <code>.myl</code>.</p></div><b>You write it</b></li>
-        <li data-reveal><span class="path-number">02</span><div><h3>Myelin defines product behavior</h3><p>Strict source defines supported structure and rules; soft intent leaves visual choices open for resolution.</p></div><b>AI proposes</b></li>
+        <li data-reveal><span class="path-number">01</span><div><h3>Write the product in product terms</h3><p>Describe screens, information, actions, outcomes, rules, and accessibility requirements in readable <code>.myl</code>.</p></div><b>People or agents author</b></li>
+        <li data-reveal><span class="path-number">02</span><div><h3>Keep judgment bounded</h3><p>Strict source defines supported behavior; soft intent leaves only deliberate creative choices open for resolution.</p></div><b>AI may propose</b></li>
         <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>Inspect values and rationale in the current v1 prototype lock; it does not verify independent approval. V2 supports signed approval and exact build binding.</p></div><b>You review</b></li>
         <li data-reveal><span class="path-number">04</span><div><h3>Implementation executes how</h3><p>The compiler uses source plus the checked-in resolution lock. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
         <li data-reveal><span class="path-number">05</span><div><h3>Ship standard web files</h3><p>Get portable HTML, CSS, JavaScript, manifests, and source maps you can inspect and host anywhere.</p></div><b>Ready to audit</b></li>
@@ -87,18 +87,18 @@
       </div>
       <div class="code-window" data-reveal>
         <div class="code-chrome"><span></span><span>proposed.myl</span><span>Myelin 0.6</span></div>
-        <pre aria-label="Myelin source example"><code><span class="kw">app</span> <span class="str">"Policy settings"</span>
+        <pre aria-label="Myelin source example"><code><span class="kw">app</span> <span class="str">"Publishing policy"</span>
   <span class="strict-token">information</span>
-    manager: information boolean = <span class="num">true</span>
-    verified: information boolean = <span class="num">false</span>
-    saved: information boolean = <span class="num">false</span>
+    ownerAssigned: information boolean = <span class="num">true</span>
+    reviewStatus: status ReviewStatus = draft | reviewed
+    saveStatus: status SaveStatus = unchanged | saved
 
   <span class="strict-token">behavior</span>
-    action save
-      set saved = <span class="num">true</span>
+    action savePolicy
+      set saveStatus = saved
 
   <span class="strict-token">rules</span>
-    cannot save unless manager and verified</code></pre>
+    cannot savePolicy unless ownerAssigned and reviewStatus = reviewed</code></pre>
         <div class="code-caption"><span>Excerpt from the policy example</span><span>Local guard, not authorization</span></div>
       </div>
     </section>
@@ -136,7 +136,7 @@
       <div class="section-heading section-shell">
         <p class="section-index">05 / DIFF</p>
         <h2 id="review-title" data-reveal>Review the decision,<br>not the code churn.</h2>
-        <p data-reveal>A local policy proposal adds a verification step before saving. The rationale below is author-supplied; the review tool does not infer why.</p>
+        <p data-reveal>A local publishing-policy proposal requires a review step before saving. The rationale below is author-supplied; the review tool does not infer why.</p>
       </div>
       <div class="code-window review-console" data-review-mode="semantic" data-reveal>
         <div class="code-chrome review-toolbar">
@@ -148,18 +148,18 @@
         </div>
         <div class="review-body">
           <div class="diff semantic-diff" role="tabpanel">
-            <p class="removed"><span class="line">−</span><span>cannot save unless manager</span></p>
-            <p class="added"><span class="line">+</span><span>cannot save unless manager and verified</span></p>
+            <p class="removed"><span class="line">−</span><span>cannot savePolicy unless ownerAssigned</span></p>
+            <p class="added"><span class="line">+</span><span>cannot savePolicy unless ownerAssigned and reviewStatus = reviewed</span></p>
             <div class="review-verdict">
               <span class="diamond" aria-hidden="true"></span>
-              <div><strong>Save now requires verification</strong><p>The local Save action is skipped until verification. The Save button is also disabled. The proposed reason: add a confirmation step.</p></div>
+              <div><strong>Save now requires review</strong><p>The local Save action is skipped until the change is marked reviewed. The Save button uses the same predicate. The proposed reason: require review before publishing policy.</p></div>
               <span class="verdict-tag">Pending review</span>
             </div>
           </div>
           <div class="diff generated-diff" role="tabpanel" hidden>
-            <p><span class="line">1</span><span>button save "Save settings"</span></p>
-            <p class="removed"><span class="line">−</span><span>disabled = not manager</span></p>
-            <p class="added"><span class="line">+</span><span>disabled = not (manager and verified)</span></p>
+            <p><span class="line">1</span><span>button save "Save policy"</span></p>
+            <p class="removed"><span class="line">−</span><span>disabled = not ownerAssigned</span></p>
+            <p class="added"><span class="line">+</span><span>disabled = not (ownerAssigned and reviewStatus == "reviewed")</span></p>
             <div class="review-verdict generated">
               <span class="diamond" aria-hidden="true"></span>
               <div><strong>A visible control changes too</strong><p>These are excerpts from the actual source comparison, not a server-side policy. Open the example to run the real reviewer.</p><a href="https://github.com/BranonConor/myelin/tree/main/examples/policy-settings">Explore the example ↗</a></div>
@@ -176,13 +176,13 @@
         <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit orbit-three"></span>
       </div>
       <div class="boundary-copy">
-        <p class="section-index">06 / TRUSTED BOUNDARY</p>
-        <h2 id="boundary-title" data-reveal>Creative by design.<br>Deterministic by construction.</h2>
+        <p class="section-index">06 / BOUNDARIES</p>
+        <h2 id="boundary-title" data-reveal>Portable output.<br>Explicit boundaries.</h2>
         <p data-reveal>Compilation calls no model. Identical source, resolved choices, compiler version, and build configuration produce identical output. Resolution can vary; inspect its concrete inputs. Client-side checks are not server authorization.</p>
         <dl class="authority-list" data-reveal>
           <div><dt>Input</dt><dd>Source and resolved choices</dd></div>
           <div><dt>Build</dt><dd>No model call</dd></div>
-          <div><dt>Boundary</dt><dd>Trusted setup for external access</dd></div>
+          <div><dt>Integrations</dt><dd>Trusted setup owns providers and exact access</dd></div>
           <div><dt>Approval</dt><dd>Not independently verified by v1 locks</dd></div>
         </dl>
         <a class="text-link" href="https://github.com/BranonConor/myelin/tree/main/examples/capability-workbench">Explore implementation boundaries <span aria-hidden="true">↗</span></a>
@@ -191,31 +191,31 @@
 
     <section class="dogfood-section" aria-labelledby="dogfood-title">
       <div class="dogfood-intro" data-reveal>
-        <p class="section-index">07 / BUILT IN MYELIN</p>
-        <h2 id="dogfood-title">This website<br>explains itself.</h2>
-        <p>A Myelin semantic reference lives in <code>site/app.myl</code>. This editorial shell and contour renderer are hand-authored; the compiled reference is separate.</p>
+        <p class="section-index">07 / CURRENT BOUNDARY</p>
+        <h2 id="dogfood-title">This site is not<br>compiled by Myelin.</h2>
+        <p>The deployed site is hand-authored under <code>site/src</code>. <code>site/app.myl</code> compiles only the separate semantic companion below. The next milestone, <strong>Myelin Compiles Myelin</strong>, will add a generated <code>/myelin-compiled/</code> candidate and measure it against this handcrafted oracle.</p>
         <div class="dogfood-actions">
-          <a class="button button-light" href="https://github.com/BranonConor/myelin/blob/main/site/app.myl">Read the full source <span aria-hidden="true">↗</span></a>
-          <a class="button button-ghost" href="./myelin-reference/">View compiled reference <span aria-hidden="true">↗</span></a>
+          <a class="button button-light" href="https://github.com/BranonConor/myelin/tree/main/site/src">Read handcrafted production source <span aria-hidden="true">↗</span></a>
+          <a class="button button-ghost" href="./myelin-reference/">View semantic companion <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div class="code-window source-workspace" data-reveal>
-        <div class="code-chrome"><span>Current source</span><span>site/app.myl</span><span>Myelin 0.4</span></div>
-        <pre aria-label="The Myelin source for this website"><code><span class="source-line" id="source-hero"><i>1</i><b class="kw">app</b> <span class="str">"Myelin — Executable product intent"</span></span>
+        <div class="code-chrome"><span>Semantic companion</span><span>site/app.myl</span><span>Myelin 0.6</span></div>
+        <pre aria-label="The Myelin semantic companion for this website"><code><span class="source-line" id="source-hero"><i>1</i><b class="kw">app</b> <span class="str">"Myelin — Executable product intent"</span></span>
 <span class="source-line"><i>2</i>  <b class="strict-token">structure</b></span>
 <span class="source-line"><i>3</i>    screen home</span>
 <span class="source-line"><i>4</i>      section hero</span>
 <span class="source-line"><i>5</i>        heading title <span class="str">"Program the intent. Compile the implementation."</span> level <span class="num">1</span></span>
 <span class="source-line source-ellipsis"><i>⋮</i></span>
-<span class="source-line" id="source-dogfood"><i>30</i>      section dogfood</span>
-<span class="source-line"><i>31</i>        heading dogfoodTitle <span class="str">"This website explains itself in Myelin."</span> level <span class="num">2</span></span>
-<span class="source-line"><i>32</i>        text dogfoodIntro <span class="str">"Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."</span></span>
+<span class="source-line" id="source-dogfood"><i>35</i>      section companion</span>
+<span class="source-line"><i>36</i>        heading companionTitle <span class="str">"This is a semantic companion, not the production site."</span> level <span class="num">2</span></span>
+<span class="source-line"><i>37</i>        text companionIntro <span class="str">"The deployed site is hand-authored under site/src. site/app.myl compiles a separate bounded reference that exposes current language gaps honestly."</span></span>
 <span class="source-line source-ellipsis"><i>⋮</i></span>
-<span class="source-line" id="source-design"><i>58</i>  <b class="strict-token">design</b></span>
-<span class="source-line"><i>59</i>    token color.background = <span class="str">"#08080A"</span></span>
-<span class="source-line"><i>60</i>    token color.surface = <span class="str">"#111114"</span></span>
-<span class="source-line"><i>61</i>    token color.text = <span class="str">"#F5F5F2"</span></span></code></pre>
-        <div class="code-caption"><span>Readable product source</span><span>Current implemented syntax</span></div>
+<span class="source-line" id="source-design"><i>64</i>  <b class="strict-token">design</b></span>
+<span class="source-line"><i>65</i>    token color.background = <span class="str">"#08080A"</span></span>
+<span class="source-line"><i>66</i>    token color.surface = <span class="str">"#111114"</span></span>
+<span class="source-line"><i>67</i>    token color.text = <span class="str">"#F5F5F2"</span></span></code></pre>
+        <div class="code-caption"><span>Bounded semantic companion</span><span>Current implemented syntax · not production source</span></div>
         <div class="compile-output" aria-label="Myelin compilation output">
           <div class="compile-stage">
             <span>Source</span>

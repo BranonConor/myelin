@@ -10,7 +10,7 @@ async effects and typed capabilities
 
 ## 1. Summary
 
-This RFC proposes a canonical product-facing surface for Myelin. It does not
+This RFC defines the canonical product-facing surface for Myelin. It does not
 change the deterministic runtime model or weaken the capability boundary. It
 adds bounded, typed product vocabulary that lowers exactly to current strict
 state, expression, action-guard, invariant, task, outcome, and capability

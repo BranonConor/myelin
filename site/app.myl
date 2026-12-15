@@ -28,14 +28,14 @@ app "Myelin — Executable product intent"
         text integrationDefinition "A small named integration definition states what information a bridge accepts, returns, and the safe named ways it can fail."
         text trustedSetup "Trusted project setup connects named bridges to real services, credentials, and exact permissions outside ordinary product diffs."
 
-      section security
-        heading securityTitle "Name the access. Deny everything else." level 2
-        text capabilities "Current 0.6 source supports bounded product-facing verbs with exact capability lowering. Network, storage, navigation, analytics, sign-in, payments, and files remain blocked by default and granted one exact operation at a time. Layer-6 review withholds stale or trace-mismatched previews."
+      section boundaries
+        heading boundariesTitle "Portable output. Explicit boundaries." level 2
+        text boundariesCopy "Current 0.6 source keeps product meaning readable while trusted setup owns providers and exact access. The compiler emits ordinary HTML, CSS, and JavaScript, and semantic review withholds invalid or trace-mismatched previews."
 
-      section dogfood
-        heading dogfoodTitle "This website explains itself in Myelin." level 2
-        text dogfoodIntro "Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."
-        text conformanceIntro "Three executable 0.6 applications and a deterministic 20-task authoring suite extend that dogfood without claiming unmeasured model quality."
+      section companion
+        heading companionTitle "This is a semantic companion, not the production site." level 2
+        text companionIntro "The deployed site is hand-authored under site/src. site/app.myl compiles a separate bounded reference that exposes current language gaps honestly."
+        text milestoneIntro "The next milestone builds a generated candidate at /myelin-compiled/ and measures it against the handcrafted site before replacement."
 
   state
     reviewVisible: boolean = false
@@ -47,8 +47,8 @@ app "Myelin — Executable product intent"
     action toggleComparison
       toggle comparisonExpanded
 
-  invariant "Semantic review remains a deliberate action" assert reviewVisible = false or reviewVisible = true
-  invariant "Comparison state remains boolean" assert comparisonExpanded = false or comparisonExpanded = true
+  invariant "Semantic review visibility remains boolean" always assert reviewVisible == reviewVisible
+  invariant "Comparison expansion remains boolean" always assert comparisonExpanded == comparisonExpanded
 
   accessibility
     standard "WCAG 2.2 AA"

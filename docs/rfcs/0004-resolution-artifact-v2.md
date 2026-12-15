@@ -1,10 +1,10 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slices 1-4 implemented, M4 incomplete
+**Status:** Accepted; layers through 8b implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
-**Implementation:** [Slice 1 contract and limitations](../resolution-v2-foundation.md).
+**Implementation:** [Current contract and limitations](../resolution-v2-foundation.md).
 Closed wire schemas, canonical hashes/vectors, source graph profile,
 authored-ID authoring/indexing, context retention, trust, exact-input approval,
 preview/materialization/build acceptance, output inventories, atomic
@@ -17,13 +17,11 @@ policy CI/conformance closure remain deferred to layer 8c.
 
 ## 1. Decision and status
 
-This RFC specifies the trust contract required before implementing resolution
-artifact v2. Merge records acceptance of this design under
-[governance](../governance.md#5-rfc-process), not implementation or stabilization.
-Only the slice-1 clauses listed in the implementation note above are Current
-as experimental foundations. Other schemas describe future protocol data,
-not implemented trust guarantees; later workflows and acceptance remain
-**Proposed**. No CLI command acquires guarantees by documentation alone.
+This RFC specifies the resolution-v2 trust and exact-build contract. The
+implemented clauses listed above are Current experimental foundations under
+[governance](../governance.md#5-rfc-process). Legacy migration and protected
+policy CI/conformance closure remain Proposed until layer 8c lands. No CLI
+command acquires guarantees by documentation alone.
 
 The [staged-resolution specification](../specification.md#9-soft-intent-and-staged-resolution)
 remains authoritative: elaboration proposes bounded data, independent approval

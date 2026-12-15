@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { appCss, appHtml, appScript } from "./web.js";
@@ -12,14 +13,25 @@ export async function startReviewServer(
   review: SemanticReview,
   options: { host?: string; port?: number } = {},
 ): Promise<ReviewServer> {
+  const previewCapability = randomBytes(24).toString("base64url");
+  let previewScriptOrigin = "";
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     const route = url.pathname;
     if (route === "/") return send(response, 200, "text/html; charset=utf-8", appHtml);
     if (route === "/review.css") return send(response, 200, "text/css; charset=utf-8", appCss);
     if (route === "/review.js") return send(response, 200, "text/javascript; charset=utf-8", appScript);
+    if (route === "/preview-bridge.js") {
+      return send(response, 200, "text/javascript; charset=utf-8", previewBridgeScript);
+    }
     if (route === "/api/review") {
-      return send(response, 200, "application/json; charset=utf-8", `${JSON.stringify(publicReview(review))}\n`);
+      response.setHeader("Cache-Control", "no-store");
+      return send(
+        response,
+        200,
+        "application/json; charset=utf-8",
+        `${JSON.stringify(publicReview(review, previewCapability))}\n`,
+      );
     }
     const preview = /^\/preview\/(base|proposed)\/(.+)$/.exec(route);
     if (preview) {
@@ -27,12 +39,19 @@ export async function startReviewServer(
       const file = side.previewFiles[preview[2]!];
       if (file === undefined) return send(response, 404, "text/plain; charset=utf-8", "Not found\n");
       const content = preview[2] === "index.html"
-        ? injectPreviewBridge(file, side.previewFiles["app.js"] ?? "")
+        ? injectPreviewBridge(file, previewCapability)
         : file;
       response.setHeader(
         "Content-Security-Policy",
-        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'",
+        `default-src 'none'; script-src ${previewScriptOrigin}; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'`,
       );
+      if (preview[2]!.endsWith(".js")) {
+        if (url.searchParams.get("cap") !== previewCapability) {
+          return send(response, 403, "text/plain; charset=utf-8", "Forbidden\n");
+        }
+        response.setHeader("Access-Control-Allow-Origin", "null");
+        response.setHeader("Cache-Control", "no-store");
+      }
       return send(response, 200, contentType(preview[2]!), content);
     }
     return send(response, 404, "text/plain; charset=utf-8", "Not found\n");
@@ -44,23 +63,26 @@ export async function startReviewServer(
     server.listen(options.port ?? 0, host, resolve);
   });
   const address = server.address() as AddressInfo;
+  previewScriptOrigin = `http://${host}:${address.port}`;
   return {
     url: `http://${host}:${address.port}`,
     close: () => closeServer(server),
   };
 }
 
-function publicReview(review: SemanticReview): SemanticReview {
+function publicReview(
+  review: SemanticReview,
+  previewCapability: string,
+): SemanticReview & { previewCapability: string } {
   return {
     ...review,
+    previewCapability,
     base: { ...review.base, previewFiles: {} },
     proposed: { ...review.proposed, previewFiles: {} },
   };
 }
 
-function injectPreviewBridge(html: string, appScript: string): string {
-  const inlineApp = `<script>${appScript.replace(/<\/script/gi, "<\\/script")}</script>`;
-  const bridge = `<script>
+const previewBridgeScript = `
 const postState = () => parent.postMessage({
   type: "myelin-preview-state",
   state: JSON.stringify({
@@ -70,6 +92,7 @@ const postState = () => parent.postMessage({
   })
 }, "*");
 addEventListener("message", (event) => {
+  if (event.source !== parent) return;
   const message = event.data || {};
   if (message.type === "myelin-highlight") {
     document.querySelectorAll("[data-myelin-highlight]").forEach((node) => {
@@ -108,11 +131,20 @@ addEventListener("message", (event) => {
   }
 });
 addEventListener("click", () => setTimeout(postState));
+addEventListener("load", postState, { once: true });
 setTimeout(postState);
-</script>`;
-  return html
-    .replace(/<script[^>]+src="\.\/app\.js"><\/script>/, inlineApp)
-    .replace("</body>", `${bridge}\n</body>`);
+`;
+
+function injectPreviewBridge(html: string, previewCapability: string): string {
+  const capability = encodeURIComponent(previewCapability);
+  const protectedScripts = html.replace(
+    /(<script\b[^>]*\bsrc=")([^"]+\.js)("[^>]*>)/g,
+    `$1$2?cap=${capability}$3`,
+  );
+  return protectedScripts.replace(
+    "</body>",
+    `<script src="/preview-bridge.js"></script>\n</body>`,
+  );
 }
 
 function send(
