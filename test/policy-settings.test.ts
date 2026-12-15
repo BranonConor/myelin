@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { Window } from "happy-dom";
@@ -11,6 +12,7 @@ test("policy review reports the actual guard and control change and previews bot
     baseSource: `${root}base.myl`, proposedSource: `${root}proposed.myl`,
     baseConfig: `${root}myelin.config.ts`, proposedConfig: `${root}myelin.config.ts`,
   });
+
   assert.equal(review.base.preview.status, "ready");
   assert.equal(review.proposed.preview.status, "ready");
   assert.deepEqual(review.changes.map(({ category, title }) => [category, title]), [
@@ -55,5 +57,12 @@ test("policy review reports the actual guard and control change and previews bot
     assert.equal(proposed.runtime.getState().reviewStatus, "draft");
   } finally {
     base.window.close(); proposed.window.close();
+  }
+});
+
+test("the published package includes the policy-settings flagship", async () => {
+  const packageJson = JSON.parse(await readFile("package.json", "utf8")) as { files: string[] };
+  for (const file of ["README.md", "base.myl", "myelin.config.ts", "proposed.myl"]) {
+    assert.ok(packageJson.files.includes(`examples/policy-settings/${file}`));
   }
 });

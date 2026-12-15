@@ -38,6 +38,7 @@
       "async-effects",
       "behavior",
       "capabilities",
+      "components",
       "composition",
       "integrations",
       "invariants",

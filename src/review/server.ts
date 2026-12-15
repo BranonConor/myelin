@@ -13,15 +13,25 @@ export async function startReviewServer(
   review: SemanticReview,
   options: { host?: string; port?: number } = {},
 ): Promise<ReviewServer> {
-  const previewCapability = randomBytes(24).toString("base64url");
+  const serverCapability = randomBytes(24).toString("base64url");
+  const capabilityPrefix = `/${serverCapability}`;
   let previewScriptOrigin = "";
+  let allowedHost = "";
   const server = createServer((request, response) => {
-    const url = new URL(request.url ?? "/", "http://localhost");
-    const route = url.pathname;
+    if (request.headers.host !== allowedHost) {
+      return send(response, 421, "text/plain; charset=utf-8", "Misdirected request\n");
+    }
+    const url = new URL(request.url ?? "/", `http://${allowedHost}`);
+    if (url.pathname !== capabilityPrefix && !url.pathname.startsWith(`${capabilityPrefix}/`)) {
+      return send(response, 404, "text/plain; charset=utf-8", "Not found\n");
+    }
+    const route = url.pathname.slice(capabilityPrefix.length) || "/";
     if (route === "/") return send(response, 200, "text/html; charset=utf-8", appHtml);
     if (route === "/review.css") return send(response, 200, "text/css; charset=utf-8", appCss);
     if (route === "/review.js") return send(response, 200, "text/javascript; charset=utf-8", appScript);
     if (route === "/preview-bridge.js") {
+      response.setHeader("Access-Control-Allow-Origin", "null");
+      response.setHeader("Cache-Control", "no-store");
       return send(response, 200, "text/javascript; charset=utf-8", previewBridgeScript);
     }
     if (route === "/api/review") {
@@ -30,7 +40,7 @@ export async function startReviewServer(
         response,
         200,
         "application/json; charset=utf-8",
-        `${JSON.stringify(publicReview(review, previewCapability))}\n`,
+        `${JSON.stringify(publicReview(review))}\n`,
       );
     }
     const preview = /^\/preview\/(base|proposed)\/(.+)$/.exec(route);
@@ -39,17 +49,16 @@ export async function startReviewServer(
       const file = side.previewFiles[preview[2]!];
       if (file === undefined) return send(response, 404, "text/plain; charset=utf-8", "Not found\n");
       const content = preview[2] === "index.html"
-        ? injectPreviewBridge(file, previewCapability)
+        ? injectPreviewBridge(file)
         : file;
       response.setHeader(
         "Content-Security-Policy",
         `default-src 'none'; script-src ${previewScriptOrigin}; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'`,
       );
       if (preview[2]!.endsWith(".js")) {
-        if (url.searchParams.get("cap") !== previewCapability) {
-          return send(response, 403, "text/plain; charset=utf-8", "Forbidden\n");
-        }
         response.setHeader("Access-Control-Allow-Origin", "null");
+      }
+      if (preview[2] === "index.html" || preview[2]!.endsWith(".js")) {
         response.setHeader("Cache-Control", "no-store");
       }
       return send(response, 200, contentType(preview[2]!), content);
@@ -58,27 +67,28 @@ export async function startReviewServer(
   });
 
   const host = options.host ?? "127.0.0.1";
+  if (host !== "127.0.0.1" && host !== "::1") {
+    throw new Error("Semantic review must bind to an explicit loopback address.");
+  }
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(options.port ?? 0, host, resolve);
   });
   const address = server.address() as AddressInfo;
-  previewScriptOrigin = `http://${host}:${address.port}`;
+  const urlHost = host === "::1" ? "[::1]" : host;
+  allowedHost = `${urlHost}:${address.port}`;
+  previewScriptOrigin = `http://${allowedHost}`;
   return {
-    url: `http://${host}:${address.port}`,
+    url: `${previewScriptOrigin}${capabilityPrefix}/`,
     close: () => closeServer(server),
   };
 }
 
-function publicReview(
-  review: SemanticReview,
-  previewCapability: string,
-): SemanticReview & { previewCapability: string } {
+function publicReview(review: SemanticReview) {
   return {
     ...review,
-    previewCapability,
-    base: { ...review.base, previewFiles: {} },
-    proposed: { ...review.proposed, previewFiles: {} },
+    base: { ...review.base, sources: Object.fromEntries(review.base.sources), previewFiles: {} },
+    proposed: { ...review.proposed, sources: Object.fromEntries(review.proposed.sources), previewFiles: {} },
   };
 }
 
@@ -135,15 +145,10 @@ addEventListener("load", postState, { once: true });
 setTimeout(postState);
 `;
 
-function injectPreviewBridge(html: string, previewCapability: string): string {
-  const capability = encodeURIComponent(previewCapability);
-  const protectedScripts = html.replace(
-    /(<script\b[^>]*\bsrc=")([^"]+\.js)("[^>]*>)/g,
-    `$1$2?cap=${capability}$3`,
-  );
-  return protectedScripts.replace(
+function injectPreviewBridge(html: string): string {
+  return html.replace(
     "</body>",
-    `<script src="/preview-bridge.js"></script>\n</body>`,
+    `<script src="../../preview-bridge.js"></script>\n</body>`,
   );
 }
 

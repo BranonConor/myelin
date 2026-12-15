@@ -1,6 +1,6 @@
 app "Publishing policy"
   information
-    changeSummary: temporary string = "Require an owner before publishing"
+    changeSummary: temporary string = "Require review before publishing policy"
     ownerAssigned: information boolean = true
     reviewStatus: status ReviewStatus = draft | reviewed
     saveStatus: status SaveStatus = unchanged | saved

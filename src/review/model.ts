@@ -109,6 +109,7 @@ export interface ReviewSide {
   label: string;
   sourceFile: string;
   source: string;
+  sources: ReadonlyMap<string, string>;
   document: MyelinDocument;
   documents: ReadonlyMap<string, MyelinDocument>;
   lock?: ResolutionLock;
@@ -237,6 +238,7 @@ export interface ReviewTextInputs {
     configFile?: string;
     proposalContextCurrent?: boolean;
     project?: MyelinProject;
+    sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
   };
   proposed: {
@@ -247,6 +249,7 @@ export interface ReviewTextInputs {
     configFile?: string;
     proposalContextCurrent?: boolean;
     project?: MyelinProject;
+    sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
   };
 }
@@ -262,8 +265,8 @@ interface Entity {
 
 interface GeneratedManifest {
   semantics: {
-    invariants: { mode: "declarative-only" | "enforced" };
-    behaviorGuards: "unsupported" | "enforced";
+    invariants?: { mode: "declarative-only" | "enforced" };
+    behaviorGuards?: "unsupported" | "enforced";
     asyncRuntime?: {
       tasks: string;
       adapters: string;
@@ -342,9 +345,18 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
   const projectFor = async (sourceFile: string, config: MyelinConfig | undefined, configFile: string | undefined) => {
     const root = explicitProjectRoot
       ?? (configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile)));
-    return loadProject(path.relative(root, path.resolve(sourceFile)), root, config?.languageVersion ?? "0.1");
+    const project = await loadProject(
+      path.relative(root, path.resolve(sourceFile)),
+      root,
+      config?.languageVersion ?? "0.1",
+    );
+    const sources = new Map(await Promise.all([...project.documents.keys()].map(async (modulePath) => [
+      modulePath,
+      await readFile(path.resolve(root, modulePath), "utf8"),
+    ] as const)));
+    return { project, sources };
   };
-  const [baseInspection, proposedInspection, baseProject, proposedProject] = await Promise.all([
+  const [baseInspection, proposedInspection, baseLoaded, proposedLoaded] = await Promise.all([
     inspectSide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
     inspectSide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
     projectFor(inputs.baseSource, baseConfig, inputs.baseConfig),
@@ -358,7 +370,8 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       config: baseConfig,
       configFile: inputs.baseConfig,
       proposalContextCurrent: baseInspection?.contextValid === true,
-      project: baseProject,
+      project: baseLoaded.project,
+      sources: baseLoaded.sources,
       resolutionAuthorization: baseInspection?.authorization ?? undefined,
     },
     proposed: {
@@ -368,7 +381,8 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       config: proposedConfig,
       configFile: inputs.proposedConfig,
       proposalContextCurrent: proposedInspection?.contextValid === true,
-      project: proposedProject,
+      project: proposedLoaded.project,
+      sources: proposedLoaded.sources,
       resolutionAuthorization: proposedInspection?.authorization ?? undefined,
     },
   });
@@ -409,6 +423,7 @@ function createSide(
   }
   const document = input.project?.entry ?? parsed.document;
   const documents = input.project?.documents ?? new Map([[portableSourceName(input.sourceFile), document]]);
+  const sources = input.sources ?? new Map([[portableSourceName(input.sourceFile), input.source]]);
   const artifact = input.lock ? validateResolutionArtifact(input.lock) : undefined;
   const lock = artifact && "lockVersion" in artifact ? artifact : undefined;
   const proposal = artifact && "artifactVersion" in artifact ? artifact : undefined;
@@ -421,7 +436,7 @@ function createSide(
   if (proposal || languageVersion === "0.5") {
     const authorization = input.resolutionAuthorization;
     return {
-      label, sourceFile: portableSourceName(input.sourceFile), source: input.source, document, documents, proposal,
+      label, sourceFile: portableSourceName(input.sourceFile), source: input.source, sources, document, documents, proposal,
       lockReview: {
         present: Boolean(artifact), artifactVersion: proposal ? 2 : lock ? 1 : null,
         stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
@@ -529,6 +544,7 @@ function createSide(
       label,
       sourceFile: portableSourceName(input.sourceFile),
       source: input.source,
+      sources,
       document,
       documents,
       lock,
@@ -559,6 +575,7 @@ function createSide(
         label,
         sourceFile: portableSourceName(input.sourceFile),
         source: input.source,
+        sources,
         document,
         documents,
         lock,
@@ -578,6 +595,7 @@ function createSide(
     label,
     sourceFile: portableSourceName(input.sourceFile),
     source: input.source,
+    sources,
     document,
     documents,
     lock,
@@ -648,17 +666,21 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
 }
 
 function sourceLine(side: ReviewSide, entity?: Entity): string | undefined {
-  if (!entity?.span || (entity.document && entity.document !== side.document)) return undefined;
-  return side.source.split("\n")[entity.span.start.line - 1]?.trim();
+  if (!entity?.span) return undefined;
+  return sourceForEntity(side, entity)?.split("\n")[entity.span.start.line - 1]?.trim();
 }
 
 function sourceExcerpt(side: ReviewSide, entity?: Entity): string | undefined {
   if (!entity?.span) return undefined;
-  if (entity.document && entity.document !== side.document) return undefined;
-  return side.source.split("\n")
+  return sourceForEntity(side, entity)?.split("\n")
     .slice(entity.span.start.line - 1, entity.span.end.line)
     .map((line) => line.trim())
     .join(" ");
+}
+
+function sourceForEntity(side: ReviewSide, entity: Entity): string | undefined {
+  const document = entity.document ?? side.document;
+  return side.sources.get(portableSourceName(document.sourceFile));
 }
 
 function productRuleTitle(rule: import("../types.js").ProductRuleDeclaration): string {
@@ -685,8 +707,11 @@ function productRuleReviewValue(rule: import("../types.js").ProductRuleDeclarati
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
   const projectDocuments = [...side.documents.entries()];
+  const scopedKey = (modulePath: string, module: MyelinDocument, key: string) =>
+    module === document ? key : `${modulePath}:${key}`;
   function reviewActionSteps(
     modulePath: string,
+    module: MyelinDocument,
     owner: string,
     action: ActionDeclaration,
   ): Entity[] {
@@ -700,6 +725,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         : `cancel ${step.action}.${step.site}`,
       value: step,
       span: step.span,
+      document: module,
     }));
   }
 
@@ -716,6 +742,136 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         ...allReviewActionSteps(step.outcome.cancelled.steps),
       ];
     });
+  }
+
+  function structureEntities(
+    modulePath: string,
+    module: MyelinDocument,
+    owner: string,
+    structure: StructuralNode[],
+  ): Entity[] {
+    return flattenElements(structure).map((element) => {
+      const localKey = owner === "$app" ? element.id : `${owner}:${element.id}`;
+      const entryApplication = module === document && owner === "$app";
+      return {
+        key: scopedKey(modulePath, module, localKey),
+        title: `${element.kind} ${owner === "$app" ? element.id : `${owner}.${element.id}`}`,
+        value: {
+          kind: element.kind,
+          content: element.content,
+          properties: Object.fromEntries(element.properties.map((property) => [
+            property.name,
+            property.expression ?? property.value,
+          ])),
+          parent: findParentId(structure, element.id),
+          childOrder: element.children
+            .filter((child): child is UiElement => child.nodeKind === "element")
+            .map((child) => child.id),
+        },
+        span: entryApplication
+          ? artifactSpan(side.artifacts?.sourceMap.elements?.[element.id]?.span, element.span)
+          : element.span,
+        previewElementId: entryApplication ? element.id : undefined,
+        document: module,
+      };
+    });
+  }
+
+  function stateEntities(
+    modulePath: string,
+    module: MyelinDocument,
+    owner: string,
+    states: MyelinDocument["state"],
+    derivedValues: MyelinDocument["derived"],
+  ): Entity[] {
+    const entryApplication = module === document && owner === "$app";
+    return [
+      ...states.map((state) => ({
+        key: scopedKey(modulePath, module, owner === "$app" ? state.name : `${owner}:${state.name}`),
+        title: `state ${owner === "$app" ? state.name : `${owner}.${state.name}`}`,
+        value: { type: state.valueType, initial: state.initial },
+        span: entryApplication
+          ? artifactSpan(side.artifacts?.sourceMap.state?.[state.name]?.span, state.span)
+          : state.span,
+        document: module,
+      })),
+      ...derivedValues.map((derived) => ({
+        key: scopedKey(
+          modulePath,
+          module,
+          owner === "$app" ? `derived:${derived.name}` : `${owner}:derived:${derived.name}`,
+        ),
+        title: `derived ${owner === "$app" ? derived.name : `${owner}.${derived.name}`}`,
+        value: { type: derived.valueType, expression: derived.expression },
+        span: derived.span,
+        document: module,
+      })),
+    ];
+  }
+
+  function behaviorEntities(
+    modulePath: string,
+    module: MyelinDocument,
+    owner: string,
+    actions: ActionDeclaration[],
+  ): Entity[] {
+    const entryApplication = module === document && owner === "$app";
+    return actions.map((action) => ({
+      key: scopedKey(modulePath, module, owner === "$app" ? action.name : `${owner}:${action.name}`),
+      title: `action ${owner === "$app" ? action.name : `${owner}.${action.name}`}`,
+      value: { guard: action.guard, steps: action.steps },
+      span: entryApplication
+        ? artifactSpan(side.artifacts?.sourceMap.actions?.[action.name]?.span, action.span)
+        : action.span,
+      document: module,
+    }));
+  }
+
+  function invariantEntities(
+    modulePath: string,
+    module: MyelinDocument,
+    owner: string,
+    invariants: MyelinDocument["invariants"],
+  ): Entity[] {
+    const entryApplication = module === document && owner === "$app";
+    return invariants.map((invariant, index) => ({
+      key: scopedKey(
+        modulePath,
+        module,
+        owner === "$app"
+          ? `${index}:${invariant.description}`
+          : `${owner}:${index}:${invariant.description}`,
+      ),
+      title: owner === "$app" ? invariant.description : `${owner}: ${invariant.description}`,
+      value: {
+        class: invariant.class ?? "legacy",
+        action: invariant.action,
+        expression: invariant.expression ?? invariant.legacyExpression,
+      },
+      span: entryApplication
+        ? artifactSpan(side.artifacts?.sourceMap.invariants?.[invariant.id]?.declaration, invariant.span)
+        : invariant.span,
+      document: module,
+    }));
+  }
+
+  function accessibilityEntities(
+    modulePath: string,
+    module: MyelinDocument,
+    owner: string,
+    accessibility: MyelinDocument["accessibility"],
+  ): Entity[] {
+    if (!accessibility) return [];
+    return [{
+      key: scopedKey(modulePath, module, owner === "$app" ? "declaration" : `${owner}:declaration`),
+      title: owner === "$app" ? "accessibility contract" : `${owner} accessibility contract`,
+      value: {
+        standard: accessibility.standard,
+        requirements: accessibility.requirements,
+      },
+      span: accessibility.span,
+      document: module,
+    }];
   }
 
   switch (category) {
@@ -774,10 +930,10 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       ]);
     case "product-operations":
       return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
-        ...module.actions.flatMap((action) => reviewActionSteps(module === document ? "$entry" : modulePath, "$app", action)
+        ...module.actions.flatMap((action) => reviewActionSteps(module === document ? "$entry" : modulePath, module, "$app", action)
           .filter((entity) => entity.title !== undefined && String(entity.title).includes(" via "))),
         ...module.components.flatMap((component) => component.actions.flatMap((action) =>
-          reviewActionSteps(module === document ? "$entry" : modulePath, component.name, action)
+          reviewActionSteps(module === document ? "$entry" : modulePath, module, component.name, action)
             .filter((entity) => entity.title !== undefined && String(entity.title).includes(" via ")))),
       ]));
     case "product-rules":
@@ -802,17 +958,34 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       }));
     case "capabilities":
       return mapEntities([
-        ...document.capabilities.map((capability) => ({
-          key: `contract:${capability.name}`,
-          title: `capability ${capability.name}`,
-          value: {
-            exported: capability.exported,
-            effectClass: capability.effectClass,
-            permissions: capability.permissions,
-            effects: capability.effects,
-          },
-          span: capability.span,
-        })),
+        ...projectDocuments.flatMap(([modulePath, module]) => [
+          ...module.capabilities.map((capability) => ({
+            key: scopedKey(modulePath, module, `contract:${capability.name}`),
+            title: `capability ${capability.name}`,
+            value: {
+              exported: capability.exported,
+              effectClass: capability.effectClass,
+              permissions: capability.permissions,
+              effects: capability.effects,
+            },
+            span: capability.span,
+            document: module,
+          })),
+          ...module.capabilityRequirements.map((requirement) => ({
+            key: scopedKey(modulePath, module, `application:${requirement.alias}`),
+            title: `application capability ${requirement.alias}`,
+            value: requirement,
+            span: requirement.span,
+            document: module,
+          })),
+          ...module.components.flatMap((component) => component.capabilityRequirements.map((requirement) => ({
+            key: scopedKey(modulePath, module, `component:${component.name}:${requirement.alias}`),
+            title: `${component.name} capability ${requirement.alias}`,
+            value: requirement,
+            span: requirement.span,
+            document: module,
+          }))),
+        ]),
         ...projectDocuments.flatMap(([modulePath, module]) => module.integrations.map((integration) => ({
           key: module === document
             ? `integration:${integration.name}`
@@ -836,18 +1009,6 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           span: integration.span,
           document: module,
         }))),
-        ...document.capabilityRequirements.map((requirement) => ({
-          key: `application:${requirement.alias}`,
-          title: `application capability ${requirement.alias}`,
-          value: requirement,
-          span: requirement.span,
-        })),
-        ...document.components.flatMap((component) => component.capabilityRequirements.map((requirement) => ({
-          key: `component:${component.name}:${requirement.alias}`,
-          title: `${component.name} capability ${requirement.alias}`,
-          value: requirement,
-          span: requirement.span,
-        }))),
         ...(side.config?.capabilities ?? []).map((capability) => ({
           key: `project:${capability.alias}`,
           title: `project grant ${capability.alias}`,
@@ -862,20 +1023,30 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
     case "async-effects":
       return mapEntities([
         ...projectDocuments.flatMap(([modulePath, module]) => [
-          ...module.actions.flatMap((action) => reviewActionSteps(modulePath, "$app", action)),
+          ...module.actions.flatMap((action) => reviewActionSteps(modulePath, module, "$app", action)),
           ...module.components.flatMap((component) =>
-            component.actions.flatMap((action) => reviewActionSteps(modulePath, component.name, action))),
+            component.actions.flatMap((action) => reviewActionSteps(modulePath, module, component.name, action))),
+          ...module.invariants.filter((invariant) => invariant.phase).map((invariant) => ({
+            key: scopedKey(modulePath, module, `phase:${invariant.action}:${invariant.phase}`),
+            title: `phase invariant ${invariant.action}.${invariant.phase}`,
+            value: invariant,
+            span: invariant.span,
+            document: module,
+          })),
+          ...module.components.flatMap((component) => component.invariants
+            .filter((invariant) => invariant.phase)
+            .map((invariant) => ({
+              key: scopedKey(modulePath, module, `phase:${component.name}:${invariant.action}:${invariant.phase}`),
+              title: `${component.name} phase invariant ${invariant.action}.${invariant.phase}`,
+              value: invariant,
+              span: invariant.span,
+              document: module,
+            }))),
         ]),
-        ...document.invariants.filter((invariant) => invariant.phase).map((invariant) => ({
-          key: `phase:${invariant.action}:${invariant.phase}`,
-          title: `phase invariant ${invariant.action}.${invariant.phase}`,
-          value: invariant,
-          span: invariant.span,
-        })),
       ]);
     case "components":
-      return mapEntities(document.components.map((component) => ({
-        key: component.name,
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => module.components.map((component) => ({
+        key: scopedKey(modulePath, module, component.name),
         title: `component ${component.name}`,
         value: {
           exported: component.exported,
@@ -885,60 +1056,47 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           state: component.state.map(({ name, valueType, initial }) => ({ name, valueType, initial })),
         },
         span: component.span,
-      })));
+        document: module,
+      }))));
     case "composition": {
-      const nodes = [
-        ...flattenComposition(document.structure, "application"),
-        ...document.components.flatMap((component) => flattenComposition(component.structure, component.name)),
-      ];
+      const nodes = projectDocuments.flatMap(([modulePath, module]) => [
+        ...flattenComposition(
+          module.structure,
+          module === document ? "application" : `${modulePath}:application`,
+        ).map((entity) => ({ ...entity, document: module })),
+        ...module.components.flatMap((component) => flattenComposition(
+          component.structure,
+          module === document ? component.name : `${modulePath}:${component.name}`,
+        ).map((entity) => ({ ...entity, document: module }))),
+      ]);
       return mapEntities(nodes);
     }
 
     case "structure":
-      return mapEntities(flattenElements(document.structure).map((element) => ({
-        key: element.id,
-        title: `${element.kind} ${element.id}`,
-        value: {
-          kind: element.kind,
-          content: element.content,
-          properties: Object.fromEntries(element.properties.map((property) => [property.name, property.expression ?? property.value])),
-          parent: findParentId(document.structure, element.id),
-          childOrder: element.children.filter((child): child is UiElement => child.nodeKind === "element").map((child) => child.id),
-        },
-        span: artifactSpan(side.artifacts?.sourceMap.elements?.[element.id]?.span, element.span),
-        previewElementId: element.id,
-      })));
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...structureEntities(modulePath, module, "$app", module.structure),
+        ...module.components.flatMap((component) =>
+          structureEntities(modulePath, module, component.name, component.structure)),
+      ]));
     case "state":
-      return mapEntities([...document.state.map((state) => ({
-        key: state.name,
-        title: `state ${state.name}`,
-        value: { type: state.valueType, initial: state.initial },
-        span: artifactSpan(side.artifacts?.sourceMap.state?.[state.name]?.span, state.span),
-      })), ...document.derived.map((derived) => ({
-        key: `derived:${derived.name}`,
-        title: `derived ${derived.name}`,
-        value: { type: derived.valueType, expression: derived.expression },
-        span: derived.span,
-      }))]);
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...stateEntities(modulePath, module, "$app", module.state, module.derived),
+        ...module.components.flatMap((component) =>
+          stateEntities(modulePath, module, component.name, component.state, component.derived)),
+      ]));
     case "behavior":
-      return mapEntities(document.actions.map((action) => ({
-        key: action.name,
-        title: `action ${action.name}`,
-        value: { guard: action.guard, steps: action.steps },
-        span: artifactSpan(side.artifacts?.sourceMap.actions?.[action.name]?.span, action.span),
-      })));
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...behaviorEntities(modulePath, module, "$app", module.actions),
+        ...module.components.flatMap((component) =>
+          behaviorEntities(modulePath, module, component.name, component.actions)),
+      ]));
     case "invariants":
       return mapEntities([
-        ...document.invariants.map((invariant, index) => ({
-          key: `${index}:${invariant.description}`,
-          title: invariant.description,
-          value: {
-            class: invariant.class ?? "legacy",
-            action: invariant.action,
-            expression: invariant.expression ?? invariant.legacyExpression,
-          },
-          span: artifactSpan(side.artifacts?.sourceMap.invariants?.[invariant.id]?.declaration, invariant.span),
-        })),
+        ...projectDocuments.flatMap(([modulePath, module]) => [
+          ...invariantEntities(modulePath, module, "$app", module.invariants),
+          ...module.components.flatMap((component) =>
+            invariantEntities(modulePath, module, component.name, component.invariants)),
+        ]),
         ...projectDocuments.flatMap(([modulePath, module]) => [
           ...module.rules.map((rule) => ({
             key: `product-rule:${module === document ? "$entry" : modulePath}:$app:${rule.id}`,
@@ -957,39 +1115,38 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         ]),
       ]);
     case "accessibility":
-      return mapEntities(document.accessibility ? [{
-        key: "declaration",
-        title: "accessibility contract",
-        value: {
-          standard: document.accessibility.standard,
-          requirements: document.accessibility.requirements,
-        },
-        span: document.accessibility.span,
-      }] : []);
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...accessibilityEntities(modulePath, module, "$app", module.accessibility),
+        ...module.components.flatMap((component) =>
+          accessibilityEntities(modulePath, module, component.name, component.accessibility)),
+      ]));
     case "responsive":
-      return mapEntities(document.responsive.map((breakpoint) => ({
-        key: breakpoint.name,
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => module.responsive.map((breakpoint) => ({
+        key: scopedKey(modulePath, module, breakpoint.name),
         title: `breakpoint ${breakpoint.name}`,
         value: {
           maxWidth: breakpoint.maxWidth,
           rules: breakpoint.rules.map(({ element, operation }) => ({ element, operation })),
         },
         span: breakpoint.span,
-      })));
+        document: module,
+      }))));
     case "strict-tokens":
-      return mapEntities(document.designTokens.map((token) => ({
-        key: token.name,
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => module.designTokens.map((token) => ({
+        key: scopedKey(modulePath, module, token.name),
         title: `strict token ${token.name}`,
         value: token.value,
         span: token.span,
-      })));
+        document: module,
+      }))));
     case "intent": {
-      const soft = document.softIntents.map((intent) => ({
-        key: `soft:${intent.id}`,
+      const soft = projectDocuments.flatMap(([modulePath, module]) => module.softIntents.map((intent) => ({
+        key: scopedKey(modulePath, module, `soft:${intent.id}`),
         title: `${intent.kind} ${intent.subject ?? "application"}`,
         value: intent.prompt,
         span: intent.span,
-      }));
+        document: module,
+      })));
       const resolved = (side.lock?.decisions ?? []).map((decision) => ({
         key: `resolution:${decision.softIntentId}`,
         title: `resolved ${decision.softIntentId}`,
@@ -1100,8 +1257,8 @@ function createConformance(side: ReviewSide): ConformanceReview {
     diagnosticCodes: [...new Set(side.diagnostics.map((diagnostic) => diagnostic.code))],
     accessibilityStandard: semantics.accessibility?.standard ?? undefined,
     accessibilityRequirements: semantics.accessibility?.requirements ?? [],
-    invariantMode: semantics.invariants.mode,
-    behaviorGuards: semantics.behaviorGuards,
+    invariantMode: semantics.invariants?.mode ?? "declarative-only",
+    behaviorGuards: semantics.behaviorGuards ?? "unsupported",
     asyncRuntime: semantics.asyncRuntime,
     structuredConcurrency: semantics.structuredConcurrency,
     browserCapabilities: semantics.browserCapabilities,

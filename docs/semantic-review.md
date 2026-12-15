@@ -75,8 +75,11 @@ When a lock hash does not match the parsed source, it is labeled stale.
   than inferred.
 - Deterministic base and proposed vanilla outputs run side by side in iframes
   with `sandbox="allow-scripts"`, external generated scripts, and a restrictive
-  Content Security Policy. Generated JavaScript is never rewritten into an
-  inline script.
+  Content Security Policy. The loopback server rejects non-loopback host
+  authority and places the UI, API, preview HTML, bridge, and generated scripts
+  under one unguessable per-server capability path. Opaque-origin preview
+  scripts receive only `Access-Control-Allow-Origin: null`; there is no wildcard
+  CORS endpoint. Generated JavaScript is never rewritten into an inline script.
   Missing, stale, invalid, or trace-mismatched sides are clearly withheld rather
   than rendered.
 - Supported actions can be invoked from the review toolbar. Reviewers can
@@ -94,7 +97,9 @@ When a lock hash does not match the parsed source, it is labeled stale.
 For language version 0.6, review compares product information/status,
 integrations and exact authority, operations/outcomes/concurrency/retry/timeout,
 rules/guards/phase assertions, imported components/modules, and strict lowering
-where useful. Generated previews are available only after exact
+where useful. Imported component structure, state, guards, behavior, invariants,
+accessibility, and related declarations are namespaced and mapped back to their
+owning source modules. Generated previews are available only after exact
 source/lowering/generated trace equivalence succeeds. Review remains review; it
 does not claim cryptographic approval.
 

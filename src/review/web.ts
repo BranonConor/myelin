@@ -4,7 +4,7 @@ export const appHtml = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Myelin semantic review</title>
-  <link rel="stylesheet" href="/review.css">
+  <link rel="stylesheet" href="./review.css">
 </head>
 <body>
   <header class="topbar">
@@ -56,7 +56,7 @@ export const appHtml = `<!doctype html>
     <section id="conformance-view" class="view"></section>
     <section id="source-view" class="view"></section>
   </main>
-  <script type="module" src="/review.js"></script>
+  <script type="module" src="./review.js"></script>
 </body>
 </html>
 `;
@@ -160,7 +160,7 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
 }
 `;
 
-export const appScript = `const review = await fetch("/api/review").then((response) => response.json());
+export const appScript = `const review = await fetch("./api/review").then((response) => response.json());
 const title = document.querySelector("#review-title");
 title.textContent = review.title;
 
@@ -196,7 +196,7 @@ for (const side of ["base", "proposed"]) {
     '<span class="status ' + (preview.status === "ready" ? "pass" : "fail") + '">' + escapeHtml(preview.status) + '</span> ' + escapeHtml(preview.reason);
   if (preview.status === "ready") {
     document.querySelector(side === "base" ? "#base-preview" : "#preview").src =
-      "/preview/" + side + "/index.html?cap=" + encodeURIComponent(review.previewCapability);
+      "./preview/" + side + "/index.html";
   }
 }
 
@@ -283,7 +283,7 @@ function selectChange(change) {
   }
   document.querySelector("#source-focus").innerHTML = \`
     <strong>\${escapeHtml(mapping.file)} · lines \${mapping.startLine}–\${mapping.endLine}</strong>
-    \${renderSource(side.source, mapping.startLine, mapping.endLine, true)}\`;
+    \${renderSource(side.sources?.[mapping.file] ?? side.source, mapping.startLine, mapping.endLine, true)}\`;
   document.querySelector("#preview").contentWindow.postMessage({
     type: "myelin-highlight",
     elementId: mapping.previewElementId
