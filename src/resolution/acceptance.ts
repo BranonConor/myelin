@@ -44,6 +44,7 @@ import {
   type ResolverImplementationIdentity,
 } from "./context.js";
 import { checkProposalSource } from "./identity.js";
+import { reconstructConfiguredResolutionResolverIdentity } from "./generation.js";
 import { parseSchema } from "./schema.js";
 import {
   authorizeResolution,
@@ -72,6 +73,7 @@ export interface ResolutionAcceptanceOptions {
 
 export interface AcceptedTarget {
   target: TargetConfig;
+  outputDirectory: string;
   buildInput: BuildInputV2;
   inputDigest: string;
   materializationDigest: string;
@@ -94,10 +96,27 @@ export interface ResolutionAcceptance {
 export async function acceptResolutionV2(
   options: ResolutionAcceptanceOptions,
 ): Promise<ResolutionAcceptance> {
-  const { proposal, project, config, root, resolver, protectedVerification } = options;
+  const entry = options.project.graph.entry;
+  const languageVersion = options.project.entry.languageVersion;
+  const stage = options.stage;
+  const proposalFile = options.proposalFile;
+  const configFile = options.configFile;
+  const configuredRoot = options.root;
+  const proposal = structuredClone(options.proposal);
+  const protectedVerification = structuredClone(options.protectedVerification);
+  const configuredConfig = structuredClone(options.config);
+  const targetIds = options.targetIds ? [...options.targetIds] : undefined;
+  const root = await realpath(path.resolve(configuredRoot));
+  const [project, config] = await Promise.all([
+    loadProject(entry, root, languageVersion),
+    configFile
+      ? loadConfig(path.resolve(root, configFile))
+      : Promise.resolve(configuredConfig),
+  ]);
+  const resolver = await reconstructConfiguredResolutionResolverIdentity(config, root, proposal);
   checkProposalSource(proposal, project, config.resolution.projectId ?? "");
   const snapshot = await verifyProposalContext(proposal, project, config, root, resolver);
-  const targets = selectedTargets(config, options.targetIds);
+  const targets = selectedTargets(config, targetIds);
   const validationDiagnostics = [
     ...project.diagnostics,
     ...[...project.documents.values()].flatMap((document) =>
@@ -128,6 +147,7 @@ export async function acceptResolutionV2(
   const accepted: AcceptedTarget[] = [];
 
   for (const target of targets) {
+    const outputDirectory = resolveOutputDirectory(root, target.outDir);
     const capability = validateCapabilityBindings(project, config, target);
     const integration = validateIntegrationBindings(project, config, target);
     const diagnostics = [...capability.diagnostics, ...integration.diagnostics];
@@ -183,7 +203,7 @@ export async function acceptResolutionV2(
       kind: "myelin-stage-receipt",
       version: 1,
       profile: "myelin-exact-stage-acceptance/1",
-      stage: options.stage,
+      stage,
       status: "accepted",
       repositoryId: buildInput.repositoryId,
       projectId: buildInput.projectId,
@@ -206,6 +226,7 @@ export async function acceptResolutionV2(
     });
     accepted.push({
       target,
+      outputDirectory,
       buildInput,
       inputDigest,
       materializationDigest,
@@ -220,15 +241,28 @@ export async function acceptResolutionV2(
   }
 
   const proposalDigest = resolutionDigest("proposal", proposal);
-  if (options.stage === "build") {
-    await publishAcceptedTargets(accepted, options, async () => {
-      const currentProject = await loadProject(project.graph.entry, root, "0.5");
-      const currentConfig = options.configFile
-        ? await loadConfig(path.resolve(root, options.configFile))
+  if (stage === "build") {
+    await publishAcceptedTargets(accepted, {
+      root,
+      project,
+      config,
+      proposalFile,
+      configFile,
+    }, async () => {
+      const currentProject = await loadProject(entry, root, languageVersion);
+      const currentConfig = configFile
+        ? await loadConfig(path.resolve(root, configFile))
         : config;
       checkProposalSource(proposal, currentProject, currentConfig.resolution.projectId ?? "");
       const current = await verifyProposalContext(proposal, currentProject, currentConfig, root, resolver);
+      const currentProgram = materializeAcceptedResolutionV2(currentProject.entry, proposal, currentProject);
+      const currentMaterializationDigest = resolutionDigest("output", {
+        profile: "myelin-closed-materialization/1",
+        proposalDigest,
+        tokens: currentProgram.tokens,
+      });
       for (const target of accepted) {
+        const currentTarget = selectedTargets(currentConfig, [target.target.id])[0]!;
         const reconstructed = createApprovalBuildInput(
           proposal,
           currentProject,
@@ -240,12 +274,38 @@ export async function acceptResolutionV2(
         if (canonicalJson(reconstructed) !== canonicalJson(target.buildInput)) {
           throw new ArtifactError("/buildInput", "Build input changed during generation.", "MYL2206");
         }
+        if (resolveOutputDirectory(root, currentTarget.outDir) !== target.outputDirectory) {
+          throw new ArtifactError("/targets/outDir", "Output directory changed during generation.", "MYL2206");
+        }
+        const capability = validateCapabilityBindings(currentProject, currentConfig, currentTarget);
+        const integration = validateIntegrationBindings(currentProject, currentConfig, currentTarget);
+        const diagnostics = [...capability.diagnostics, ...integration.diagnostics];
+        if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+          throw new MyelinError(`Target ${currentTarget.id} authority changed during generation.`, diagnostics);
+        }
+        const manifest = mergeCapabilityManifests(
+          currentProject,
+          currentTarget,
+          [capability.manifest, integration.manifest],
+        );
+        const currentFiles = bindGeneratedManifest(
+          generateTarget(currentProgram, currentTarget, manifest),
+          reconstructed,
+          target.inputDigest,
+          currentMaterializationDigest,
+        );
+        validateGeneratedFiles(currentFiles);
+        if (currentProject.entry.languageVersion === "0.6") validateGeneratedTrace(currentProject, currentFiles);
+        if (currentMaterializationDigest !== target.materializationDigest
+          || canonicalJson(createOutputInventory(currentFiles)) !== canonicalJson(target.inventory)) {
+          throw new ArtifactError("/outputs", "Generated output changed during generation.", "MYL2206");
+        }
       }
     });
   }
   return {
     profile: "myelin-resolution-acceptance/1",
-    stage: options.stage,
+    stage,
     proposalDigest,
     targets: accepted,
   };
@@ -377,10 +437,11 @@ function createPreview(input: BuildInputV2, inputDigest: string, outputDigest: s
 
 async function publishAcceptedTargets(
   targets: readonly AcceptedTarget[],
-  options: ResolutionAcceptanceOptions,
+  options: Pick<ResolutionAcceptanceOptions, "proposalFile" | "configFile" | "project" | "config">
+    & { root: string },
   revalidate: () => Promise<void>,
 ): Promise<void> {
-  const root = await realpath(path.resolve(options.root));
+  const root = options.root;
   const protectedPaths = new Set([
     ...options.project.graph.modules.map((module) => path.resolve(root, module.path)),
     path.resolve(root, "package-lock.json"),
@@ -391,7 +452,7 @@ async function publishAcceptedTargets(
   ]);
   const destinations = targets.map((target) => ({
     target,
-    output: resolveOutputDirectory(root, target.target.outDir),
+    output: target.outputDirectory,
   }));
   for (const left of destinations) {
     for (const right of destinations) {
@@ -474,11 +535,28 @@ async function publishAcceptedTargets(
     }
     for (const item of staged) if (item.backedUp) await rm(item.backup, { recursive: true, force: true });
   } catch (error) {
+    const rollbackErrors: unknown[] = [];
     for (const item of [...staged].reverse()) {
-      if (item.published) await rm(item.output, { recursive: true, force: true });
-      if (item.backedUp) {
-        try { await rename(item.backup, item.output); } catch { /* Preserve original failure. */ }
+      if (item.published) {
+        try {
+          await rm(item.output, { recursive: true, force: true });
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError);
+        }
       }
+      if (item.backedUp) {
+        try {
+          await rename(item.backup, item.output);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError);
+        }
+      }
+    }
+    if (rollbackErrors.length > 0) {
+      throw new AggregateError(
+        [error, ...rollbackErrors],
+        "Resolution publication failed and rollback was incomplete.",
+      );
     }
     throw error;
   } finally {

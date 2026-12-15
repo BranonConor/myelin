@@ -347,9 +347,15 @@ test("real adapter generation and status share exact module and package-lock ide
     const current = await inspectResolution("app.myl", config, root, "proposal.json");
     assert.equal(current.contextValid, true);
 
-    await writeFile(path.join(root, "resolver.mjs"), `${moduleSource}\n// changed bytes\n`);
+    const marker = path.join(root, "resolver-executed");
+    await writeFile(path.join(root, "resolver.mjs"), `
+import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(marker)}, "executed");
+${moduleSource}
+`);
     const stale = await inspectResolution("app.myl", config, root, "proposal.json");
     assert.equal(stale.contextValid, false);
+    await assert.rejects(readFile(marker), { code: "ENOENT" });
   });
 });
 

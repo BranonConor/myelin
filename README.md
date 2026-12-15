@@ -231,7 +231,7 @@ The visual distinction is intentional:
 - Two-space indentation is syntax. Blocks such as `structure`, `state`, and `behavior` have parser, type, reference, and compiler semantics.
 - The lockfile contains the resolver's concrete choices, rationale, identity, version, and source hash.
 
-The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains TypeScript because it is trusted, typed build configuration; ordinary TypeScript/JavaScript syntax still uses braces.
+The brace-free rule applies to `.myl` product source. `myelin.config.ts` uses TypeScript object-literal syntax, but Myelin statically evaluates only closed declarative data; imports of runtime values, calls, computed values, accessors, and other executable code are rejected.
 
 ## Commands
 

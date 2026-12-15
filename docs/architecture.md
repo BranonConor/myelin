@@ -241,9 +241,12 @@ The mock resolver is deterministic by construction and is intended for tests, ex
 
 ## Security and trust considerations
 
-Resolution decisions are plain literals, not source code. The current backend only consumes known token values. External resolver modules are executable project configuration and therefore belong to the same trust category as build plugins; projects should pin and review them.
+Resolution decisions are plain literals, not source code. The current backend only consumes known token values. External resolver modules execute only during the explicit proposal-generation phase. Status, review, approval, preview, materialization, and build reconstruct their identity by hashing bytes without importing the module.
 
-TypeScript configuration loading transpiles a local config file and evaluates its default export. For a data-only configuration, use `myelin.config.json`. The TypeScript form is useful for editor checks but should be treated as trusted build configuration.
+Configuration loading statically evaluates a closed literal subset for JSON,
+TypeScript, JavaScript, and MJS files. Runtime imports, calls, accessors, and
+computed values are rejected, so candidate configuration is never executed by
+checking, review, IDE, approval, or build paths.
 
 Generated JavaScript contains only compiler-owned runtime code plus serialized strict literal values. The behavior language cannot inject arbitrary JavaScript.
 

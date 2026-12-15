@@ -49,6 +49,7 @@ import {
   generateResolutionProposalV2,
   loadConfiguredResolutionResolver,
   MockResolverV2,
+  reconstructConfiguredResolutionResolverIdentity,
   type ResolutionResolverV2,
 } from "./resolution/generation.js";
 import { acceptResolutionV2 } from "./resolution/acceptance.js";
@@ -155,7 +156,7 @@ async function main(): Promise<void> {
       const proposalPath = requiredFlag(args, "proposal", "Select the exact proposal with `--proposal <file>`.");
       const proposal = await readProposal(path.resolve(cwd, proposalPath));
       const project = await loadProject(file, cwd, "0.5");
-      const resolver = await loadConfiguredResolutionResolver(config, cwd);
+      const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
       const protectedVerification = await loadProtectedVerificationInputs(cwd);
       const targetFlags = flagStrings(args, "target");
       const stage = operation === "materialize" ? "materialization"
@@ -260,7 +261,7 @@ async function main(): Promise<void> {
     if (!sourceFile) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
     const project = await loadProject(sourceFile, cwd, "0.5");
     checkProposalSource(proposal, project, config.resolution.projectId ?? "");
-    const resolver = await loadConfiguredResolutionResolver(config, cwd);
+    const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
     const currentSnapshot = await verifyProposalContext(proposal, project, config, cwd, resolver);
     const protectedVerification = await loadProtectedVerificationInputs(cwd);
     const { trustPolicy: policy, verificationContext: context } = protectedVerification;
@@ -314,7 +315,7 @@ async function main(): Promise<void> {
     if (!sourceFile) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
     const project = await loadProject(sourceFile, cwd, "0.5");
     checkProposalSource(proposal, project, config.resolution.projectId ?? "");
-    const resolver = await loadConfiguredResolutionResolver(config, cwd);
+    const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
     const protectedVerification = await loadProtectedVerificationInputs(cwd);
     const principal = requiredFlag(args, "principal", "Declare the independent approver principal with `--principal <id>`.");
     confirmActor(args, principal);

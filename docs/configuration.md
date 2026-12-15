@@ -43,9 +43,15 @@ export default {
 } satisfies MyelinConfig;
 ```
 
-The TypeScript loader supports data-oriented config files. Type-only imports are erased before evaluation. Runtime relative imports from a transpiled TypeScript data URL are intentionally not supported in v0.1; use a JavaScript config if runtime composition is necessary.
+The configuration loader statically evaluates closed data. Type-only imports,
+`const` bindings, literals, arrays, objects, spreads of already evaluated data,
+and `satisfies`/type assertions are supported. Runtime imports, calls, computed
+values, accessors, and other executable code are rejected for TypeScript,
+JavaScript, and MJS configurations.
 
-`myelin.config.ts` remains TypeScript intentionally. It is trusted project/build configuration, not Myelin product source, so TypeScript braces are unaffected by the indentation-only `.myl` grammar.
+`myelin.config.ts` remains useful for editor type checks while staying
+non-executable at load time. TypeScript braces are unaffected by the
+indentation-only `.myl` grammar.
 
 ## Language version
 

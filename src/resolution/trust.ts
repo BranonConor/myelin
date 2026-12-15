@@ -42,6 +42,7 @@ import {
   verifyProposalContext,
   type ResolverImplementationIdentity,
 } from "./context.js";
+import { reconstructConfiguredResolutionResolverIdentity } from "./generation.js";
 import { parseSchema } from "./schema.js";
 
 export type TrustDiagnosticReason =
@@ -737,12 +738,17 @@ async function prepareApprovalPayload(
   inputs: ApprovalSigningInputs,
 ): Promise<{ payload: ApprovalPayloadV1; buildInput: BuildInputV2 }> {
   const { proposal, trustPolicy, verificationContext } = inputs;
+  const resolver = await reconstructConfiguredResolutionResolverIdentity(
+    inputs.config,
+    inputs.root,
+    proposal,
+  );
   const snapshot = await verifyProposalContext(
     proposal,
     inputs.project,
     inputs.config,
     inputs.root,
-    inputs.resolver,
+    resolver,
   );
   const buildInput = createApprovalBuildInput(
     proposal,

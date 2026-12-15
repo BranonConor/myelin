@@ -20,6 +20,7 @@ import { createIntentInventory, createSourceGraphV2 } from "./identity.js";
 import {
   createIntentDependencyGraph,
   createResolutionWorkspaceSnapshot,
+  type ResolverImplementationIdentity,
   type ResolutionWorkspaceSnapshot,
 } from "./context.js";
 import { parseSchema } from "./schema.js";
@@ -380,6 +381,37 @@ export async function loadConfiguredResolutionResolver(
       "Resolver identity must match the configured adapter and bounded resolve contract.", "MYL2209");
   }
   return { ...resolver, contentDigest: expectedDigest };
+}
+
+export async function reconstructConfiguredResolutionResolverIdentity(
+  config: MyelinConfig,
+  root: string,
+  proposal: ResolutionProposalV2,
+): Promise<ResolverImplementationIdentity> {
+  const provider = config.resolution.provider;
+  if (provider.adapter === "mock") {
+    const resolver = new MockResolverV2();
+    return {
+      id: resolver.id,
+      version: resolver.version,
+      contentDigest: resolver.contentDigest,
+    };
+  }
+  if (!provider.module) {
+    throw new ArtifactError("/resolution/provider/module",
+      "Real resolver adapter requires a configured module.", "MYL2209");
+  }
+  const dependency = proposal.toolchain.dependencies.find((candidate) =>
+    candidate.name === `resolver-adapter/${provider.adapter}`);
+  if (!dependency) {
+    throw new ArtifactError("/toolchain/dependencies",
+      "Proposal omits the configured resolver adapter identity.", "MYL2213");
+  }
+  return {
+    id: provider.adapter,
+    version: dependency.version,
+    contentDigest: rawDigest(await readFile(path.resolve(root, provider.module))),
+  };
 }
 
 function validRetentionOrigin(

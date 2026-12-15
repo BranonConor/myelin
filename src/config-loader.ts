@@ -1,10 +1,9 @@
-import { pathToFileURL } from "node:url";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ts from "typescript";
 import type { MyelinConfig, TargetConfig } from "./config.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
-import { ArtifactError } from "./resolution/canonical.js";
+import { ArtifactError, parseStrictJson } from "./resolution/canonical.js";
 import { identityRegistrySchema, uuidSchema } from "./resolution/contracts.js";
 import { parseSchema } from "./resolution/schema.js";
 import { artifactDiagnostic } from "./resolution/artifact.js";
@@ -31,31 +30,146 @@ export async function findConfig(cwd: string): Promise<string | undefined> {
 
 export async function loadConfig(configPath: string): Promise<MyelinConfig> {
   const absolute = path.resolve(configPath);
-  let value: unknown;
-  if (absolute.endsWith(".json")) {
-    value = JSON.parse(await readFile(absolute, "utf8"));
-  } else if (absolute.endsWith(".ts")) {
-    const source = await readFile(absolute, "utf8");
-    const transpiled = ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ES2022,
-        verbatimModuleSyntax: true,
-      },
-      fileName: absolute,
-      reportDiagnostics: true,
-    });
-    const errors = transpiled.diagnostics?.filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error) ?? [];
-    if (errors.length > 0) {
-      throw new MyelinError("Invalid TypeScript configuration.", errors.map((diagnostic) =>
-        errorDiagnostic("MYL3001", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))));
-    }
-    const url = `data:text/javascript;base64,${Buffer.from(transpiled.outputText).toString("base64")}`;
-    value = (await import(url)).default;
-  } else {
-    value = (await import(`${pathToFileURL(absolute).href}?t=${Date.now()}`)).default;
-  }
+  const source = await readFile(absolute, "utf8");
+  const value = absolute.endsWith(".json")
+    ? parseStrictJson(source)
+    : parseDeclarativeConfigModule(source, absolute);
   return validateConfig(value, absolute);
+}
+
+function parseDeclarativeConfigModule(source: string, file: string): unknown {
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ES2022,
+      verbatimModuleSyntax: true,
+    },
+    fileName: file,
+    reportDiagnostics: true,
+  });
+  const errors = transpiled.diagnostics?.filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error) ?? [];
+  if (errors.length > 0) {
+    throw new MyelinError("Invalid TypeScript configuration.", errors.map((diagnostic) =>
+      errorDiagnostic("MYL3001", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))));
+  }
+  const scriptKind = file.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+  const module = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true, scriptKind);
+  const bindings = new Map<string, unknown>();
+  let exported: unknown;
+  let hasExport = false;
+  for (const statement of module.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const clause = statement.importClause;
+      const typeOnly = clause?.isTypeOnly
+        || (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)
+          && clause.namedBindings.elements.every((element) => element.isTypeOnly));
+      if (!typeOnly) throw declarativeConfigError(file);
+      continue;
+    }
+    if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)
+      || ts.isEmptyStatement(statement)) {
+      continue;
+    }
+    if (ts.isVariableStatement(statement)) {
+      if (!(statement.declarationList.flags & ts.NodeFlags.Const)) throw declarativeConfigError(file);
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) throw declarativeConfigError(file);
+        bindings.set(declaration.name.text, evaluateConfigExpression(declaration.initializer, bindings, file));
+      }
+      continue;
+    }
+    if (ts.isExportAssignment(statement) && !statement.isExportEquals && !hasExport) {
+      exported = evaluateConfigExpression(statement.expression, bindings, file);
+      hasExport = true;
+      continue;
+    }
+    throw declarativeConfigError(file);
+  }
+  if (!hasExport) throw configError(file, "Configuration must export a default object.");
+  return exported;
+}
+
+function evaluateConfigExpression(
+  expression: ts.Expression,
+  bindings: ReadonlyMap<string, unknown>,
+  file: string,
+): unknown {
+  if (ts.isParenthesizedExpression(expression)
+    || ts.isAsExpression(expression)
+    || ts.isTypeAssertionExpression(expression)
+    || ts.isSatisfiesExpression(expression)
+    || ts.isNonNullExpression(expression)) {
+    return evaluateConfigExpression(expression.expression, bindings, file);
+  }
+  if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) return expression.text;
+  if (ts.isNumericLiteral(expression)) return Number(expression.text);
+  if (expression.kind === ts.SyntaxKind.TrueKeyword) return true;
+  if (expression.kind === ts.SyntaxKind.FalseKeyword) return false;
+  if (expression.kind === ts.SyntaxKind.NullKeyword) return null;
+  if (ts.isPrefixUnaryExpression(expression)
+    && expression.operator === ts.SyntaxKind.MinusToken
+    && ts.isNumericLiteral(expression.operand)) {
+    return -Number(expression.operand.text);
+  }
+  if (ts.isIdentifier(expression)) {
+    if (!bindings.has(expression.text)) throw declarativeConfigError(file);
+    return structuredClone(bindings.get(expression.text));
+  }
+  if (ts.isArrayLiteralExpression(expression)) {
+    const result: unknown[] = [];
+    for (const element of expression.elements) {
+      if (ts.isOmittedExpression(element)) throw declarativeConfigError(file);
+      if (ts.isSpreadElement(element)) {
+        const spread = evaluateConfigExpression(element.expression, bindings, file);
+        if (!Array.isArray(spread)) throw declarativeConfigError(file);
+        result.push(...spread);
+      } else {
+        result.push(evaluateConfigExpression(element, bindings, file));
+      }
+    }
+    return result;
+  }
+  if (ts.isObjectLiteralExpression(expression)) {
+    const result: Record<string, unknown> = {};
+    for (const property of expression.properties) {
+      if (ts.isSpreadAssignment(property)) {
+        const spread = evaluateConfigExpression(property.expression, bindings, file);
+        if (!isRecord(spread)) throw declarativeConfigError(file);
+        for (const [key, value] of Object.entries(spread)) setConfigProperty(result, key, value, file);
+        continue;
+      }
+      if (ts.isShorthandPropertyAssignment(property)) {
+        if (!bindings.has(property.name.text)) throw declarativeConfigError(file);
+        setConfigProperty(result, property.name.text, structuredClone(bindings.get(property.name.text)), file);
+        continue;
+      }
+      if (!ts.isPropertyAssignment(property)) throw declarativeConfigError(file);
+      const name = configPropertyName(property.name, file);
+      setConfigProperty(result, name, evaluateConfigExpression(property.initializer, bindings, file), file);
+    }
+    return result;
+  }
+  throw declarativeConfigError(file);
+}
+
+function configPropertyName(name: ts.PropertyName, file: string): string {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) return name.text;
+  throw declarativeConfigError(file);
+}
+
+function setConfigProperty(result: Record<string, unknown>, key: string, value: unknown, file: string): void {
+  if (["__proto__", "constructor", "prototype"].includes(key)
+    || Object.prototype.hasOwnProperty.call(result, key)) {
+    throw declarativeConfigError(file);
+  }
+  result[key] = value;
+}
+
+function declarativeConfigError(file: string): MyelinError {
+  return configError(
+    file,
+    "Configuration must be closed declarative data; imports, calls, computed values, accessors, and executable code are forbidden.",
+  );
 }
 
 function validateConfig(value: unknown, file: string): MyelinConfig {

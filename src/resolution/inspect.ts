@@ -23,7 +23,10 @@ import {
   verifyProposalContext,
   type DecisionStaleness,
 } from "./context.js";
-import { loadConfiguredResolutionResolver, materializeResolutionV2 } from "./generation.js";
+import {
+  materializeResolutionV2,
+  reconstructConfiguredResolutionResolverIdentity,
+} from "./generation.js";
 import {
   authorizeResolution,
   readAttestation,
@@ -146,7 +149,7 @@ export async function inspectResolution(
         let currentAuthorityDigest: string | null = null;
         let currentInputDigest: string | null = null;
         if (artifact.contextProfile === "whole-source/1" && config) {
-          const resolver = await loadConfiguredResolutionResolver(config, root);
+          const resolver = await reconstructConfiguredResolutionResolverIdentity(config, root, artifact);
           const assessed = await assessProposalStaleness(artifact, project, config, root, resolver, sourceCurrent);
           staleness = new Map(assessed
             .map((entry) => [entry.intentKey.authoredId, entry]));

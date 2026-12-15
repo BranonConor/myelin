@@ -293,6 +293,29 @@ test("publication reloads stale source and configuration before writing", async 
   }
 });
 
+test("caller mutations after acceptance starts cannot change generated source or destination", async () => {
+  const fixture = await createFixture();
+  try {
+    const acceptance = acceptResolutionV2(acceptanceOptions(fixture, "build"));
+    queueMicrotask(() => {
+      const heading = fixture.project.entry.structure[0]?.children[0];
+      if (heading?.nodeKind === "element") heading.content = "Injected after approval";
+      fixture.config.targets![0] = {
+        ...fixture.config.targets![0]!,
+        outDir: "redirected-output",
+      };
+    });
+    const built = await acceptance;
+    assert.equal(path.basename(built.targets[0]!.outputDirectory), "dist");
+    const application = await readFile(path.join(fixture.root, "dist", "app.js"), "utf8");
+    assert.match(application, /Hello/u);
+    assert.doesNotMatch(application, /Injected after approval/u);
+    await assert.rejects(readFile(path.join(fixture.root, "redirected-output", "index.html")), { code: "ENOENT" });
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
 test("unpinned deterministic stage receipts cannot assert persistent build status", async () => {
   const fixture = await createFixture();
   try {
