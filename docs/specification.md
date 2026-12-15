@@ -347,12 +347,12 @@ component owner.
 
 `while waiting` lowers into the current pre-await atomic phase and therefore
 MUST contain only synchronous action steps, not another operation call. That
-phase commits and renders before adapter dispatch. Success, each declared failure,
-and cancellation resume as fresh queued atomic phases reading current
+phase commits and renders before adapter dispatch. Success, each declared
+failure, and cancellation resume as fresh queued atomic phases reading current
 committed state. A call MUST contain exactly one success branch, every declared
 failure exactly once, and exactly one cancellation branch. Catch-all failures,
-undeclared outcomes, duplicate outcomes, missing outcomes, and target
-exceptions are invalid.
+undeclared outcomes, duplicate outcomes, missing outcomes, and target exceptions
+are invalid.
 
 `retry up to N times waiting D` lowers to the existing bounded deterministic
 retry policy for the containing named failure. `N` and `D` MUST be positive

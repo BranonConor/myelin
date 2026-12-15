@@ -374,8 +374,9 @@ reviewable layers:
 3. **Complete:** add integration declarations, explicit effect
    class/authority profiles, and lowering to nominal 0.4 capability contracts
    and manifests;
-4. **Complete:** add product calls, exhaustive outcomes, keep-newest/keyed-each policies,
-   retry, timeout-to-cancelled behavior, and source-map preservation;
+4. **Complete:** add product calls, exhaustive outcomes,
+   keep-newest/keyed-each policies, retry, timeout-to-cancelled behavior, and
+   source-map preservation;
 5. add synchronous and async-phase product rules plus exact action-guard and
    binding-alias lowering;
 6. add language-server, semantic-review, migration, and before/after trace
