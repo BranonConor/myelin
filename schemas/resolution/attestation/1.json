@@ -117,16 +117,6 @@
               "maxLength": 71,
               "pattern": "^sha256:[0-9a-f]{64}$"
             },
-            "outputDigest": {
-              "type": "string",
-              "maxLength": 71,
-              "pattern": "^sha256:[0-9a-f]{64}$"
-            },
-            "previewDigest": {
-              "type": "string",
-              "maxLength": 71,
-              "pattern": "^sha256:[0-9a-f]{64}$"
-            },
             "policyDigest": {
               "type": "string",
               "maxLength": 71,
@@ -206,8 +196,6 @@
             "proposalDigest",
             "decisionSetDigest",
             "inputDigest",
-            "outputDigest",
-            "previewDigest",
             "policyDigest",
             "trustEpoch",
             "baselineReceiptDigest",

@@ -470,8 +470,8 @@ Repository ID is a pinned stable hosting ID or a provisioned opaque UUID for
 local repositories, not a mutable remote URL.
 
 `approval/1` payload fields are `type`, `projectId`, `repositoryId`,
-`proposalDigest`, `decisionSetDigest`, `inputDigest`, `outputDigest`,
-`previewDigest`, `policyDigest`, `trustEpoch`, `baselineReceiptDigest`,
+`proposalDigest`, `decisionSetDigest`, `inputDigest`, `policyDigest`,
+`trustEpoch`, `baselineReceiptDigest`,
 `reviewedAuthorityDigest`, `approverPrincipal`, `role`, `createdAt`, and
 `expiresAt`. No field is a wildcard. Nullable expiration is permitted only
 when trust policy explicitly allows non-expiring approval. A signed payload's
@@ -760,12 +760,14 @@ myelin resolution verify app.myl --reproduce --offline --json
 shows the permitted context, produces unapproved data, and cannot sign approval.
 `status` reports each decision's bindings, retention reason, trust and approval
 state without a model call. `review` uses candidate generation and returns
-evidence, not permission. `approve` uses the protected signer boundary and
-fails if stale or otherwise invalid; it never fixes or re-resolves input.
-Slice 3 intentionally exposes `approve` as a fail-closed command because exact
-output, preview and authority identities cannot yet be independently
-recomputed. Production approval signing begins only with slice 4; slice 3 may
-verify externally produced approval attestations.
+evidence, not permission. `approve` uses the protected signer boundary, reconstructs the proposal,
+source/import graph, declaration/catalog/schema context, toolchain, target,
+capability manifest, authority and complete BuildInput from the configured
+project root, and fails if any identity is stale or invalid. It never accepts
+caller-supplied digest fields, fixes, re-resolves, previews, or materializes
+input. Layer 8a signs proposal/BuildInput approval; layer 8b remains responsible
+for exact output/preview verification, receipts, materialization and build
+acceptance.
 
 `check`, `build`, review and IDE use one verifier API, one schema package and
 one deterministic diagnostic ordering (path bytes, source offset, code,
@@ -907,8 +909,9 @@ Typography independently supplies:
 These are value fragments, **not complete or approved proposal files**. The
 writer adds checked source/intent/context/schema bindings and observed
 provenance, then the producer signs a `proposal/1` attestation. Reviewer Alice,
-who is not a producer/initiator, previews input I and output O and signs an
-`approval/1` payload binding I/O/proposal/preview/policy. A protected trust
+who is not a producer/initiator, reviews input I and signs an
+`approval/1` payload binding the proposal, complete decision set, exact
+BuildInput, authority and policy. A protected trust
 snapshot authorizing Alice's role is required; her name in JSON is insufficient.
 
 Changing only the typography prompt invalidates typography and its dependents.

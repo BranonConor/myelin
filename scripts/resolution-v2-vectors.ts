@@ -20,7 +20,7 @@ for (const [name, value] of Object.entries(resolutionFixtures())) {
   await writeFile(`test/fixtures/resolution-v2/${name}.json`, canonicalJson(value));
 }
 await writeFile("test/fixtures/resolution-v2/vectors.json", `${JSON.stringify({
-  profile: "myelin-rfc-0004-slice-3-vectors/1",
+  profile: "myelin-rfc-0004-layer-8a-vectors/1",
   warning: "Synthetic schema/signature vectors using the public RFC 8032 key. Authorization/quorum adversarial vectors are exercised separately; no vector is build acceptance.",
   fixtures: fixtureVectorValues(), schemas,
 }, null, 2)}\n`);

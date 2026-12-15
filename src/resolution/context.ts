@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { validateCapabilityBindings } from "../capability-checker.js";
+import { mergeCapabilityManifests, validateIntegrationBindings } from "../integration-lowering.js";
 import {
   getTargetConfigs,
   type MyelinConfig,
@@ -14,6 +15,8 @@ import {
   CATALOG_DIGEST,
   PRESENTATION_CATALOG,
   RESOLUTION_SCHEMAS,
+  buildInputSchema,
+  type BuildInputV2,
   type ContextNodeV1,
   type IntentRecord,
   type PolicyDigests,
@@ -24,6 +27,7 @@ import {
 import { createIntentInventory } from "./identity.js";
 import { IMPLEMENTATION_MANIFEST } from "./implementation-manifest.js";
 import { schemaDocument } from "./schema.js";
+import { parseSchema } from "./schema.js";
 
 export interface ResolverImplementationIdentity {
   id: string;
@@ -61,6 +65,75 @@ export interface ResolutionWorkspaceSnapshot {
   toolchain: ToolchainV2;
   authorityDigest: string;
   publicResolutionConfig: PublicConfigValue;
+}
+
+export function createApprovalBuildInput(
+  proposal: ResolutionProposalV2,
+  project: MyelinProject,
+  config: MyelinConfig,
+  repositoryId: string,
+  snapshot: ResolutionWorkspaceSnapshot,
+  targetId?: string,
+): BuildInputV2 {
+  const targets = getTargetConfigs(config);
+  const target = targetId
+    ? targets.find((candidate) => candidate.id === targetId)
+    : targets.length === 1 ? targets[0] : undefined;
+  if (!target) {
+    throw new ArtifactError("/target",
+      targetId ? `Unknown configured approval target '${targetId}'.` : "Approval requires --target when multiple targets are configured.",
+      "MYL2223");
+  }
+  const capability = validateCapabilityBindings(project, config, target);
+  const integration = validateIntegrationBindings(project, config, target);
+  const diagnostics = [...capability.diagnostics, ...integration.diagnostics];
+  if (diagnostics.some((entry) => entry.severity === "error")) {
+    throw new ArtifactError("/capabilityManifestDigest",
+      "Approval build identity cannot be reconstructed while capability or integration validation fails.",
+      "MYL2223");
+  }
+  const manifest = mergeCapabilityManifests(project, target, [capability.manifest, integration.manifest]);
+  const targetOptions = {
+    styling: target.styling ?? "css-files",
+    script: target.script ?? "module",
+  };
+  return parseSchema(buildInputSchema, {
+    profile: "myelin-build-input/2",
+    projectId: proposal.projectId,
+    repositoryId,
+    entry: proposal.entry,
+    languageVersion: proposal.languageVersion,
+    sourceGraphDigest: resolutionDigest("source-graph", proposal.sourceGraph),
+    proposalDigest: resolutionDigest("proposal", proposal),
+    decisionSetDigest: resolutionDigest("decisions", proposal.decisions),
+    configDigest: resolutionDigest("config", {
+      languageVersion: config.languageVersion ?? null,
+      entries: [...config.entries].sort(compareUtf8),
+      resolution: createPublicResolutionConfig(config),
+      targets: normalizedTargets(config),
+      capabilities: config.capabilities ?? null,
+      integrations: config.integrations ?? null,
+    }),
+    toolchainDigest: resolutionDigest("toolchain", proposal.toolchain),
+    target: {
+      id: target.id,
+      type: target.type,
+      contractVersion: "1",
+      implementationDigest: proposal.toolchain.targetBackend.contentDigest,
+      optionsDigest: resolutionDigest("config", targetOptions),
+    },
+    policyDigests: proposal.policyDigests,
+    capabilityManifestDigest: resolutionDigest("capability", {
+      version: manifest.version,
+      projectGraphDigest: manifest.projectGraphDigest,
+      target: manifest.target,
+      capabilities: manifest.capabilities,
+      connectivity: manifest.connectivity,
+    }),
+    authorityDigest: snapshot.authorityDigest,
+    assets: [],
+    environment: [],
+  });
 }
 
 export interface DecisionStaleness {

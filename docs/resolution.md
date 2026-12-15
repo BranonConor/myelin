@@ -120,8 +120,10 @@ loading a resolution lock unless `--lock` is explicit; `build` loads the lock.
 V2 check/status load an explicitly selected proposal, recompute conservative
 context and expose dependency/retention/provenance data. With pinned trust
 configuration they also verify producer signatures, approval roles/scopes,
-quorum, revocation and expiry offline. They still fail closed before preview,
-materialization or build because exact input/output acceptance is slice 4.
+quorum, revocation and expiry offline. `resolution approve` reconstructs and
+signs the exact current BuildInput rather than accepting digest arguments.
+They still fail closed before preview, output verification, materialization or
+build because final acceptance is layer 8b.
 
 [Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)
 preserves old files, assigns reviewed authored IDs, converts only exactly

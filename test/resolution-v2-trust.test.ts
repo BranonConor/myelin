@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -10,6 +10,8 @@ import {
   createApprovalNote,
   createProducerPayload,
   keyIdForPublicKey,
+  loadPrivateSigningKey,
+  parsePrivateKey,
   publicKeyFromRaw,
   rawPublicKey,
   signAttestationWithAgent,
@@ -69,6 +71,21 @@ const security = fixtureKey("security-reviewer");
 const release = fixtureKey("release-reviewer");
 const administrator = fixtureKey("administrator");
 const currentAuthorityDigest = resolutionFixtures().input.authorityDigest;
+
+function currentInputDigest(proposal: ResolutionProposalV2, authorityDigest = currentAuthorityDigest): string {
+  const fixture = resolutionFixtures().input;
+  return resolutionDigest("build-input", {
+    ...fixture,
+    projectId: proposal.projectId,
+    entry: proposal.entry,
+    sourceGraphDigest: resolutionDigest("source-graph", proposal.sourceGraph),
+    proposalDigest: resolutionDigest("proposal", proposal),
+    decisionSetDigest: resolutionDigest("decisions", proposal.decisions),
+    toolchainDigest: resolutionDigest("toolchain", proposal.toolchain),
+    policyDigests: proposal.policyDigests,
+    authorityDigest,
+  });
+}
 
 function baselineReceipt(
   proposal: ResolutionProposalV2,
@@ -167,20 +184,17 @@ function approvalPayload(
   role: ApprovalPayloadV1["role"],
   baselineReceiptDigest: string | null,
 ): ApprovalPayloadV1 {
-  const fixtures = resolutionFixtures();
   return {
     type: "approval/1",
     projectId: proposal.projectId,
     repositoryId: policy.repositoryId,
     proposalDigest: resolutionDigest("proposal", proposal),
     decisionSetDigest: resolutionDigest("decisions", proposal.decisions),
-    inputDigest: resolutionDigest("build-input", fixtures.input),
-    outputDigest: resolutionDigest("output", fixtures.output),
-    previewDigest: resolutionDigest("preview", fixtures.preview),
+    inputDigest: currentInputDigest(proposal),
     policyDigest: proposal.policyDigests.approval,
     trustEpoch: policy.epoch,
     baselineReceiptDigest,
-    reviewedAuthorityDigest: fixtures.input.authorityDigest,
+    reviewedAuthorityDigest: currentAuthorityDigest,
     approverPrincipal: principal,
     role,
     createdAt,
@@ -232,6 +246,7 @@ test("producer provenance and independent design approval authorize offline but 
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(result.disposition, "authorized");
   assert.equal(result.producer.verified, true);
@@ -251,6 +266,7 @@ test("producer provenance and independent design approval authorize offline but 
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   })));
 });
 
@@ -268,6 +284,7 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
     trustPolicy: policy,
     verificationContext: context,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(incomplete.quorum.classification, "bootstrap");
   assert.equal(incomplete.quorum.satisfied, false);
@@ -284,6 +301,7 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
     trustPolicy: policy,
     verificationContext: context,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(complete.disposition, "authorized");
   assert.equal(complete.quorum.satisfied, true);
@@ -311,6 +329,7 @@ test("protected baseline authority comparison detects reductions, removals, and 
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(unchanged.quorum.classification, "design");
 
@@ -318,6 +337,7 @@ test("protected baseline authority comparison detects reductions, removals, and 
   const changedApprovals = approvals.map((envelope) => signFixtureAttestation({
     ...(envelope.payload as ApprovalPayloadV1),
     reviewedAuthorityDigest: changedAuthority,
+    inputDigest: currentInputDigest(proposal, changedAuthority),
   }, envelope.payload.type === "approval/1" && envelope.payload.approverPrincipal === design.principal
     ? design
     : envelope.payload.type === "approval/1" && envelope.payload.approverPrincipal === security.principal
@@ -330,6 +350,7 @@ test("protected baseline authority comparison detects reductions, removals, and 
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest: changedAuthority,
+    currentInputDigest: currentInputDigest(proposal, changedAuthority),
   });
   assert.equal(changed.quorum.classification, "capability-sensitive");
   assert.equal(changed.disposition, "authorized");
@@ -342,6 +363,7 @@ test("protected baseline authority comparison detects reductions, removals, and 
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline.digest),
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(missing.quorum.classification, "capability-sensitive");
   assert.equal(missing.disposition, "authorized");
@@ -378,6 +400,7 @@ test("tampering, replay, wrong project/scope/role, expiration, and revocation pr
     trustPolicy: revokedPolicy,
     verificationContext: context,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   const reasons = result.diagnostics.map((entry) => entry.reason);
   for (const reason of [
@@ -413,6 +436,7 @@ test("producer self-approval and delegated service self-approval never count", (
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.equal(result.quorum.satisfied, false);
   assert.ok(result.diagnostics.some((entry) => entry.reason === "producer-as-approver"));
@@ -439,6 +463,7 @@ test("self-asserted roles and out-of-bound repository entry scopes are rejected"
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
   });
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-role"));
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-scope"));
@@ -464,6 +489,7 @@ test("any signed proposal or decision change invalidates producer and approval e
     trustPolicy: policy,
     verificationContext: verificationContext(policy, baseline),
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(changed),
   });
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-proposal"));
   assert.ok(result.diagnostics.some((entry) => entry.reason === "wrong-decision-set"));
@@ -511,6 +537,7 @@ test("selectively retained decisions require current origin producer evidence an
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(retained),
   });
   assert.ok(missingOrigin.diagnostics.some((entry) => entry.reason === "missing-producer-attestation"));
 
@@ -522,6 +549,7 @@ test("selectively retained decisions require current origin producer evidence an
     verificationContext: verificationContext(policy, baseline.digest),
     baselineReceipt: baseline.receipt,
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(retained),
     retainedOrigins: [{
       proposal: original,
       producerAttestations: [producerAttestation(original)],
@@ -627,6 +655,7 @@ test("retained-origin independence blocks every producer through deep A-to-B-to-
     trustPolicy: policy,
     verificationContext: verificationContext(policy, null),
     currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposalD),
     retainedOrigins: [
       { proposal: proposalA, producerAttestations: [attest(proposalA, producer)] },
       { proposal: proposalB, producerAttestations: [attest(proposalB, producerB)] },
@@ -664,6 +693,24 @@ test("production key and agent signers reject caller-supplied approval payloads 
     signAttestationWithAgent(payload, "/does/not/exist", design.keyId, design.publicKey),
     (error: unknown) => error instanceof Error && "code" in error && error.code === "MYL2229",
   );
+});
+
+test("private key inputs reject oversized bytes, permissive files, and symlink paths", async () => {
+  assert.throws(() => parsePrivateKey(Buffer.alloc(65537)), /64 KiB/u);
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-v2-key-path-"));
+  try {
+    const keyFile = path.join(root, "reviewer.pk8");
+    const linkFile = path.join(root, "reviewer-link.pk8");
+    await writeFile(keyFile, design.key.export({ format: "der", type: "pkcs8" }));
+    await chmod(keyFile, 0o644);
+    await assert.rejects(loadPrivateSigningKey(keyFile), /permissions/u);
+    await chmod(keyFile, 0o600);
+    await symlink(keyFile, linkFile);
+    await assert.rejects(loadPrivateSigningKey(linkFile), (error: unknown) =>
+      error instanceof Error && "code" in error && error.code === "ELOOP");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("external signer agents receive only domain-separated bytes and return verified signatures", async () => {
@@ -719,7 +766,7 @@ test("trust key rotation requires prior-policy administrator quorum and preserve
   assert.throws(() => validateTrustPolicy({ ...prior, validUntil: "2026-02-31T00:00:00Z" }), /calendar timestamp/u);
 });
 
-test("CLI uses protected trust pins, disables approval signing, and verifies repository trust offline", async () => {
+test("CLI uses protected trust pins, reconstructs approval input, and verifies repository trust offline", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-v2-trust-cli-"));
   try {
     const config = slice2Config();
@@ -747,8 +794,10 @@ test("CLI uses protected trust pins, disables approval signing, and verifies rep
       writeFile(path.join(root, "baseline-receipt.json"), canonicalJson(baseline.receipt)),
       writeFile(path.join(root, "approval.json"), canonicalJson(approvalEnvelope)),
       writeFile(path.join(root, "producer.pk8"), producer.key.export({ format: "der", type: "pkcs8" })),
+      writeFile(path.join(root, "design.pk8"), design.key.export({ format: "der", type: "pkcs8" })),
     ]);
     await chmod(path.join(root, "producer.pk8"), 0o600);
+    await chmod(path.join(root, "design.pk8"), 0o600);
     const writeConfig = async (approvals: string[]) => writeFile(path.join(root, "myelin.config.json"), JSON.stringify({
       ...config,
       resolution: {
@@ -807,16 +856,42 @@ test("CLI uses protected trust pins, disables approval signing, and verifies rep
     assert.equal(attest.status, 0, attest.stderr || attest.stdout);
     assert.ok(JSON.parse(attest.stdout).attestationDigest);
 
-    const approve = run(
+    const attackerPayload = path.join(root, "attacker-approval.json");
+    await writeFile(attackerPayload, canonicalJson(approvalEnvelope.payload));
+    const rejectedPayload = run(
       "resolution", "approve", "app.myl",
-      "--output", "approval.json",
+      "--proposal", "proposal.json",
+      "--payload", "attacker-approval.json",
+      "--principal", design.principal,
+      "--role", "design-reviewer",
+      "--created-at", createdAt,
+      "--expires-at", "2026-01-01T12:01:00Z",
+      "--confirm-actor", design.principal,
+      "--key-file", "design.pk8",
+      "--output", "approval-created.json",
       "--json",
     );
-    assert.equal(approve.status, 1);
-    assert.match(approve.stdout, /slice 4|No caller-supplied approval payload was signed/u);
+    assert.equal(rejectedPayload.status, 1);
+    assert.match(rejectedPayload.stdout, /Caller-supplied approval identities|reconstructed/u);
+    await assert.rejects(readFile(path.join(root, "approval-created.json")), { code: "ENOENT" });
     assert.equal(canonicalJson(JSON.parse(await readFile(path.join(root, "approval.json"), "utf8"))), canonicalJson(approvalEnvelope));
 
-    await writeConfig(["approval.json"]);
+    const approve = run(
+      "resolution", "approve", "app.myl",
+      "--proposal", "proposal.json",
+      "--principal", design.principal,
+      "--role", "design-reviewer",
+      "--created-at", createdAt,
+      "--expires-at", "2026-01-01T12:01:00Z",
+      "--confirm-actor", design.principal,
+      "--key-file", "design.pk8",
+      "--output", "approval-created.json",
+      "--json",
+    );
+    assert.equal(approve.status, 0, approve.stderr || approve.stdout);
+    assert.ok(JSON.parse(approve.stdout).attestationDigest);
+
+    await writeConfig(["approval-created.json"]);
     const verified = run(
       "resolution", "verify", "app.myl",
       "--proposal", "proposal.json",

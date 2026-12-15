@@ -219,11 +219,13 @@ preview/materialize/build acceptance with `MYL2210`/`MYL2229`.
 `MYL2211` reports unknown dependencies and `MYL2212` cycles in addition to the
 slice-1 diagnostic codes.
 
-V2 `resolution attest` and `resolution verify` implement detached producer
-signing and offline trust authorization. `resolution approve` is present only
-as a fail-closed boundary: slice 3 cannot safely recompute the exact output,
-preview and final authority identities, so it signs no caller-supplied payload.
-Migration, preview acceptance and normal `build` remain unavailable.
+V2 `resolution attest`, `resolution approve`, and `resolution verify` implement
+detached producer signing, independently reconstructed BuildInput approval, and
+offline trust authorization. Approval reconstructs source/import, declaration,
+catalog, schema, policy, toolchain, target, capability-manifest and authority
+identities from the configured project root; caller-supplied digest payloads
+are rejected. Migration, preview/output acceptance and normal `build` remain
+unavailable until layer 8b.
 `--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
@@ -286,10 +288,9 @@ Verification additionally matches every redacted observed provenance record to
 the current producer harness/resolver and model allowlists. Approval
 attestations remain separate and bind the proposal, complete decision set,
 approval policy, trust epoch, protected baseline, reviewed authority, exact
-input/output/preview digests, approver principal, role and lifetime. Slice 3
-verifies externally produced approval evidence, but cannot safely create it:
-slice 4 must independently recompute the input/output/preview and final
-authority identities before signing or acceptance.
+BuildInput digest, approver principal, role and lifetime. Layer 8a creates and
+verifies this approval only after independent project-root reconstruction.
+Layer 8b adds output/preview identity, receipts and final acceptance.
 
 Quorum counts principals, not signatures or keys. Normal exact-baseline review
 requires the configured independent human design quorum. Bootstrap,
@@ -315,8 +316,10 @@ myelin resolution attest app.myl --proposal proposal.json \
 
 myelin resolution verify app.myl --proposal proposal.json --json
 
-# Fails with MYL2229 and produces no signature until slice 4.
-myelin resolution approve app.myl
+myelin resolution approve app.myl --proposal .myelin/resolution/app.proposal.json \
+  --principal reviewer-alice --role design-reviewer \
+  --created-at 2026-01-01T00:01:00Z --expires-at 2026-01-02T00:01:00Z \
+  --confirm-actor reviewer-alice --key-file /secure/reviewer-alice.pk8
 ```
 
 Producer signing accepts exactly one external key source: a
@@ -342,6 +345,7 @@ or context/toolchain/policy identity, changes the proposal or decision-set
 digest and requires fresh signatures and approvals. Selective retention never
 retains approval. Legacy locks have no approval to migrate.
 
-Exact BuildInput reconstruction, preview/output verification, materialization,
-build receipts and final CI acceptance remain slice 4. Even a trust-authorized
-proposal returns `MYL2229`/`MYL2210` at those boundaries. **M4 is not complete.**
+Exact BuildInput reconstruction and independent approval are implemented.
+Preview/output verification, materialization, build receipts and final CI
+acceptance remain layer 8b. Even a trust-authorized proposal returns
+`MYL2229`/`MYL2210` at those boundaries. **M4 is not complete.**

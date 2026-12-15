@@ -157,7 +157,7 @@ export function resolutionFixtures() {
   });
   const approval = fixtureAttestation({
     type: "approval/1", projectId, repositoryId: "fixture-repository", proposalDigest,
-    decisionSetDigest: input.decisionSetDigest, inputDigest, outputDigest, previewDigest,
+    decisionSetDigest: input.decisionSetDigest, inputDigest,
     policyDigest: policyDigests.approval, trustEpoch: 1, baselineReceiptDigest: null,
     reviewedAuthorityDigest: input.authorityDigest, approverPrincipal: "fixture-reviewer", role: "design-reviewer",
     createdAt: "2026-01-01T00:01:00Z", expiresAt: "2026-01-02T00:01:00Z",

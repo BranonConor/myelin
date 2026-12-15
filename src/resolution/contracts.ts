@@ -233,7 +233,7 @@ export const producerPayloadSchema = object({
 export const approvalPayloadSchema = object({
   type: literal("approval/1"), projectId: uuidSchema, repositoryId: opaque,
   proposalDigest: nullable(digestSchema), decisionSetDigest: digestSchema,
-  inputDigest: digestSchema, outputDigest: digestSchema, previewDigest: digestSchema,
+  inputDigest: digestSchema,
   policyDigest: digestSchema, trustEpoch: uint, baselineReceiptDigest: nullable(digestSchema),
   reviewedAuthorityDigest: digestSchema, approverPrincipal: opaque, role, createdAt: timestamp, expiresAt: nullable(timestamp),
 });

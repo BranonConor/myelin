@@ -8,6 +8,8 @@ import {
 import { open, readFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { spawn } from "node:child_process";
+import type { MyelinConfig } from "../config.js";
+import type { MyelinProject } from "../types.js";
 import {
   ArtifactError,
   attestationBytes,
@@ -28,12 +30,18 @@ import {
   type ApprovalNoteV1,
   type ApprovalPayloadV1,
   type Attestation,
+  type BuildInputV2,
   type ProducerPayloadV1,
   type ResolutionProposalV2,
   type TrustPolicy,
   type VerificationContextV1,
   type VerificationReceipt,
 } from "./contracts.js";
+import {
+  createApprovalBuildInput,
+  verifyProposalContext,
+  type ResolverImplementationIdentity,
+} from "./context.js";
 import { parseSchema } from "./schema.js";
 
 export type TrustDiagnosticReason =
@@ -55,6 +63,7 @@ export type TrustDiagnosticReason =
   | "wrong-policy"
   | "wrong-proposal"
   | "wrong-decision-set"
+  | "wrong-input"
   | "wrong-epoch"
   | "producer-untrusted"
   | "model-untrusted"
@@ -118,6 +127,7 @@ export interface AuthorizationInputs {
   verificationContext: VerificationContextV1;
   baselineReceipt?: VerificationReceipt | null;
   currentAuthorityDigest: string;
+  currentInputDigest?: string;
   retainedOrigins?: readonly {
     proposal: ResolutionProposalV2;
     producerAttestations: readonly Attestation[];
@@ -322,6 +332,7 @@ function authorizeResolutionInternal(
       verificationContext: context,
       baselineReceipt: inputs.baselineReceipt,
       currentAuthorityDigest: inputs.currentAuthorityDigest,
+      currentInputDigest: undefined,
       retainedOrigins: inputs.retainedOrigins,
     }, new Set(visitedProposals));
     if (!retained.producer.verified) {
@@ -372,6 +383,10 @@ function authorizeResolutionInternal(
     }
     if (payload.decisionSetDigest !== decisionSetDigest) {
       diagnostics.push(diagnostic("MYL2223", "wrong-decision-set", "Approval names a different complete decision set.", attestationDigest, payload.approverPrincipal));
+    }
+    if (!inputs.currentInputDigest || payload.inputDigest !== inputs.currentInputDigest) {
+      diagnostics.push(diagnostic("MYL2223", "wrong-input",
+        "Approval does not name the independently reconstructed current build input.", attestationDigest, payload.approverPrincipal));
     }
     if (payload.policyDigest !== proposal.policyDigests.approval) {
       diagnostics.push(diagnostic("MYL2223", "wrong-policy", "Approval names a different approval policy.", attestationDigest, payload.approverPrincipal));
@@ -539,6 +554,23 @@ export function createApprovalNote(
 
 export function signAttestationWithKey(payload: Attestation["payload"], privateKey: KeyObject): Attestation {
   rejectUnsafeApprovalSigning(payload);
+  return signParsedPayloadWithKey(parsePayload(payload), privateKey);
+}
+
+export async function signApprovalAttestationWithKey(
+  inputs: ApprovalSigningInputs,
+  privateKey: KeyObject,
+): Promise<ApprovalSigningResult> {
+  const prepared = await prepareApprovalPayload(inputs);
+  const keyId = keyIdForPublicKey(rawPublicKey(createPublicKey(privateKey)));
+  assertApprovalSigningKey(keyId, inputs);
+  return {
+    attestation: signParsedPayloadWithKey(prepared.payload, privateKey),
+    buildInput: prepared.buildInput,
+  };
+}
+
+function signParsedPayloadWithKey(payload: Attestation["payload"], privateKey: KeyObject): Attestation {
   const parsedPayload = parsePayload(payload);
   const publicKey = createPublicKey(privateKey);
   const raw = rawPublicKey(publicKey);
@@ -560,6 +592,7 @@ export async function loadPrivateSigningKey(file: string): Promise<KeyObject> {
   try {
     const metadata = await handle.stat();
     if (!metadata.isFile()) throw new ArtifactError("", "Signing key path is not a regular file.", "MYL2220");
+    if (metadata.size > 65536) throw new ArtifactError("", "Signing key file exceeds the 64 KiB input limit.", "MYL2220");
     if ((metadata.mode & 0o077) !== 0) {
       throw new ArtifactError("", "Signing key file permissions must not grant group or other access.", "MYL2220");
     }
@@ -570,6 +603,9 @@ export async function loadPrivateSigningKey(file: string): Promise<KeyObject> {
 }
 
 export function parsePrivateKey(bytes: Uint8Array): KeyObject {
+  if (bytes.byteLength > 65536) {
+    throw new ArtifactError("", "Signing key input exceeds the 64 KiB limit.", "MYL2220");
+  }
   try {
     const text = Buffer.from(bytes).toString("utf8");
     const key = text.includes("BEGIN") ? createPrivateKey(text) : createPrivateKey({
@@ -589,16 +625,68 @@ export async function signAttestationWithAgent(
   publicKey: string,
 ): Promise<Attestation> {
   rejectUnsafeApprovalSigning(payload);
-  const parsedPayload = parsePayload(payload);
+  return signParsedPayloadWithAgent(parsePayload(payload), executable, expectedKeyId, publicKey);
+}
+
+export async function signApprovalAttestationWithAgent(
+  inputs: ApprovalSigningInputs,
+  executable: string,
+  expectedKeyId: string,
+  publicKey: string,
+): Promise<ApprovalSigningResult> {
+  const prepared = await prepareApprovalPayload(inputs);
+  assertApprovalSigningKey(expectedKeyId, inputs);
+  return {
+    attestation: await signParsedPayloadWithAgent(prepared.payload, executable, expectedKeyId, publicKey),
+    buildInput: prepared.buildInput,
+  };
+}
+
+async function signParsedPayloadWithAgent(
+  parsedPayload: Attestation["payload"],
+  executable: string,
+  expectedKeyId: string,
+  publicKey: string,
+): Promise<Attestation> {
   const bytes = attestationBytes(parsedPayload);
   const signature = await new Promise<string>((resolve, reject) => {
-    const child = spawn(executable, [], { stdio: ["pipe", "pipe", "inherit"], shell: false });
+    const child = spawn(executable, [], { stdio: ["pipe", "pipe", "pipe"], shell: false });
     const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-    child.once("error", reject);
-    child.once("close", (code) => code === 0
+    let outputBytes = 0;
+    let errorBytes = 0;
+    let settled = false;
+    let timer: NodeJS.Timeout;
+    const finish = (action: () => void): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      action();
+    };
+    timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      finish(() => reject(new ArtifactError("", "External signer exceeded the 30 second time limit.", "MYL2220")));
+    }, 30000);
+    timer.unref();
+    child.stdout.on("data", (chunk: Buffer) => {
+      outputBytes += chunk.length;
+      if (outputBytes > 4096) {
+        child.kill("SIGKILL");
+        finish(() => reject(new ArtifactError("", "External signer output exceeds the 4 KiB limit.", "MYL2220")));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      errorBytes += chunk.length;
+      if (errorBytes > 16384) {
+        child.kill("SIGKILL");
+        finish(() => reject(new ArtifactError("", "External signer diagnostic output exceeds the 16 KiB limit.", "MYL2220")));
+      }
+    });
+    child.once("error", (error) => finish(() => reject(error)));
+    child.once("close", (code) => finish(() => code === 0
       ? resolve(Buffer.concat(chunks).toString("utf8").trim())
-      : reject(new ArtifactError("", `External signer exited with status ${code ?? "unknown"}.`, "MYL2220")));
+      : reject(new ArtifactError("", `External signer exited with status ${code ?? "unknown"}.`, "MYL2220"))));
     child.stdin.end(bytes);
   });
   const envelope = parseSchema(attestationSchema, {
@@ -612,6 +700,122 @@ export async function signAttestationWithAgent(
   }
 
   return envelope;
+}
+
+export interface ApprovalSigningInputs {
+  proposal: ResolutionProposalV2;
+  project: MyelinProject;
+  config: MyelinConfig;
+  root: string;
+  resolver: ResolverImplementationIdentity;
+  repositoryId: string;
+  targetId?: string;
+  trustPolicy: TrustPolicy;
+  verificationContext: VerificationContextV1;
+  approverPrincipal: string;
+  role: ApprovalPayloadV1["role"];
+  createdAt: string;
+  expiresAt: string | null;
+}
+
+export interface ApprovalSigningResult {
+  attestation: Attestation;
+  buildInput: BuildInputV2;
+}
+
+async function prepareApprovalPayload(
+  inputs: ApprovalSigningInputs,
+): Promise<{ payload: ApprovalPayloadV1; buildInput: BuildInputV2 }> {
+  const { proposal, trustPolicy, verificationContext } = inputs;
+  const snapshot = await verifyProposalContext(
+    proposal,
+    inputs.project,
+    inputs.config,
+    inputs.root,
+    inputs.resolver,
+  );
+  const buildInput = createApprovalBuildInput(
+    proposal,
+    inputs.project,
+    inputs.config,
+    inputs.repositoryId,
+    snapshot,
+    inputs.targetId,
+  );
+  const proposalDigest = resolutionDigest("proposal", proposal);
+  const principal = trustPolicy.principals.find((entry) => entry.id === inputs.approverPrincipal);
+  if (buildInput.projectId !== proposal.projectId
+    || buildInput.repositoryId !== trustPolicy.repositoryId
+    || buildInput.proposalDigest !== proposalDigest
+    || buildInput.decisionSetDigest !== resolutionDigest("decisions", proposal.decisions)
+    || buildInput.sourceGraphDigest !== resolutionDigest("source-graph", proposal.sourceGraph)
+    || buildInput.toolchainDigest !== resolutionDigest("toolchain", proposal.toolchain)
+    || buildInput.policyDigests.approval !== proposal.policyDigests.approval
+    || trustPolicy.projectId !== proposal.projectId
+    || verificationContext.repositoryId !== trustPolicy.repositoryId
+    || verificationContext.trustSnapshotDigest !== resolutionDigest("trust", trustPolicy)
+    || trustPolicy.epoch < verificationContext.minimumEpoch) {
+    throw new ArtifactError("/payload", "Approval inputs do not match the reconstructed proposal and protected trust boundary.", "MYL2223");
+  }
+  if (principal?.kind !== "human" || !principal.roles.includes(inputs.role)
+    || !scopeAllows(principal.scopes, proposal, verificationContext)) {
+    throw new ArtifactError("/approverPrincipal",
+      "Approver must be a currently trusted human with the requested role and exact repository/project/entry scope.",
+      "MYL2223");
+  }
+  if (proposalAuthorPrincipals(proposal, trustPolicy).has(inputs.approverPrincipal)) {
+    throw new ArtifactError("/approverPrincipal",
+      "Proposal producers, initiating actors, resolver services, harness services, and delegated identities cannot sign approval.",
+      "MYL2223");
+  }
+  const created = parseTimestamp(inputs.createdAt);
+  const evaluation = parseTimestamp(verificationContext.evaluationTime);
+  if (created > evaluation) {
+    throw new ArtifactError("/createdAt", "Approval creation time cannot be after the protected evaluation time.", "MYL2223");
+  }
+  if (inputs.expiresAt === null) {
+    if (!trustPolicy.approvalLifetime.allowNonExpiring) {
+      throw new ArtifactError("/expiresAt", "Current trust policy requires approval expiration.", "MYL2223");
+    }
+  } else {
+    const expires = parseTimestamp(inputs.expiresAt);
+    if (expires < evaluation || expires < created
+      || expires - created > trustPolicy.approvalLifetime.maxSeconds * 1000) {
+      throw new ArtifactError("/expiresAt", "Approval expiration is invalid under the protected trust policy.", "MYL2223");
+    }
+  }
+  const payload = parseSchema(approvalPayloadSchema, {
+    type: "approval/1",
+    projectId: proposal.projectId,
+    repositoryId: trustPolicy.repositoryId,
+    proposalDigest,
+    decisionSetDigest: buildInput.decisionSetDigest,
+    inputDigest: resolutionDigest("build-input", buildInput),
+    policyDigest: proposal.policyDigests.approval,
+    trustEpoch: trustPolicy.epoch,
+    baselineReceiptDigest: verificationContext.baselineReceiptDigest,
+    reviewedAuthorityDigest: buildInput.authorityDigest,
+    approverPrincipal: inputs.approverPrincipal,
+    role: inputs.role,
+    createdAt: inputs.createdAt,
+    expiresAt: inputs.expiresAt,
+  });
+  return { payload, buildInput };
+}
+
+function assertApprovalSigningKey(keyId: string, inputs: ApprovalSigningInputs): void {
+  const key = inputs.trustPolicy.keys.find((entry) => entry.keyId === keyId);
+  const created = parseTimestamp(inputs.createdAt);
+  const evaluation = parseTimestamp(inputs.verificationContext.evaluationTime);
+  if (!key || key.principal !== inputs.approverPrincipal
+    || isRevoked(inputs.trustPolicy.revokedKeys, "keyId", keyId, evaluation)
+    || isRevoked(inputs.trustPolicy.revokedPrincipals, "principal", inputs.approverPrincipal, evaluation)
+    || created < parseTimestamp(key.validFrom) || created > parseTimestamp(key.validUntil)
+    || evaluation < parseTimestamp(key.validFrom) || evaluation > parseTimestamp(key.validUntil)) {
+    throw new ArtifactError("/signatures",
+      "Selected signing key is not a current trusted key for the declared approver.",
+      "MYL2223");
+  }
 }
 
 function rejectUnsafeApprovalSigning(payload: Attestation["payload"]): void {

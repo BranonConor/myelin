@@ -18,6 +18,7 @@ import type {
 } from "./contracts.js";
 import {
   assessProposalStaleness,
+  createApprovalBuildInput,
   createIntentDependencyGraph,
   verifyProposalContext,
   type DecisionStaleness,
@@ -134,6 +135,7 @@ export async function inspectResolution(
         let staleness = new Map<string, DecisionStaleness>();
         let trustedDependencies = new Map<string, readonly string[]>();
         let currentAuthorityDigest: string | null = null;
+        let currentInputDigest: string | null = null;
         if (artifact.contextProfile === "whole-source/1" && config) {
           const resolver = await loadConfiguredResolutionResolver(config, root);
           const assessed = await assessProposalStaleness(artifact, project, config, root, resolver, sourceCurrent);
@@ -142,7 +144,17 @@ export async function inspectResolution(
           trustedDependencies = createIntentDependencyGraph(result.intents, config.resolution.dependencies).dependencies;
           result.contextValid = assessed.every((entry) => entry.state === "current");
           if (result.contextValid) {
-            currentAuthorityDigest = (await verifyProposalContext(artifact, project, config, root, resolver)).authorityDigest;
+            const snapshot = await verifyProposalContext(artifact, project, config, root, resolver);
+            currentAuthorityDigest = snapshot.authorityDigest;
+            if (protectedVerification) {
+              currentInputDigest = resolutionDigest("build-input", createApprovalBuildInput(
+                artifact,
+                project,
+                config,
+                protectedVerification.verificationContext.repositoryId,
+                snapshot,
+              ));
+            }
           } else if (sourceCurrent) {
             result.diagnostics.push(artifactDiagnostic(new ArtifactError(
               "/context",
@@ -204,6 +216,7 @@ export async function inspectResolution(
             verificationContext: protectedVerification.verificationContext,
             baselineReceipt: protectedVerification.baselineReceipt,
             currentAuthorityDigest,
+            currentInputDigest: currentInputDigest ?? undefined,
             retainedOrigins,
           });
           for (const diagnostic of result.authorization.diagnostics) {

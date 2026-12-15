@@ -243,7 +243,7 @@ The brace-free rule applies to `.myl` product source. `myelin.config.ts` remains
 | `myelin build [file] [--config file] [--lock file]` | Validate source plus lock and run the configured deterministic vanilla target. |
 | `myelin review <base.myl> <proposed.myl> [review options]` | Run the local semantic source, resolution-artifact, conformance, and preview review UI. |
 | `myelin resolution attest <file> ...` | Create a detached producer attestation with an external Ed25519 key. |
-| `myelin resolution approve <file>` | Fail closed until slice 4 can independently recompute exact approval bindings; no caller-supplied payload is signed. |
+| `myelin resolution approve <file>` | Reconstruct and sign the exact current proposal/build-input identity under protected trust; caller-supplied digest payloads are rejected. |
 | `myelin resolution verify <file> --proposal <file> ...` | Verify producer provenance, protected trust pins, scopes, revocation and approval quorum offline. |
 
 `--allow-unresolved` is an explicit prototyping escape hatch. Backends then use deterministic defaults, but the result no longer represents reviewed agent decisions.

@@ -717,7 +717,8 @@ granted by project policy.
 
 The 0.4 contracts, static source model, trusted binding configuration,
 deny-by-default grants, canonical capability manifest, permission diagnostics,
-and authority-aware review/tooling are implemented. The slice 4 vanilla
+and authority-aware review/tooling are implemented. Producer trust and
+independently reconstructed BuildInput approval are implemented; the layer 8b vanilla
 runtime also implements deterministic task records, queued pre-await and
 terminal continuation phases, typed checker-approved adapter dispatch,
 logical-turn mock adapters, per-phase rollback/invariants/rendering,
@@ -1122,9 +1123,10 @@ Generated files MUST identify their input digest in a manifest. Build systems
 SHOULD support clean-room rebuild comparison.
 
 [RFC 0004](rfcs/0004-resolution-artifact-v2.md#9-exact-preview-and-build-identity)
-specifies the proposed exact input/output/preview binding. Approval signatures
-are detached from the input they sign; a verification receipt binds the
-signatures, trust snapshot and generated output without a circular digest.
+specifies the exact BuildInput approval binding and the deferred output/preview
+receipt binding. Approval signatures are detached from the input they sign; a
+verification receipt binds those signatures, the trust snapshot, preview and
+generated output without a circular digest.
 
 ## 13. Unresolved RFC questions
 
