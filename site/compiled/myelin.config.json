@@ -1,0 +1,17 @@
+{
+  "languageVersion": "0.6",
+  "entries": ["app.myl"],
+  "targets": [
+    {
+      "id": "marketing-compiled-candidate",
+      "type": "vanilla",
+      "outDir": "../dist/myelin-compiled",
+      "styling": "css-files",
+      "script": "module"
+    }
+  ],
+  "resolution": {
+    "provider": { "adapter": "mock" },
+    "harness": { "mode": "cli" }
+  }
+}

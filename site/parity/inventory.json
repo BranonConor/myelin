@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "oracle": "/myelin/",
+  "candidate": "/myelin-compiled/",
+  "viewports": [320, 375, 768, 1024, 1440],
+  "statusScale": {
+    "exact": "Covered by deterministic structural or interaction assertions in this slice.",
+    "substantial": "Meaningful candidate exists and is measured, but exact visual or lifecycle parity remains.",
+    "gap": "Explicitly deferred; production replacement is blocked."
+  },
+  "categories": [
+    {
+      "id": "content-semantics",
+      "items": [
+        { "id": "landmarks", "oracle": "header/nav/main/sections/footer", "candidate": "header/nav/main/sections/footer", "status": "exact" },
+        { "id": "section-count", "oracle": 10, "candidate": 10, "status": "exact" },
+        { "id": "heading-order", "oracle": "single h1 and ordered h2/h3", "candidate": "single h1 and ordered h2/h3", "status": "exact" },
+        { "id": "meaningful-copy", "oracle": "all nine editorial themes", "candidate": "all nine editorial themes with candidate-truth boundary", "status": "substantial" },
+        { "id": "links", "oracle": "navigation, docs, examples, GitHub", "candidate": "navigation, oracle comparison, docs, examples, GitHub", "status": "substantial" }
+      ]
+    },
+    {
+      "id": "editorial-components",
+      "items": [
+        { "id": "reusable-headings", "oracle": "repeated section heading composition", "candidate": "SectionHeading component", "status": "exact" },
+        { "id": "reusable-actions", "oracle": "repeated paired actions", "candidate": "ActionLinks component", "status": "exact" },
+        { "id": "code-blocks", "oracle": 3, "candidate": 2, "status": "substantial" },
+        { "id": "diff-lines", "oracle": "added/removed semantic and control excerpts", "candidate": "added/removed semantic and control excerpts", "status": "exact" }
+      ]
+    },
+    {
+      "id": "interactions",
+      "items": [
+        { "id": "review-tabs", "oracle": "pointer activation", "candidate": "pointer plus Left/Right/Home/End keyboard activation", "status": "exact" },
+        { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy action with explicit failure event; success label deferred until typed outcomes exist", "status": "substantial" },
+        { "id": "navigation", "oracle": "fragment and external links", "candidate": "fragment, comparison, and external links", "status": "exact" },
+        { "id": "motion-override", "oracle": "local reduced-motion override", "candidate": "respects reduced motion without override", "status": "gap" }
+      ]
+    },
+    {
+      "id": "presentation-responsive",
+      "items": [
+        { "id": "tokens", "oracle": "black diamond palette, sans and mono systems", "candidate": "strict palette and typography tokens", "status": "substantial" },
+        { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
+        { "id": "viewport-matrix", "oracle": [320, 375, 768, 1024, 1440], "candidate": [320, 375, 768, 1024, 1440], "status": "exact" },
+        { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
+        { "id": "pixel-parity", "oracle": "reference screenshots", "candidate": "not threshold-certified", "status": "gap" }
+      ]
+    },
+    {
+      "id": "accessibility-lifecycle",
+      "items": [
+        { "id": "skip-link", "oracle": true, "candidate": true, "status": "exact" },
+        { "id": "visible-focus", "oracle": true, "candidate": true, "status": "exact" },
+        { "id": "aria-live", "oracle": "renderer status", "candidate": "static renderer status", "status": "exact" },
+        { "id": "tab-pattern", "oracle": "ARIA selection", "candidate": "ARIA selection, controls, panels, roving tabindex", "status": "exact" },
+        { "id": "reduced-motion", "oracle": "motion and renderer constraints", "candidate": "reveal transitions disabled", "status": "substantial" },
+        { "id": "reveal-cleanup", "oracle": "pagehide cleanup", "candidate": "myelin.destroy observer cleanup", "status": "substantial" }
+      ]
+    },
+    {
+      "id": "renderer-build",
+      "items": [
+        { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete page", "status": "substantial" },
+        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "deferred pending typed hostile-host attachment", "status": "gap" },
+        { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
+        { "id": "source-independence", "oracle": "not applicable", "candidate": "compiler process cannot read site/src", "status": "exact" },
+        { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "runtime-generated semantic content; build-time prerender is not implemented", "status": "gap" },
+        { "id": "pages-subpath", "oracle": "/myelin/", "candidate": "/myelin/myelin-compiled/", "status": "exact" }
+      ]
+    }
+  ],
+  "summary": {
+    "exact": 16,
+    "substantial": 10,
+    "gap": 4,
+    "total": 30,
+    "replacementReady": false
+  },
+  "orderedGaps": [
+    "Define and independently review a typed presentation attachment before binding WebGPU/WebGL.",
+    "Generate the semantic component tree into initial HTML so meaningful content survives unavailable JavaScript.",
+    "Add stable browser screenshot thresholds across the full viewport matrix.",
+    "Match the oracle motion override, visibility/offscreen scheduling, and pagehide lifecycle without generic host authority."
+  ]
+}

@@ -55,6 +55,7 @@
     "example:serve": "node scripts/serve-static.mjs examples/myelin-tour/dist 4173",
     "review:example": "tsx src/cli.ts review examples/semantic-review/base.myl examples/semantic-review/proposed.myl --base-lock examples/semantic-review/.myelin/base.lock.json --proposed-lock examples/semantic-review/.myelin/proposed.lock.json --base-config examples/semantic-review/myelin.config.ts --proposed-config examples/semantic-review/myelin.config.ts",
     "site:build": "node site/scripts/build.mjs",
+    "site:compiled:build": "node site/scripts/build-compiled.mjs",
     "site:dev": "npm run site:build && node scripts/serve-static.mjs site/dist 4175",
     "site:preview": "node scripts/serve-static.mjs site/dist 4175",
     "site:test": "node --test site/test/*.test.mjs",

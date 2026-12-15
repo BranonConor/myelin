@@ -291,15 +291,26 @@ export interface KeyedListDeclaration {
 
 export type UiElementKind =
   | "screen"
+  | "header"
+  | "nav"
   | "section"
+  | "article"
+  | "aside"
   | "group"
+  | "footer"
   | "form"
   | "heading"
   | "text"
+  | "link"
   | "button"
   | "input"
   | "image"
-  | "list";
+  | "list"
+  | "code"
+  | "codeblock"
+  | "tabs"
+  | "tab"
+  | "panel";
 
 export interface UiElement {
   nodeKind: "element";
@@ -426,6 +437,7 @@ export interface CancelOperation {
 export type ActionStep =
   | ActionOperation
   | { kind: "emit"; event: string; value?: Expression; span: SourceSpan }
+  | { kind: "copy"; value: Expression; span: SourceSpan }
   | AwaitOperation
   | CancelOperation;
 

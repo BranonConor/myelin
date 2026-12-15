@@ -32,10 +32,11 @@ of hand-written-looking or one-to-one translation.
 
 ## Myelin Compiles Myelin
 
-The next milestone adds `/myelin-compiled/` as a generated candidate beside the
-handcrafted `/myelin/` oracle. Its build must not read, copy, transform, or
-package `src/index.html`, `src/styles.css`, or `src/main.js`, and it must not
-duplicate their HTML, CSS, or ordinary interaction JavaScript.
+The first `/myelin-compiled/` candidate now ships beside the handcrafted
+`/myelin/` oracle. Its compiler process runs under Node filesystem permissions
+that allow the compiler, `site/compiled`, and the candidate output but do not
+allow reads from `site/src`. The candidate does not copy, transform, template,
+or package `src/index.html`, `src/styles.css`, or `src/main.js`.
 
 Myelin must own all meaningful content, semantic structure, links, code blocks,
 tabs, reusable editorial components, layout, responsive variants,
@@ -47,6 +48,14 @@ The contour renderer may become one bounded typed presentation attachment. Its
 canvas ownership, inputs, lifecycle, fallback, resources, and authority must be
 explicit and reviewable. Only that declared attachment may import the
 hand-authored WebGPU/WebGL host implementation.
+
+Current evidence and remaining gaps are recorded in
+`site/parity/inventory.json`. The first slice covers all nine editorial themes,
+semantic landmarks, reusable editorial components, links, code/diff surfaces,
+ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
+mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
+source independence. It does not claim initial-HTML semantic parity, pixel
+parity, the oracle's motion override, or GPU lifecycle parity.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,

@@ -27,9 +27,11 @@ The renderer selects WebGPU, then WebGL, then a meaningful CSS contour fallback.
 
 The deployed `/myelin/` page is authored under `site/src`. `site/app.myl`
 compiles a separate semantic companion under `/myelin-reference/`; it does not
-generate the production site. See [ARCHITECTURE.md](ARCHITECTURE.md) for that
-boundary, the planned `/myelin-compiled/` parity milestone, lifecycle budget,
-and static deployment recommendation.
+generate the production site. A substantial first candidate generated from
+`site/compiled` now ships at `/myelin-compiled/`. See
+[ARCHITECTURE.md](ARCHITECTURE.md) and the machine-readable
+[parity inventory](parity/inventory.json) for the enforced source boundary,
+achieved coverage, remaining gaps, lifecycle budget, and replacement criteria.
 
 ## Visual regression references
 

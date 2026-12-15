@@ -1,0 +1,223 @@
+app "Myelin — Executable product intent"
+  import { SectionHeading, ActionLinks } from "./components.myl"
+
+  information
+    reviewMode: temporary string = "semantic"
+
+  structure
+    link skip "Skip to content" href "#main" role "skip-link"
+
+    header siteHeader role "page-header"
+      link brand "Myelin" href "../" label "Myelin handcrafted oracle" role "brand"
+        image brandIcon src "../assets/myelin-icon.svg" alt "" width 32 height 32
+      nav primary label "Primary" role "primary-navigation"
+        link languageNav "Language" href "#language"
+        link reviewNav "Review" href "#review"
+        link boundaryNav "Boundaries" href "#boundary"
+        link githubNav "GitHub ↗" href "https://github.com/BranonConor/myelin"
+
+    screen main
+      section hero labelledBy "heroTitle" role "hero"
+        text heroEyebrow "Myelin / Experimental language for executable product intent" role "eyebrow" reveal true
+        heading heroTitle "Program the intent. Compile the implementation." level 1 role "hero-title" reveal true
+        text heroLede "Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required." role "hero-lede" reveal true
+        use ActionLinks heroActions
+          input primaryLabel = "See how it works ↓"
+          input primaryHref = "#review"
+          input secondaryLabel = "Compare handcrafted oracle ↗"
+          input secondaryHref = "../"
+        group heroStatus role "status-row" reveal true
+          text compilesTo "Compiles to"
+          text outputFormat "Vanilla HTML · CSS · JS"
+          text rendererStatus "Static contour system" live "polite"
+
+      section manifesto labelledBy "manifestoTitle" role "section-grid"
+        text manifestoIndex "01 / WHY" role "section-index"
+        group manifestoCopy
+          heading manifestoTitle "Anyone can prompt. Not everyone can review." level 2 reveal true
+          text manifestoLead "Generated code can hide product decisions in implementation details. Myelin makes supported behavior and concrete creative choices reviewable inputs." role "lead" reveal true
+        aside manifestoNote "The simple rule: agents propose choices. People review them. Identical inputs and compiler versions produce identical output." role "margin-note" reveal true
+
+      section conduction labelledBy "workflowTitle"
+        use SectionHeading workflowHeading
+          input index = "02 / WORKFLOW"
+          input title = "Between a prompt and a program."
+          input introduction = "A bounded path from readable product intent to portable implementation."
+        list workflow role "workflow"
+          article workflowWrite role "workflow-item" reveal true
+            text workflowWriteNumber "01"
+            group workflowWriteCopy
+              heading workflowWriteTitle "Write the product in product terms" level 3
+              text workflowWriteText "Describe screens, information, actions, outcomes, rules, and accessibility requirements in readable .myl."
+            text workflowWriteOwner "People or agents author"
+          article workflowBounded role "workflow-item" reveal true
+            text workflowBoundedNumber "02"
+            group workflowBoundedCopy
+              heading workflowBoundedTitle "Keep judgment bounded" level 3
+              text workflowBoundedText "Strict source defines supported behavior; soft intent leaves only deliberate creative choices open for resolution."
+            text workflowBoundedOwner "AI may propose"
+          article workflowReview role "workflow-item" reveal true
+            text workflowReviewNumber "03"
+            group workflowReviewCopy
+              heading workflowReviewTitle "Review every choice" level 3
+              text workflowReviewText "Inspect values and rationale in the current v1 prototype lock; it does not verify independent approval. V2 supports signed approval and exact build binding."
+            text workflowReviewOwner "You review"
+          article workflowCompile role "workflow-item" reveal true
+            text workflowCompileNumber "04"
+            group workflowCompileCopy
+              heading workflowCompileTitle "Implementation executes how" level 3
+              text workflowCompileText "The compiler uses source plus checked-in reviewed inputs. It does not call an AI model during the build."
+            text workflowCompileOwner "Repeatable"
+          article workflowShip role "workflow-item" reveal true
+            text workflowShipNumber "05"
+            group workflowShipCopy
+              heading workflowShipTitle "Ship standard web files" level 3
+              text workflowShipText "Get portable HTML, CSS, JavaScript, manifests, and source maps you can inspect and host anywhere."
+            text workflowShipOwner "Ready to audit"
+
+      section language labelledBy "languageTitle" role "editorial-split"
+        group languageCopy
+          text languageIndex "03 / SOURCE" role "section-index"
+          heading languageTitle "Your intent is the source code." level 2 reveal true
+          text languageText "Express supported structure, state, actions and rules in readable source. Declarations and enforced checks are not the same as proofs." reveal true
+          group languageLegend role "legend" reveal true
+            text strictLegend "Strict — rules the compiler enforces"
+            text softLegend "Soft — choices an agent may suggest"
+          link lexiconLink "Open the syntax lexicon ↗" href "https://github.com/BranonConor/myelin/blob/main/docs/lexicon.md"
+        group languageCode role "code-window" reveal true
+          group languageChrome "proposed.myl · Myelin 0.6" role "code-chrome"
+          codeblock languageSource "app \"Publishing policy\"\n  information\n    ownerAssigned: information boolean = true\n    reviewStatus: status ReviewStatus = draft | reviewed\n\n  behavior\n    action savePolicy\n      set saveStatus = saved\n\n  rules\n    cannot savePolicy unless ownerAssigned and reviewStatus == reviewed"
+          group languageCaption "Excerpt from the policy example · Local guard, not authorization" role "code-caption"
+
+      section layers labelledBy "layersTitle" role "editorial-split"
+        group layersCopy
+          text layersIndex "04 / THREE LAYERS" role "section-index"
+          heading layersTitle "Decide what matters. Delegate what doesn’t." level 2 reveal true
+          text layersText "Strict rules constrain supported behavior. Soft intent leaves creative discretion to a resolver; inspect the concrete result before building." reveal true
+        group layerCards role "card-list" reveal true
+          article productSource role "card"
+            text productSourceNumber "01"
+            heading productSourceTitle "Product source" level 3
+            text productSourceText "Ordinary .myl says what people see, what the interface knows or remembers, what happens, visible outcomes, and product rules."
+          article integrationDefinition role "card"
+            text integrationNumber "02"
+            heading integrationTitle "Integration definition" level 3
+            text integrationText "A small named bridge states what information it accepts, returns, and the safe named ways it can fail."
+          article trustedSetup role "card"
+            text trustedNumber "03"
+            heading trustedTitle "Trusted project setup" level 3
+            text trustedText "Trusted setup connects named bridges to real services, credentials, and exact permissions outside ordinary product diffs."
+
+      section review labelledBy "reviewTitle"
+        use SectionHeading reviewHeading
+          input index = "05 / DIFF"
+          input title = "Review the decision, not the code churn."
+          input introduction = "A local publishing-policy proposal requires a review step before saving. The rationale is author-supplied; the review tool does not infer why."
+        group reviewConsole role "review-console" reveal true
+          tabs reviewTabs label "Review representation"
+            tab semanticTab "Semantic diff" controls "semanticPanel" selected = reviewMode == "semantic" action "showSemantic"
+            tab generatedTab "Control change" controls "generatedPanel" selected = reviewMode == "generated" action "showGenerated"
+          panel semanticPanel hidden = reviewMode != "semantic"
+            group semanticDiff role "diff"
+              text removedRule "− cannot savePolicy unless ownerAssigned" role "diff-removed"
+              text addedRule "+ cannot savePolicy unless ownerAssigned and reviewStatus = reviewed" role "diff-added"
+              aside semanticVerdict "Save now requires review. The local Save action is skipped until the change is marked reviewed. Pending review." role "verdict"
+          panel generatedPanel hidden = reviewMode != "generated"
+            group generatedDiff role "diff"
+              text controlContext "button save \"Save policy\""
+              text removedControl "− disabled = not ownerAssigned" role "diff-removed"
+              text addedControl "+ disabled = not (ownerAssigned and reviewStatus == \"reviewed\")" role "diff-added"
+              aside generatedVerdict "A visible control changes too. These are excerpts from the actual source comparison, not a server-side policy." role "verdict"
+
+      section boundary labelledBy "boundaryTitle" role "editorial-split"
+        group boundaryVisual role "boundary-visual"
+          image boundaryLogo src "../assets/myelin-icon.svg" alt "" width 240 height 240
+        group boundaryCopy
+          text boundaryIndex "06 / BOUNDARIES" role "section-index"
+          heading boundaryTitle "Portable output. Explicit boundaries." level 2 reveal true
+          text boundaryText "Compilation calls no model. Identical source, resolved choices, compiler version, and build configuration produce identical output. Client-side checks are not server authorization." reveal true
+          group boundaryFacts role "definition-list"
+            text boundaryInput "Input — source and resolved choices"
+            text boundaryBuild "Build — no model call"
+            text boundaryIntegrations "Integrations — trusted setup owns providers and exact access"
+            text boundaryApproval "Approval — not independently verified by v1 locks"
+
+      section dogfood labelledBy "dogfoodTitle" role "editorial-split"
+        group dogfoodCopy
+          text dogfoodIndex "07 / COMPILED CANDIDATE" role "section-index"
+          heading dogfoodTitle "This route is compiled by Myelin." level 2 reveal true
+          text dogfoodText "The handcrafted site remains the oracle at /myelin/. This candidate is generated from site/compiled Myelin source without reading or copying the production HTML, CSS, or ordinary JavaScript. Parity is substantial but incomplete." reveal true
+          use ActionLinks dogfoodActions
+            input primaryLabel = "View handcrafted oracle ↗"
+            input primaryHref = "../"
+            input secondaryLabel = "Read compiled source ↗"
+            input secondaryHref = "https://github.com/BranonConor/myelin/tree/main/site/compiled"
+        group compiledCode role "code-window" reveal true
+          group compiledChrome "site/compiled/app.myl · Myelin 0.6" role "code-chrome"
+          codeblock compiledSource "section review labelledBy \"reviewTitle\"\n  tabs reviewTabs label \"Review representation\"\n    tab semanticTab \"Semantic diff\" controls \"semanticPanel\"\n      selected = reviewMode == \"semantic\"\n      action \"showSemantic\"\n  panel semanticPanel hidden = reviewMode != \"semantic\""
+          group compiledCaption "Generated semantic HTML · deterministic CSS · compiler-owned runtime" role "code-caption"
+
+      section tryLocal labelledBy "tryTitle" role "centered-callout"
+        image tryLogo src "../assets/myelin-icon.svg" alt "Myelin" width 72 height 72
+        text tryIndex "08 / RUN IT" role "section-index"
+        heading tryTitle "Try Myelin locally. See what it builds." level 2 reveal true
+        group terminal role "terminal" reveal true
+          code commands "$ git clone https://github.com/BranonConor/myelin.git\n$ cd myelin && npm install\n$ npm run policy:review"
+          button copyCommands "Copy" action "copyCommands" label "Copy local try commands"
+        use ActionLinks tryActions
+          input primaryLabel = "View on GitHub ↗"
+          input primaryHref = "https://github.com/BranonConor/myelin"
+          input secondaryLabel = "Read the tutorial"
+          input secondaryHref = "https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md"
+
+      section status labelledBy "statusTitle" role "section-grid"
+        text statusIndex "09 / TODAY" role "section-index"
+        group statusCopy
+          heading statusTitle "More people should govern software." level 2 reveal true
+          text statusText "Myelin is experimental. This compiled candidate proves meaningful semantic document, presentation, responsive, tab, clipboard, and reveal behavior, but it does not yet match every visual and lifecycle detail of the oracle." role "lead" reveal true
+        nav statusLinks label "Project resources" role "link-list" reveal true
+          link roadmapLink "Roadmap — what exists and what comes next ↗" href "https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"
+          link policyLink "Policy example — run a real rule change ↗" href "https://github.com/BranonConor/myelin/tree/main/examples/policy-settings"
+          link specificationLink "Specification — read the normative language model ↗" href "https://github.com/BranonConor/myelin/blob/main/docs/specification.md"
+
+    footer siteFooter role "site-footer"
+      link footerBrand "Myelin" href "../" role "brand"
+        image footerIcon src "../assets/myelin-icon.svg" alt "" width 32 height 32
+      text footerText "An experimental language for executable product intent."
+      nav footerLinks label "Footer"
+        link footerLexicon "Lexicon" href "https://github.com/BranonConor/myelin/blob/main/docs/lexicon.md"
+        link footerExamples "Examples" href "https://github.com/BranonConor/myelin/tree/main/examples"
+        link footerGithub "GitHub" href "https://github.com/BranonConor/myelin"
+
+  behavior
+    action showSemantic
+      set reviewMode = "semantic"
+    action showGenerated
+      set reviewMode = "generated"
+    action copyCommands
+      copy "git clone https://github.com/BranonConor/myelin.git\ncd myelin && npm install\nnpm run policy:review"
+
+  rules
+    after showSemantic
+      reviewMode == "semantic"
+    after showGenerated
+      reviewMode == "generated"
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "semantic-heading-order"
+    require "reduced-motion"
+    require "tab-keyboard-pattern"
+    require "clipboard-failure-event"
+
+  design
+    token color.background = "#08080A"
+    token color.surface = "#111114"
+    token color.text = "#F5F5F2"
+    token color.accent = "#F5F5F2"
+    token font.body = "\"Helvetica Neue\", \"Inter\", \"Segoe UI\", sans-serif"
+    token font.heading = "\"Helvetica Neue\", \"Inter\", \"Segoe UI\", sans-serif"
+    token radius.control = "999px"
+    token space.page = "0"

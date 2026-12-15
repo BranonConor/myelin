@@ -49,9 +49,14 @@ const bindingTypes: Partial<Record<
 >> = {
   heading: { content: "string" },
   text: { content: "string" },
+  link: { content: "string", href: "string" },
   button: { content: "string", disabled: "boolean" },
   input: { disabled: "boolean", label: "string" },
   image: { alt: "string" },
+  code: { content: "string" },
+  codeblock: { content: "string" },
+  tab: { content: "string", selected: "boolean" },
+  panel: { hidden: "boolean" },
 };
 
 export function validateProject(project: MyelinProject): ValidationResult {

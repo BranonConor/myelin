@@ -63,7 +63,13 @@ try {
   const html = await (await fetch(`${origin}${prefix}`)).text();
   assert.match(html, /<title>Myelin/);
   assert.match(html, /src="\.\/main\.js"/);
-  console.log(`Smoke-tested site/dist at ${origin}${prefix}`);
+  assert.match(html, /href="\.\/myelin-compiled\/"/);
+  const compiledHtml = await (await fetch(`${origin}${prefix}myelin-compiled/`)).text();
+  assert.match(compiledHtml, /<title>Myelin/);
+  assert.match(compiledHtml, /src="\.\/app\.js"/);
+  const manifest = await (await fetch(`${origin}${prefix}myelin-compiled/myelin.manifest.json`)).json();
+  assert.equal(manifest.target, "marketing-compiled-candidate");
+  console.log(`Smoke-tested handcrafted and compiled routes at ${origin}${prefix}`);
 } finally {
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 }

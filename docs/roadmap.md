@@ -55,6 +55,16 @@ transform, or package `site/src/index.html`, `site/src/styles.css`, or
 `site/src/main.js`. It may not contain duplicated hand-authored HTML, CSS, or
 ordinary interaction JavaScript.
 
+**First slice shipped on this branch:** the generated candidate now covers all
+nine editorial themes with semantic landmarks, reusable components, safe links,
+code/diff presentation, ARIA tabs, a typed clipboard action, closed editorial
+roles, responsive mobile presentation, reduced-motion reveal behavior,
+deterministic output, exact Pages-subpath routing, and a compiler process that
+cannot read `site/src`. The machine-readable parity inventory reports 16 exact,
+10 substantial, and 4 gap items. Replacement remains blocked on build-time
+semantic prerendering, stable visual thresholds, the oracle motion/lifecycle
+details, and a safely bounded typed GPU presentation attachment.
+
 Myelin must author or generate all meaningful:
 
 - content, semantic document structure, links, code presentation, and review
@@ -179,8 +189,9 @@ accessibility, permission, determinism, or data-loss defects remain.
 
 ## Concrete next sequence
 
-1. Launch the **Myelin Compiles Myelin** parity project with the handcrafted
-   site as oracle and `/myelin-compiled/` as the generated candidate.
+1. Continue the **Myelin Compiles Myelin** parity project from the generated
+   candidate: close visual thresholds, lifecycle parity, and the typed
+   presentation-attachment gap before replacing the handcrafted oracle.
 2. Refine the policy-settings flagship and product-first tutorial path.
 3. Stabilize product rule identity and reviewer-supplied decision context.
 4. Add graph-complete semantic summaries and desktop/mobile review scenarios.

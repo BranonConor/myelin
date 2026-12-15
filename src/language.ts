@@ -9,15 +9,26 @@ export interface LanguageConstruct {
 
 export const UI_ELEMENT_KINDS = [
   "screen",
+  "header",
+  "nav",
   "section",
+  "article",
+  "aside",
   "group",
+  "footer",
   "form",
   "heading",
   "text",
+  "link",
   "button",
   "input",
   "image",
   "list",
+  "code",
+  "codeblock",
+  "tabs",
+  "tab",
+  "panel",
 ] as const satisfies readonly UiElementKind[];
 
 export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
@@ -307,6 +318,12 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     detail: "Boolean state toggle",
     documentation: "Toggles a declared boolean state value.",
     snippet: "toggle ${1:state}",
+  },
+  {
+    label: "copy",
+    detail: "Clipboard action (0.6)",
+    documentation: "Copies one typed string value through the browser clipboard API after the enclosing atomic action commits. The operation has no ambient document authority and reports clipboard rejection as a runtime event.",
+    snippet: "copy ${1:value}",
   },
   {
     label: "invariant",

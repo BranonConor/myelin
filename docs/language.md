@@ -5,6 +5,17 @@
 > and unresolved semantics. If this overview conflicts with it, the specification
 > wins.
 
+## Semantic documents and editorial presentation
+
+Language version 0.6 includes the first closed semantic-document slice:
+`header`, `nav`, `article`, `aside`, `footer`, safe `link`, `code`,
+`codeblock`, and ARIA `tabs`/`tab`/`panel` elements. Compiler-owned editorial
+roles provide bounded presentation without CSS selectors or declaration bags.
+`reveal true` lowers to reduced-motion-aware generated lifecycle behavior, and
+the typed `copy <string-expression>` action writes to the clipboard only after
+the atomic action commits. See
+[RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md).
+
 ## Goals and non-goals
 
 Myelin is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics. Its 1.0 domain is production-quality stateful web interfaces, not arbitrary application or backend programming.

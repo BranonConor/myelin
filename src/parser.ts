@@ -1170,6 +1170,15 @@ class Parser {
         continue;
       }
       const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
+      if (operation.value === "copy") {
+        if (this.languageVersion !== "0.6") {
+          this.report("MYL3018", "Clipboard actions require languageVersion 0.6.", operation.span);
+        }
+        const value = this.parseExpression();
+        steps.push({ kind: "copy", value, span: this.spanFrom(operation, value) });
+        this.finishLine();
+        continue;
+      }
       if (operation.value === "cancel") {
         const action = this.expect("identifier", "MYL5015", "Expected an action name after `cancel`.") ?? operation;
         this.expect("dot", "MYL5015", "Expected `.` between the action and await-site names.");
