@@ -8,26 +8,31 @@ permissions:
   contents: read
   pull-requests: read
 
+env:
+  CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
 jobs:
-  verify:
+  authorize:
     runs-on: ubuntu-latest
     steps:
       - name: Check out trusted base
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: trusted
           persist-credentials: false
-      - name: Check out candidate without credentials
-        uses: actions/checkout@v4
+      - name: Check out exact candidate without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           path: candidate
           persist-credentials: false
-      - name: Fetch trusted base into candidate object database
+      - name: Fetch exact trusted base into candidate object database
         working-directory: candidate
-        run: git fetch --no-tags origin "${{ github.event.pull_request.base.sha }}"
+        run: git fetch --no-tags "${{ github.event.pull_request.base.repo.clone_url }}" "${BASE_SHA}"
       - name: Install trusted verifier dependencies
         working-directory: trusted
         run: npm ci --ignore-scripts
@@ -35,12 +40,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews?per_page=100" > trusted/reviews.json
-      - name: Install candidate dependencies without lifecycle scripts
-        working-directory: candidate
-        env:
-          GITHUB_TOKEN: ""
-          GH_TOKEN: ""
-        run: npm ci --ignore-scripts
       - name: Validate protected-base transition and review classes
         env:
           GITHUB_TOKEN: ""
@@ -52,30 +51,169 @@ jobs:
           ./trusted/scripts/resolution-v2-protected-ci.mts
           --trusted-root ./trusted
           --candidate-root ./candidate
-          --base-sha "${{ github.event.pull_request.base.sha }}"
-          --head-sha "${{ github.event.pull_request.head.sha }}"
+          --base-sha "${BASE_SHA}"
+          --head-sha "${CANDIDATE_SHA}"
           --event "${{ github.event_path }}"
           --reviews ./trusted/reviews.json
+
+  candidate-validation:
+    needs: authorize
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact candidate without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install candidate dependencies without lifecycle scripts
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          NPM_TOKEN: ""
+          VSCE_PAT: ""
+        run: npm ci --ignore-scripts
       - name: Run full candidate validation without credentials
-        working-directory: candidate
         env:
           GITHUB_TOKEN: ""
           GH_TOKEN: ""
           NPM_TOKEN: ""
           VSCE_PAT: ""
         run: npm run test:all
-      - name: Package VSIX and verify embedded executable identities
-        working-directory: candidate
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+  package-candidate:
+    needs: authorize
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact candidate without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build distributable archives without credentials
         env:
           GITHUB_TOKEN: ""
           GH_TOKEN: ""
+          NPM_TOKEN: ""
           VSCE_PAT: ""
-        run: npm run package:vscode
-      - name: Inspect npm package contents
-        working-directory: candidate
-        run: npm pack --dry-run --json > npm-pack.json
-      - name: Verify npm package inventory with trusted policy
+        run: |
+          npm ci --ignore-scripts
+          rm -rf dist packages/language-server/dist packages/vscode-extension/dist
+          ./node_modules/.bin/tsc -p tsconfig.json
+          ./node_modules/.bin/tsc -p packages/language-server/tsconfig.json
+          ./node_modules/.bin/esbuild packages/vscode-extension/src/extension.ts \
+            --bundle --platform=node --format=cjs --external:vscode \
+            --outfile=packages/vscode-extension/dist/extension.cjs
+          ./node_modules/.bin/esbuild packages/language-server/src/server.ts \
+            --bundle --platform=node --format=cjs \
+            --outfile=packages/vscode-extension/dist/server.cjs
+          mkdir artifacts
+          npm pack --ignore-scripts --pack-destination artifacts
+          (cd packages/vscode-extension && ../../node_modules/.bin/vsce package \
+            --no-dependencies --out ../../artifacts/myelin-vscode.vsix)
+      - name: Upload candidate archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-packages-${{ github.event.pull_request.head.sha }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 1
+
+  package-reproduction:
+    needs: authorize
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact candidate without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Reproduce distributable archives in bounded environment
         env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          NPM_TOKEN: ""
+          VSCE_PAT: ""
+          LC_ALL: C
+          TZ: UTC
+        run: |
+          npm ci --ignore-scripts
+          rm -rf dist packages/language-server/dist packages/vscode-extension/dist
+          ./node_modules/.bin/tsc -p tsconfig.json
+          ./node_modules/.bin/tsc -p packages/language-server/tsconfig.json
+          ./node_modules/.bin/esbuild packages/vscode-extension/src/extension.ts \
+            --bundle --platform=node --format=cjs --external:vscode \
+            --outfile=packages/vscode-extension/dist/extension.cjs
+          ./node_modules/.bin/esbuild packages/language-server/src/server.ts \
+            --bundle --platform=node --format=cjs \
+            --outfile=packages/vscode-extension/dist/server.cjs
+          mkdir artifacts
+          npm pack --ignore-scripts --pack-destination artifacts
+          (cd packages/vscode-extension && ../../node_modules/.bin/vsce package \
+            --no-dependencies --out ../../artifacts/myelin-vscode.vsix)
+      - name: Upload reproduced archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reproduced-packages-${{ github.event.pull_request.head.sha }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 1
+
+  verify:
+    needs: [candidate-validation, package-candidate, package-reproduction]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out trusted base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out exact candidate without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Fetch exact trusted base into candidate object database
+        working-directory: candidate
+        run: git fetch --no-tags "${{ github.event.pull_request.base.repo.clone_url }}" "${BASE_SHA}"
+      - name: Install trusted verifier dependencies
+        working-directory: trusted
+        run: npm ci --ignore-scripts
+      - name: Read current GitHub reviews using the trusted workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews?per_page=100" > trusted/reviews.json
+      - name: Download candidate archives
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-packages-${{ github.event.pull_request.head.sha }}
+          path: packages/candidate
+      - name: Download reproduced archives
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: reproduced-packages-${{ github.event.pull_request.head.sha }}
+          path: packages/reproduced
+      - name: Verify protected policy and complete archive inventories
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
           MYELIN_PROTECTED_ADMIN_REVIEWERS: ${{ vars.MYELIN_PROTECTED_ADMIN_REVIEWERS }}
           MYELIN_PROTECTED_SECURITY_REVIEWERS: ${{ vars.MYELIN_PROTECTED_SECURITY_REVIEWERS }}
         run: >-
@@ -83,51 +221,9 @@ jobs:
           ./trusted/scripts/resolution-v2-protected-ci.mts
           --trusted-root ./trusted
           --candidate-root ./candidate
-          --base-sha "${{ github.event.pull_request.base.sha }}"
-          --head-sha "${{ github.event.pull_request.head.sha }}"
+          --base-sha "${BASE_SHA}"
+          --head-sha "${CANDIDATE_SHA}"
           --event "${{ github.event_path }}"
           --reviews ./trusted/reviews.json
-          --verify-package
-      - name: Audit production dependencies
-        working-directory: candidate
-        run: npm audit --omit=dev
-      - name: Reproduce clean build in two isolated checkouts
-        env:
-          GITHUB_TOKEN: ""
-          GH_TOKEN: ""
-          NPM_TOKEN: ""
-          MYELIN_PROTECTED_ADMIN_REVIEWERS: ${{ vars.MYELIN_PROTECTED_ADMIN_REVIEWERS }}
-          MYELIN_PROTECTED_SECURITY_REVIEWERS: ${{ vars.MYELIN_PROTECTED_SECURITY_REVIEWERS }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/myelin-a" "$RUNNER_TEMP/myelin-b"
-          git -C candidate archive "${{ github.event.pull_request.head.sha }}" | tar -x -C "$RUNNER_TEMP/myelin-a"
-          git -C candidate archive "${{ github.event.pull_request.head.sha }}" | tar -x -C "$RUNNER_TEMP/myelin-b"
-          (cd "$RUNNER_TEMP/myelin-a" && npm ci --ignore-scripts && npm run build:tooling)
-          (cd "$RUNNER_TEMP/myelin-b" && LC_ALL=C TZ=UTC npm ci --ignore-scripts && npm run build:tooling)
-          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
-            ./trusted/scripts/resolution-v2-protected-ci.mts \
-            --trusted-root ./trusted \
-            --candidate-root ./candidate \
-            --base-sha "${{ github.event.pull_request.base.sha }}" \
-            --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --event "${{ github.event_path }}" \
-            --reviews ./trusted/reviews.json \
-            --inventory "$RUNNER_TEMP/myelin-a/dist,$RUNNER_TEMP/myelin-b/dist"
-          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
-            ./trusted/scripts/resolution-v2-protected-ci.mts \
-            --trusted-root ./trusted \
-            --candidate-root ./candidate \
-            --base-sha "${{ github.event.pull_request.base.sha }}" \
-            --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --event "${{ github.event_path }}" \
-            --reviews ./trusted/reviews.json \
-            --inventory "$RUNNER_TEMP/myelin-a/packages/language-server/dist,$RUNNER_TEMP/myelin-b/packages/language-server/dist"
-          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
-            ./trusted/scripts/resolution-v2-protected-ci.mts \
-            --trusted-root ./trusted \
-            --candidate-root ./candidate \
-            --base-sha "${{ github.event.pull_request.base.sha }}" \
-            --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --event "${{ github.event_path }}" \
-            --reviews ./trusted/reviews.json \
-            --inventory "$RUNNER_TEMP/myelin-a/packages/vscode-extension/dist,$RUNNER_TEMP/myelin-b/packages/vscode-extension/dist"
+          --verify-packages
+          "./packages/candidate/myelin-0.1.0.tgz,./packages/reproduced/myelin-0.1.0.tgz,./packages/candidate/myelin-vscode.vsix,./packages/reproduced/myelin-vscode.vsix"

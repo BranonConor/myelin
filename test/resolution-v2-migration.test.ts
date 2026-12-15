@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { link, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -119,6 +119,11 @@ test("legacy migration refuses stale locks, implicit mappings, approximations, a
     await assert.rejects(
       applyLegacyResolutionMigrationPlan(plan, root, "linked/result"),
       /symbolic link/u,
+    );
+    await link(path.join(root, "app.myl"), path.join(root, "hardlinked-plan.json"));
+    await assert.rejects(
+      writeLegacyResolutionMigrationPlan(plan, root, "hardlinked-plan.json", ["app.myl"]),
+      /already exists/u,
     );
     await writeFile(path.join(root, "duplicate-mapping.json"),
       '{"version":1,"version":1,"projectId":"01234567-89ab-cdef-0123-456789abcdef","outputEntry":"app.myl","intents":[],"retired":[]}');

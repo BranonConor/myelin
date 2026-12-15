@@ -27,6 +27,7 @@
     "dist",
     "schemas",
     "scripts/agent-conformance.mts",
+    "scripts/protected-package-verification.ts",
     "scripts/resolution-v2-protected-ci.mts",
     "scripts/resolution-v2-vectors.ts",
     "scripts/verify-compiled-executables.mjs",

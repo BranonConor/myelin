@@ -393,30 +393,84 @@ collisions, traversal and symlink ancestors. Originals are never changed.
 
 `.github/workflows/resolution-v2-protected.yml` uses
 `pull_request_target` only to execute the workflow and policy from the trusted
-base revision. It checks out candidate bytes without persisted credentials,
-clears GitHub, npm and VSIX tokens before candidate execution, classifies
+base revision. Candidate tests and packaging run in separate unprivileged jobs
+without persisted credentials. The final `verify` job starts on a fresh runner,
+downloads the two independently produced npm and VSIX archives, and executes
+only base-owned verification code; candidate code never runs in that job.
+The verifier rejects links, special files, traversal, duplicate normalized
+paths, install lifecycle scripts, inventory additions/removals, byte or mode
+differences between reproductions, and archives outside the exact protected
+inventory in `.github/resolution-v2-package-inventory.json`. All third-party
+actions are pinned to immutable commits.
+
+The workflow classifies
 protected changes using the base-owned
 `.github/resolution-v2-protected.json`, requires distinct administrator and
 security approvals, verifies signed prior-policy transitions, runs the full
 suite, packages VSIX/npm artifacts, audits production dependencies and compares
-two clean isolated builds. Ordinary CI has public trust data only and never
-receives signing keys.
+two independent clean builds. Ordinary CI has public trust data only and never
+receives signing keys, repository secrets or an environment.
 
-Repository maintainers must separately configure GitHub to:
+Repository maintainers must separately configure these exact GitHub controls:
 
-1. protect `main`, disallow force pushes/deletion, and require pull requests;
-2. require the `Resolution v2 protected verification / verify` status check;
-3. require at least two approvals, dismiss stale approvals, require approval of
-   the latest push, and require CODEOWNERS for workflow/policy/trust surfaces;
-4. restrict bypass and workflow changes to enrolled administrators; and
-5. set repository variables `MYELIN_PROTECTED_ADMIN_REVIEWERS` and
-   `MYELIN_PROTECTED_SECURITY_REVIEWERS` to disjoint comma-separated GitHub
-   logins, then enroll the corresponding public trust roots.
+1. create a ruleset targeting the exact `main` branch, enabled as `Active`;
+2. block branch deletion and non-fast-forward updates, require a pull request,
+   require two approvals, dismiss stale approvals, require approval after the
+   latest push, require conversation resolution, and require CODEOWNER review;
+3. require the exact status check
+   `Resolution v2 protected verification / verify`, require the branch to be
+   up to date before merging, and do not accept a check from another commit;
+4. give the ruleset no ordinary bypass actor. If an emergency bypass is
+   unavoidable, restrict it to a separately audited break-glass team and require
+   repository audit-log review after every use;
+5. add repository variables (not secrets)
+   `MYELIN_PROTECTED_ADMIN_REVIEWERS=<comma-separated-admin-logins>` and
+   `MYELIN_PROTECTED_SECURITY_REVIEWERS=<comma-separated-security-logins>`.
+   Both values must be non-empty, contain only accounts authorized to review
+   this repository, be disjoint, and exclude the pull-request author; and
+6. add `.github/CODEOWNERS` entries for `.github/workflows/`,
+   `.github/resolution-v2-*`, `.myelin/trust/`, `schemas/resolution/`,
+   `conformance/`, `scripts/resolution-v2-*`, `src/resolution/`,
+   `package.json`, `package-lock.json`, and both package workspaces. Assign
+   those paths to the independently administered teams represented by the two
+   repository variables.
+
+No GitHub environment or Actions secret is required for this workflow. Its
+permissions are only `contents: read` and, in the two trusted review-reading
+jobs, `pull-requests: read`. Production signing belongs in a separate protected
+release environment backed by OIDC/HSM policy; do not add a long-lived signing
+key to this workflow.
+
+Fork pull requests are supported because candidate checkouts explicitly use
+`github.event.pull_request.head.repo.full_name` and the immutable head SHA.
+Fork code receives no token or secret. The trusted jobs fetch the exact base SHA
+from the base repository, verify ancestry and event SHA binding, and never
+execute fork code.
+
+Verify the server-side setup with:
+
+```sh
+gh api repos/OWNER/REPO/actions/variables \
+  --jq '.variables[] | [.name,.value] | @tsv'
+gh api repos/OWNER/REPO/rulesets
+gh api repos/OWNER/REPO/branches/main/protection
+gh pr checks PR --repo OWNER/REPO
+```
+
+The variable output must show both disjoint reviewer lists, the ruleset and
+branch-protection output must show every control above, and the PR checks must
+show `Resolution v2 protected verification / verify` for the current head SHA.
+Test the setup with a fork PR that changes a protected path: missing either
+review class, a stale approval, a candidate workflow downgrade, or an archive
+inventory addition must leave `verify` failed and merging blocked.
 
 The workflow does not and cannot configure these GitHub settings. The PR that
 first introduces the workflow needs equivalent independent manual review,
 because GitHub does not run a newly added `pull_request_target` workflow from
-candidate content.
+candidate content. It must remain administratively blocked until the reviewer
+accounts/teams, CODEOWNERS file, repository variables and active ruleset exist;
+the first protected workflow run can only occur on a later PR after this
+workflow is present on `main`.
 
 ## Signing agents and release provenance
 

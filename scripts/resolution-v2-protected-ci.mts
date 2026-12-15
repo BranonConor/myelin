@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { lstat, readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import ts from "typescript";
@@ -10,6 +10,7 @@ import {
   resolutionDigest,
   verifyTrustTransition,
 } from "../src/index.js";
+import { verifyPackageArchives } from "./protected-package-verification.js";
 
 interface ProtectedConfig {
   profile: "myelin-resolution-v2-protected-ci/1";
@@ -20,13 +21,15 @@ interface ProtectedConfig {
     logins: string[];
     environmentVariable: string;
   }>;
-  requiredPackageEntries: string[];
+  requiredManifestEntries: string[];
+  packageInventory: string;
 }
 
 interface Review {
   user?: { login?: string };
   state?: string;
   submitted_at?: string;
+  commit_id?: string;
 }
 
 interface PullRequestEvent {
@@ -53,7 +56,7 @@ const baseSha = required(args, "base-sha");
 const headSha = required(args, "head-sha");
 const config = JSON.parse(await readFile(path.join(trustedRoot, ".github/resolution-v2-protected.json"), "utf8")) as ProtectedConfig;
 assert.equal(config.profile, "myelin-resolution-v2-protected-ci/1");
-const implementationVerification = await verifyImplementationManifest(candidateRoot);
+const implementationVerification = await verifyImplementationManifest(candidateRoot, config.requiredManifestEntries);
 
 const eventFile = args.get("event");
 if (eventFile) {
@@ -87,7 +90,8 @@ if (changedClasses.length) {
     }
     enrollments.set(name, enrolled);
     const approved = [...latestReviews.entries()]
-      .filter(([login, state]) => state === "APPROVED" && enrolled.has(login))
+      .filter(([login, review]) =>
+        review.state === "APPROVED" && review.commitId === headSha && enrolled.has(login))
       .map(([login]) => login)
       .sort(compareUtf8);
     if (approved.length < rule.minimum) {
@@ -117,8 +121,8 @@ if (changedClasses.includes("trust-policy")) {
   if (!evidence.priorPolicy || !evidence.transitionAttestation || !evidence.evaluationTime) {
     throw new Error("Trust-policy changes require prior-policy administrator transition evidence.");
   }
-  const priorPath = confined(trustedRoot, evidence.priorPolicy);
-  const transitionPath = confined(candidateRoot, evidence.transitionAttestation);
+  const priorPath = await confinedRegularFile(trustedRoot, evidence.priorPolicy);
+  const transitionPath = await confinedRegularFile(candidateRoot, evidence.transitionAttestation);
   const [prior, transition] = await Promise.all([
     readTrustPolicySnapshot(priorPath),
     readAttestation(transitionPath),
@@ -145,14 +149,15 @@ const report = {
 };
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 
-if (args.has("verify-package")) {
-  const packageJson = JSON.parse(await readFile(path.join(candidateRoot, "npm-pack.json"), "utf8")) as Array<{
-    files: Array<{ path: string }>;
-  }>;
-  const entries = new Set(packageJson[0]?.files.map((entry) => entry.path));
-  for (const requiredEntry of config.requiredPackageEntries) {
-    assert.ok(entries.has(requiredEntry), `npm package omits ${requiredEntry}`);
-  }
+if (args.has("verify-packages")) {
+  const archives = args.get("verify-packages")!.split(",").map((file) => path.resolve(file));
+  assert.equal(archives.length, 4,
+    "--verify-packages requires candidate npm, reproduction npm, candidate VSIX, reproduction VSIX.");
+  await verifyPackageArchives(
+    await confinedRegularFile(candidateRoot, config.packageInventory),
+    [archives[0]!, archives[1]!],
+    [archives[2]!, archives[3]!],
+  );
 }
 
 if (args.has("inventory")) {
@@ -194,12 +199,12 @@ function matchesProtectedPath(file: string, protectedPath: string): boolean {
   return protectedPath.endsWith("/") ? file.startsWith(protectedPath) : file === protectedPath;
 }
 
-function latestReviewStates(reviews: Review[]): Map<string, string> {
+function latestReviewStates(reviews: Review[]): Map<string, { state: string; commitId: string | null }> {
   const sorted = [...reviews].sort((a, b) => String(a.submitted_at).localeCompare(String(b.submitted_at)));
-  const states = new Map<string, string>();
+  const states = new Map<string, { state: string; commitId: string | null }>();
   for (const review of sorted) {
     const login = review.user?.login;
-    if (login && review.state) states.set(login, review.state);
+    if (login && review.state) states.set(login, { state: review.state, commitId: review.commit_id ?? null });
   }
   return states;
 }
@@ -208,6 +213,18 @@ function confined(root: string, relative: string): string {
   const candidate = path.resolve(root, relative);
   const difference = path.relative(root, candidate);
   if (difference.startsWith("..") || path.isAbsolute(difference)) throw new Error("Evidence path escapes its trusted root.");
+  return candidate;
+}
+
+async function confinedRegularFile(root: string, relative: string): Promise<string> {
+  const candidate = confined(root, relative);
+  const info = await lstat(candidate);
+  assert.ok(info.isFile() && !info.isSymbolicLink(), `Protected input must be a regular file: ${relative}`);
+  const resolvedRoot = await realpath(root);
+  const resolved = await realpath(candidate);
+  const difference = path.relative(resolvedRoot, resolved);
+  assert.ok(!difference.startsWith("..") && !path.isAbsolute(difference),
+    `Protected input resolves outside its root: ${relative}`);
   return candidate;
 }
 
@@ -237,12 +254,12 @@ async function inventory(root: string): Promise<Array<{ path: string; digest: st
   return output.sort((a, b) => compareUtf8(a.path, b.path));
 }
 
-async function verifyImplementationManifest(root: string): Promise<{
+async function verifyImplementationManifest(root: string, requiredEntries: readonly string[]): Promise<{
   manifestDigest: string;
   artifactCount: number;
   toolCount: number;
 }> {
-  const manifestPath = path.join(root, "src/resolution/implementation-manifest.ts");
+  const manifestPath = await confinedRegularFile(root, "src/resolution/implementation-manifest.ts");
   const manifestBytes = await readFile(manifestPath);
   const source = ts.createSourceFile(manifestPath, manifestBytes.toString("utf8"), ts.ScriptTarget.Latest, true);
   let initializer: ts.Expression | undefined;
@@ -271,11 +288,14 @@ async function verifyImplementationManifest(root: string): Promise<{
       artifacts.set(file, digest);
     }
   }
+  for (const requiredEntry of requiredEntries) {
+    assert.ok(artifacts.has(requiredEntry), `Implementation manifest omits protected entry ${requiredEntry}`);
+  }
   for (const [file, expected] of artifacts) {
-    const actual = sha256(await readFile(confined(root, file)));
+    const actual = sha256(await readFile(await confinedRegularFile(root, file)));
     assert.equal(actual, expected, `Implementation manifest digest mismatch for ${file}`);
   }
-  const lock = JSON.parse(await readFile(path.join(root, "package-lock.json"), "utf8")) as {
+  const lock = JSON.parse(await readFile(await confinedRegularFile(root, "package-lock.json"), "utf8")) as {
     packages?: Record<string, { version?: string; integrity?: string }>;
   };
   for (const [name, expected] of Object.entries(manifest.build.tools)) {

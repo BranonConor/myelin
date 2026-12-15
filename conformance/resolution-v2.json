@@ -120,7 +120,7 @@
       "section": "11",
       "requirement": "Protected CI executes base-owned policy, review classification, package verification, audit, and clean-checkout reproduction without signing secrets.",
       "status": "supported",
-      "evidence": [".github/workflows/resolution-v2-protected.yml", "scripts/resolution-v2-protected-ci.mts", "test/resolution-v2-layer8c.test.ts"]
+      "evidence": [".github/workflows/resolution-v2-protected.yml", "scripts/resolution-v2-protected-ci.mts", "scripts/protected-package-verification.ts", "test/protected-package-verification.test.ts", "test/resolution-v2-layer8c.test.ts"]
     },
     {
       "id": "rfc0004-12-legacy-migration",
@@ -155,7 +155,7 @@
       "section": "16",
       "requirement": "Npm and VSIX packages carry required contracts and verify executable and implementation identities.",
       "status": "supported",
-      "evidence": ["scripts/verify-resolution-identities.mjs", ".github/resolution-v2-protected.json"]
+      "evidence": [".github/resolution-v2-package-inventory.json", "scripts/protected-package-verification.ts", "scripts/verify-resolution-identities.mjs", "test/protected-package-verification.test.ts"]
     },
     {
       "id": "rfc0004-18-hosted-keyless-signing",
