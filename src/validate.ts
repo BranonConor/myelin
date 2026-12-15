@@ -31,13 +31,13 @@ export interface ValidationOptions {
   languageVersion?: LanguageVersion;
 }
 
-const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | "boolean">>> = {
+const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | "boolean" | "number">>> = {
   heading: { content: "string" },
   text: { content: "string" },
   link: { content: "string", href: "string" },
   button: { content: "string", disabled: "boolean" },
   input: { disabled: "boolean", label: "string" },
-  image: { alt: "string" },
+  image: { alt: "string", width: "number", height: "number" },
   code: { content: "string" },
   codeblock: { content: "string" },
   tab: { content: "string", selected: "boolean" },
@@ -226,6 +226,17 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       }
     }
   });
+  visitStructure(document.structure, (element) => {
+    if (element.kind !== "tab") return;
+    const controls = element.properties.find((property) => property.name === "controls");
+    if (typeof controls?.value !== "string") return;
+    const target = elementIds.get(controls.value);
+    if (!target) {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls unknown panel \`${controls.value}\`.`, controls.span));
+    } else if (target.kind !== "panel") {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls \`${controls.value}\`, which is not a panel.`, controls.span));
+    }
+  });
 
   for (const breakpoint of document.responsive) {
     if (breakpoint.maxWidth <= 0) diagnostics.push(errorDiagnostic("MYL2009", `Breakpoint \`${breakpoint.name}\` must have a positive max width.`, breakpoint.span));
@@ -240,6 +251,13 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     const source = element.properties.find((property) => property.name === "src");
     if (source && (typeof source.value !== "string" || !isSafeUrl(source.value))) {
       diagnostics.push(errorDiagnostic("MYL2020", `Image \`${element.id}\` has an unsafe or unsupported URL.`, source.span, "Use an http(s), root-relative, path-relative, or fragment URL."));
+    }
+    for (const name of ["width", "height"]) {
+      const dimension = element.properties.find((property) => property.name === name);
+      if (dimension && !dimension.expression
+        && (typeof dimension.value !== "number" || !Number.isInteger(dimension.value) || dimension.value <= 0)) {
+        diagnostics.push(errorDiagnostic("MYL2023", `Image \`${element.id}\` requires a positive integer ${name}.`, dimension.span));
+      }
     }
   });
 

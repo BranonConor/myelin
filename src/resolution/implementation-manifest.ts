@@ -5,7 +5,7 @@ export const IMPLEMENTATION_MANIFEST = {
     profile: "myelin-build-inputs/1",
     inputs: {
       "package-lock.json": "sha256:f3c254d01111e5364d193b5486c9dcd309bb919c1d9cdd8757f03722ff4d2e9e",
-      "package.json": "sha256:06f2a658cb6753ea63bd7a7c5a72cdcff3a8e8badf456194811a1082637bffb0",
+      "package.json": "sha256:84cf06ca79ac82eb585b3eaefbc644c3cb96dc1bd5da08a861f065d3ae03efe0",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:f33cb656432b3be68d982087b1cd1b0f2c5b00d21b2ab6dd5fcff71847c0670f",
       "packages/language-server/src/runtime-server.ts": "sha256:0b0478240bf4b6820d6a0e3608d36c7b2ff5186ec1619b224d64e092a26efc5d",
@@ -66,7 +66,7 @@ export const IMPLEMENTATION_MANIFEST = {
       id: "myelin-checker",
       artifacts: {
         "src/capability-checker.ts": "sha256:9248c7eb5e7c2a7e9846e2ca5d369d3e9903432f7824cad754f338df0e9f2e0e",
-        "src/component-checker.ts": "sha256:113a7718995c043c40ab87bdbf6070a9ad233c5acad74cc61f64aaee0f5afa47",
+        "src/component-checker.ts": "sha256:7c2c209a69d9aeafcfeecb902ffa623f6fe183e9752f90ffb0658c888069d6b5",
         "src/config-loader.ts": "sha256:5263439742242f739d0d8c856196dfc0b97c59ae63de3bf3669af89f468b238b",
         "src/integration-lowering.ts": "sha256:7ecab5e15f9283592bb2f4044449552f163e964c0cb8153d465da0b7ed4a6d7e",
         "src/project.ts": "sha256:9249899325e440367da9d24d5fb18461bd8b2ce929910bb0463366d4488aac37",
@@ -78,7 +78,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:6668c4681e37e3f638357d08c351228c25c414fdb27d9f61af8f24ef25a68b66",
         "src/review/web.ts": "sha256:6aa647c8c5560227e73de91e29c8b3c7363705d3758f2bb0c952d812e1b51ab0",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:89cb9d52d25984c336aa3d46e770e1bb299710543ea9f3d2ec247d729fd00526",
+        "src/validate.ts": "sha256:0a44ab91f552eb2730d358f42f6d0f3b10a2ec3dc82cbadf9e5ee03c5ab16507",
       },
     },
     materializer: {
@@ -99,7 +99,7 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/targets/vanilla-component-runtime.ts": "sha256:0aee2ce691ac24c1fbb509d78ec8dbc3ce47145f74e7a0aa45cca1451c0225e5",
+        "src/targets/vanilla-component-runtime.ts": "sha256:74285360c599088e29600bba9621a22bb60c43b49d2ff204532e6707993b784b",
       },
     },
     targetBackend: {

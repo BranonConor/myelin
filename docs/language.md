@@ -13,7 +13,7 @@ Language version 0.6 includes the first closed semantic-document slice:
 roles provide bounded presentation without CSS selectors or declaration bags.
 `reveal true` lowers to reduced-motion-aware generated lifecycle behavior, and
 the typed `copy <string-expression>` action writes to the clipboard only after
-the atomic action commits. See
+the atomic action commits from a trusted generated-control activation. See
 [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md).
 
 ## Goals and non-goals

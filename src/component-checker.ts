@@ -45,14 +45,14 @@ interface Scope {
 
 const bindingTypes: Partial<Record<
   Extract<StructuralNode, { nodeKind: "element" }>["kind"],
-  Record<string, "string" | "boolean">
+  Record<string, "string" | "boolean" | "number">
 >> = {
   heading: { content: "string" },
   text: { content: "string" },
   link: { content: "string", href: "string" },
   button: { content: "string", disabled: "boolean" },
   input: { disabled: "boolean", label: "string" },
-  image: { alt: "string" },
+  image: { alt: "string", width: "number", height: "number" },
   code: { content: "string" },
   codeblock: { content: "string" },
   tab: { content: "string", selected: "boolean" },

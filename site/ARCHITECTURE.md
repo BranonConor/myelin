@@ -11,9 +11,10 @@ that Myelin can already generate this experience.
   requirements, responsive intent, and design tokens. Every production build
   compiles it into `dist/myelin-reference/`, including the manifest and source
   map. That route is not the live site.
-- The current vanilla target does not yet support links, rich code samples, tab
-  semantics, editorial composition, or the complete presentation/lifecycle
-  behavior required to generate the production experience.
+- The current vanilla target supports the first closed semantic-document,
+  code, tab, editorial-presentation, clipboard, and reveal slice used by the
+  generated candidate. Build-time semantic prerendering, exact visual parity,
+  motion override/lifecycle parity, and a typed GPU attachment remain deferred.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -33,9 +34,11 @@ of hand-written-looking or one-to-one translation.
 ## Myelin Compiles Myelin
 
 The first `/myelin-compiled/` candidate now ships beside the handcrafted
-`/myelin/` oracle. Its compiler process runs under Node filesystem permissions
-that allow the compiler, `site/compiled`, and the candidate output but do not
-allow reads from `site/src`. The candidate does not copy, transform, template,
+`/myelin/` oracle. Its build worker, TypeScript compiler, and candidate compiler
+run under Node filesystem permissions that allow only their declared inputs and
+outputs, never `site/src`. Adversarial tests mutate every handcrafted production
+artifact and inject their bytes through environment variables while requiring
+identical candidate output. The candidate does not copy, transform, template,
 or package `src/index.html`, `src/styles.css`, or `src/main.js`.
 
 Myelin must own all meaningful content, semantic structure, links, code blocks,

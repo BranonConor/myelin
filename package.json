@@ -32,7 +32,11 @@
     "examples/policy-settings/base.myl",
     "examples/policy-settings/myelin.config.ts",
     "examples/policy-settings/proposed.myl",
-    "examples/product-dogfood",
+    "examples/product-dogfood/README.md",
+    "examples/product-dogfood/artifacts/expected.json",
+    "examples/product-dogfood/*/*.myl",
+    "examples/product-dogfood/*/mocks.json",
+    "examples/product-dogfood/*/myelin.config.ts",
     "test/agent-conformance/ground-truth.json",
     "README.md",
     "docs"

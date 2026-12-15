@@ -48,7 +48,7 @@ The current production site at `/myelin/` is hand-authored under `site/src`.
 `site/app.myl` currently compiles only a semantic companion at
 `/myelin-reference/`. That boundary is honest but not the destination.
 
-The next central milestone creates `/myelin-compiled/` as a candidate generated
+The central milestone now includes `/myelin-compiled/` as a candidate generated
 from Myelin source while the handcrafted site remains the exact
 visual/behavioral/structural oracle. The compiled route must not read, copy,
 transform, or package `site/src/index.html`, `site/src/styles.css`, or
@@ -60,7 +60,8 @@ nine editorial themes with semantic landmarks, reusable components, safe links,
 code/diff presentation, ARIA tabs, a typed clipboard action, closed editorial
 roles, responsive mobile presentation, reduced-motion reveal behavior,
 deterministic output, exact Pages-subpath routing, and a compiler process that
-cannot read `site/src`. The machine-readable parity inventory reports 16 exact,
+cannot read `site/src`; the restricted build worker and TypeScript compiler are
+covered by the same boundary and adversarial mutation test. The machine-readable parity inventory reports 16 exact,
 10 substantial, and 4 gap items. Replacement remains blocked on build-time
 semantic prerendering, stable visual thresholds, the oracle motion/lifecycle
 details, and a safely bounded typed GPU presentation attachment.

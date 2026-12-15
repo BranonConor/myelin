@@ -453,9 +453,11 @@ MUST name existing boolean state.
 
 Language version 0.6 also accepts `copy <string-expression>`. The expression is
 evaluated within the atomic action. Clipboard I/O begins only after the state
-transaction and invariants commit. Rejection dispatches
-`myelin:clipboard-failure`; the runtime MUST NOT report rejected clipboard I/O
-as success or expose ambient document authority.
+transaction and invariants commit and only from a trusted generated-control
+activation. Programmatic invocation dispatches `myelin:clipboard-failure` with
+reason `user-activation-required`; browser rejection uses reason `rejected`.
+The runtime MUST NOT report failed clipboard I/O as success or expose ambient
+document authority.
 
 An element with an `action` property invokes the named action for the reference
 target's click activation. All operations complete before the current runtime's

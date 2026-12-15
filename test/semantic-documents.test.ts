@@ -61,6 +61,16 @@ test("gates semantic-document elements and clipboard actions before 0.6", () => 
     code === "MYL3018" && message.includes("Element kind `header`")));
 });
 
+test("rejects tab references that do not name a panel", () => {
+  const unknown = parseMyelin(source.replace('controls "semanticPanel"', 'controls "missingPanel"'), "app.myl", "0.6").document!;
+  assert.ok(validateDocument(unknown, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code, message }) =>
+    code === "MYL2022" && message.includes("unknown panel")));
+
+  const wrongKind = parseMyelin(source.replace('controls "semanticPanel"', 'controls "sourceCode"'), "app.myl", "0.6").document!;
+  assert.ok(validateDocument(wrongKind, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code, message }) =>
+    code === "MYL2022" && message.includes("not a panel")));
+});
+
 test("lowers semantic roles, tabs, clipboard, and source correspondence deterministically", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-semantic-document-"));
   try {
@@ -82,6 +92,7 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.match(css, /\[data-role="hero"\]/);
     assert.match(script, /myelin:clipboard-failure/);
     assert.match(script, /ArrowLeft/);
+    assert.match(script, /aria-labelledby/);
     const kinds = sourceMap.modules[0].structure.map(({ identity }: { identity: string }) => identity);
     assert.deepEqual(kinds, ["masthead", "main", "footer"]);
   } finally {

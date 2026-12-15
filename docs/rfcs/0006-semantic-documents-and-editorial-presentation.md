@@ -31,7 +31,9 @@ and 0.1-0.6 programs keep their prior meaning.
 typed `selected` binding determines `aria-selected` and roving `tabindex`.
 `panel` accepts a typed `hidden` binding. The generated runtime provides
 Left/Right/Home/End keyboard movement and invokes the tab's declared Myelin
-action on activation.
+action on activation. It also derives each panel's `aria-labelledby` from the
+tab that controls it; unknown or non-panel `controls` references are checker
+errors.
 
 ## 3. Closed editorial roles
 
@@ -51,10 +53,11 @@ product use.
 ## 4. Reveal semantics
 
 `reveal true` declares ordinary entrance reveal intent. The vanilla runtime
-uses one intersection observer, adds an `is-visible` state, and disconnects it
-through `myelin.destroy()`. When intersection observation is unavailable,
-content is immediately visible. Reduced-motion CSS removes movement and
-transition.
+uses one intersection observer, adds an `is-visible` state, stops observing
+visible nodes, and disconnects it through `myelin.destroy()` or `pagehide`.
+When intersection observation is unavailable, the page is hidden, or observer
+delivery stalls, content becomes visible. Reduced-motion CSS removes movement
+and transition.
 
 Reveal never controls whether content exists or is accessible.
 
@@ -68,9 +71,11 @@ copy commandText
 
 The expression must be a string. It is evaluated inside the atomic action, but
 the browser clipboard write occurs only after the state transaction and
-invariants commit. Rejection dispatches `myelin:clipboard-failure`; it is not
-silently reported as success. The operation grants no DOM, navigation,
-network, storage, or arbitrary script authority.
+invariants commit and only for a trusted generated-control activation.
+Programmatic invocation dispatches `myelin:clipboard-failure` with
+`user-activation-required`; browser rejection dispatches the same event with
+`rejected`. Neither is silently reported as success. The operation grants no
+DOM, navigation, network, storage, or arbitrary script authority.
 
 ## 6. Determinism and security
 

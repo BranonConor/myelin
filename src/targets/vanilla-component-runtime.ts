@@ -328,7 +328,13 @@ function renderElement(node, scope, runtime, context) {
     ].filter(Boolean).join(" ");
     return '<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + " " + inputAttributes + '></label>';
   }
-  if (node.kind === "image") return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '">';
+  if (node.kind === "image") {
+    const dimensions = [
+      Number.isInteger(properties.width) && properties.width > 0 ? 'width="' + properties.width + '"' : "",
+      Number.isInteger(properties.height) && properties.height > 0 ? 'height="' + properties.height + '"' : "",
+    ].filter(Boolean).join(" ");
+    return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + (dimensions ? " " + dimensions : "") + '>';
+  }
   if (node.kind === "code") return '<code ' + attributes.join(" ") + '>' + content + '</code>';
   if (node.kind === "codeblock") return '<pre ' + attributes.join(" ") + '><code>' + content + '</code></pre>';
   if (node.kind === "tabs") return '<div role="tablist" ' + attributes.join(" ") + '>' + children + '</div>';
@@ -581,20 +587,50 @@ function applyRender(html) {
   }
 }
 let revealObserver;
+let revealFallback;
+const revealVisibilityHandler = () => {
+  if (document.hidden) showAllRevealElements();
+};
+function showRevealElement(element) {
+  element.classList?.add("is-visible");
+  revealObserver?.unobserve?.(element);
+}
+function showAllRevealElements() {
+  for (const element of root.querySelectorAll?.("[data-reveal]") ?? []) showRevealElement(element);
+}
 function enhanceDocument() {
+  for (const tab of root.querySelectorAll?.('[role="tab"][aria-controls]') ?? []) {
+    const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
+    if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
+  }
   const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
   if (typeof IntersectionObserver !== "function") {
-    for (const element of revealElements) element.classList?.add("is-visible");
+    for (const element of revealElements) showRevealElement(element);
     return;
   }
   revealObserver ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("is-visible");
+    for (const entry of entries) if (entry.isIntersecting) showRevealElement(entry.target);
   }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
   for (const element of revealElements) {
-    if (element.getBoundingClientRect?.().top < innerHeight * 1.05) element.classList.add("is-visible");
-    revealObserver.observe(element);
+    if (element.classList?.contains("is-visible") || element.getBoundingClientRect?.().top < innerHeight * 1.05) {
+      showRevealElement(element);
+    } else {
+      revealObserver.observe(element);
+    }
   }
+  clearTimeout(revealFallback);
+  revealFallback = setTimeout(() => {
+    revealFallback = undefined;
+    showAllRevealElements();
+  }, 3000);
   document.documentElement.classList.add("myelin-reveal-ready");
+}
+function cleanupReveal() {
+  clearTimeout(revealFallback);
+  revealFallback = undefined;
+  revealObserver?.disconnect();
+  revealObserver = undefined;
+  document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
 }
 function actionDefinition(ownerId, runtime, name) {
   if (ownerId === "$app") {
@@ -752,7 +788,11 @@ function execute(request) {
     applyRender(rendered.html);
     for (const value of clipboardWrites) {
       const writeText = navigator.clipboard?.writeText;
-      if (typeof writeText !== "function") dispatch("myelin:clipboard-failure", { action: name, reason: "unavailable" });
+      if (request.userInitiated !== true) {
+        dispatch("myelin:clipboard-failure", { action: name, reason: "user-activation-required" });
+      } else if (typeof writeText !== "function") {
+        dispatch("myelin:clipboard-failure", { action: name, reason: "unavailable" });
+      }
       else Promise.resolve(writeText.call(navigator.clipboard, value)).catch(() => {
         dispatch("myelin:clipboard-failure", { action: name, reason: "rejected" });
       });
@@ -1283,8 +1323,8 @@ function pump() {
     running = false;
   }
 }
-function invoke(name, ownerId = "$app", payload) {
-  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload) });
+function invoke(name, ownerId = "$app", payload, userInitiated = false) {
+  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated });
   pump();
 }
 function installAdapter(alias, adapter) {
@@ -2003,7 +2043,7 @@ function advanceMockScheduler(turns = 1) {
 installBuiltInAdapters();
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest?.("[data-action]");
-  if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app");
+  if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined, event.isTrusted === true);
 });
 document.addEventListener("keydown", (event) => {
   const tab = event.target?.closest?.('[role="tab"]');
@@ -2024,9 +2064,9 @@ document.addEventListener("submit", (event) => {
   invoke(form.dataset.action, form.dataset.myelinInstance ?? "$app");
 });
 globalThis.addEventListener?.("pagehide", () => {
-  revealObserver?.disconnect();
-  revealObserver = undefined;
+  cleanupReveal();
 }, { once: true });
+document.addEventListener?.("visibilitychange", revealVisibilityHandler);
 globalThis.addEventListener?.("popstate", () => {
   cancelForNavigation(null);
   dispatch("myelin:navigation", { kind: "popstate", state: clone(history.state) });
@@ -2057,8 +2097,7 @@ globalThis.myelin = {
     pump();
   },
   destroy() {
-    revealObserver?.disconnect();
-    revealObserver = undefined;
+    cleanupReveal();
   },
   installAdapter,
   installMockAdapter,
