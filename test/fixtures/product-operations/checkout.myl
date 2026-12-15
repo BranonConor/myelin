@@ -1,0 +1,33 @@
+app "Checkout"
+  information
+    total: information number = 25
+    checkoutStatus: status CheckoutStatus = ready | paying | paid | declined | unauthorized | unavailable
+    receipt: information string? = none
+
+  integration checkout
+    class payments
+    requires authority checkoutPayment
+    pay order
+      accepts number
+      returns record { receipt: string }
+      may be declined
+      may be unauthorized
+      may be unavailable
+
+  behavior
+    action submitOrder
+      pay total with checkout
+        keep only newest
+        while waiting
+          set checkoutStatus = paying
+        when paid confirmation
+          set receipt = confirmation.receipt
+          set checkoutStatus = paid
+        when declined
+          set checkoutStatus = declined
+        when unauthorized
+          set checkoutStatus = unauthorized
+        when unavailable
+          set checkoutStatus = unavailable
+        when cancelled
+          set checkoutStatus = ready

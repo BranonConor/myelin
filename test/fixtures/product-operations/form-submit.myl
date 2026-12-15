@@ -1,0 +1,29 @@
+app "Profile"
+  information
+    profileForm: information string = ""
+    submission: status Submission = editing | submitting | accepted | invalid | unavailable
+
+  integration profileSubmission
+    class form
+    requires authority profileSubmit
+    submit profile
+      accepts string
+      returns string
+      may be invalid list<string>
+      may be unavailable
+
+  behavior
+    action submitProfile
+      submit profileForm through profileSubmission
+        keep only newest
+        while waiting
+          set submission = submitting
+        when submitted profile
+          set profileForm = profile
+          set submission = accepted
+        when invalid problems
+          set submission = invalid
+        when unavailable
+          set submission = unavailable
+        when cancelled
+          set submission = editing

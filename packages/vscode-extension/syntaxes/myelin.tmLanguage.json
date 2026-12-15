@@ -19,7 +19,7 @@
     },
     {
       "name": "keyword.control.myelin",
-      "match": "\\b(app|module|import|from|as|export|component|capability|capabilities|permissions|effect|integration|class|requires|authority|accepts|returns|may|be|safe|to|load|save|remember|forget|go|sign|choose|file|document|pay|submit|record|analytics|inputs|slots|events|use|require|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|information|remembered|temporary|status|derived|behavior|action|set|toggle|await|policy|latest|all|timeout|retry|max|backoff|outcome|success|failure|case|otherwise|finally|cancelled|cancel|idempotent|sensitive|retryable|invariant|assert|static|always|after|phase|start|next|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|responsive|breakpoint|stack|hide|show|design|token)\\b"
+      "match": "\\b(app|module|import|from|as|export|component|capability|capabilities|permissions|effect|integration|class|requires|authority|accepts|returns|may|be|safe|to|load|save|remember|forget|go|sign|choose|file|document|pay|submit|record|analytics|using|through|with|keep|only|newest|each|by|while|waiting|stop|up|times|inputs|slots|events|use|require|input|slot|on|emit|for|in|key|one|optional|many|feel|prefer|structure|state|information|remembered|temporary|status|derived|behavior|action|set|toggle|await|policy|latest|all|timeout|retry|max|backoff|outcome|success|failure|case|otherwise|finally|cancelled|cancel|idempotent|sensitive|retryable|invariant|assert|static|always|after|phase|start|next|when|unless|if|then|else|not|and|or|implies|is|accessibility|standard|responsive|breakpoint|stack|hide|show|design|token)\\b"
     },
     {
       "name": "storage.type.myelin",

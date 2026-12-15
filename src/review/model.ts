@@ -1,14 +1,21 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { MyelinConfig } from "../config.js";
+import type { MyelinConfig, VanillaTargetConfig } from "../config.js";
+import { validateCapabilityBindings } from "../capability-checker.js";
+import { validateProject } from "../component-checker.js";
 import { loadConfig } from "../config-loader.js";
+import { hashValue } from "../hash.js";
+import { mergeCapabilityManifests, validateIntegrationBindings } from "../integration-lowering.js";
 import { parseMyelin } from "../parser.js";
+import { lowerProductProject, validateProductOperations } from "../product-lowering.js";
 import { loadProject } from "../project.js";
 import { materializeResolvedDocument } from "../resolved.js";
 import { VanillaBackend } from "../targets/vanilla.js";
 import type {
   LanguageVersion,
   Literal,
+  ActionDeclaration,
+  ActionStep,
   MyelinDocument,
   MyelinProject,
   ResolutionDecision,
@@ -418,14 +425,68 @@ function createSide(
       previewFiles: {},
     };
   }
-  const program = materializeResolvedDocument(document, lock);
-  const files = new VanillaBackend().generate(program, {
+  const reviewTarget: VanillaTargetConfig = {
     id: "review",
     type: "vanilla",
     outDir: ".",
     styling: "inline",
     script: "module",
-  });
+  };
+  const config = input.config ?? {
+    languageVersion,
+    entries: [portableSourceName(input.sourceFile)],
+    resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+  };
+  const project = input.project ?? singleDocumentReviewProject(document);
+  const projectDiagnostics = languageVersion === "0.6"
+    ? [
+        ...validateProject(project).diagnostics,
+        ...validateProductOperations(project),
+      ]
+    : [];
+  const capabilityPreflight = languageVersion === "0.6"
+    ? validateCapabilityBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
+    : { diagnostics: [], manifest: undefined };
+  const integrationPreflight = languageVersion === "0.6"
+    ? validateIntegrationBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
+    : { diagnostics: [], manifest: undefined };
+  const diagnostics = [
+    ...parsed.diagnostics,
+    ...(input.project?.diagnostics ?? []),
+    ...validation.diagnostics,
+    ...projectDiagnostics,
+    ...capabilityPreflight.diagnostics,
+    ...integrationPreflight.diagnostics,
+  ];
+  const capabilityManifest = languageVersion === "0.6"
+    ? mergeCapabilityManifests(
+        project,
+        reviewTarget,
+        [capabilityPreflight.manifest, integrationPreflight.manifest],
+      )
+    : undefined;
+  const lowered = languageVersion === "0.6" ? lowerProductProject(project, config) : { project, diagnostics: [] };
+  diagnostics.push(...lowered.diagnostics);
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    return {
+      label,
+      sourceFile: portableSourceName(input.sourceFile),
+      source: input.source,
+      document,
+      documents,
+      lock,
+      lockReview: reviewLock(document, lock),
+      diagnostics,
+      config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+      previewFiles: {},
+    };
+  }
+  const program = materializeResolvedDocument(
+    lowered.project.entry,
+    lock,
+    languageVersion === "0.6" ? lowered.project : input.project,
+  );
+  const files = new VanillaBackend().generate(program, reviewTarget, capabilityManifest);
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
@@ -438,10 +499,25 @@ function createSide(
     documents,
     lock,
     lockReview: reviewLock(document, lock),
-    diagnostics: [...parsed.diagnostics, ...(input.project?.diagnostics ?? []), ...validation.diagnostics],
+    diagnostics,
     config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
     artifacts: { manifest, sourceMap },
     previewFiles,
+  };
+}
+
+function singleDocumentReviewProject(document: MyelinDocument): MyelinProject {
+  const modulePath = portableSourceName(document.sourceFile);
+  const graph = {
+    entry: modulePath,
+    modules: [{ path: modulePath, sourceHash: document.sourceHash, imports: [] }],
+    order: [modulePath],
+  };
+  return {
+    entry: document,
+    documents: new Map([[modulePath, document]]),
+    graph: { ...graph, hash: hashValue(graph) },
+    diagnostics: [],
   };
 }
 
@@ -479,6 +555,39 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
   const projectDocuments = [...side.documents.entries()];
+  function reviewActionSteps(
+    modulePath: string,
+    owner: string,
+    action: ActionDeclaration,
+  ): Entity[] {
+    return allReviewActionSteps(action.steps).filter((step) =>
+      step.kind === "await" || step.kind === "cancel").map((step) => ({
+      key: `${modulePath}:${owner}:${action.name}:${step.kind}:${step.kind === "await" ? step.site : `${step.action}.${step.site}`}`,
+      title: step.kind === "await"
+        ? step.product
+          ? `${step.product.verb} ${step.product.operation} via ${step.product.integration}`
+          : `await ${action.name}.${step.site}`
+        : `cancel ${step.action}.${step.site}`,
+      value: step,
+      span: step.span,
+    }));
+  }
+
+  function allReviewActionSteps(steps: ActionStep[]): ActionStep[] {
+    return steps.flatMap((step) => {
+      if (step.kind !== "await" || !step.outcome) return [step];
+      return [
+        step,
+        ...(step.product?.waiting ? allReviewActionSteps(step.product.waiting.steps) : []),
+        ...allReviewActionSteps(step.outcome.success.steps),
+        ...step.outcome.failure.cases.flatMap((branch) => allReviewActionSteps(branch.steps)),
+        ...(step.outcome.failure.otherwise ? allReviewActionSteps(step.outcome.failure.otherwise.steps) : []),
+        ...(step.outcome.failure.finally ? allReviewActionSteps(step.outcome.failure.finally.steps) : []),
+        ...allReviewActionSteps(step.outcome.cancelled.steps),
+      ];
+    });
+  }
+
   switch (category) {
     case "modules":
       return mapEntities(projectDocuments.flatMap(([modulePath, module]) =>
@@ -552,12 +661,11 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       ]);
     case "async-effects":
       return mapEntities([
-        ...document.actions.flatMap((action) => action.steps.filter((step) => step.kind === "await" || step.kind === "cancel").map((step) => ({
-          key: `${action.name}:${step.kind}:${step.kind === "await" ? step.site : `${step.action}.${step.site}`}`,
-          title: step.kind === "await" ? `await ${action.name}.${step.site}` : `cancel ${step.action}.${step.site}`,
-          value: step,
-          span: step.span,
-        }))),
+        ...projectDocuments.flatMap(([modulePath, module]) => [
+          ...module.actions.flatMap((action) => reviewActionSteps(modulePath, "$app", action)),
+          ...module.components.flatMap((component) =>
+            component.actions.flatMap((action) => reviewActionSteps(modulePath, component.name, action))),
+        ]),
         ...document.invariants.filter((invariant) => invariant.phase).map((invariant) => ({
           key: `phase:${invariant.action}:${invariant.phase}`,
           title: `phase invariant ${invariant.action}.${invariant.phase}`,
@@ -585,6 +693,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       ];
       return mapEntities(nodes);
     }
+
     case "structure":
       return mapEntities(flattenElements(document.structure).map((element) => ({
         key: element.id,

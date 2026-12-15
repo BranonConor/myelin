@@ -58,8 +58,9 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     diagnostics.push(v2Unavailable("acceptance"));
   }
   const elementIds = new Map<string, UiElement>();
-  const state = new Map(document.state.map((declaration) => [declaration.name, declaration]));
-  const derived = new Map(document.derived.map((declaration) => [declaration.name, declaration]));
+  const loweredInformation = informationDeclarations(document.information);
+  const state = new Map([...document.state, ...loweredInformation.state].map((declaration) => [declaration.name, declaration]));
+  const derived = new Map([...document.derived, ...loweredInformation.derived].map((declaration) => [declaration.name, declaration]));
   const actions = new Map(document.actions.map((action) => [action.name, action]));
   const names = new Map<string, TypeNode>();
 
@@ -122,6 +123,12 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   for (const declaration of document.derived) {
     validateType(declaration.valueType, languageVersion, diagnostics);
     names.set(declaration.name, declaration.valueType);
+  }
+  for (const declaration of loweredInformation.state) names.set(declaration.name, declaration.valueType);
+  for (const declaration of loweredInformation.derived) names.set(declaration.name, declaration.valueType);
+  for (const declaration of document.information) {
+    if (declaration.kind !== "status") continue;
+    for (const statusCase of declaration.cases) names.set(statusCase.name, scalarType("string", statusCase.span));
   }
 
   if (languageVersion === "0.1") {
@@ -291,7 +298,7 @@ function validateCapabilityLanguage(
         diagnostics.push(errorDiagnostic("MYL5011", "`policy all` keys must be non-optional strings or finite numbers.", step.policy.key.span));
       }
       if (!step.outcome) diagnostics.push(errorDiagnostic("MYL5009", `Await site \`${step.site}\` must declare success, failure, and cancelled branches.`, step.span));
-      if (step.retry?.kind === "bounded" && !step.timeout) diagnostics.push(errorDiagnostic("MYL5012", "A bounded retry policy requires an explicit finite timeout.", step.retry.span));
+      if (step.retry?.kind === "bounded" && !step.timeout && !step.product) diagnostics.push(errorDiagnostic("MYL5012", "A bounded retry policy requires an explicit finite timeout.", step.retry.span));
       if (step.retry?.kind === "bounded" && new Set(step.retry.failures).size !== step.retry.failures.length) {
         diagnostics.push(errorDiagnostic("MYL5012", "Retry failure names must be unique.", step.retry.span));
       }
@@ -528,11 +535,45 @@ function validateDuplicates(document: MyelinDocument, diagnostics: Diagnostic[])
     if (names.has(declaration.name)) diagnostics.push(errorDiagnostic("MYL2012", `Duplicate information, state, or derived name \`${declaration.name}\`.`, declaration.span));
     names.add(declaration.name);
   }
+
   const actions = new Set<string>();
   for (const action of document.actions) {
     if (actions.has(action.name)) diagnostics.push(errorDiagnostic("MYL2014", `Duplicate action name \`${action.name}\`.`, action.span));
     actions.add(action.name);
   }
+}
+
+function informationDeclarations(declarations: MyelinDocument["information"]): {
+  state: MyelinDocument["state"];
+  derived: MyelinDocument["derived"];
+} {
+  const state: MyelinDocument["state"] = [];
+  const derived: MyelinDocument["derived"] = [];
+  for (const declaration of declarations) {
+    if (declaration.kind === "status") {
+      state.push({
+        name: declaration.name,
+        valueType: scalarType("string", declaration.span),
+        initial: { kind: "literal", value: declaration.initialCase, span: declaration.span },
+        span: declaration.span,
+      });
+    } else if (declaration.category === "derived") {
+      derived.push({
+        name: declaration.name,
+        valueType: declaration.valueType,
+        expression: declaration.value,
+        span: declaration.span,
+      });
+    } else {
+      state.push({
+        name: declaration.name,
+        valueType: declaration.valueType,
+        initial: declaration.value,
+        span: declaration.span,
+      });
+    }
+  }
+  return { state, derived };
 }
 
 function validateInformation(

@@ -180,13 +180,36 @@ function createScope(
   components: Map<string, ComponentSymbol>,
   diagnostics: Diagnostic[],
 ): Scope {
-  const stateDeclarations = component?.state ?? document.state;
-  const derivedDeclarations = component?.derived ?? document.derived;
+  const information = component?.information ?? document.information;
+  const informationState = information.flatMap((declaration) =>
+    declaration.kind === "status"
+      ? [{
+          name: declaration.name,
+          valueType: scalarType("string", declaration.span),
+          span: declaration.span,
+        }]
+      : declaration.category === "derived" ? [] : [{
+          name: declaration.name,
+          valueType: declaration.valueType,
+          span: declaration.span,
+        }]);
+  const informationDerived = information.flatMap((declaration) =>
+    declaration.kind === "value" && declaration.category === "derived"
+      ? [{ name: declaration.name, valueType: declaration.valueType, span: declaration.span }]
+      : []);
+  const stateDeclarations = [...(component?.state ?? document.state), ...informationState];
+  const derivedDeclarations = [...(component?.derived ?? document.derived), ...informationDerived];
   const actions = component?.actions ?? document.actions;
   const names = new Map<string, TypeNode>();
   for (const input of component?.inputs ?? []) addValueName(names, input.name, input.valueType, input.span, diagnostics);
   for (const declaration of stateDeclarations) addValueName(names, declaration.name, declaration.valueType, declaration.span, diagnostics);
   for (const declaration of derivedDeclarations) addValueName(names, declaration.name, declaration.valueType, declaration.span, diagnostics);
+  for (const declaration of information) {
+    if (declaration.kind !== "status") continue;
+    for (const statusCase of declaration.cases) {
+      if (!names.has(statusCase.name)) names.set(statusCase.name, scalarType("string", statusCase.span));
+    }
+  }
   return {
     document,
     owner: component,

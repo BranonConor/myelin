@@ -1,8 +1,8 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Accepted design; implementation layers 1-3 are current
+**Status:** Accepted design; implementation layers 1-4 are current
 
-**Target:** Proposed language version 0.6 (0.5 is already allocated to RFC 0004
+**Target:** Language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
 
 **Depends on:** RFC 0001 typed semantics, RFC 0002 composition, and RFC 0003
@@ -22,20 +22,23 @@ the default shown in tutorials, examples, semantic review, and agent-authoring
 guidance after implementation. Current 0.4 syntax remains valid during a
 migration period, language versions 0.1-0.5 retain their selected semantics,
 and 0.4 capability syntax remains available as explicit advanced syntax in
-0.6. Only the information/status and integration-definition forms identified
-in the implementation-status paragraph below parse today.
+0.6. The information/status, integration-definition, and product-operation forms
+identified in the implementation-status paragraph below are current.
 
 **Implementation status.** Explicit language version 0.6 currently implements
-roadmap layers 1-3: the `information` block, its four closed value categories,
+roadmap layers 1-4: the `information` block, its four closed value categories,
 closed `status` metadata, exact `integration` declarations, explicit effect
 classes and authority-profile names, and deterministic lowering of valid
-integrations to nominal 0.4 capability contracts and canonical manifests.
+integrations to nominal 0.4 capability contracts and canonical manifests. It
+also implements the bounded product-call grammar, explicit latest/keyed
+ownership, waiting phases, exhaustive typed success/failure/cancellation,
+bounded retry, unified timeout-to-cancelled behavior, and deterministic
+lowering to existing 0.4 task primitives.
 Parser, formatter, AST/JSON, spans, diagnostics, graph/import handling, source
 maps, trusted configuration, syntax highlighting, completion, hover, manifest,
-and semantic-review configuration surfaces are current for those forms.
-Information/status declarations remain metadata-only. Product calls/outcomes,
-source retry/timeout/concurrency syntax, product rules, migration,
-before/after semantic review, and trace-equivalence tooling are later layers
+semantic-review, generated-output, and deterministic mock-runtime surfaces are
+current for those forms. Product rules, automated migration, broad visual
+before/after review, and migration trace-equivalence tooling are later layers
 and are rejected or fail closed rather than partially executed.
 
 The design has three layers:

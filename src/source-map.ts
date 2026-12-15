@@ -58,6 +58,13 @@ export interface ProjectSourceMapModule {
       failures: Array<{ name: string; retryable: boolean; span: SourceSpan }>;
     }>;
   }>;
+  information: Array<{
+    name: string;
+    category: string;
+    statusType?: string;
+    cases?: Array<{ name: string; span: SourceSpan }>;
+    span: SourceSpan;
+  }>;
   capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
   actions: ProjectSourceMapAction[];
   invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
@@ -73,6 +80,7 @@ export interface ProjectSourceMapComponent {
   slots: Array<{ name: string; span: SourceSpan }>;
   events: Array<{ name: string; span: SourceSpan }>;
   capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
+  information: ProjectSourceMapModule["information"];
   state: Array<{ name: string; span: SourceSpan }>;
   derived: Array<{ name: string; span: SourceSpan }>;
   actions: ProjectSourceMapAction[];
@@ -104,6 +112,30 @@ export interface ProjectSourceMapAction {
     successSpan?: SourceSpan;
     failureSpan?: SourceSpan;
     cancelledSpan?: SourceSpan;
+    product?: {
+      verb: string;
+      integration: string;
+      operation: string;
+      successWord: string;
+      callSpan: SourceSpan;
+      verbSpan: SourceSpan;
+      integrationSpan: SourceSpan;
+      operationSpan: SourceSpan;
+      inputSpan: SourceSpan;
+      waitingSpan?: SourceSpan;
+      policySpan: SourceSpan;
+      timeoutSpan?: SourceSpan;
+      successSpan: SourceSpan;
+      failures: Array<{
+        name: string;
+        branchSpan: SourceSpan;
+        bindingSpan?: SourceSpan;
+        retrySpan?: SourceSpan;
+        retryMax?: number;
+        retryBackoff?: { value: number; unit: "ms" | "s"; span: SourceSpan };
+      }>;
+      cancelledSpan: SourceSpan;
+    };
   }>;
   cancellations: Array<{ action: string; site: string; span: SourceSpan }>;
 }
@@ -185,6 +217,7 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
             failures: operation.failures.map(({ name, retryable, span }) => ({ name, retryable, span })),
           })),
         })),
+        information: mapInformation(document.information),
         capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
         actions: document.actions.map((action) => mapAction(action, `${record.path}#$app`)),
         invariants: document.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
@@ -204,6 +237,7 @@ function mapComponent(component: ComponentDeclaration, modulePath: string): Proj
     slots: component.slots.map(({ name, span }) => ({ name, span })),
     events: component.events.map(({ name, span }) => ({ name, span })),
     capabilityRequirements: component.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
+    information: mapInformation(component.information),
     state: component.state.map(({ name, span }) => ({ name, span })),
     derived: component.derived.map(({ name, span }) => ({ name, span })),
     actions: component.actions.map((action) => mapAction(action, `${modulePath}#${component.name}`)),
@@ -257,6 +291,23 @@ function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAc
       successSpan: step.outcome?.success.span,
       failureSpan: step.outcome?.failure.span,
       cancelledSpan: step.outcome?.cancelled.span,
+      product: step.product ? {
+        verb: step.product.verb,
+        integration: step.product.integration,
+        operation: step.product.operation,
+        successWord: step.product.successWord,
+        callSpan: step.product.callSpan,
+        verbSpan: step.product.verbSpan,
+        integrationSpan: step.product.integrationSpan,
+        operationSpan: step.product.operationSpan,
+        inputSpan: step.product.inputSpan,
+        waitingSpan: step.product.waiting?.span,
+        policySpan: step.product.policySpan,
+        timeoutSpan: step.product.timeoutSpan,
+        successSpan: step.product.successSpan,
+        failures: step.product.failureSpans.map((failure) => ({ ...failure })),
+        cancelledSpan: step.product.cancelledSpan,
+      } : undefined,
     })),
     cancellations: steps.filter((step) => step.kind === "cancel").map((step) => ({
       action: step.action,
@@ -264,6 +315,24 @@ function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAc
       span: step.span,
     })),
   };
+}
+
+function mapInformation(
+  declarations: import("./types.js").InformationDeclaration[],
+): ProjectSourceMapModule["information"] {
+  return declarations.map((declaration) => declaration.kind === "status"
+    ? {
+        name: declaration.name,
+        category: "status",
+        statusType: declaration.statusType,
+        cases: declaration.cases.map(({ name, span }) => ({ name, span })),
+        span: declaration.span,
+      }
+    : {
+        name: declaration.name,
+        category: declaration.category,
+        span: declaration.span,
+      });
 }
 
 function allActionSteps(steps: ActionStep[]): ActionStep[] {

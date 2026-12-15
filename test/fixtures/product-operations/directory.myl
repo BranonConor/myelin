@@ -1,0 +1,36 @@
+app "Directory"
+  information
+    query: temporary string = ""
+    people: information list<string> = []
+    view: status DirectoryView = ready | loading | loaded | offline | unauthorized | unavailable
+
+  integration teamDirectory
+    class network
+    requires authority teamDirectoryRead
+    load people
+      accepts record { query: string }
+      returns list<string>
+      may be offline
+      may be unauthorized
+      may be unavailable retryable
+      safe to retry
+
+  behavior
+    action search
+      load people from teamDirectory using { query: query }
+        keep only newest
+        while waiting
+          set view = loading
+        when loaded matches
+          set people = matches
+          set view = loaded
+        when offline
+          set view = offline
+        when unauthorized
+          set view = unauthorized
+        when unavailable
+          retry up to 2 times waiting 300ms
+          set view = unavailable
+        stop after 4s
+        when cancelled
+          set view = ready

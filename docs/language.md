@@ -245,6 +245,27 @@ authority-expansion review, deterministic mock preview controls, project-aware
 capability intelligence, resolver authority restrictions, effective-authority
 and CSP reports, safe all-class examples, and final packaging/conformance.
 
+## Current 0.6 product operations
+
+[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-4 are Current in explicit
+language version 0.6. Product information and closed statuses lower to existing
+state/derived semantics. Exact integration declarations lower through trusted
+authority profiles and pinned declaration digests to nominal 0.4 capability
+contracts.
+
+Bounded product calls use the closed domain verbs and require explicit
+`keep only newest` or keyed `keep each by` ownership, one typed success branch,
+every declared failure exactly once, and one cancellation branch. Optional
+retry is bounded and limited to declared retryable failures on operations
+declared safe to retry. `stop after` uses the 0.4 whole-sequence timeout while
+authored source observes only unified cancellation. Waiting, terminal outcomes,
+teardown, nested calls, stale suppression, atomic phase commits, render order,
+manifests, source maps, semantic review, formatter, and language-server support
+all reuse or preserve the existing 0.4 semantic foundation.
+
+Product rules, automated migration, broad before/after review UX, and migration
+trace-equivalence tooling remain Proposed.
+
 ## Precedence
 
 Resolved values are materialized in this order:

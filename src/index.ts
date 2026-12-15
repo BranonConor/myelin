@@ -11,6 +11,7 @@ export * from "./integration-lowering.js";
 export * from "./language.js";
 export * from "./parser.js";
 export * from "./project.js";
+export * from "./product-lowering.js";
 export * from "./resolved.js";
 export * from "./resolver.js";
 export * from "./review/model.js";

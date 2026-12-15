@@ -3,6 +3,7 @@ import path from "node:path";
 import { getTargetConfigs, type MyelinConfig, type TargetConfig } from "./config.js";
 import { validateCapabilityBindings, type CapabilityManifest } from "./capability-checker.js";
 import { mergeCapabilityManifests, validateIntegrationBindings } from "./integration-lowering.js";
+import { lowerProductProject, validateProductOperations } from "./product-lowering.js";
 import { validateProject } from "./component-checker.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
@@ -48,18 +49,7 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
-  const productDocuments = project ? project.documents.values() : [document];
-  const productDocument = [...productDocuments].find((candidate) =>
-    candidate.information.length || candidate.components.some((component) => component.information.length));
-  if (productDocument) {
-    const declaration = productDocument.information[0]
-      ?? productDocument.components.find((component) => component.information.length)?.information[0];
-    diagnostics.push(errorDiagnostic(
-      "MYL6006",
-      "Myelin 0.6 information categories are syntax/model metadata in this layer; runtime lowering is not implemented.",
-      declaration?.span ?? document.span,
-    ));
-  }
+  if (project && document.languageVersion === "0.6") diagnostics.push(...validateProductOperations(project));
   const capabilityManifests = new Map<string, CapabilityManifest>();
   if ((document.languageVersion === "0.4" || document.languageVersion === "0.6") && project) {
     for (const target of getTargetConfigs(config)) {
@@ -97,7 +87,15 @@ export async function buildDocument(
       ),
     ]);
   }
-  const program = materializeResolvedDocument(document, legacy, project);
+  const productLowering = project && document.languageVersion === "0.6"
+    ? lowerProductProject(project, config)
+    : { project, diagnostics: [] };
+  if (productLowering.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    throw new MyelinError("Myelin product lowering failed.", productLowering.diagnostics);
+  }
+  const loweredProject = productLowering.project;
+  const loweredDocument = loweredProject?.entry ?? document;
+  const program = materializeResolvedDocument(loweredDocument, legacy, loweredProject);
   const outputs: BuildOutput[] = [];
 
   for (const target of getTargetConfigs(config)) {

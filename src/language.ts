@@ -42,24 +42,55 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
     label: "information",
     detail: "Product information block or app-lifetime category (0.6)",
-    documentation: "In 0.6, an `information` block declares bounded product-facing information metadata. The `information` category records mutable app-lifetime intent without adding runtime lowering in the syntax/model foundation layer.",
+    documentation: "In 0.6, an `information` block declares bounded product-facing values. Mutable, temporary, remembered, derived, and closed status declarations lower deterministically to the existing state and derived-value model.",
     snippet: "information\n  ${1:name}: information ${2:string} = ${3:\"\"}",
   },
   {
     label: "remembered",
     detail: "Durable product-information intent (0.6)",
-    documentation: "Marks information intended to survive through an explicitly named integration. This layer records metadata only and never selects ambient persistence.",
+    documentation: "Marks information intended to survive through an explicitly named integration. It lowers to ordinary owner-scoped state and never selects ambient persistence.",
   },
   {
     label: "temporary",
     detail: "Owner-lifetime product information (0.6)",
-    documentation: "Marks interaction information that may be discarded with its application or component owner. This layer records lifecycle intent without changing runtime behavior.",
+    documentation: "Marks interaction information that is discarded with its application or component owner and lowers to ordinary owner-scoped state.",
   },
   {
     label: "status",
     detail: "Closed product status metadata (0.6)",
-    documentation: "Declares an ordered, nominal set of product-visible cases. Each case has an identical canonical string representation; runtime lowering and exhaustive boundary checks are deferred.",
+    documentation: "Declares an ordered, nominal set of product-visible cases. Each case lowers to its identical canonical string while tooling preserves the nominal declaration and exact source correspondence.",
     snippet: "information\n  ${1:view}: status ${2:ViewStatus} = ${3:ready} | ${4:loading}",
+  },
+  {
+    label: "load",
+    detail: "Product integration call (0.6)",
+    documentation: "Loads one declared product result through a trusted pinned integration. The call requires explicit concurrency, exhaustive declared outcomes, and cancellation handling; it cannot select authority or implementation details.",
+    snippet: "load ${1:operation} from ${2:integration} using ${3:{}}\n  ${4|keep only newest,keep each by key|}\n  when loaded ${5:value}\n    $0\n  when ${6:failure}\n    ${7:set status = unavailable}\n  when cancelled\n    ${8:set status = ready}",
+  },
+  {
+    label: "keep only newest",
+    detail: "Latest-generation ownership (0.6)",
+    documentation: "Lowers to 0.4 `policy latest`: a new generation supersedes the prior holder at this owner/action/site, cancels it when possible, and suppresses every stale completion.",
+  },
+  {
+    label: "keep each by",
+    detail: "Keyed concurrent ownership (0.6)",
+    documentation: "Lowers to 0.4 `policy all key`: one holder exists per canonical non-optional string or finite-number key under the current owner/action/site.",
+  },
+  {
+    label: "while waiting",
+    detail: "Pre-dispatch waiting phase (0.6)",
+    documentation: "Runs synchronous action steps in the current atomic phase before its commit/render and before adapter dispatch. Another operation call is not allowed in this block.",
+  },
+  {
+    label: "stop after",
+    detail: "Unified cancellation timeout (0.6)",
+    documentation: "Lowers to the 0.4 whole-sequence timeout. Product source observes timeout only through `when cancelled` and cannot distinguish its cancellation reason.",
+  },
+  {
+    label: "retry up to",
+    detail: "Bounded deterministic retry (0.6)",
+    documentation: "Retries only the named declared retryable failure on an operation declared safe to retry, with an explicit positive bound and deterministic duration.",
   },
   {
     label: "id",

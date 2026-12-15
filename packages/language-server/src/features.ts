@@ -13,6 +13,7 @@ import {
   typeName,
   validateDocument,
   validateIntegrationBindings,
+  validateProductOperations,
   type Diagnostic as MyelinDiagnostic,
   type LanguageVersion,
   type MyelinConfig,
@@ -60,6 +61,7 @@ export async function getProjectDiagnostics(
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
     ...validateProject(project).diagnostics,
+    ...(languageVersion === "0.6" ? validateProductOperations(project) : []),
     ...(config && languageVersion === "0.6"
       ? getTargetConfigs(config).flatMap((target) =>
         validateIntegrationBindings(project, config, target).diagnostics)
@@ -206,9 +208,13 @@ export function getCompletions(
   position?: Position,
   languageVersion: LanguageVersion = "0.1",
 ): CompletionItem[] {
+  const productConstructs = new Set([
+    "information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry",
+    "load", "keep only newest", "keep each by", "while waiting", "stop after", "retry up to",
+  ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
-    if (["information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry"].includes(construct.label)) return languageVersion === "0.6";
+    if (productConstructs.has(construct.label)) return languageVersion === "0.6";
     return true;
   }).map((construct) => ({
     label: construct.label,
@@ -303,9 +309,13 @@ export function getHover(document: TextDocument, position: Position, languageVer
     };
   }
   const construct = findMyelinConstruct(document.getText(range));
+  const productConstructs = new Set([
+    "information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry",
+    "load", "keep", "while", "stop", "retry",
+  ]);
   if (
     construct
-    && ["information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry"].includes(construct.label)
+    && productConstructs.has(construct.label)
     && languageVersion !== "0.6"
   ) return null;
   if (!construct) {
