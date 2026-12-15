@@ -247,7 +247,7 @@ and CSP reports, safe all-class examples, and final packaging/conformance.
 
 ## Current 0.6 product vocabulary
 
-[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-6 are Current in explicit
+[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-7 are Current in explicit
 language version 0.6. Product information and closed statuses lower to existing
 state/derived semantics. Exact integration declarations lower through trusted
 authority profiles and pinned declaration digests to nominal 0.4 capability
@@ -262,6 +262,11 @@ authored source observes only unified cancellation. Waiting, terminal outcomes,
 teardown, nested calls, stale suppression, atomic phase commits, render order,
 manifests, source maps, semantic review, formatter, and language-server support
 all reuse or preserve the existing 0.4 semantic foundation.
+
+Layer 7 adds three executable product applications with deterministic trusted
+mocks and checked-in review/migration/build expectations, plus a 20-task
+authoring conformance suite. Its fixture result is deterministic toolchain
+evidence, not a live-agent or model-quality claim.
 
 Product `rules` accept only synchronous `after`, explicit named-phase `after`,
 `while`, and `cannot ... unless`. They lower to existing after/always

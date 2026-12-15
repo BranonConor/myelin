@@ -1,0 +1,6 @@
+app "Status"
+  information
+    view: status View = ready | complete
+  behavior
+    action finish
+      set view = complete

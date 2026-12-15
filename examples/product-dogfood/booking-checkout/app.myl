@@ -1,0 +1,117 @@
+app "Workshop booking"
+  import { WorkshopOption } from "./workshop-option.myl"
+
+  information
+    workshops: information list< record { id: string, title: string, price: number}> =[ { id: "ws-a11y", title: "Accessible product reviews", price: 125}, { id: "ws-runtime", title: "Deterministic UI runtime", price: 175}]
+    selectedWorkshop: temporary string = ""
+    selectedPrice: information number = 0
+    seatCount: remembered number = 1
+    receipt: information string = ""
+    bookingStatus: status BookingStatus = browsing | loading | ready | paying | paid | declined | unauthorized | unavailable
+
+  structure
+    screen booking
+      section catalog
+        heading title "Book a product workshop" level 1
+        button refresh "Refresh availability" disabled = bookingStatus == loading action refreshWorkshops
+        list workshopList
+          for workshop in workshops key workshop.id
+            use WorkshopOption workshopOption
+              input workshop = workshop
+              input selected = false
+              on choose action chooseWorkshop
+      section checkoutPanel
+        heading checkoutTitle "Checkout" level 2
+        text selection content = selectedWorkshop
+        text total "The selected workshop price is confirmed before payment."
+        button chooseFirstButton "Choose first fixture" action chooseFirstWorkshop
+        button payButton "Confirm and pay" disabled = bookingStatus == paying action payForWorkshop
+        text bookingState content = bookingStatus
+
+  integration workshopCatalog
+    class network
+    requires authority workshopCatalogRead
+    load workshops
+      accepts record {}
+      returns list< record { id: string, title: string, price: number}>
+      may be unavailable retryable
+      safe to retry
+
+  integration workshopCheckout
+    class payments
+    requires authority workshopPayment
+    pay confirm
+      accepts number
+      returns record { receipt: string}
+      may be declined
+      may be unauthorized
+      may be unavailable
+
+  behavior
+    action chooseWorkshop(payload: record { id: string, price: number})
+      set selectedWorkshop = payload.id
+      set selectedPrice = payload.price
+      set bookingStatus = ready
+    action chooseFirstWorkshop
+      set selectedWorkshop = "ws-review"
+      set selectedPrice = 150
+      set bookingStatus = ready
+    action refreshWorkshops
+      load workshops from workshopCatalog using {}
+        keep only newest
+        while waiting
+          set bookingStatus = loading
+        when loaded available
+          set workshops = available
+          set bookingStatus = browsing
+        when unavailable
+          retry up to 2 times waiting 100ms
+          set bookingStatus = unavailable
+        stop after 3s
+        when cancelled
+          set bookingStatus = browsing
+    action payForWorkshop
+      pay selectedPrice with workshopCheckout
+        keep only newest
+        while waiting
+          set bookingStatus = paying
+        when paid confirmation
+          set receipt = confirmation.receipt
+          set bookingStatus = paid
+        when declined
+          set bookingStatus = declined
+        when unauthorized
+          set bookingStatus = unauthorized
+        when unavailable
+          set bookingStatus = unavailable
+        stop after 4s
+        when cancelled
+          set bookingStatus = ready
+
+  rules
+    after chooseWorkshop
+      selectedWorkshop != ""
+      selectedPrice > 0
+    cannot payForWorkshop unless selectedWorkshop != "" and selectedPrice > 0
+    while bookingStatus = paying
+      payButton is disabled
+    while bookingStatus = paid
+      receipt != ""
+    after refreshWorkshops phase workshops.success
+      bookingStatus = browsing
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+
+  responsive
+    breakpoint compact max 720
+      stack catalog
+      stack checkoutPanel
+
+  design
+    token color.accent = "#7a3d68"
+    token color.background = "#fbf5f9"
+    token radius.control = "12px"

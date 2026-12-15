@@ -228,7 +228,6 @@ function productIdentity(entry: ProjectSourceMapAction["awaits"][number]): unkno
   return entry.product && {
     site: entry.site,
     capability: entry.capability,
-    operation: entry.operation,
     product: entry.product,
   };
 }

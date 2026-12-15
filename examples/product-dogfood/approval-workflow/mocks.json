@@ -1,0 +1,24 @@
+{
+  "approvalService": [
+    {
+      "operation": "requests",
+      "afterTurns": 1,
+      "outcome": {
+        "kind": "success",
+        "value": [
+          { "id": "req-201", "title": "Inclusive research", "requester": "Inez", "amount": 2100 }
+        ]
+      }
+    },
+    {
+      "operation": "decision",
+      "outcome": { "kind": "failure", "failure": "conflict" }
+    }
+  ],
+  "approvalPreferences": [
+    {
+      "operation": "density",
+      "outcome": { "kind": "success", "value": {} }
+    }
+  ]
+}

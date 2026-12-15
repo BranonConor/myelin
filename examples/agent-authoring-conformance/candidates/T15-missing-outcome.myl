@@ -1,0 +1,18 @@
+app "Missing outcome"
+  information
+    view: status View = ready | loaded | unavailable
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable
+  behavior
+    action search
+      load people from directory using {}
+        keep only newest
+        when loaded matches
+          set view = loaded
+        when unavailable
+          set view = unavailable

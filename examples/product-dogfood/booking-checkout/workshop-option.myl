@@ -1,0 +1,17 @@
+module
+  export component WorkshopOption
+    inputs
+      workshop: record { id: string, title: string, price: number}
+      selected: boolean = false
+    events
+      choose: record { id: string, price: number}
+    information
+      label: derived string = workshop.title
+    structure
+      group workshopCard
+        heading workshopTitle content = label level 3
+        text workshopPrice "Price shown at checkout."
+        button chooseButton "Choose workshop" action choose
+    behavior
+      action choose
+        emit choose = { id: workshop.id, price: workshop.price}

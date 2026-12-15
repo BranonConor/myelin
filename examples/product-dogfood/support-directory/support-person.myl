@@ -1,0 +1,18 @@
+module
+  export component SupportPerson
+    inputs
+      person: record { id: string, name: string, team: string}
+    events
+      inspect: record { id: string}
+    information
+      opened: temporary boolean = false
+      description: derived string = person.team
+    structure
+      group personCard
+        heading personName content = person.name level 3
+        text personTeam content = description
+        button inspectButton "View expertise" action inspect
+    behavior
+      action inspect
+        toggle opened
+        emit inspect = { id: person.id}

@@ -408,6 +408,14 @@ binding.
 Whole-task async postconditions, implicit eventual assertions, `whenever
 changed`, temporal logic, hidden observers, target hooks, and inferred phase
 boundaries remain Proposed and MUST fail closed rather than being approximated.
+
+**Current conformance evidence.** The repository includes three executable 0.6
+product applications with trusted deterministic mocks and checked-in
+build/review/migration expectations. It also includes 20 bounded authoring
+tasks scored across syntax, semantics, authority, outcomes, rules,
+accessibility, and deterministic build/trace behavior. The fixture suite makes
+no claim about an external agent or model unless a separately attributed run
+with provenance is checked in.
 Current layer-6 tooling compares product meaning before/after, withholds invalid
 or stale previews, validates exact source/lowering/generated trace
 correspondence, and analyzes 0.4 migration candidates. The analyzer does not

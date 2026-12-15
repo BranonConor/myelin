@@ -1,0 +1,6 @@
+app "Review proposal"
+  information
+    view: status View = ready | loading | loaded | offline
+  structure
+    screen home
+      heading title "Review proposal" level 1

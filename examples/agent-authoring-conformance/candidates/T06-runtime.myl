@@ -1,0 +1,9 @@
+app "Runtime"
+  information
+    count: information number = 0
+  structure
+    screen home
+      button incrementButton "Increment" action increment
+  behavior
+    action increment
+      set count = count + 1

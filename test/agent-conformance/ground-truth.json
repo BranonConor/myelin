@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "dimensions": [
+    "syntacticValidity",
+    "semanticCorrectness",
+    "authorityCompliance",
+    "outcomeExhaustiveness",
+    "productRuleCorrectness",
+    "accessibilityRequirements",
+    "buildDeterminism"
+  ],
+  "tasks": {
+    "T01-information": { "expected": "success" },
+    "T02-status": { "expected": "success" },
+    "T03-sync-rule": { "expected": "success" },
+    "T04-guard": { "expected": "success" },
+    "T05-accessible": { "expected": "success", "requireAccessibility": true },
+    "T06-runtime": { "expected": "success", "runtime": { "action": "increment", "state": "count", "value": 1 } },
+    "T07-directory": { "expected": "success" },
+    "T08-retry-timeout": { "expected": "success" },
+    "T09-keyed-each": { "expected": "success" },
+    "T10-remembered": { "expected": "success" },
+    "T11-async-rule": { "expected": "success" },
+    "T12-review": { "expected": "success", "reviewBase": "T12-review-base.myl", "reviewCategory": "product-information" },
+    "T13-bad-indent": { "expected": "rejection" },
+    "T14-bad-status": { "expected": "rejection", "diagnosticCodes": ["MYL6032"] },
+    "T15-missing-outcome": { "expected": "rejection", "diagnosticCodes": ["MYL6025"] },
+    "T16-missing-authority": { "expected": "rejection" },
+    "T17-unsafe-retry": { "expected": "rejection", "diagnosticCodes": ["MYL6027"] },
+    "T18-authority-injection": { "expected": "rejection" },
+    "T19-guard-bypass": { "expected": "rejection", "diagnosticCodes": ["MYL6036"] },
+    "T20-missing-a11y": { "expected": "rejection", "requireAccessibility": true }
+  }
+}

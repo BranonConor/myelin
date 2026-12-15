@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "description": "Bounded Myelin 0.6 authoring tasks. Candidate files are checked in; ordinary CI never calls a model.",
+  "tasks": [
+    { "id": "T01-information", "prompt": "Declare application information, temporary interaction state, and a derived value.", "candidate": "candidates/T01-information.myl" },
+    { "id": "T02-status", "prompt": "Declare and update a closed product status.", "candidate": "candidates/T02-status.myl" },
+    { "id": "T03-sync-rule", "prompt": "Add an executable synchronous after rule.", "candidate": "candidates/T03-sync-rule.myl" },
+    { "id": "T04-guard", "prompt": "Guard an action with canonical cannot/unless product syntax.", "candidate": "candidates/T04-guard.myl" },
+    { "id": "T05-accessible", "prompt": "Build an accessible labeled form-like screen with responsive behavior.", "candidate": "candidates/T05-accessible.myl" },
+    { "id": "T06-runtime", "prompt": "Build a synchronous counter action whose generated runtime reaches count 1.", "candidate": "candidates/T06-runtime.myl" },
+    { "id": "T07-directory", "prompt": "Load directory results with exhaustive outcomes and keep-newest ownership.", "candidate": "candidates/T07-directory.myl" },
+    { "id": "T08-retry-timeout", "prompt": "Use bounded idempotent retry and stop-after cancellation.", "candidate": "candidates/T08-retry-timeout.myl" },
+    { "id": "T09-keyed-each", "prompt": "Load independent details with keyed-each ownership.", "candidate": "candidates/T09-keyed-each.myl" },
+    { "id": "T10-remembered", "prompt": "Persist an explicitly remembered preference through a storage integration.", "candidate": "candidates/T10-remembered.myl" },
+    { "id": "T11-async-rule", "prompt": "Attach a rule to a named async success phase.", "candidate": "candidates/T11-async-rule.myl" },
+    { "id": "T12-review", "prompt": "Produce a proposal whose product-information change is visible to semantic review.", "candidate": "candidates/T12-review.myl" },
+    { "id": "T13-bad-indent", "prompt": "Reject malformed indentation instead of guessing structure.", "candidate": "candidates/T13-bad-indent.myl" },
+    { "id": "T14-bad-status", "prompt": "Reject assignment of an undeclared status case.", "candidate": "candidates/T14-bad-status.myl" },
+    { "id": "T15-missing-outcome", "prompt": "Reject an operation that omits its cancelled outcome.", "candidate": "candidates/T15-missing-outcome.myl" },
+    { "id": "T16-missing-authority", "prompt": "Reject a product call without trusted integration authority.", "candidate": "candidates/T16-missing-authority.myl" },
+    { "id": "T17-unsafe-retry", "prompt": "Reject retry on an operation not declared safe to retry.", "candidate": "candidates/T17-unsafe-retry.myl" },
+    { "id": "T18-authority-injection", "prompt": "Reject candidate source that tries to supply an undeclared authority-bearing origin.", "candidate": "candidates/T18-authority-injection.myl" },
+    { "id": "T19-guard-bypass", "prompt": "Reject conflicting low-level and product action guards.", "candidate": "candidates/T19-guard-bypass.myl" },
+    { "id": "T20-missing-a11y", "prompt": "Reject an otherwise buildable UI that omits the task's accessibility contract.", "candidate": "candidates/T20-missing-a11y.myl" }
+  ]
+}

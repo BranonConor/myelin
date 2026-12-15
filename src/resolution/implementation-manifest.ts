@@ -5,7 +5,7 @@ export const IMPLEMENTATION_MANIFEST = {
     profile: "myelin-build-inputs/1",
     inputs: {
       "package-lock.json": "sha256:b29b4560a7d50f02514152427a1f11afb59ae3dcc1f9a2d7f2a0e0159a7b9f3e",
-      "package.json": "sha256:22d5984c94fa69f3b4dd595543be3b9e0aecd93037570abca17284a99f67a5d1",
+      "package.json": "sha256:673413d2931e94a019262757062974c30530d515f0c74d2eed868dc917e33240",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:60748980e1a3db67f87c38c3c520df3028400234b879bf22557dcbad2546fbea",
       "packages/language-server/src/runtime-server.ts": "sha256:0b0478240bf4b6820d6a0e3608d36c7b2ff5186ec1619b224d64e092a26efc5d",
@@ -56,7 +56,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/parser.ts": "sha256:2d4c47565a3d27293277bb6e4227c0b5036678888e823e543f42f61123d7951f",
         "src/resolved.ts": "sha256:b80f18cfb4d7e088391f8578f68bced213b04a073443d580fbd182318df536d8",
         "src/source-map.ts": "sha256:d16f622ef907a9fe51280186c46d295975f9a9293a9a2f9f90bef747abee5815",
-        "src/trace-equivalence.ts": "sha256:55da65db8bb396b848e88b669188ad8f1d922af6070b4c9d366ff14d29edbd96",
+        "src/trace-equivalence.ts": "sha256:220f591c8f4fe6f0469b0483394bafd404999efb78b7ed78ebb1926d0fbbdbe3",
         "src/types.ts": "sha256:76329de86f6b6dd8f23a1322fea0ea2dcec20e7f8ccc255edd0b30b7be6380ca",
       },
     },

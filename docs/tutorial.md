@@ -171,11 +171,32 @@ The v0.1 lock binds to the hash of the entire source file.
 
 Finer-grained intent hashing is planned; v0.1 deliberately chooses the safer whole-file invalidation rule.
 
-## Use the repository example
+## Run the 0.6 product applications
 
-The polished dogfood example uses the same phases:
+The RFC 0005 dogfood set uses product-facing information, integrations,
+operations, outcomes, and rules end to end:
 
+```bash
+npm run example:product:check
+npm run example:product:build
+node --import tsx --test test/product-dogfood.test.ts
 ```
+
+See [the product dogfood guide](../examples/product-dogfood/README.md) for the
+approval workflow, support directory, and workshop checkout. Their
+`mocks.json` files provide deterministic success, failure, and cancellation
+outcomes without credentials or network access.
+
+To evaluate checked-in or externally produced candidate source without a live
+model call:
+
+```bash
+npm run conformance:agent
+```
+
+The [conformance guide](../examples/agent-authoring-conformance/README.md)
+documents the seven scoring dimensions and read-only external adapter. Fixture
+results demonstrate toolchain behavior, not the quality of an unmeasured model.
 
 ## Author a 0.6 product operation
 

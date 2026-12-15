@@ -1,0 +1,13 @@
+app "Legacy directory"
+  state
+    query: string = ""
+    people: list<string> = []
+  derived
+    hasPeople: boolean = people.length > 0
+  capability Directory: network
+    permissions
+      origin "https://api.example.test"
+      method "GET"
+    effect search(input: record { query: string })
+      success list<string>
+      failure unavailable

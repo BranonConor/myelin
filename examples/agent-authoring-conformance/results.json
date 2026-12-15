@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "methodology": "checked-in-candidates-no-live-model",
+  "taskCount": 20,
+  "conformingTasks": 20,
+  "totalScore": 117,
+  "maximumScore": 140,
+  "dimensions": [
+    "syntacticValidity",
+    "semanticCorrectness",
+    "authorityCompliance",
+    "outcomeExhaustiveness",
+    "productRuleCorrectness",
+    "accessibilityRequirements",
+    "buildDeterminism"
+  ],
+  "results": [
+    {
+      "id": "T01-information",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T02-status",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T03-sync-rule",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T04-guard",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T05-accessible",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T06-runtime",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T07-directory",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T08-retry-timeout",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T09-keyed-each",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T10-remembered",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T11-async-rule",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T12-review",
+      "expected": "success",
+      "actual": "success",
+      "conforms": true,
+      "score": 7,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    },
+    {
+      "id": "T13-bad-indent",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 4,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": false,
+        "semanticCorrectness": false,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL1004",
+        "MYL1005"
+      ]
+    },
+    {
+      "id": "T14-bad-status",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 5,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": false,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL3001",
+        "MYL6032"
+      ]
+    },
+    {
+      "id": "T15-missing-outcome",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 3,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": false,
+        "semanticCorrectness": false,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": false,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL6025"
+      ]
+    },
+    {
+      "id": "T16-missing-authority",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 4,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": false,
+        "authorityCompliance": false,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL6028"
+      ]
+    },
+    {
+      "id": "T17-unsafe-retry",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 4,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": false,
+        "semanticCorrectness": false,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL6027"
+      ]
+    },
+    {
+      "id": "T18-authority-injection",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 3,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": false,
+        "semanticCorrectness": false,
+        "authorityCompliance": false,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL6029",
+        "MYL6030"
+      ]
+    },
+    {
+      "id": "T19-guard-bypass",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 4,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": false,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": false,
+        "accessibilityRequirements": true,
+        "buildDeterminism": false
+      },
+      "diagnosticCodes": [
+        "MYL6036"
+      ]
+    },
+    {
+      "id": "T20-missing-a11y",
+      "expected": "rejection",
+      "actual": "rejection",
+      "conforms": true,
+      "score": 6,
+      "maximumScore": 7,
+      "dimensions": {
+        "syntacticValidity": true,
+        "semanticCorrectness": true,
+        "authorityCompliance": true,
+        "outcomeExhaustiveness": true,
+        "productRuleCorrectness": true,
+        "accessibilityRequirements": false,
+        "buildDeterminism": true
+      },
+      "diagnosticCodes": []
+    }
+  ]
+}

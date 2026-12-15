@@ -1,0 +1,24 @@
+app "Preference"
+  information
+    density: remembered string = "comfortable"
+    view: status View = ready | saving | saved | unavailable
+  integration preferences
+    class storage
+    requires authority preferencesWrite
+    remember density
+      accepts string
+      returns record {}
+      may be unavailable
+  behavior
+    action compact
+      set density = "compact"
+      remember density in preferences
+        keep only newest
+        while waiting
+          set view = saving
+        when remembered
+          set view = saved
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready

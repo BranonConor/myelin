@@ -1,0 +1,13 @@
+app "Missing authority"
+  information
+    view: status View = ready | loaded | unavailable
+  behavior
+    action search
+      load people from missingDirectory using {}
+        keep only newest
+        when loaded matches
+          set view = loaded
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready

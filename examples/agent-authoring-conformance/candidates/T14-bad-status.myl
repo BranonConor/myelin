@@ -1,0 +1,6 @@
+app "Bad status"
+  information
+    view: status View = ready | loaded
+  behavior
+    action breakStatus
+      set view = invented
