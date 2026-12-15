@@ -596,7 +596,10 @@ export interface ResolvedMyelin {
   kind: "ResolvedMyelin";
   document: MyelinDocument;
   project?: MyelinProject;
-  resolution?: ResolutionLock;
+  resolution?: ResolutionLock | {
+    kind: "myelin-resolution-proposal";
+    artifactVersion: 2;
+  };
   tokens: Record<string, Literal>;
 }
 

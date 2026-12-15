@@ -277,12 +277,12 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete v2 slices 1-3 example and migration guidance](resolution-v2-foundation.md).
+See the [complete v2 slices 1-4 example and migration guidance](resolution-v2-foundation.md).
 This opt-in enables authored-ID checking, bounded proposal generation and
-context/dependency inspection plus offline producer/approval trust verification,
-not deployable builds. V2 preview/materialize/build acceptance fails closed even
-with `--allow-unresolved`;
-no legacy lock can satisfy it. Omitting these settings preserves 0.1-0.4 behavior.
+context/dependency inspection, offline producer/approval trust verification,
+and exact approved preview/materialization/build for the vanilla target.
+`--allow-unresolved` never bypasses v2 acceptance and no legacy lock can satisfy
+it. Omitting these settings preserves 0.1-0.4 behavior.
 
 Repository-verifiable trust is configured only with public repository data and
 protected verification inputs:

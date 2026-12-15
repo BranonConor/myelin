@@ -897,8 +897,8 @@ repository-verifiable approval.
 ### 9.4 Proposed resolution artifact
 
 **Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-3 implemented,
-later trust/acceptance protocols Proposed.** The source-bound resolution
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-4 implemented,
+migration and protected-policy CI closure Proposed.** The source-bound resolution
 artifact will additionally record:
 
 - language, schema, checker, and target-contract versions;
@@ -923,8 +923,10 @@ RFC 0002's graph-only `lockVersion: 2`. The proposed 0.5 intent-ID syntax is
 not accepted in 0.1-0.4. Explicit 0.5 now supports authored-ID syntax, closed
 schemas, canonical hashes, conservative context/dependency graphs, bounded
 typed proposal generation and selective retention under the
-[slice 1-2 contract](resolution-v2-foundation.md). Approval, preview acceptance
-and build remain fail-closed for v2. RFC acceptance does not implement all of M4.
+[slice 1-4 contract](resolution-v2-foundation.md). Exact-input approval,
+preview/materialization/build acceptance, inventories and stage receipts are
+implemented for the certified vanilla target. RFC acceptance does not implement
+legacy migration or protected-policy CI closure.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a

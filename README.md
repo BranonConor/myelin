@@ -102,8 +102,9 @@ Open [localhost:4173](http://localhost:4173), then explore:
   all lowered to the existing typed 0.4 semantic and runtime core.
 - A typed AST that keeps soft intent separate from strict declarations.
 - An opt-in [0.5 resolution-v2 foundation](docs/resolution-v2-foundation.md):
-  authored stable intent IDs, closed schemas and canonical hash vectors.
-  V2 resolve, approval and build remain fail-closed; M4 is not complete.
+  authored stable intent IDs, closed schemas, canonical hash vectors, exact
+  approval, deterministic preview/output identities, atomic vanilla builds and
+  stage receipts. Migration and protected-policy CI closure remain deferred.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
@@ -258,7 +259,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
-- [RFC 0004: Resolution artifact v2 (slices 1-3; exact build acceptance deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0004: Resolution artifact v2 (slices 1-4; migration and protected CI deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)

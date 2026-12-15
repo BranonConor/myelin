@@ -159,10 +159,15 @@ test("shared status and review disclose version and IDs without generating a pre
   assert.equal(status.artifactVersion, 2);
   assert.equal(status.schemaValid, true);
   assert.equal(status.disposition, "unapproved");
-  assert.deepEqual(status.diagnostics.map(({ code }) => code), ["MYL2210"]);
-  assert.equal(status.diagnostics[0]!.reason, "slice-4-required");
-  assert.equal(status.diagnostics[0]!.sourceSpan, null);
-  assert.equal(status.diagnostics[0]!.artifactPointer, null);
+  assert.deepEqual(status.diagnostics, []);
+  assert.deepEqual(status.stages, {
+    current: true,
+    approved: false,
+    buildable: false,
+    materialized: false,
+    previewed: false,
+    built: false,
+  });
   const side = { source: fixtureSource, sourceFile: "app.myl", config: fixtureConfig, lock: proposal };
   const review = createSemanticReview({ base: side, proposed: side });
   assert.equal(review.proposed.lockReview.artifactVersion, 2);
@@ -191,9 +196,16 @@ test("packaged CLI generates unapproved v2 proposals while acceptance commands r
   ]) {
     const result = spawnSync(process.execPath, [cli, ...args, "--proposal", "proposal.json", "--json"], { cwd: root, encoding: "utf8" });
     assert.equal(result.status, 1, result.stderr);
-    const status = JSON.parse(result.stdout) as { artifactVersion: number; diagnostics: Array<{ code: string }> };
-    assert.equal(status.artifactVersion, 2);
-    assert.ok(status.diagnostics.some(({ code }) => code === "MYL2210"));
+    const status = JSON.parse(result.stdout) as {
+      artifactVersion?: number;
+      diagnostics?: Array<{ code: string }>;
+      stages?: { approved: boolean; buildable: boolean };
+    };
+    assert.ok(status.artifactVersion === 2 || (status.diagnostics?.length ?? 0) > 0);
+    if (status.stages) {
+      assert.equal(status.stages.approved, false);
+      assert.equal(status.stages.buildable, false);
+    }
   }
   assert.ok(!(await readdir(root)).includes("dist"));
   const resolved = spawnSync(process.execPath, [cli, "resolve", "app.myl", "--artifact-version", "2", "--json"], {

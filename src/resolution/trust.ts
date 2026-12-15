@@ -112,9 +112,9 @@ export interface ResolutionAuthorization {
     blockedPrincipals: string[];
   };
   acceptance: {
-    ready: false;
-    diagnostic: "MYL2229";
-    reason: "slice-4-required";
+    ready: boolean;
+    diagnostic: "MYL2210" | null;
+    reason: "stage-validation-required" | "trust-rejected";
   };
   diagnostics: TrustDiagnostic[];
 }
@@ -462,14 +462,13 @@ function authorizeResolutionInternal(
   if (!quorumSatisfied) {
     diagnostics.push(diagnostic("MYL2224", "insufficient-quorum", "Independent approval quorum is not satisfied."));
   }
-  diagnostics.push(diagnostic("MYL2229", "slice-4-required",
-    "Trust authorization is not final preview/materialize/build acceptance; exact input/output binding requires RFC 0004 slice 4."));
   diagnostics.sort(compareDiagnostics);
   const trustFailures = diagnostics.some((entry) =>
-    !["slice-4-required", "baseline-unverified", "authority-changed"].includes(entry.reason));
+    !["baseline-unverified", "authority-changed"].includes(entry.reason));
+  const authorized = !trustFailures && producerVerified && quorumSatisfied;
   return {
     profile: "myelin-resolution-authorization/1",
-    disposition: trustFailures ? "rejected" : "authorized",
+    disposition: authorized ? "authorized" : "rejected",
     proposalDigest,
     decisionSetDigest,
     producer: {
@@ -483,7 +482,9 @@ function authorizeResolutionInternal(
       principals: [...validByPrincipalRole.keys()].sort(compareUtf8),
     },
     independence: { blockedPrincipals: [...blockedApprovers].sort(compareUtf8) },
-    acceptance: { ready: false, diagnostic: "MYL2229", reason: "slice-4-required" },
+    acceptance: authorized
+      ? { ready: false, diagnostic: "MYL2210", reason: "stage-validation-required" }
+      : { ready: false, diagnostic: "MYL2210", reason: "trust-rejected" },
     diagnostics,
   };
 }

@@ -1,10 +1,12 @@
-# Resolution artifact v2: slices 1-3
+# Resolution artifact v2: slices 1-4
 
 RFC 0004 is accepted; its schema/identity/canonical foundation and bounded
 context/decision slice plus cryptographic provenance and independent trust
-authorization are implemented. Language 0.5 can generate deterministic v2
-proposals, verify detached producer attestations, and verify independent
-approval quorum, but it is not a deployable language release. Existing
+authorization and exact preview/materialization/build binding are implemented.
+Language 0.5 can generate deterministic v2 proposals, verify detached producer
+attestations and independent approval quorum, reconstruct exact per-target
+BuildInput, emit complete output inventories and deterministic stage receipts,
+and atomically publish approved vanilla output. Existing
 0.1-0.4 syntax, v1 resolution and generated packages remain supported. A v1
 lock records choices, **not independent approval**.
 
@@ -60,8 +62,8 @@ Provision your own project UUID; the one above is a public test fixture.
 No automatic migration is provided. Preserve old sources and v1 locks
 separately. Do not copy ordinal IDs or infer mappings from duplicate prompts.
 Copies/splits need new IDs; merges need a new ID with retired predecessors.
-Full value conversion, provenance rebuilding and approval migration remain
-deferred. Do not opt a deployable project into 0.5 expecting builds to work.
+Full legacy migration and protected-policy CI enforcement remain deferred to
+layer 8c.
 
 Formatting, reordering and entry moves preserve authored identity and the
 declaration digest when the decoded declaration is unchanged. Prompt, schema,
@@ -85,7 +87,8 @@ The initial catalog owns only palette and typography values. It cannot
 describe code, raw CSS, external fonts, URLs, capability changes, accessibility
 exceptions or arbitrary token owners. Slice 2 validates and materializes this catalog through a pure inspection API.
 Strict design tokens override proposed values and review/status expose both
-proposed and effective values. V2 build cannot consume that materialization yet.
+proposed and effective values. Exact stage acceptance consumes only this closed
+typed materialization.
 
 `x-myelin-sort` in the published schemas describes additional canonical-array
 constraints enforced by the runtime. An empty field list sorts by UTF-8 bytes
@@ -198,7 +201,7 @@ to a fixed point because their decision context nodes change. Retention never
 copies, creates, or implies approval; changed source graphs always require a
 fresh exact-input approval in later slices.
 
-## Interfaces and fail-closed boundary
+## Interfaces and exact stage acceptance
 
 ```sh
 myelin parse app.myl --json
@@ -206,6 +209,9 @@ myelin format app.myl --check
 myelin resolve app.myl --artifact-version 2 --json
 myelin resolution status app.myl --proposal proposal.json --json
 myelin check app.myl --artifact-version 2 --proposal proposal.json --json
+myelin resolution preview app.myl --proposal proposal.json --json
+myelin resolution materialize app.myl --proposal proposal.json --json
+myelin build app.myl --artifact-version 2 --proposal proposal.json --json
 ```
 
 `resolve` is the only v2 command that invokes a resolver. It writes canonical
@@ -213,9 +219,8 @@ proposal data under `.myelin/resolutions/<entry-key>/proposal.json` (or an
 explicit `--output`). Status/check/review disclose artifact version, authored
 keys, context/dependency digests, decisions, effective strict overrides,
 retention lineage, observed provenance, producer verification, approvals,
-quorum and trust diagnostics. `schemaValid` and `contextValid` remain distinct
-from trust authorization. Trust-authorized artifacts still exit nonzero at
-preview/materialize/build acceptance with `MYL2210`/`MYL2229`.
+quorum and trust diagnostics. `schemaValid`, `contextValid`, exact approval, buildability, preview,
+materialization and built state remain distinct.
 `MYL2211` reports unknown dependencies and `MYL2212` cycles in addition to the
 slice-1 diagnostic codes.
 
@@ -224,8 +229,15 @@ detached producer signing, independently reconstructed BuildInput approval, and
 offline trust authorization. Approval reconstructs source/import, declaration,
 catalog, schema, policy, toolchain, target, capability-manifest and authority
 identities from the configured project root; caller-supplied digest payloads
-are rejected. Migration, preview/output acceptance and normal `build` remain
-unavailable until layer 8b.
+are rejected. Preview, materialization and build use the same acceptance engine. It
+reconstructs each target's BuildInput, filters approvals to that exact input,
+rechecks current trust/revocation/quorum, generates in memory, binds
+`myelin.manifest.json` and `myelin.resolution.json`, inventories every output
+path/media type/mode/raw digest, and emits deterministic
+`myelin-stage-receipt` records. Build stages every target before publication,
+rechecks source/context/config/toolchain identity, rejects target aliasing,
+source/config/evidence overwrite and symlink/hardlink traversal, and rolls back
+the whole multi-target transaction on publication failure.
 `--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
@@ -235,8 +247,8 @@ legacy artifact; absence of that flag preserves source-only legacy checking.
 
 The language server and VS Code support explicit 0.5 selection, ID completions,
 hover, definition ranges, diagnostics, formatting and resolution code lenses
-showing schema, dependencies, producer verification, quorum/risk and the
-slice-4 boundary. The configured entry index includes unsaved buffers as
+showing schema, dependencies, producer verification, quorum/risk and exact
+current/buildable status. The configured entry index includes unsaved buffers as
 candidate snapshots. Editor-local state cannot sign, approve, alter trust
 policy or publish anything.
 
@@ -336,6 +348,11 @@ content. Deterministic private keys exist only in tests.
 Status, semantic review, CLI, LSP code lenses and VS Code expose producer
 verification, approval principals/roles, quorum classification, trust and
 revocation diagnostics, capability-sensitive risk and missing actions.
+Deterministic stage receipts are audit records, not authority: repository
+receipt-file presence alone never sets persistent previewed, materialized or
+built status. Those outcomes are reported by the accepting command; a later
+status operation reports current/approved/buildable state unless a protected
+runner independently pins authenticated stage evidence.
 Authorization diagnostics distinguish malformed/unknown/untrusted/revoked/
 expired keys, wrong repository/project/scope/role/policy/epoch, tampering,
 replay, producer self-approval and insufficient quorum. Results are canonical
@@ -347,7 +364,10 @@ or context/toolchain/policy identity, changes the proposal or decision-set
 digest and requires fresh signatures and approvals. Selective retention never
 retains approval. Legacy locks have no approval to migrate.
 
-Exact BuildInput reconstruction and independent approval are implemented.
-Preview/output verification, materialization, build receipts and final CI
-acceptance remain layer 8b. Even a trust-authorized proposal returns
-`MYL2229`/`MYL2210` at those boundaries. **M4 is not complete.**
+Exact BuildInput reconstruction, independent approval, preview/output
+verification, closed materialization, atomic build publication and deterministic
+stage receipts are implemented. The exact project-relative output directory is
+approval-bound; v2 publication is restricted to direct project-root children,
+refuses unrelated existing files, reloads source and configuration before
+publication, and does not trust candidate receipt presence. Protected-policy CI
+enforcement and legacy migration remain layer 8c. **M4 is not complete.**

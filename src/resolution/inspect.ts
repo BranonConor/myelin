@@ -9,7 +9,7 @@ import { validateDocument } from "../validate.js";
 import type { Diagnostic } from "../types.js";
 import { ArtifactError, resolutionDigest } from "./canonical.js";
 import {
-  artifactDiagnostic, decisionDigest, readResolutionArtifact, sortArtifactDiagnostics, v2Unavailable,
+  artifactDiagnostic, decisionDigest, readResolutionArtifact, sortArtifactDiagnostics,
   type ArtifactDiagnostic,
 } from "./artifact.js";
 import { checkProposalSource, createIntentInventory, loadIntentIndex } from "./identity.js";
@@ -52,7 +52,15 @@ export interface ResolutionStatusDiagnostic extends Diagnostic {
 export interface ResolutionInspection {
   profile: "myelin-resolution-status/1";
   artifactVersion: 1 | 2 | null;
-  disposition: "legacy-unverified" | "unapproved" | "trust-authorized" | "invalid";
+  disposition: "legacy-unverified" | "unapproved" | "approved-current" | "invalid";
+  stages: {
+    current: boolean;
+    approved: boolean;
+    buildable: boolean;
+    materialized: boolean;
+    previewed: boolean;
+    built: boolean;
+  };
   schemaValid: boolean | null;
   proposalDigest: string | null;
   contextValid: boolean | null;
@@ -87,6 +95,7 @@ export async function inspectResolution(
 ): Promise<ResolutionInspection> {
   const result: Omit<ResolutionInspection, "diagnostics"> & { diagnostics: Diagnostic[] } = {
     profile: "myelin-resolution-status/1", artifactVersion: null, disposition: "unapproved",
+    stages: { current: false, approved: false, buildable: false, materialized: false, previewed: false, built: false },
     schemaValid: null, proposalDigest: null, contextValid: null, authorization: null,
     intents: [], decisions: [], diagnostics: [],
   };
@@ -143,6 +152,7 @@ export async function inspectResolution(
             .map((entry) => [entry.intentKey.authoredId, entry]));
           trustedDependencies = createIntentDependencyGraph(result.intents, config.resolution.dependencies).dependencies;
           result.contextValid = assessed.every((entry) => entry.state === "current");
+          result.stages.current = sourceCurrent && result.contextValid;
           if (result.contextValid) {
             const snapshot = await verifyProposalContext(artifact, project, config, root, resolver);
             currentAuthorityDigest = snapshot.authorityDigest;
@@ -224,9 +234,7 @@ export async function inspectResolution(
               diagnostic.code,
               diagnostic.message,
               undefined,
-              diagnostic.reason === "slice-4-required"
-                ? "Trust authorization can be inspected now; final acceptance remains intentionally unavailable."
-                : "Correct the trust policy, attestation, scope, role, revocation, or quorum evidence.",
+              "Correct the trust policy, attestation, scope, role, revocation, quorum, or exact input evidence.",
             );
             result.diagnostics.push(
               diagnostic.reason === "baseline-unverified" || diagnostic.reason === "authority-changed"
@@ -254,10 +262,13 @@ export async function inspectResolution(
     }
   }
   const blocking = result.diagnostics.some((diagnostic) =>
-    diagnostic.severity === "error" && diagnostic.code !== "MYL2210" && diagnostic.code !== "MYL2229");
+    diagnostic.severity === "error" && diagnostic.code !== "MYL2210");
   if (blocking) result.disposition = "invalid";
-  else if (result.authorization?.disposition === "authorized") result.disposition = "trust-authorized";
-  result.diagnostics.push(v2Unavailable("acceptance"));
+  else if (result.authorization?.disposition === "authorized" && result.stages.current) {
+    result.disposition = "approved-current";
+    result.stages.approved = true;
+    result.stages.buildable = true;
+  }
   sortArtifactDiagnostics(result.diagnostics);
   return { ...result, diagnostics: result.diagnostics.map((diagnostic) => {
     const schema = diagnostic as Partial<ArtifactDiagnostic>;
@@ -268,12 +279,11 @@ export async function inspectResolution(
     return {
       ...diagnostic,
       reason: schema.reason ?? (diagnostic.code === "MYL2201" ? "intent-identity"
-        : diagnostic.code === "MYL2210" ? "slice-4-required"
-          : diagnostic.code === "MYL2229" ? "slice-4-required"
+        : diagnostic.code === "MYL2210" ? "approval-missing"
             : diagnostic.code === "MYL2221" ? "protected-trust-missing"
               : diagnostic.code === "MYL2226" ? "capability-sensitive"
                 : diagnostic.code === "MYL2216" ? "legacy-artifact" : "source-invalid"),
-      phase: schema.phase ?? (diagnostic.code === "MYL2210" || diagnostic.code === "MYL2229"
+      phase: schema.phase ?? (diagnostic.code === "MYL2210"
         ? "acceptance"
         : /^MYL222[0-6]$/u.test(diagnostic.code) ? "trust" : "source"),
       intentKey: intent?.authoredId && config?.resolution.projectId
@@ -284,7 +294,7 @@ export async function inspectResolution(
       remediation: diagnostic.hint ?? "Correct the indicated source or artifact; v2 approval/build acceptance remains fail-closed.",
       disposition: diagnostic.severity === "warning"
         || diagnostic.code === "MYL2210"
-        || diagnostic.code === "MYL2229" ? "unapproved" : "invalid",
+        ? "unapproved" : "invalid",
     };
   }) };
 }

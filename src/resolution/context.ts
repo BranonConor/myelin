@@ -94,6 +94,7 @@ export function createApprovalBuildInput(
   }
   const manifest = mergeCapabilityManifests(project, target, [capability.manifest, integration.manifest]);
   const targetOptions = {
+    outDir: target.outDir,
     styling: target.styling ?? "css-files",
     script: target.script ?? "module",
   };
@@ -106,14 +107,7 @@ export function createApprovalBuildInput(
     sourceGraphDigest: resolutionDigest("source-graph", proposal.sourceGraph),
     proposalDigest: resolutionDigest("proposal", proposal),
     decisionSetDigest: resolutionDigest("decisions", proposal.decisions),
-    configDigest: resolutionDigest("config", {
-      languageVersion: config.languageVersion ?? null,
-      entries: [...config.entries].sort(compareUtf8),
-      resolution: createPublicResolutionConfig(config),
-      targets: normalizedTargets(config),
-      capabilities: config.capabilities ?? null,
-      integrations: config.integrations ?? null,
-    }),
+    configDigest: snapshot.configDigest,
     toolchainDigest: resolutionDigest("toolchain", proposal.toolchain),
     target: {
       id: target.id,
@@ -131,7 +125,12 @@ export function createApprovalBuildInput(
       connectivity: manifest.connectivity,
     }),
     authorityDigest: snapshot.authorityDigest,
-    assets: [],
+    assets: Object.entries(config.resolution.externalInputs ?? {}).flatMap(([intent, inputs]) =>
+      inputs.map((input) => ({
+        path: `snapshot/${intent}/${input.id}`,
+        encoding: "raw" as const,
+        digest: input.digest,
+      }))).sort((a, b) => compareUtf8(a.path, b.path)),
     environment: [],
   });
 }
@@ -355,11 +354,14 @@ export async function createResolutionWorkspaceSnapshot(
     })).sort((a, b) => compareUtf8(a.path, b.path)),
   });
   const configDigest = resolutionDigest("config", {
-    profile: "myelin-resolution-config/1",
-    entries: config.entries,
+    profile: "myelin-effective-build-config/2",
+    languageVersion: config.languageVersion ?? null,
+    entries: [...config.entries].sort(compareUtf8),
+    identityRegistry: config.resolution.identityRegistry ?? null,
     targets: normalizedTargets(config),
     resolution: publicResolutionConfig,
     capabilities: config.capabilities ?? null,
+    integrations: config.integrations ?? null,
   });
   return {
     profile: "myelin-resolution-workspace/1",
@@ -798,7 +800,7 @@ function stripSourceMetadata(value: unknown): unknown {
 }
 
 function normalizedTargets(config: MyelinConfig): PublicConfigValue[] {
-  return getTargetConfigs(config).map(({ outDir: _outDir, ...target }) => target);
+  return getTargetConfigs(config).map((target) => clonePublicValue(target));
 }
 
 function clonePublicValue(value: unknown): PublicConfigValue {

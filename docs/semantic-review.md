@@ -110,7 +110,9 @@ separate producer and independent approval signatures, repository-verifiable
 trust/revocation/quorum, and strict capability-sensitive review. Slice 3 review
 shows producer verification, trusted approval principals, quorum
 classification, revocation/expiry/scope diagnostics and missing actions.
-Trust authorization must not be interpreted as slice-4 exact build acceptance.
+Trust authorization remains distinct from exact stage acceptance. Preview,
+materialization and build reconstruct and validate the same exact target input
+and output identity before reporting those states.
 
 ## Dogfooding boundary
 
@@ -126,8 +128,9 @@ does not claim full self-hosting.
 V2/0.5 review exposes artifact version, authored IDs, proposal digest,
 context/dependency bindings, retention lineage, observed provenance, detached
 producer verification, approval roles/principals, quorum and trust diagnostics.
-It produces no preview files. Exact preview/output binding and acceptance
-remain slice 4 of [RFC 0004](resolution-v2-foundation.md).
+The shared layer-8b engine can produce exact approved preview identity and
+output inventory evidence. The existing browser review UI remains a supporting
+semantic review surface and does not replace those receipts.
 
 - Lock v1 contains resolver identity and version but no reviewer identity,
   signature, approval timestamp, approval scope, schema binding, compiler
