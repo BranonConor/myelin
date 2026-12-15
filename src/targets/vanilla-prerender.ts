@@ -15,6 +15,7 @@ export const prerenderProfile = "myelin-prerender/1";
 interface Scope {
   module: string;
   identityParent: string;
+  ownerId: string;
   values: Record<string, RuntimeValue>;
   derived: Array<{ name: string; expression: Expression }>;
   bindings: Record<string, RuntimeValue>;
@@ -28,6 +29,7 @@ interface SlotProjection {
 interface RenderContext {
   slots?: Record<string, SlotProjection>;
   staticFallback: boolean;
+  inertForm?: boolean;
   panelLabels: Map<string, string>;
 }
 
@@ -73,6 +75,7 @@ class PrerenderRenderer {
     return this.renderNodes(this.program.document.structure, {
       module,
       identityParent: "$app",
+      ownerId: "$app",
       values: state,
       derived: this.program.document.derived,
       bindings: {},
@@ -96,7 +99,9 @@ class PrerenderRenderer {
         ]));
         const inputs: Record<string, RuntimeValue> = {};
         for (const declaration of resolved.component.inputs) {
-          if (declaration.name in supplied) inputs[declaration.name] = supplied[declaration.name];
+          if (Object.prototype.hasOwnProperty.call(supplied, declaration.name)) {
+            inputs[declaration.name] = supplied[declaration.name];
+          }
           else if (declaration.defaultValue) {
             inputs[declaration.name] = clone(evaluateExpression(declaration.defaultValue, { read: () => undefined }));
           }
@@ -106,6 +111,7 @@ class PrerenderRenderer {
         const componentScope: Scope = {
           module: resolved.module,
           identityParent: identity,
+          ownerId: identity,
           values,
           derived: resolved.component.derived,
           bindings: {},
@@ -146,10 +152,12 @@ class PrerenderRenderer {
       `id="${escapeHtml(domId)}"`,
       `data-myelin-kind="${element.kind}"`,
       `data-myelin-source="${sourceId}"`,
-      `data-myelin-instance="${escapeHtml(scope.identityParent)}"`,
+      `data-myelin-instance="${escapeHtml(scope.ownerId)}"`,
     ];
     if (properties.action) attributes.push(`data-action="${escapeHtml(String(properties.action))}"`);
-    if (properties.disabled === true) attributes.push("disabled");
+    if (properties.disabled === true || (context.inertForm && (element.kind === "button" || element.kind === "input"))) {
+      attributes.push("disabled");
+    }
     if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
     if (properties.role) attributes.push(`data-role="${escapeHtml(String(properties.role))}"`);
     if (properties.reveal === true) attributes.push("data-reveal");
@@ -162,7 +170,10 @@ class PrerenderRenderer {
       attributes.push('data-myelin-hidden="true"');
       if (!context.staticFallback) attributes.push("hidden");
     }
-    const children = element.kind === "list" ? "" : this.renderNodes(element.children, scope, context);
+    const childContext = element.kind === "form" && context.staticFallback
+      ? { ...context, inertForm: true }
+      : context;
+    const children = element.kind === "list" ? "" : this.renderNodes(element.children, scope, childContext);
     const content = escapeHtml(String(properties.content ?? element.content ?? ""));
     switch (element.kind) {
       case "screen": return `<main ${attributes.join(" ")}>${children}</main>`;
@@ -173,14 +184,14 @@ class PrerenderRenderer {
       case "aside": return `<aside ${attributes.join(" ")}>${content}${children}</aside>`;
       case "group": return `<div ${attributes.join(" ")}>${content}${children}</div>`;
       case "footer": return `<footer ${attributes.join(" ")}>${content}${children}</footer>`;
-      case "form": return `<form ${attributes.join(" ")} data-myelin-form="${escapeHtml(String(properties.form ?? element.id))}">${content}${children}</form>`;
+      case "form": return `<form ${attributes.join(" ")} data-myelin-form="${escapeHtml(String(properties.form ?? element.id))}"${context.staticFallback ? ' data-myelin-static-form aria-disabled="true"' : ""}>${content}${children}</form>`;
       case "heading": {
         const level = Number(properties.level ?? 2);
         return `<h${level} ${attributes.join(" ")}>${content}</h${level}>`;
       }
       case "text": return `<p ${attributes.join(" ")}>${content}</p>`;
       case "link": return `<a ${attributes.join(" ")} href="${escapeHtml(safeUrl(String(properties.href ?? "")))}"${properties.target ? ` target="${escapeHtml(String(properties.target))}"` : ""}${properties.rel ? ` rel="${escapeHtml(String(properties.rel))}"` : ""}>${content}${children}</a>`;
-      case "button": return `<button type="${properties.submit === true ? "submit" : "button"}" ${attributes.join(" ")}>${content}</button>`;
+      case "button": return `<button type="${properties.submit === true && !context.inertForm ? "submit" : "button"}" ${attributes.join(" ")}>${content}</button>`;
       case "input": return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} ${renderInputAttributes(properties, element.id)}></label>`;
       case "image": {
         const dimensions = [
@@ -248,8 +259,8 @@ class PrerenderRenderer {
   private environment(scope: Scope): { read(name: string): RuntimeValue | undefined } {
     const cache = new Map<string, RuntimeValue>();
     const read = (name: string): RuntimeValue | undefined => {
-      if (name in scope.bindings) return scope.bindings[name];
-      if (name in scope.values) return scope.values[name];
+      if (Object.prototype.hasOwnProperty.call(scope.bindings, name)) return scope.bindings[name];
+      if (Object.prototype.hasOwnProperty.call(scope.values, name)) return scope.values[name];
       if (cache.has(name)) return cache.get(name);
       const declaration = scope.derived.find((candidate) => candidate.name === name);
       if (!declaration) return undefined;

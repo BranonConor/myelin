@@ -29,10 +29,15 @@ const source = `app "Editorial"
           codeblock sourceCode "app \\"Example\\""
         panel generatedPanel hidden = mode != "generated"
           text generatedText "Generated output"
+        text prototypeValue content = __proto__
+        form contact form "contact" action "showGenerated"
+          input email label "Email" field "email" type "email"
+          button submitContact "Submit" submit true
     footer footer role "site-footer"
   state
     mode: string = "semantic"
     copied: boolean = false
+    __proto__: string = "safe"
   behavior
     action showSemantic
       set mode = "semantic"
@@ -105,9 +110,15 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.match(html, /id="semanticPanel"[^>]*aria-labelledby="semantic"/);
     assert.match(html, /id="generatedPanel"[^>]*aria-labelledby="generated"[^>]*data-myelin-hidden="true"/);
     assert.doesNotMatch(html, /id="generatedPanel"[^>]* hidden/);
+    assert.match(html, /id="contact"[^>]*data-myelin-static-form[^>]*aria-disabled="true"/);
+    assert.match(html, /id="email"[^>]*disabled/);
+    assert.match(html, /type="button"[^>]*id="submitContact"[^>]*disabled/);
+    assert.match(html, /id="prototypeValue"[^>]*>safe<\/p>/);
     assert.match(css, /\[data-role="hero"\]/);
     assert.match(script, /myelin:clipboard-failure/);
     assert.match(script, /myelin:hydration-mismatch/);
+    assert.match(script, /const initialAppState = JSON\.parse/);
+    assert.doesNotMatch(script, /const initialAppState = \{/);
     assert.match(script, /ArrowLeft/);
     assert.match(script, /aria-labelledby/);
     assert.equal(manifest.semantics.prerender.profile, "myelin-prerender/1");
@@ -124,6 +135,9 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(hydrated.context.myelin.getRenderCount(), 1);
     assert.equal(hydrated.window.document.querySelector("#masthead"), masthead);
     assert.equal((hydrated.window.document.querySelector("#generatedPanel") as HappyHTMLElement | null)?.hidden, true);
+    assert.equal((hydrated.window.document.querySelector("#email") as HappyHTMLElement | null)?.hasAttribute("disabled"), false);
+    assert.equal(hydrated.window.document.querySelector("#submitContact")?.getAttribute("type"), "submit");
+    assert.equal(hydrated.window.document.querySelector("#contact")?.hasAttribute("data-myelin-static-form"), false);
     assert.equal(hydrated.context.myelin.getTrace()[0]?.type, "hydrate");
     hydrated.context.myelin.destroy();
     hydrated.window.close();
@@ -139,6 +153,9 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(tampered.root.dataset.myelinHydration, "mismatch");
     assert.equal(tampered.context.myelin.getRenderCount(), 0);
     assert.equal(tampered.window.document.querySelector("#generatedText")?.textContent, "tampered");
+    const submit = new tampered.window.Event("submit", { bubbles: true, cancelable: true });
+    tampered.window.document.querySelector("#contact")!.dispatchEvent(submit);
+    assert.equal(submit.defaultPrevented, true);
     assert.deepEqual(failures, [{
       code: "MYLR6001",
       reason: "dom",

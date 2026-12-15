@@ -73,10 +73,10 @@ export function renderComponentRuntime(
       }
     : null;
 
-  return `  const program = ${JSON.stringify(runtimeProgram)};
-  const capabilityManifest = ${JSON.stringify(capabilityManifest ?? null)};
-  const prerenderContract = ${JSON.stringify(prerenderContract)};
-  const initialAppState = ${JSON.stringify(initialState, null, 2)};
+  return `  const program = ${embedJson(runtimeProgram)};
+  const capabilityManifest = ${embedJson(capabilityManifest ?? null)};
+  const prerenderContract = ${embedJson(prerenderContract)};
+  const initialAppState = ${embedJson(initialState)};
   const root = document.querySelector?.("[data-myelin-root]") ?? document.documentElement;
   const externalQueue = [];
   const eventQueue = [];
@@ -201,9 +201,9 @@ function environmentFor(scope, runtime, beforeRuntime = runtime, afterRuntime = 
   const cache = new Map();
   const readFrom = (name, selectedRuntime) => {
     if (parameter && name === parameter.name) return parameter.value;
-    if (scope.bindings && name in scope.bindings) return scope.bindings[name];
+    if (scope.bindings && Object.prototype.hasOwnProperty.call(scope.bindings, name)) return scope.bindings[name];
     const values = valuesFor(scope, selectedRuntime);
-    if (name in values) return values[name];
+    if (Object.prototype.hasOwnProperty.call(values, name)) return values[name];
     const declaration = scope.derived.find((candidate) => candidate.name === name);
     if (!declaration) return undefined;
     const cacheKey = selectedRuntime === runtime ? name : String(selectedRuntime === beforeRuntime ? "before:" : "after:") + name;
@@ -363,9 +363,9 @@ function renderUse(node, callerScope, runtime, context) {
   const resolved = resolveComponent(callerScope.module, node.component);
   const inputEnvironment = environmentFor(callerScope, runtime);
   const supplied = Object.fromEntries(node.inputs.map((input) => [input.name, clone(evaluate(input.value, inputEnvironment))]));
-  const inputs = {};
+  const inputs = Object.create(null);
   for (const declaration of resolved.component.inputs) {
-    inputs[declaration.name] = declaration.name in supplied
+    inputs[declaration.name] = Object.prototype.hasOwnProperty.call(supplied, declaration.name)
       ? supplied[declaration.name]
       : clone(evaluate(declaration.defaultValue, { read: () => undefined, changed: () => false }));
   }
@@ -668,8 +668,6 @@ function validatePrerender() {
         ? "state"
         : undefined;
   if (!reason) {
-    root.dataset.myelinHydration = "validated";
-    recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
     return true;
   }
   root.dataset.myelinHydration = "mismatch";
@@ -1501,7 +1499,7 @@ function defaultForType(type, seed = {}) {
   if (type.kind === "record") {
     return Object.fromEntries(type.fields.map((field) => [
       field.name,
-      field.name in seed ? clone(seed[field.name]) : defaultForType(field.type),
+      Object.prototype.hasOwnProperty.call(seed, field.name) ? clone(seed[field.name]) : defaultForType(field.type),
     ]));
   }
   if (type.name === "string") return String(seed.message ?? seed.code ?? "");
@@ -1556,7 +1554,7 @@ function formAdapter(options) {
       for (const prior of form.querySelectorAll?.("[data-myelin-error-for]") ?? []) prior.remove();
       const fields = request.signature.success.kind === "record" ? request.signature.success.fields : [];
       const grantedFields = permissionValues(request, "field");
-      const value = {};
+      const value = Object.create(null);
       const errors = [];
       for (const field of fields) {
         if (grantedFields.length > 0 && !permissionIncludes(request, "field", field.name)) {
@@ -2176,10 +2174,10 @@ document.addEventListener("keydown", (event) => {
   tabs[next]?.click();
 });
 document.addEventListener("submit", (event) => {
-  if (!startupReady) return;
-  const form = event.target?.closest?.("[data-myelin-form][data-action]");
+  const form = event.target?.closest?.("[data-myelin-form]");
   if (!form) return;
   event.preventDefault?.();
+  if (!startupReady || !form.dataset.action) return;
   invoke(form.dataset.action, form.dataset.myelinInstance ?? "$app");
 });
 globalThis.addEventListener?.("pagehide", () => {
@@ -2201,6 +2199,10 @@ try {
   if (hydrated && rendered.html !== prerenderContract.interactiveHtml) throw new HydrationFailure("compiler-runtime");
   committed = initial;
   applyRender(rendered.html);
+  if (hydrated) {
+    root.dataset.myelinHydration = "validated";
+    recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
+  }
   startupReady = true;
   for (const operation of rendered.keyedOps) recordTrace(operation);
 } catch (error) {
@@ -2374,6 +2376,10 @@ function serializeNodes(nodes: StructuralNode[], modulePath: string): object[] {
         : {}),
     };
   });
+}
+
+function embedJson(value: unknown): string {
+  return `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
 }
 
 function stripSpans<T>(value: T): T {

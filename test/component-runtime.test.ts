@@ -69,8 +69,9 @@ test("prerenders imported components, conditional state, and keyed lists in 0.6 
     assert.deepEqual(project.diagnostics, []);
     assert.deepEqual(validateProject(project).diagnostics, []);
     await buildDocument(project.entry, undefined, { ...config, languageVersion: "0.6" }, outputRoot, true, project);
-    const [html, manifest] = await Promise.all([
+    const [html, script, manifest] = await Promise.all([
       readFile(path.join(outputRoot, "dist/index.html"), "utf8"),
+      readFile(path.join(outputRoot, "dist/app.js"), "utf8"),
       readFile(path.join(outputRoot, "dist/myelin.manifest.json"), "utf8").then(JSON.parse),
     ]);
     assert.match(html, />Alpha</);
@@ -80,6 +81,76 @@ test("prerenders imported components, conditional state, and keyed lists in 0.6 
     assert.equal((html.match(/data-myelin-list-item/g) ?? []).length, 5);
     assert.doesNotMatch(html, /string:&quot;[ab]&quot;/);
     assert.equal(manifest.semantics.prerender.profile, "myelin-prerender/1");
+    const window = new Window({ url: "https://myelin.test/" });
+    window.document.write(html);
+    const root = window.document.querySelector("[data-myelin-root]") as HappyHTMLElement;
+    const context = vm.createContext({
+      document: window.document,
+      CustomEvent: window.CustomEvent,
+      Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt,
+      setTimeout, clearTimeout,
+    }) as vm.Context & { myelin: { getRenderCount(): number; destroy(): void } };
+    vm.runInContext(script, context);
+    assert.equal(root.dataset.myelinHydration, "validated");
+    assert.equal(context.myelin.getRenderCount(), 1);
+    context.myelin.destroy();
+    window.close();
+  } finally {
+    await rm(outputRoot, { recursive: true, force: true });
+  }
+});
+
+test("hydrates caller-owned slots and keyed descendants without changing runtime ownership", async () => {
+  const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-component-prerender-"));
+  try {
+    const project = await loadProject("app.myl", fixtureRoot, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    assert.deepEqual(validateProject(project).diagnostics, []);
+    await buildDocument(project.entry, undefined, { ...config, languageVersion: "0.6" }, outputRoot, true, project);
+    const [html, script] = await Promise.all([
+      readFile(path.join(outputRoot, "dist/index.html"), "utf8"),
+      readFile(path.join(outputRoot, "dist/app.js"), "utf8"),
+    ]);
+    const window = new Window({ url: "https://myelin.test/" });
+    window.document.write(html);
+    const root = window.document.querySelector("[data-myelin-root]") as HappyHTMLElement;
+    const projectedButton = [...root.querySelectorAll("[data-action='toggleVisible']")]
+      .find((element) => element.textContent === "Caller action") as HappyHTMLElement;
+    assert.equal(projectedButton.dataset.myelinInstance, "$app");
+    const projectedBefore = projectedButton;
+    const failures: Array<Record<string, unknown>> = [];
+    root.addEventListener("myelin:hydration-mismatch", (event) => {
+      failures.push({ ...(event as HappyCustomEvent).detail });
+    });
+    const context = vm.createContext({
+      document: window.document,
+      CustomEvent: window.CustomEvent,
+      Error,
+      JSON,
+      Math,
+      Number,
+      Object,
+      Array,
+      String,
+      Boolean,
+      Set,
+      Map,
+      BigInt,
+      setTimeout,
+      clearTimeout,
+    }) as vm.Context & {
+      myelin: {
+        getRenderCount(): number;
+        destroy(): void;
+      };
+    };
+    vm.runInContext(script, context);
+    assert.equal(root.dataset.myelinHydration, "validated");
+    assert.equal(context.myelin.getRenderCount(), 1);
+    assert.equal(failures.length, 0);
+    assert.equal(root.querySelector("[data-action='toggleVisible']"), projectedBefore);
+    context.myelin.destroy();
+    window.close();
   } finally {
     await rm(outputRoot, { recursive: true, force: true });
   }

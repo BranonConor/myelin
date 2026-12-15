@@ -99,14 +99,14 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/targets/vanilla-component-runtime.ts": "sha256:4c11de494bfc084ee44e190f6eb60a7d7c50e6a6186a34a7d2090307330662c2",
+        "src/targets/vanilla-component-runtime.ts": "sha256:b60e6d5759e53248b743a6417ea6a72a963c64fda3349fa563a4f1a9c7e2405a",
       },
     },
     targetBackend: {
       id: "myelin-vanilla",
       artifacts: {
         "src/targets/types.ts": "sha256:a6d80dbb910f19012a40228327831bc6c2924a9a9f6d8549460a03c239e77e1b",
-        "src/targets/vanilla-prerender.ts": "sha256:8d65b42a99b02001d40665c9617b832adc1017df93416e369ef226d2b7d639fc",
+        "src/targets/vanilla-prerender.ts": "sha256:9b847c341a6e709a25364ae3852d768ebe7f90e1a564851020da656d1d5cde9b",
         "src/targets/vanilla.ts": "sha256:6050b259fefd588743dfa8b95b216c34a7b6053f6463ad6469ff10e4af91998c",
       },
     },
