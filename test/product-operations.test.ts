@@ -233,6 +233,14 @@ test("nested product outcomes use action and typed continuation bindings", async
     const project = await loadProject("app.myl", root, "0.6");
     assert.deepEqual(project.diagnostics, []);
     assert.deepEqual(validateProductOperations(project), []);
+    const shadowed = source.replace("            when loaded details", "            when loaded matches");
+    await writeFile(path.join(root, "shadowed.myl"), shadowed);
+    const shadowedProject = await loadProject("shadowed.myl", root, "0.6");
+    assert.ok(validateProductOperations(shadowedProject).some((diagnostic) => diagnostic.code === "MYL6038"));
+    const unreachable = source.replace("after search phase people.next", "after search phase people.success");
+    await writeFile(path.join(root, "unreachable.myl"), unreachable);
+    const unreachableProject = await loadProject("unreachable.myl", root, "0.6");
+    assert.ok(validateProductOperations(unreachableProject).some((diagnostic) => diagnostic.code === "MYL6035"));
     const lowered = lowerProductProject(
       project,
       productConfig(project, root, "directory", "directoryRead", ["people", "details"]),

@@ -136,6 +136,7 @@ test("rejects whole-task async claims, temporal prose, guard bypass, and invalid
   const cases: Array<[string, string]> = [
     [fixture.replace("    after search phase people.success", "    after search"), "MYL6035"],
     [fixture.replace("    after search phase people.success", "    after search phase missing.success"), "MYL6035"],
+    [fixture.replace("    after search phase people.success", "    after search phase people.next"), "MYL6035"],
     [fixture.replace("  rules\n", "  rules\n    whenever changed view\n      view = loaded\n"), "MYL6033"],
     [fixture
       .replace("    action search", "    action search when query != \"blocked\"")

@@ -206,6 +206,7 @@ function validateActions(
         );
       }
       if (step.kind !== "await") continue;
+      const stepNames = stepScopes.get(step) ?? actionNames;
       if (step.outcome) {
         for (const binding of [
           step.outcome.success.binding,
@@ -218,10 +219,10 @@ function validateActions(
               step.span,
             ));
           }
-          if (binding && actionNames.has(binding)) {
+          if (binding && stepNames.has(binding)) {
             diagnostics.push(errorDiagnostic(
               "MYL6038",
-              `Outcome binding \`${binding}\` cannot shadow an input, information, state, derived value, or action parameter.`,
+              `Outcome binding \`${binding}\` cannot shadow an input, information, state, derived value, action parameter, or enclosing outcome binding.`,
               step.span,
             ));
           }
@@ -233,10 +234,8 @@ function validateActions(
             ));
           }
         }
-
       }
       if (!step.product) continue;
-      const stepNames = stepScopes.get(step) ?? actionNames;
       const resolved = resolveProductOperation(project, modulePath, document, step);
       if (!resolved) {
         diagnostics.push(errorDiagnostic(
@@ -410,8 +409,15 @@ function validateRules(
         diagnostics.push(errorDiagnostic("MYL6035", `Async action \`${action!.name}\` has no whole-action postcondition; target one explicit named phase.`, rule.span));
       } else if (!awaits.length && rule.phase) {
         diagnostics.push(errorDiagnostic("MYL6035", `Synchronous action \`${action!.name}\` has no async phase \`${rule.phase}\`.`, rule.targetSpan ?? rule.span));
-      } else if (rule.phase && !resolveProductRulePhase(action!, rule.phase)) {
-        diagnostics.push(errorDiagnostic("MYL6035", `Phase target \`${rule.phase}\` is missing or ambiguous in action \`${action!.name}\`.`, rule.targetSpan ?? rule.span));
+      } else if (rule.phase) {
+        const phase = resolveProductRulePhase(action!, rule.phase);
+        if (!phase || !actionPhaseExists(action!, phase)) {
+          diagnostics.push(errorDiagnostic(
+            "MYL6035",
+            `Phase target \`${rule.phase}\` is missing, ambiguous, or unreachable in action \`${action!.name}\`.`,
+            rule.targetSpan ?? rule.span,
+          ));
+        }
       }
     }
     const condition = rule.condition ? expandProductRuleAliases(rule.condition, scope.structure, diagnostics) : undefined;
@@ -491,6 +497,38 @@ function resolveProductRulePhase(action: ActionDeclaration, authored: string): s
   if (exact.length === 1) return `${exact[0]!.site}.${outcome}`;
   const aliases = awaits.filter((step) => step.product?.operation === target);
   return aliases.length === 1 ? `${aliases[0]!.site}.${outcome}` : undefined;
+}
+
+function actionPhaseExists(action: ActionDeclaration, phase: string): boolean {
+  const dot = phase.lastIndexOf(".");
+  if (dot < 1) return false;
+  const site = phase.slice(0, dot);
+  const outcome = phase.slice(dot + 1);
+  const step = allActionSteps(action.steps).find((candidate) =>
+    candidate.kind === "await" && candidate.site === site);
+  if (!step || step.kind !== "await" || !step.outcome) return false;
+  if (outcome === "start") return true;
+
+  const reachesNext = (steps: ActionStep[]): boolean => steps.some((candidate) => candidate.kind === "await");
+  if (outcome === "success") return !reachesNext(step.outcome.success.steps);
+  if (outcome === "cancelled") return !reachesNext(step.outcome.cancelled.steps);
+
+  const finallySteps = step.outcome.failure.finally?.steps ?? [];
+  const failureBranches = [
+    ...step.outcome.failure.cases.map((branch) => [...branch.steps, ...finallySteps]),
+    ...(step.outcome.failure.otherwise
+      ? [[...step.outcome.failure.otherwise.steps, ...finallySteps]]
+      : []),
+  ];
+  if (outcome === "failure") return failureBranches.some((steps) => !reachesNext(steps));
+  if (outcome === "next") {
+    return [
+      step.outcome.success.steps,
+      ...failureBranches,
+      step.outcome.cancelled.steps,
+    ].some(reachesNext);
+  }
+  return false;
 }
 
 function expandProductRuleAliases(expression: Expression, structure: StructuralNode[], diagnostics: Diagnostic[]): Expression {
