@@ -14,10 +14,12 @@ import {
   getDiagnostics,
   getFormattingEdits,
   getHover,
+  getProjectHover,
   getProjectCompletions,
   getProjectDiagnostics,
   getResolutionCodeLenses,
   getReferences,
+  getRenameEdits,
 } from "./features.js";
 
 const connection = createConnection(ProposedFeatures.all);
@@ -50,6 +52,7 @@ connection.onInitialize(async (params) => {
     hoverProvider: true,
     definitionProvider: true,
     referencesProvider: true,
+    renameProvider: true,
     codeLensProvider: { resolveProvider: false },
     documentFormattingProvider: true,
   },
@@ -69,29 +72,44 @@ documents.onDidClose((event) => {
 connection.onCompletion(async (params) => {
   const document = documents.get(params.textDocument.uri);
   if (!document) return getCompletions();
-  return projectRoot && projectEntry
-    ? getProjectCompletions(document, params.position, projectEntry, projectRoot, languageVersion)
+  const context = await contextForDocument(document);
+  return context
+    ? getProjectCompletions(document, params.position, context.entry, context.root, context.version, context.config)
     : getCompletions(document, params.position, languageVersion);
 });
-connection.onHover((params) => {
+connection.onHover(async (params) => {
   const document = documents.get(params.textDocument.uri);
-  return document ? getHover(document, params.position, languageVersion) : null;
+  const context = document ? await contextForDocument(document) : undefined;
+  return document
+    ? context
+      ? getProjectHover(document, params.position, context.entry, context.root, context.version, context.config)
+      : getHover(document, params.position, languageVersion)
+    : null;
 });
 connection.onDocumentFormatting((params) => {
   const document = documents.get(params.textDocument.uri);
   return document ? getFormattingEdits(document, languageVersion) : [];
 });
-connection.onDefinition((params) => {
+connection.onDefinition(async (params) => {
   const document = documents.get(params.textDocument.uri);
-  return document && projectRoot && projectEntry
-    ? getDefinition(document, params.position, projectEntry, projectRoot, languageVersion)
+  const context = document ? await contextForDocument(document) : undefined;
+  return document && context
+    ? getDefinition(document, params.position, context.entry, context.root, context.version)
     : [];
 });
-connection.onReferences((params) => {
+connection.onReferences(async (params) => {
   const document = documents.get(params.textDocument.uri);
-  return document && projectRoot && projectEntry
-    ? getReferences(document, params.position, projectEntry, projectRoot, languageVersion)
+  const context = document ? await contextForDocument(document) : undefined;
+  return document && context
+    ? getReferences(document, params.position, context.entry, context.root, context.version)
     : [];
+});
+connection.onRenameRequest(async (params) => {
+  const document = documents.get(params.textDocument.uri);
+  const context = document ? await contextForDocument(document) : undefined;
+  return document && context
+    ? getRenameEdits(document, params.position, params.newName, context.entry, context.root, context.version)
+    : null;
 });
 connection.onCodeLens(() =>
   projectRoot && projectEntry && projectConfig
@@ -99,30 +117,64 @@ connection.onCodeLens(() =>
     : []);
 
 async function publishDiagnostics(document: TextDocument): Promise<void> {
-  if (projectRoot && projectEntry) {
-    const sources = languageVersion === "0.5" || languageVersion === "0.6" ? new Map(documents.all().map((buffer) =>
-      [path.relative(projectRoot!, fileURLToPath(buffer.uri)).split(path.sep).join("/"), buffer.getText()])) : undefined;
-    const diagnostics = await getProjectDiagnostics(projectEntry, projectRoot, languageVersion, projectConfig, sources);
+  const context = await contextForDocument(document);
+  if (context) {
+    const sources = context.version === "0.5" || context.version === "0.6" ? new Map(documents.all()
+      .filter((buffer) => path.relative(context.root, fileURLToPath(buffer.uri)).split(path.sep)[0] !== "..")
+      .map((buffer) =>
+        [path.relative(context.root, fileURLToPath(buffer.uri)).split(path.sep).join("/"), buffer.getText()])) : undefined;
+    const diagnostics = await getProjectDiagnostics(context.entry, context.root, context.version, context.config, sources);
     for (const [file, entries] of diagnostics) {
       void connection.sendDiagnostics({
-        uri: pathToFileURL(path.resolve(projectRoot, file)).href,
+        uri: pathToFileURL(path.resolve(context.root, file)).href,
         diagnostics: entries,
       });
     }
     void connection.sendDiagnostics({
       uri: document.uri,
       version: document.version,
-      diagnostics: languageVersion === "0.5" || languageVersion === "0.6"
-        ? diagnostics.get(path.relative(projectRoot, fileURLToPath(document.uri)).split(path.sep).join("/")) ?? getDiagnostics(document, languageVersion)
-        : getDiagnostics(document, languageVersion),
+      diagnostics: context.version === "0.5" || context.version === "0.6"
+        ? diagnostics.get(path.relative(context.root, fileURLToPath(document.uri)).split(path.sep).join("/")) ?? getDiagnostics(document, context.version)
+        : getDiagnostics(document, context.version),
     });
     return;
   }
+
   void connection.sendDiagnostics({
     uri: document.uri,
     version: document.version,
     diagnostics: getDiagnostics(document, languageVersion),
   });
+}
+
+async function contextForDocument(document: TextDocument): Promise<{
+  root: string;
+  entry: string;
+  version: LanguageVersion;
+  config: MyelinConfig;
+} | undefined> {
+  const file = fileURLToPath(document.uri);
+  const boundary = projectRoot ? path.resolve(projectRoot) : path.parse(file).root;
+  let directory = path.dirname(file);
+  while (directory.startsWith(boundary)) {
+    const configFile = await findConfig(directory);
+    if (configFile) {
+      const config = await loadConfig(configFile);
+      return {
+        root: directory,
+        entry: config.entries[0]!,
+        version: config.languageVersion ?? languageVersion,
+        config,
+      };
+    }
+    if (directory === boundary) break;
+    const parent = path.dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  return projectRoot && projectEntry && projectConfig
+    ? { root: projectRoot, entry: projectEntry, version: languageVersion, config: projectConfig }
+    : undefined;
 }
 
 documents.listen(connection);

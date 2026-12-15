@@ -15,6 +15,7 @@ import {
   validateIntegrationBindings,
   validateProductOperations,
   type Diagnostic as MyelinDiagnostic,
+  type Expression,
   type LanguageVersion,
   type MyelinConfig,
   type SourceSpan,
@@ -32,10 +33,12 @@ import {
   type Position,
   type Range,
   type TextEdit,
+  type WorkspaceEdit,
 } from "vscode-languageserver";
-import type { TextDocument } from "vscode-languageserver-textdocument";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
 
 export function getDiagnostics(document: TextDocument, languageVersion: LanguageVersion = "0.1"): Diagnostic[] {
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
@@ -114,6 +117,7 @@ export async function getProjectCompletions(
     entryFile: string,
     projectRoot: string,
     languageVersion: LanguageVersion = "0.4",
+    config?: MyelinConfig,
   ): Promise<CompletionItem[]> {
     const project = await loadProject(entryFile, projectRoot, languageVersion);
     const local = getCompletions(document, position, languageVersion);
@@ -143,7 +147,112 @@ export async function getProjectCompletions(
         insertTextFormat: InsertTextFormat.PlainText,
       })),
     ]);
-    return dedupeCompletions([...local, ...projectSymbols]);
+    const linePrefix = document.getText({
+      start: { line: position.line, character: 0 },
+      end: position,
+    });
+    const contextual: CompletionItem[] = [];
+    if (languageVersion === "0.6" && /requires\s+authority\s+\S*$/u.test(linePrefix)) {
+      const effectClass = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document?.integrations
+        .find((integration) =>
+          integration.span.start.offset <= document.offsetAt(position)
+          && document.offsetAt(position) <= integration.span.end.offset)?.effectClass;
+      for (const [profile, declaration] of Object.entries(config?.integrations?.authorityProfiles ?? {})) {
+        if (effectClass && declaration.effectClass !== effectClass) continue;
+        contextual.push({
+          label: profile,
+          kind: CompletionItemKind.Value,
+          detail: `${declaration.effectClass} authority profile from trusted project configuration`,
+          documentation: {
+            kind: MarkupKind.Markdown,
+            value: `Product name first: **${profile}** authorizes this integration role.\n\nStrict authority: \`${JSON.stringify(declaration.permissions)}\`. This completion does not broaden or create a grant.`,
+          },
+          insertText: profile,
+          insertTextFormat: InsertTextFormat.PlainText,
+        });
+      }
+    }
+    if (languageVersion === "0.6" && /\bafter\s+\w+\s+phase\s+\S*$/u.test(linePrefix)) {
+      for (const phase of productPhaseTargets(project)) contextual.push({
+        label: phase,
+        kind: CompletionItemKind.EnumMember,
+        detail: "Existing reachable product-operation phase",
+        insertText: phase,
+        insertTextFormat: InsertTextFormat.PlainText,
+      });
+    }
+    return dedupeCompletions([...contextual, ...local, ...projectSymbols]);
+}
+
+export async function getProjectHover(
+  document: TextDocument,
+  position: Position,
+  entryFile: string,
+  projectRoot: string,
+  languageVersion: LanguageVersion = "0.4",
+  config?: MyelinConfig,
+): Promise<Hover | null> {
+  const token = tokenTextAt(document, position);
+  const range = tokenRangeAt(document, position);
+  if (!token || !range) return null;
+  const project = await loadProject(entryFile, projectRoot, languageVersion);
+  for (const source of project.documents.values()) {
+    const information = [
+      ...source.information,
+      ...source.components.flatMap((component) => component.information),
+    ].find((candidate) => candidate.name === token);
+    if (information) return {
+      range,
+      contents: {
+        kind: MarkupKind.Markdown,
+        value: information.kind === "status"
+          ? `**Product status \`${information.name}\`** — closed cases: ${information.cases.map((entry) => `\`${entry.name}\``).join(", ")}.\n\n**Strict lowering:** string state with checker-owned nominal cases and exhaustive boundary checks.`
+          : `**Product ${information.category} \`${information.name}\`**\n\n**Strict lowering:** ${information.category === "derived" ? "read-only pure derived expression" : "typed mutable state with the existing owner lifecycle"}.`,
+      },
+    };
+    const statusCase = [
+      ...source.information,
+      ...source.components.flatMap((component) => component.information),
+    ].flatMap((candidate) => candidate.kind === "status" ? candidate.cases.map((entry) => ({ status: candidate, entry })) : [])
+      .find(({ entry }) => entry.name === token);
+    if (statusCase) return {
+      range,
+      contents: {
+        kind: MarkupKind.Markdown,
+        value: `**${statusCase.status.statusType}.${statusCase.entry.name}** — product-visible closed status case.\n\n**Strict lowering:** canonical string \`${statusCase.entry.canonicalValue}\`; values outside the declared case table are rejected.`,
+      },
+    };
+    const integration = source.integrations.find((candidate) => candidate.name === token);
+    if (integration) return {
+      range,
+      contents: {
+        kind: MarkupKind.Markdown,
+        value: [
+          integrationContractMarkdown(integration),
+          trustedIntegrationMarkdown(config?.integrations?.bindings?.[integration.name]),
+        ].filter(Boolean).join("\n\n"),
+      },
+    };
+    const operation = source.integrations.flatMap((candidate) =>
+      candidate.operations.map((entry) => ({ integration: candidate, entry })))
+      .find(({ entry }) => entry.name === token);
+    if (operation) return {
+      range,
+      contents: {
+        kind: MarkupKind.Markdown,
+        value: `**${operation.entry.verb} ${operation.entry.name}** via \`${operation.integration.name}\`.\n\n**Strict lowering:** capability effect \`${operation.integration.name}.${operation.entry.name}\`; failures ${operation.entry.failures.map((entry) => `\`${entry.name}\``).join(", ") || "none"}; retry ${operation.entry.safeToRetry ? "permitted only when explicitly bounded" : "not permitted"}.`,
+      },
+    };
+  }
+  const profile = config?.integrations?.authorityProfiles?.[token];
+  if (profile) return {
+    range,
+    contents: {
+      kind: MarkupKind.Markdown,
+      value: `**Authority profile \`${token}\`** — trusted ${profile.effectClass} setup.\n\n**Exact permissions:** \`${JSON.stringify(profile.permissions)}\`. Product source can reference this name but cannot define, widen, or mutate it.`,
+    },
+  };
+  return getHover(document, position, languageVersion);
 }
 
 export async function getDefinition(
@@ -170,9 +279,22 @@ export async function getDefinition(
     const declaration = [...project.documents.entries()].flatMap(([modulePath, source]) => [
       ...source.capabilities.filter((capability) => capability.name === declarationName).map((capability) => ({ modulePath, span: capability.span })),
       ...source.integrations.filter((integration) => integration.name === declarationName).map((integration) => ({ modulePath, span: integration.span })),
+      ...source.integrations.flatMap((integration) => integration.operations
+        .filter((operation) => operation.name === declarationName)
+        .map((operation) => ({ modulePath, span: operation.nameSpan }))),
+      ...source.information.filter((information) => information.name === declarationName).map((information) => ({ modulePath, span: information.span })),
+      ...source.information.flatMap((information) => information.kind === "status"
+        ? information.cases.filter((entry) => entry.name === declarationName).map((entry) => ({ modulePath, span: entry.span }))
+        : []),
+      ...source.actions.filter((action) => action.name === declarationName).map((action) => ({ modulePath, span: action.span })),
       ...source.components.filter((component) => component.name === declarationName).map((component) => ({ modulePath, span: component.span })),
+      ...source.components.flatMap((component) => [
+        ...component.information.filter((information) => information.name === declarationName).map((information) => ({ modulePath, span: information.span })),
+        ...component.actions.filter((action) => action.name === declarationName).map((action) => ({ modulePath, span: action.span })),
+      ]),
     ]);
-    return declaration.map(({ modulePath, span }) => spanLocation(projectRoot, modulePath, span));
+    return Promise.all(declaration.map(({ modulePath, span }) =>
+      spanLocationForToken(projectRoot, modulePath, span, declarationName, document)));
 }
 
 export async function getReferences(
@@ -198,9 +320,98 @@ export async function getReferences(
         ...source.components.flatMap((component) => component.capabilityRequirements),
       ]) {
         if (requirement.contract === token) locations.push(spanLocation(projectRoot, modulePath, requirement.span));
+        if (requirement.alias === token) locations.push(spanLocation(projectRoot, modulePath, requirement.span));
+      }
+      for (const integration of source.integrations) {
+        if (integration.name === token) locations.push(spanLocation(projectRoot, modulePath, integration.nameSpan));
+        if (integration.authorityProfile === token) locations.push(spanLocation(projectRoot, modulePath, integration.authoritySpan));
+        for (const operation of integration.operations) {
+          if (operation.name === token) locations.push(spanLocation(projectRoot, modulePath, operation.nameSpan));
+        }
+      }
+      for (const information of [
+        ...source.information,
+        ...source.components.flatMap((component) => component.information),
+      ]) {
+        if (information.name === token) locations.push(spanLocation(projectRoot, modulePath, information.span));
+        if (information.kind === "status") {
+          for (const entry of information.cases) if (entry.name === token) {
+            locations.push(spanLocation(projectRoot, modulePath, entry.span));
+          }
+        }
+      }
+      for (const action of [
+        ...source.actions,
+        ...source.components.flatMap((component) => component.actions),
+      ]) {
+        if (action.name === token) locations.push(spanLocation(projectRoot, modulePath, action.span));
+        for (const step of flattenSteps(action.steps)) {
+          if ((step.kind === "set" || step.kind === "toggle") && step.state === token) {
+            locations.push(spanLocation(projectRoot, modulePath, step.span));
+          }
+          if (step.kind !== "await" || !step.product) continue;
+          if (step.product.integration === token) locations.push(spanLocation(projectRoot, modulePath, step.product.integrationSpan));
+          if (step.product.operation === token) locations.push(spanLocation(projectRoot, modulePath, step.product.operationSpan));
+        }
+        for (const expression of documentExpressions(source)) {
+          for (const span of expressionReferences(expression, token)) {
+            locations.push(spanLocation(projectRoot, modulePath, span));
+          }
+        }
+        for (const node of flattenStructure(source.structure)) {
+          if (node.nodeKind === "element") {
+            for (const property of node.properties) {
+              if (property.name === "action" && property.value === token) {
+                locations.push(spanLocation(projectRoot, modulePath, property.span));
+              }
+            }
+          }
+          if (node.nodeKind === "use") {
+            for (const handler of node.handlers) if (handler.action === token) {
+              locations.push(spanLocation(projectRoot, modulePath, handler.span));
+            }
+            for (const supply of node.capabilities) {
+              if (supply.requirement === token || supply.capability === token) {
+                locations.push(spanLocation(projectRoot, modulePath, supply.span));
+              }
+            }
+          }
+        }
+      }
+      for (const rule of [
+        ...source.rules,
+        ...source.components.flatMap((component) => component.rules),
+      ]) {
+        if ((rule.action === token || rule.phase === token) && rule.targetSpan) {
+          locations.push(spanLocation(projectRoot, modulePath, rule.targetSpan));
+        }
       }
     }
-    return dedupeLocations(locations);
+    return dedupeLocations(await Promise.all(locations.map((location) =>
+      narrowLocationToToken(location, token, document))));
+}
+
+export async function getRenameEdits(
+  document: TextDocument,
+  position: Position,
+  newName: string,
+  entryFile: string,
+  projectRoot: string,
+  languageVersion: LanguageVersion = "0.4",
+): Promise<WorkspaceEdit | null> {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(newName)) return null;
+  const token = tokenTextAt(document, position);
+  if (!token || token === newName || findMyelinConstruct(token)) return null;
+  const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion);
+  if (definitions.length !== 1) return null;
+  const references = await getReferences(document, position, entryFile, projectRoot, languageVersion);
+  if (!references.length) return null;
+  return {
+    changes: Object.fromEntries([...new Set(references.map((location) => location.uri))].map((uri) => [
+      uri,
+      references.filter((location) => location.uri === uri).map((location) => ({ range: location.range, newText: newName })),
+    ])),
+  };
 }
 
 export function getCompletions(
@@ -361,6 +572,19 @@ function integrationContractMarkdown(integration: import("myelin").IntegrationDe
   ].join("\n");
 }
 
+function trustedIntegrationMarkdown(binding: import("myelin").IntegrationBindingConfig | undefined): string {
+  if (!binding) return "\n**Trusted binding:** unavailable; checking fails closed.";
+  return [
+    "**Exact trusted lowering**",
+    `- contract: \`${binding.contract.module}#${binding.contract.name}\` · \`${binding.contract.digest}\``,
+    `- authority profile: \`${binding.authorityProfile}\``,
+    `- adapter: \`${binding.adapter.id}@${binding.adapter.version}\` · \`${binding.adapter.integrity}\``,
+    `- implementation: \`${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""}\` · \`${binding.implementation.integrity}\``,
+    `- operations: ${binding.grant.operations.map((operation) => `\`${operation}\``).join(", ") || "none"}`,
+    `- effective grant: \`${JSON.stringify(binding.grant.permissions)}\``,
+  ].join("\n");
+}
+
 function capabilityContractMarkdown(capability: import("myelin").CapabilityDeclaration): string {
   const operations = capability.effects.map((effect) =>
     `- \`${effect.name}(input: ${typeName(effect.inputType)}): ${typeName(effect.successType)}\``
@@ -418,6 +642,125 @@ function findUseAt(
     if (nested) return nested;
   }
   return undefined;
+}
+
+function productPhaseTargets(project: Awaited<ReturnType<typeof loadProject>>): string[] {
+  return [...new Set([...project.documents.values()].flatMap((source) => [
+    ...source.actions,
+    ...source.components.flatMap((component) => component.actions),
+  ].flatMap((action) => flattenSteps(action.steps).flatMap((step) =>
+    step.kind === "await" && step.product
+      ? ["success", "failure", "cancelled", "next"].map((phase) => `${step.product!.operation}.${phase}`)
+      : []))))].sort();
+}
+
+function documentExpressions(document: import("myelin").MyelinDocument): Expression[] {
+  return [
+    ...document.state.map((entry) => entry.initial),
+    ...document.derived.map((entry) => entry.expression),
+    ...document.information.flatMap((entry) => entry.kind === "value" ? [entry.value] : []),
+    ...document.invariants.flatMap((entry) => entry.expression ? [entry.expression] : []),
+    ...document.rules.flatMap((rule) => [...(rule.condition ? [rule.condition] : []), ...rule.assertions]),
+    ...document.actions.flatMap(actionExpressions),
+    ...document.components.flatMap((component) => [
+      ...component.state.map((entry) => entry.initial),
+      ...component.derived.map((entry) => entry.expression),
+      ...component.information.flatMap((entry) => entry.kind === "value" ? [entry.value] : []),
+      ...component.invariants.flatMap((entry) => entry.expression ? [entry.expression] : []),
+      ...component.rules.flatMap((rule) => [...(rule.condition ? [rule.condition] : []), ...rule.assertions]),
+      ...component.actions.flatMap(actionExpressions),
+      ...structureExpressions(component.structure),
+    ]),
+    ...structureExpressions(document.structure),
+  ];
+}
+
+function actionExpressions(action: import("myelin").ActionDeclaration): Expression[] {
+  return [
+    ...(action.guard ? [action.guard.expression] : []),
+    ...flattenSteps(action.steps).flatMap((step): Expression[] => {
+      if (step.kind === "set") return step.value ? [step.value] : [];
+      if (step.kind === "emit") return step.value ? [step.value] : [];
+      if (step.kind === "await") return [
+        step.input,
+        ...(step.policy?.kind === "all" && step.policy.key ? [step.policy.key] : []),
+      ];
+      return [];
+    }),
+  ];
+}
+
+function structureExpressions(nodes: import("myelin").StructuralNode[]): Expression[] {
+  return nodes.flatMap((node): Expression[] => [
+    ...(node.nodeKind === "element" ? node.properties.flatMap((property) => property.expression ? [property.expression] : []) : []),
+    ...(node.nodeKind === "condition" ? [node.expression] : []),
+    ...(node.nodeKind === "for" ? [node.source, node.key] : []),
+    ...(node.nodeKind === "use" ? node.inputs.map((input) => input.value) : []),
+    ...structureExpressions(node.children),
+    ...(node.nodeKind === "use" ? node.slots.flatMap((slot) => structureExpressions(slot.children)) : []),
+  ]);
+}
+
+function expressionReferences(expression: Expression, token: string): SourceSpan[] {
+  switch (expression.kind) {
+    case "name":
+      return expression.name === token ? [expression.span] : [];
+    case "literal":
+    case "none":
+      return [];
+    case "list":
+      return expression.items.flatMap((item) => expressionReferences(item, token));
+    case "record":
+      return expression.fields.flatMap((field) => expressionReferences(field.value, token));
+    case "interpolation":
+      return expression.parts.flatMap((part) => typeof part === "string" ? [] : expressionReferences(part, token));
+    case "unary":
+      return expressionReferences(expression.operand, token);
+    case "binary":
+      return [...expressionReferences(expression.left, token), ...expressionReferences(expression.right, token)];
+    case "conditional":
+      return [
+        ...expressionReferences(expression.condition, token),
+        ...expressionReferences(expression.then, token),
+        ...expressionReferences(expression.else, token),
+      ];
+    case "is-none":
+      return expressionReferences(expression.value, token);
+    case "member":
+      return [
+        ...expressionReferences(expression.object, token),
+        ...(expression.field === token ? [expression.fieldSpan] : []),
+      ];
+    case "index":
+      return [...expressionReferences(expression.object, token), ...expressionReferences(expression.index, token)];
+    case "call":
+      return [
+        ...(expression.callee === token ? [expression.calleeSpan] : []),
+        ...expression.args.flatMap((argument) => expressionReferences(argument, token)),
+      ];
+  }
+}
+
+function flattenStructure(nodes: import("myelin").StructuralNode[]): import("myelin").StructuralNode[] {
+  return nodes.flatMap((node) => [
+    node,
+    ...flattenStructure(node.children),
+    ...(node.nodeKind === "use" ? node.slots.flatMap((slot) => flattenStructure(slot.children)) : []),
+  ]);
+}
+
+function flattenSteps(steps: import("myelin").ActionStep[]): import("myelin").ActionStep[] {
+  return steps.flatMap((step) => step.kind === "await" && step.outcome
+    ? [
+        step,
+        ...(step.product?.waiting ? flattenSteps(step.product.waiting.steps) : []),
+        ...flattenSteps(step.outcome.success.steps),
+        ...step.outcome.failure.cases.flatMap((branch) => flattenSteps(branch.steps)),
+        ...(step.outcome.failure.otherwise ? flattenSteps(step.outcome.failure.otherwise.steps) : []),
+        ...(step.outcome.failure.finally ? flattenSteps(step.outcome.failure.finally.steps) : []),
+        ...flattenSteps(step.outcome.cancelled.steps),
+      ]
+    : [step]);
 }
 
 export function getFormattingEdits(document: TextDocument, languageVersion: LanguageVersion = "0.5"): TextEdit[] {
@@ -485,6 +828,47 @@ function spanLocation(projectRoot: string, modulePath: string, span: SourceSpan)
     uri: pathToFileURL(path.resolve(projectRoot, modulePath)).href,
     range: spanToRange(span),
   };
+}
+
+async function spanLocationForToken(
+  projectRoot: string,
+  modulePath: string,
+  span: SourceSpan,
+  token: string,
+  openDocument?: TextDocument,
+): Promise<Location> {
+  const location = spanLocation(projectRoot, modulePath, span);
+  return narrowLocationToToken(location, token, openDocument);
+}
+
+async function narrowLocationToToken(
+  location: Location,
+  token: string,
+  openDocument?: TextDocument,
+): Promise<Location> {
+  const source = openDocument?.uri === location.uri
+    ? openDocument.getText()
+    : await readFile(new URL(location.uri), "utf8");
+  const document = openDocument?.uri === location.uri
+    ? openDocument
+    : TextDocument.create(location.uri, "myelin", 0, source);
+  const start = document.offsetAt(location.range.start);
+  const end = document.offsetAt(location.range.end);
+  const slice = source.slice(start, end);
+  const match = new RegExp(`(^|[^A-Za-z0-9_])(${escapeRegex(token)})(?=$|[^A-Za-z0-9_])`, "u").exec(slice);
+  if (!match) return location;
+  const tokenStart = start + match.index + match[1]!.length;
+  return {
+    uri: location.uri,
+    range: {
+      start: document.positionAt(tokenStart),
+      end: document.positionAt(tokenStart + token.length),
+    },
+  };
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
 function dedupeCompletions(items: CompletionItem[]): CompletionItem[] {

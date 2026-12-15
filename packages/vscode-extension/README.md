@@ -12,6 +12,10 @@ Initial VS Code support for `.myl` files:
   including high-risk consent, provider, confirmation, file-mediation, and
   custom-registration constraints, while trusted grants and adapter identities
   remain project configuration;
+- project-root-aware 0.6 product diagnostics, configured authority-profile and
+  reachable phase completion, product-first hover with exact strict lowering,
+  cross-module definition/references, and source-symbol rename for information,
+  statuses, integrations, operations, actions, aliases, and components;
 - syntax highlighting for interpolation, optional access, typed expressions,
   derived values, conditions, and invariant classes; and
 - an explicit `myelin.languageVersion` setting that defaults to `0.1`.
@@ -24,4 +28,7 @@ not independent approval. Existing 0.1-0.4 behavior is unchanged.
 
 See the repository's [authoring tooling guide](https://github.com/BranonConor/myelin/blob/main/docs/authoring-tooling.md) for development-host installation and testing.
 
-This extension does not provide visual editing, previews, refactoring, cross-file navigation, or complete semantic completion.
+This extension does not embed semantic-review previews or a visual editor.
+Rename is limited to resolvable source symbols and refuses keywords or invalid
+identifiers; trusted configuration identities are explained but never mutated
+from ordinary source.

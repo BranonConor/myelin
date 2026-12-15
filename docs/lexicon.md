@@ -203,6 +203,19 @@ Whole-async-action postconditions, eventual assertions, `whenever changed`,
 temporal operators, hidden observers, target hooks, inferred phase boundaries,
 and arbitrary prose are rejected.
 
+### Layer-6 tooling (no grammar additions)
+
+`myelin review` compares 0.6 product information/status, integrations and exact
+authority, operations/outcomes/policies, product rules, imported changes, and
+strict lowering. Base and proposed previews are rendered separately only when
+deterministic builds and exact trace equivalence are available.
+
+`myelin migrate <0.4-entry> --output <report.json>` is an explicit analyzer,
+not a formatter mode. It preserves source and reports ambiguous state intent,
+integration/authority choices, product outcomes, and phase targets rather than
+inventing them. `--apply` is refused when the report has no safe automatic
+edits.
+
 ### `structure`
 
 **Strict**

@@ -28,9 +28,13 @@ The public `formatMyelin(source, file?)` API returns the formatted text, diagnos
 - completion snippets for implemented declarations, operations, element kinds, and blocks;
 - hover documentation for those shared constructs, including 0.4 capability
   operations, failures, permissions, policies, and requested authority;
-- project-config-aware diagnostics using the configured entry and language version;
-- project-wide component and capability completions; and
-- cross-module definitions and references for imported capability/component contracts.
+- nearest-project-config-aware diagnostics using the configured entry and
+  language version, including nested project roots;
+- project-wide component, capability, 0.6 integration, configured authority,
+  binding alias, status, operation, rule-phase, and product vocabulary
+  completions; and
+- cross-module definitions, references, product-first hover, and source-symbol
+  rename for imported capability/component contracts and 0.6 product entities.
 
 Run its focused checks with:
 
@@ -86,5 +90,7 @@ components never acquire resolver authority. Older language modes are unchanged.
 - Rename, refactoring, code actions, inferred runtime values, and generated-file
   diagnostics are not implemented.
 - Formatting refuses parser-invalid source rather than attempting speculative recovery.
-- The extension has no preview, visual editor, canvas, refactoring, rename, code actions, or marketplace release pipeline.
+- The extension has no embedded semantic-review preview, visual editor, canvas,
+  general code-action framework, or marketplace release pipeline. Rename is
+  bounded to checked source symbols and does not edit trusted configuration.
 - Syntax highlighting is lexical and can highlight words that the parser later rejects in their current context.

@@ -9,7 +9,9 @@ import {
   getDefinition,
   getProjectCompletions,
   getProjectDiagnostics,
+  getProjectHover,
   getReferences,
+  getRenameEdits,
   getResolutionCodeLenses,
 } from "../src/features.js";
 import path from "node:path";
@@ -235,6 +237,74 @@ test("publishes trusted integration profile and binding diagnostics for projects
     };
     const diagnostics = await getProjectDiagnostics("app.myl", root, "0.6", config);
     assert.ok(diagnostics.get("app.myl")?.some((diagnostic) => diagnostic.code === "MYL6019"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("offers only configured authority and reachable phase targets and renames product integrations", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-intelligence-"));
+  try {
+    const source = `app "Product"
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable
+  information
+    people: information list<string> = []
+    view: status View = ready | loaded | unavailable
+  behavior
+    action search
+      load people from directory using {}
+        keep only newest
+        when loaded matches
+          set people = matches
+          set view = loaded
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready
+  rules
+    after search phase people.success
+      after.view = loaded
+`;
+    await writeFile(path.join(root, "app.myl"), source);
+    const config: MyelinConfig = {
+      languageVersion: "0.6",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "ide" } },
+      integrations: {
+        authorityProfiles: {
+          directoryRead: { effectClass: "network", permissions: { origin: ["https://api.example.test"] } },
+          localFiles: { effectClass: "files", permissions: { accept: ["text/plain"] } },
+        },
+        bindings: {},
+      },
+    };
+    const document = TextDocument.create(pathToFileURL(path.join(root, "app.myl")).href, "myelin", 1, source);
+    const authorityPosition = document.positionAt(source.indexOf("directoryRead") + "directoryRead".length);
+    const authority = await getProjectCompletions(document, authorityPosition, "app.myl", root, "0.6", config);
+    assert.ok(authority.some((entry) => entry.label === "directoryRead"));
+    assert.ok(!authority.some((entry) => entry.label === "localFiles"));
+    const phasePosition = document.positionAt(source.indexOf("people.success") + "people.success".length);
+    const phases = await getProjectCompletions(document, phasePosition, "app.myl", root, "0.6", config);
+    assert.ok(phases.some((entry) => entry.label === "people.success"));
+    assert.ok(!phases.some((entry) => entry.label === "missing.success"));
+    const hover = await getProjectHover(document, authorityPosition, "app.myl", root, "0.6", config);
+    assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /Exact permissions/u);
+    const integrationPosition = document.positionAt(source.indexOf("integration directory") + "integration ".length + 2);
+    const rename = await getRenameEdits(document, integrationPosition, "teamDirectory", "app.myl", root, "0.6");
+    assert.equal(rename?.changes?.[document.uri]?.length, 2);
+    assert.ok(rename?.changes?.[document.uri]?.every((edit) => document.getText(edit.range) === "directory"));
+    const informationPosition = document.positionAt(source.indexOf("view: status") + 2);
+    const informationRename = await getRenameEdits(document, informationPosition, "screenStatus", "app.myl", root, "0.6");
+    assert.ok((informationRename?.changes?.[document.uri]?.length ?? 0) >= 5);
+    assert.ok(informationRename?.changes?.[document.uri]?.every((edit) => document.getText(edit.range) === "view"));
+    const ambiguousPosition = document.positionAt(source.indexOf("people: information") + 2);
+    assert.equal(await getRenameEdits(document, ambiguousPosition, "results", "app.myl", root, "0.6"), null);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

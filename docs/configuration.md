@@ -98,7 +98,10 @@ safe bounded retry and unified timeout cancellation. Bounded `rules` lower
 exactly to synchronous or named-phase after invariants, always invariants, and
 action-header guards; product success/failure bindings remain branch-local
 closed typed values and cannot shadow source values or expose authority fields.
-Automated migration and broad before/after review UX are not accepted.
+Layer-6 tooling provides broad product before/after review and an explicit
+analysis-first migration report. Migration does not mutate configuration or
+source, infer an authority profile/binding, or automatically apply ambiguous
+rewrites.
 
 ## Integration authority profiles and bindings
 

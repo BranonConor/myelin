@@ -66,8 +66,10 @@ When a lock hash does not match the parsed source, it is labeled stale.
 - Lock cards show source binding, resolver provenance, and the current v0.1
   prototype approval rule. Missing 1.0 approval metadata is called out rather
   than inferred.
-- The proposed vanilla output runs in an iframe with `sandbox="allow-scripts"`
-  and a restrictive Content Security Policy. It has no hosted backend.
+- Deterministic base and proposed vanilla outputs run side by side in iframes
+  with `sandbox="allow-scripts"` and a restrictive Content Security Policy.
+  Missing, stale, invalid, or trace-mismatched sides are clearly withheld rather
+  than rendered.
 - Supported actions can be invoked from the review toolbar. Reviewers can
   install deterministic per-capability mock scripts, advance logical turns,
   and cancel application-owned tasks. The runtime reports current Myelin state,
@@ -80,8 +82,12 @@ When a lock hash does not match the parsed source, it is labeled stale.
 - Selecting a semantic structure change uses generated source-map spans to
   highlight the corresponding `.myl` lines and preview element.
 
-Broad visual before/after lowering comparison and migration trace-equivalence
-remain proposed layer-6 tooling; the current reviewer does not claim them.
+For language version 0.6, review compares product information/status,
+integrations and exact authority, operations/outcomes/concurrency/retry/timeout,
+rules/guards/phase assertions, imported components/modules, and strict lowering
+where useful. Generated previews are available only after exact
+source/lowering/generated trace equivalence succeeds. Review remains review; it
+does not claim cryptographic approval.
 
 ## Normative staged-resolution terminology
 

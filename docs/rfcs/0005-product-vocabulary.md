@@ -1,6 +1,6 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Accepted design; implementation layers 1-5 are current
+**Status:** Accepted design; implementation layers 1-6 are current
 
 **Target:** Language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
@@ -26,7 +26,7 @@ and 0.4 capability syntax remains available as explicit advanced syntax in
 identified in the implementation-status paragraph below are current.
 
 **Implementation status.** Explicit language version 0.6 currently implements
-roadmap layers 1-5: the `information` block, its four closed value categories,
+roadmap layers 1-6: the `information` block, its four closed value categories,
 closed `status` metadata, exact `integration` declarations, explicit effect
 classes and authority-profile names, and deterministic lowering of valid
 integrations to nominal 0.4 capability contracts and canonical manifests. It
@@ -36,11 +36,15 @@ bounded retry, unified timeout-to-cancelled behavior, deterministic lowering
 to existing 0.4 task primitives, executable product rules, exact action-header
 guards, and product-operation outcome bindings.
 Parser, formatter, AST/JSON, spans, diagnostics, graph/import handling, source
-maps, trusted configuration, syntax highlighting, completion, hover, manifest,
-semantic-review, generated-output, and deterministic mock-runtime surfaces are
-current for those forms. Automated migration, broad visual before/after review,
-and migration trace-equivalence tooling are later layers and are rejected or
-fail closed rather than partially executed.
+maps, trusted configuration, syntax highlighting, project-aware diagnostics,
+completion, product-first hover, definition/references/rename, manifest,
+semantic before/after review, dual deterministic previews, generated-output,
+and deterministic mock-runtime surfaces are current for those forms. Layer 6
+also provides an explicit analysis-first 0.4 migration report and deterministic
+source/lowering/generated trace-equivalence validation. Migration never rewrites
+ambiguous constructs or infers product intent, integrations, authority profiles,
+or phase targets; the current analyzer therefore reports candidates and refuses
+automatic apply when no safe edit exists.
 
 The design has three layers:
 
@@ -622,6 +626,8 @@ This RFC may move from Proposed to Accepted only with:
 - usability evidence that product/design reviewers can explain behavioral
   diffs without reading generated JavaScript or capability mechanics.
 
-Layers 1-5 are implemented separately from acceptance of this RFC. Automated
-migration and broad before/after trace-equivalence tooling remain proposed and
-must not be presented as current syntax or behavior.
+Layers 1-6 are implemented separately from acceptance of this RFC. The layer-6
+migration surface is deliberately analysis-first: it emits a reviewable report,
+preserves the original 0.4 source, and refuses automatic apply when a rewrite
+would infer product intent or authority. It does not claim that every 0.4
+construct can be converted automatically.
