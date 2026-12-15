@@ -1,0 +1,106 @@
+# RFC 0007: Typed bounded presentation attachments
+
+**Status:** Implemented convergence slice
+
+**Target:** Language version 0.7
+
+**Depends on:** RFC 0005 integration authority and exact trusted binding
+
+## Summary
+
+Myelin 0.7 adds one closed product-facing declaration for specialized visual
+attachments. An attachment says what visual product role exists and what
+people can observe. It cannot name a file, URL, global, DOM selector, function,
+shader, provider, permission, or framework hook.
+
+```myelin
+presentation
+  attachment signalField
+    kind decorative-canvas
+    region hero
+    status rendererStatus
+    profile contourField
+    inputs viewport pointer time visibility motion data-saving capability
+    lifecycle initialize resize render pause resume destroy
+    fallback webgpu webgl css
+    limits contourFieldBudget
+    accessibility hidden
+    requires resources decorativeGpu
+```
+
+The vocabulary is closed. `decorative-canvas` is the only 0.7 kind.
+`accessibility hidden` is mandatory, so an attachment cannot be required for
+meaning. Inputs, lifecycle phases, and fallback values are enumerated language
+terms. Region and status names are Myelin semantic identities, not selectors.
+Profile, limits, and resource names are nominal requests for trusted setup.
+
+## Ownership boundary
+
+Myelin owns and creates the canvas, placement, dimensions, accessibility
+attributes, typed snapshots, frame scheduling, visibility and region pause,
+fallback selection, timeout, protocol validation, cleanup, review evidence,
+an enforced generated CSP, and resource ceilings. The implementation receives
+the transferred `OffscreenCanvas` and the closed attachment inputs through
+`myelin-presentation/1`; it does not receive ordinary DOM ownership.
+
+The implementation runs in a dedicated module worker with omitted script
+credentials. The compiler embeds the reviewed implementation bytes in the
+generated runtime, and the bootstrap verifies their complete SHA-256 digest
+before importing a blob module. Before import, the bootstrap captures its
+protocol primitives and installs non-configurable masks across the worker and
+navigator prototype chains for direct network, storage, messaging, nested
+worker, and dynamic-code APIs. Build preflight also rejects imports, URLs,
+messaging APIs, DOM/storage/network globals, dynamic code and prototype access,
+path traversal, root escape, symlink escape, stale bytes, profile mismatch,
+unknown resources, oversized modules, and ambient configured bindings.
+
+This is not a general JavaScript sandbox. The generated document enforces CSP
+with `connect-src 'none'` when no typed capability requires connectivity, and
+the browser matrix exercises the same policy. JavaScript computation, timers,
+cryptography, and the requested GPU APIs remain available; a compromised
+reviewed module can consume CPU or GPU until the host timeout terminates the
+worker, exploit a browser defect, or attempt to use a future worker API that is
+not yet hardened. It may also lie about which renderer its own factory chose,
+so renderer status is explicitly attachment-reported rather than independent
+proof. Exact bytes, hardening, CSP, budgets, timeouts, protocol validation, and
+deterministic CSS fallback are required together.
+
+## Trusted binding and identity
+
+Trusted project configuration maps the source profile to an exact contract
+digest, implementation SRI digest, exported factory, toolchain ID/version/build
+digest, closed limits, and resource set. The compiler resolves and `realpath`s
+the module under the project root, verifies bytes, emits a content-addressed
+module, and records the public identity in:
+
+- `myelin.manifest.json`;
+- `myelin.attachments.json`;
+- `myelin.sources.json`;
+- `myelin.csp.json`;
+- semantic review configuration and effective authority.
+
+Private host paths are replaced by a stable `project:<digest>` identity.
+Renderer failures expose bounded error codes, never raw provider messages or
+host paths.
+
+## Runtime and fallback
+
+Initialization, render acknowledgements, messages, pixels, DPR, and frame rate
+are bounded. Messages carry protocol version, attachment identity, and a
+strictly increasing sequence. Cross-attachment messages, stale sequences,
+oversized messages, invalid renderer claims, worker crash/hang, and render
+timeout terminate the worker and reveal the existing CSS fallback.
+
+The compiler labels the renderer returned by the worker as attachment-reported
+and accepts it only when it is a permitted member of the requested chain. CSS
+remains visible until initialization is acknowledged, preventing a premature
+GPU status from hiding the fallback; the acknowledgment does not prove pixels.
+Reduced motion without the declared user override, save-data, low-capability
+devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
+
+## Compatibility
+
+Versions 0.1 through 0.6 retain their syntax and behavior. Presentation
+attachments are opt-in and valid only in 0.7. Capability integrations remain
+external product operations; presentation profiles cannot be invoked as
+capabilities or used to acquire integration authority.

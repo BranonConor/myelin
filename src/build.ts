@@ -13,6 +13,10 @@ import type { MyelinDocument, MyelinProject, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
 import { refuseV2, validateResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 import { validateTraceEquivalence } from "./trace-equivalence.js";
+import {
+  preparePresentationAttachments,
+  type PreparedPresentationAttachments,
+} from "./presentation-attachments.js";
 
 export interface BuildOutput {
   targetId: string;
@@ -50,9 +54,9 @@ export async function buildDocument(
       ]
     : [];
   const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
-  if (project && document.languageVersion === "0.6") diagnostics.push(...validateProductOperations(project));
+  if (project && (document.languageVersion === "0.6" || document.languageVersion === "0.7")) diagnostics.push(...validateProductOperations(project));
   const capabilityManifests = new Map<string, CapabilityManifest>();
-  if ((document.languageVersion === "0.4" || document.languageVersion === "0.6") && project) {
+  if ((document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7") && project) {
     for (const target of getTargetConfigs(config)) {
       const preflight = validateCapabilityBindings(project, config, target);
       const integrationPreflight = validateIntegrationBindings(project, config, target);
@@ -66,7 +70,7 @@ export async function buildDocument(
       }
     }
   }
-  if (document.languageVersion === "0.4" || document.languageVersion === "0.6") {
+  if (document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7") {
     if (!project) {
       diagnostics.push(errorDiagnostic(
         "MYL5005",
@@ -88,7 +92,7 @@ export async function buildDocument(
       ),
     ]);
   }
-  const productLowering = project && document.languageVersion === "0.6"
+  const productLowering = project && (document.languageVersion === "0.6" || document.languageVersion === "0.7")
     ? lowerProductProject(project, config)
     : { project, diagnostics: [] };
   if (productLowering.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
@@ -98,13 +102,30 @@ export async function buildDocument(
   const loweredDocument = loweredProject?.entry ?? document;
   const program = materializeResolvedDocument(loweredDocument, legacy, loweredProject);
   const outputs: BuildOutput[] = [];
-  const prepared = getTargetConfigs(config).map((target) => ({
-    target,
-    files: generateTarget(program, target, capabilityManifests.get(target.id)),
-  }));
+  const attachmentPreflights = new Map<string, PreparedPresentationAttachments>();
+  if (project && document.languageVersion === "0.7") {
+    for (const target of getTargetConfigs(config)) {
+      const preflight = await preparePresentationAttachments(project, config, target, root);
+      diagnostics.push(...preflight.diagnostics);
+      attachmentPreflights.set(target.id, preflight);
+    }
+  }
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    throw new MyelinError("Myelin presentation attachment validation failed.", diagnostics);
+  }
+  const prepared = getTargetConfigs(config).map((target) => {
+    const attachments = attachmentPreflights.get(target.id);
+    return {
+      target,
+      files: [
+        ...generateTarget(program, target, capabilityManifests.get(target.id), attachments?.manifest),
+        ...(attachments?.files ?? []),
+      ],
+    };
+  });
 
   for (const { target, files } of prepared) {
-    if (project && loweredProject && document.languageVersion === "0.6") {
+    if (project && loweredProject && (document.languageVersion === "0.6" || document.languageVersion === "0.7")) {
       const sourceMapFile = files.find((file) => file.path === "myelin.sources.json");
       let generated: unknown;
       try {
@@ -135,10 +156,11 @@ function generateTarget(
   program: ReturnType<typeof materializeResolvedDocument>,
   target: TargetConfig,
   capabilityManifest?: CapabilityManifest,
+  presentationManifest?: import("./presentation-attachments.js").PresentationAttachmentManifest,
 ): GeneratedFile[] {
   switch (target.type) {
     case "vanilla":
-      return new VanillaBackend().generate(program, target, capabilityManifest);
+      return new VanillaBackend().generate(program, target, capabilityManifest, presentationManifest);
     default:
       throw new MyelinError("Unknown compiler target.", [
         errorDiagnostic("MYL4000", `Unknown target type: ${(target as TargetConfig).type}`),

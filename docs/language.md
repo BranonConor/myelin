@@ -1,5 +1,14 @@
 # Myelin language overview
 
+## Presentation attachments (0.7)
+
+Use `presentation` only for a specialized visual product contract that cannot
+be expressed by semantic structure and closed editorial presentation. The
+declaration names a Myelin-owned region, typed environmental snapshots, exact
+lifecycle, deterministic fallback, nominal budget/resource profiles, and
+hidden decorative accessibility. Implementation details remain exclusively in
+trusted configuration. See RFC 0007.
+
 > **Informative overview.** The
 > [normative language specification](specification.md) defines current, proposed,
 > and unresolved semantics. If this overview conflicts with it, the specification

@@ -267,6 +267,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [RFC 0004: Resolution artifact v2 (through layer 8b; migration and protected CI deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
+- [RFC 0007: Typed bounded presentation attachments (0.7 current)](docs/rfcs/0007-typed-presentation-attachments.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

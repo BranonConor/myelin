@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MyelinConfig, VanillaTargetConfig } from "../config.js";
+import { errorDiagnostic } from "../diagnostics.js";
 import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
 import { loadConfig } from "../config-loader.js";
@@ -33,11 +34,16 @@ import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 import { inspectResolution } from "../resolution/inspect.js";
 import { validateTraceEquivalence } from "../trace-equivalence.js";
 import type { ResolutionAuthorization } from "../resolution/trust.js";
+import {
+  preparePresentationAttachments,
+  type PreparedPresentationAttachments,
+} from "../presentation-attachments.js";
 
 export type ReviewCategory =
   | "modules"
   | "product-information"
   | "integrations"
+  | "presentation-attachments"
   | "product-operations"
   | "product-rules"
   | "capabilities"
@@ -158,6 +164,21 @@ export interface ConfigReview {
     credentialSource: string;
     operations: string[];
   }>;
+  presentationAttachments: Array<{
+    name: string;
+    contract: string;
+    digest: string;
+    profile: string;
+    implementation: string;
+    implementationIntegrity: string;
+    toolchain: string;
+    inputs: string[];
+    lifecycle: string[];
+    fallback: string[];
+    limits: Record<string, number>;
+    resources: string[];
+    accessibility: string;
+  }>;
 }
 
 export interface AuthoritySummary {
@@ -240,6 +261,7 @@ export interface ReviewTextInputs {
     project?: MyelinProject;
     sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
+    presentationPreflight?: PreparedPresentationAttachments;
   };
   proposed: {
     source: string;
@@ -251,6 +273,7 @@ export interface ReviewTextInputs {
     project?: MyelinProject;
     sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
+    presentationPreflight?: PreparedPresentationAttachments;
   };
 }
 
@@ -298,6 +321,7 @@ const categories: ReviewCategory[] = [
   "modules",
   "product-information",
   "integrations",
+  "presentation-attachments",
   "product-operations",
   "product-rules",
   "capabilities",
@@ -354,13 +378,21 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       modulePath,
       await readFile(path.resolve(root, modulePath), "utf8"),
     ] as const)));
-    return { project, sources };
+    return { project, sources, root };
   };
   const [baseInspection, proposedInspection, baseLoaded, proposedLoaded] = await Promise.all([
     inspectSide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
     inspectSide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
     projectFor(inputs.baseSource, baseConfig, inputs.baseConfig),
     projectFor(inputs.proposedSource, proposedConfig, inputs.proposedConfig),
+  ]);
+  const [basePresentation, proposedPresentation] = await Promise.all([
+    baseConfig && baseLoaded.project.entry.languageVersion === "0.7"
+      ? preparePresentationAttachments(baseLoaded.project, baseConfig, reviewTarget, baseLoaded.root, inputs.baseConfig ?? "myelin.config")
+      : undefined,
+    proposedConfig && proposedLoaded.project.entry.languageVersion === "0.7"
+      ? preparePresentationAttachments(proposedLoaded.project, proposedConfig, reviewTarget, proposedLoaded.root, inputs.proposedConfig ?? "myelin.config")
+      : undefined,
   ]);
   return createSemanticReview({
     base: {
@@ -373,6 +405,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       project: baseLoaded.project,
       sources: baseLoaded.sources,
       resolutionAuthorization: baseInspection?.authorization ?? undefined,
+      presentationPreflight: basePresentation,
     },
     proposed: {
       source: proposedSource,
@@ -384,9 +417,18 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       project: proposedLoaded.project,
       sources: proposedLoaded.sources,
       resolutionAuthorization: proposedInspection?.authorization ?? undefined,
+      presentationPreflight: proposedPresentation,
     },
   });
 }
+
+const reviewTarget: VanillaTargetConfig = {
+  id: "review",
+  type: "vanilla",
+  outDir: ".",
+  styling: "inline",
+  script: "module",
+};
 
 export function createSemanticReview(inputs: ReviewTextInputs): SemanticReview {
   const base = createSide("Base", inputs.base);
@@ -497,31 +539,27 @@ function createSide(
       previewFiles: {},
     };
   }
-  const reviewTarget: VanillaTargetConfig = {
-    id: "review",
-    type: "vanilla",
-    outDir: ".",
-    styling: "inline",
-    script: "module",
-  };
   const config = input.config ?? {
     languageVersion,
     entries: [portableSourceName(input.sourceFile)],
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
   };
   const project = input.project ?? singleDocumentReviewProject(document);
-  const projectDiagnostics = languageVersion === "0.6"
+  const projectDiagnostics = languageVersion === "0.6" || languageVersion === "0.7"
     ? [
         ...validateProject(project).diagnostics,
         ...validateProductOperations(project),
       ]
     : [];
-  const capabilityPreflight = languageVersion === "0.6"
+  const capabilityPreflight = languageVersion === "0.6" || languageVersion === "0.7"
     ? validateCapabilityBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
-  const integrationPreflight = languageVersion === "0.6"
+  const integrationPreflight = languageVersion === "0.6" || languageVersion === "0.7"
     ? validateIntegrationBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
+  const missingPresentationPreflight = languageVersion === "0.7"
+    && project.entry.presentationAttachments.length > 0
+    && !input.presentationPreflight;
   const diagnostics = [
     ...parsed.diagnostics,
     ...(input.project?.diagnostics ?? []),
@@ -529,15 +567,23 @@ function createSide(
     ...projectDiagnostics,
     ...capabilityPreflight.diagnostics,
     ...integrationPreflight.diagnostics,
+    ...(input.presentationPreflight?.diagnostics ?? []),
+    ...(missingPresentationPreflight
+      ? [errorDiagnostic(
+          "MYL7022",
+          "Presentation attachment review requires exact implementation-byte preflight; preview is withheld.",
+          project.entry.presentationAttachments[0]?.span,
+        )]
+      : []),
   ];
-  const capabilityManifest = languageVersion === "0.6"
+  const capabilityManifest = languageVersion === "0.6" || languageVersion === "0.7"
     ? mergeCapabilityManifests(
         project,
         reviewTarget,
         [capabilityPreflight.manifest, integrationPreflight.manifest],
       )
     : undefined;
-  const lowered = languageVersion === "0.6" ? lowerProductProject(project, config) : { project, diagnostics: [] };
+  const lowered = languageVersion === "0.6" || languageVersion === "0.7" ? lowerProductProject(project, config) : { project, diagnostics: [] };
   diagnostics.push(...lowered.diagnostics);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return {
@@ -561,13 +607,21 @@ function createSide(
   const program = materializeResolvedDocument(
     lowered.project.entry,
     lock,
-    languageVersion === "0.6" ? lowered.project : input.project,
+    languageVersion === "0.6" || languageVersion === "0.7" ? lowered.project : input.project,
   );
-  const files = new VanillaBackend().generate(program, reviewTarget, capabilityManifest);
+  const files = [
+    ...new VanillaBackend().generate(
+      program,
+      reviewTarget,
+      capabilityManifest,
+      input.presentationPreflight?.manifest,
+    ),
+    ...(input.presentationPreflight?.files ?? []),
+  ];
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
-  if (languageVersion === "0.6") {
+  if (languageVersion === "0.6" || languageVersion === "0.7") {
     const trace = validateTraceEquivalence(project, lowered.project, sourceMap);
     diagnostics.push(...trace.diagnostics);
     if (!trace.valid) {
@@ -926,6 +980,36 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
             key: `trusted:${integration.name}`,
             title: `trusted integration binding ${integration.name}`,
             value: integration,
+          })),
+      ]);
+    case "presentation-attachments":
+      return mapEntities([
+        ...projectDocuments.flatMap(([modulePath, module]) => module.presentationAttachments.map((attachment) => ({
+          key: `${module === document ? "$entry" : modulePath}:${attachment.name}`,
+          title: `presentation attachment ${attachment.name}`,
+          value: {
+            kind: attachment.kind,
+            region: attachment.region,
+            status: attachment.status ?? null,
+            profile: attachment.profile,
+            inputs: attachment.inputs,
+            lifecycle: attachment.lifecycle,
+            fallback: attachment.fallback,
+            limitsProfile: attachment.limitsProfile,
+            accessibility: attachment.accessibility,
+            resourceProfile: attachment.resourceProfile,
+            trusted: side.config?.presentationAttachments.find((candidate) => candidate.name === attachment.name),
+          },
+          span: attachment.span,
+          document: module,
+        }))),
+        ...(side.config?.presentationAttachments ?? []).filter((attachment) =>
+          !projectDocuments.some(([, module]) =>
+            module.presentationAttachments.some((candidate) => candidate.name === attachment.name)))
+          .map((attachment) => ({
+            key: `trusted:${attachment.name}`,
+            title: `trusted presentation binding ${attachment.name}`,
+            value: attachment,
           })),
       ]);
     case "product-operations":
@@ -1367,6 +1451,25 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         operations: [...binding.grant.operations].sort(),
       };
     }),
+    presentationAttachments: Object.keys(config.presentation?.bindings ?? {}).sort().map((name) => {
+      const binding = config.presentation!.bindings[name]!;
+      const profile = config.presentation!.profiles[binding.profile];
+      return {
+        name,
+        contract: `${binding.contract.module}#${binding.contract.name}`,
+        digest: binding.contract.digest,
+        profile: binding.profile,
+        implementation: "configured exact worker module",
+        implementationIntegrity: binding.implementation.integrity,
+        toolchain: `${binding.implementation.toolchain.id}@${binding.implementation.toolchain.version} (${binding.implementation.toolchain.buildDigest})`,
+        inputs: [...(profile?.inputs ?? [])],
+        lifecycle: [...(profile?.lifecycle ?? [])],
+        fallback: [...(profile?.fallback ?? [])],
+        limits: { ...(profile ? config.presentation!.limits[profile.limitsProfile] : {}) },
+        resources: [...(profile ? config.presentation!.resources[profile.resourceProfile]?.allowed ?? [] : [])],
+        accessibility: profile?.accessibility ?? "missing",
+      };
+    }),
   };
 }
 
@@ -1390,6 +1493,19 @@ function createAuthorityReview(
         adapter: `${integration.adapter}; ${integration.implementation}; authority ${integration.authorityProfile}`,
         operations: integration.operations,
         permissions: integration.effectivePermissions,
+      })),
+      ...(side.config?.presentationAttachments ?? []).map((attachment) => ({
+        alias: attachment.name,
+        contract: attachment.contract,
+        adapter: `${attachment.implementation}; ${attachment.toolchain}; profile ${attachment.profile}`,
+        operations: attachment.lifecycle,
+        permissions: {
+          resources: attachment.resources,
+          limits: attachment.limits,
+          inputs: attachment.inputs,
+          fallback: attachment.fallback,
+          accessibility: attachment.accessibility,
+        },
       })),
     ];
   return {

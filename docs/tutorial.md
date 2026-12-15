@@ -1,5 +1,13 @@
 # Myelin tutorial: from an empty file to a running app
 
+## Optional: add a bounded decorative attachment
+
+In 0.7, product source may request a predeclared decorative canvas profile.
+Keep the page complete without it, bind the profile in trusted configuration,
+and review `myelin.attachments.json` before shipping. Do not put renderer code,
+module paths, URLs, selectors, globals, or shaders in `.myl` source. The
+compiler creates the surface and worker and keeps CSS as the final fallback.
+
 This tutorial starts from a clean checkout and an empty `playground/`
 directory. It uses the current CLI reference engine, deterministic mock
 resolver, and vanilla target. It teaches the soft-intent lifecycle after the

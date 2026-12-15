@@ -4,6 +4,19 @@ app "Myelin — Executable product intent"
   information
     reviewMode: temporary string = "semantic"
 
+  presentation
+    attachment signalField
+      kind decorative-canvas
+      region hero
+      status rendererStatus
+      profile contourField
+      inputs viewport pointer time visibility motion data-saving capability
+      lifecycle initialize resize render pause resume destroy
+      fallback webgpu webgl css
+      limits contourFieldBudget
+      accessibility hidden
+      requires resources decorativeGpu
+
   structure
     link skip "Skip to content" href "#main" role "skip-link"
 
@@ -175,7 +188,7 @@ app "Myelin — Executable product intent"
         text statusIndex "09 / TODAY" role "section-index"
         group statusCopy
           heading statusTitle "More people should govern software." level 2 reveal "viewport"
-          text statusText "Myelin is experimental. This compiled candidate proves complete no-JavaScript semantic content plus validated runtime attachment, presentation, responsive, tab, clipboard, motion, and lifecycle behavior. GPU attachment and stable pixel thresholds remain deliberately deferred." role "lead" reveal "viewport"
+          text statusText "Myelin is experimental. This compiled candidate proves complete no-JavaScript semantic content plus a typed isolated WebGPU → WebGL → CSS presentation attachment, responsive, tab, clipboard, motion, and lifecycle behavior. Stable screenshot thresholds and pixel parity remain deliberately deferred." role "lead" reveal "viewport"
         nav statusLinks label "Project resources" role "link-list" reveal "viewport"
           link roadmapLink "Roadmap — what exists and what comes next ↗" href "https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"
           link policyLink "Policy example — run a real rule change ↗" href "https://github.com/BranonConor/myelin/tree/main/examples/policy-settings"

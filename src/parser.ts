@@ -32,6 +32,10 @@ import type {
   OutcomeActionBlock,
   ParseResult,
   PropertyDeclaration,
+  PresentationAttachmentDeclaration,
+  PresentationAttachmentFallback,
+  PresentationAttachmentInput,
+  PresentationAttachmentLifecycle,
   ProductRuleDeclaration,
   ResponsiveBreakpoint,
   ResponsiveRule,
@@ -89,6 +93,7 @@ class Parser {
     const imports: ImportDeclaration[] = [];
     const capabilities: CapabilityDeclaration[] = [];
     const integrations: IntegrationDeclaration[] = [];
+    const presentationAttachments: PresentationAttachmentDeclaration[] = [];
     const capabilityRequirements: CapabilityRequirement[] = [];
     const components: ComponentDeclaration[] = [];
     const softIntents: SoftIntent[] = [];
@@ -148,21 +153,28 @@ class Parser {
           case "prefer": softIntents.push(this.parsePrefer()); break;
           case "structure": structure.push(...this.parseStructure()); break;
           case "information":
-            if (this.languageVersion === "0.6") information.push(...this.parseInformation());
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") information.push(...this.parseInformation());
             else {
               this.report("MYL1104", "Unknown top-level declaration `information`.", keyword.span);
               this.recoverLine();
             }
             break;
           case "integration":
-            if (this.languageVersion === "0.6") integrations.push(this.parseIntegration());
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") integrations.push(this.parseIntegration());
             else {
               this.report("MYL1104", "Unknown top-level declaration `integration`.", keyword.span);
               this.recoverLine();
             }
             break;
+          case "presentation":
+            if (this.languageVersion === "0.7") presentationAttachments.push(...this.parsePresentation());
+            else {
+              this.report("MYL1104", "Unknown top-level declaration `presentation`.", keyword.span);
+              this.recoverLine();
+            }
+            break;
           case "rules":
-            if (this.languageVersion === "0.6") {
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") {
               rules.push(...this.parseRules());
             } else {
               this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
@@ -199,6 +211,7 @@ class Parser {
         sourceHash: hashSource(this.source),
         imports,
         integrations,
+        presentationAttachments,
         capabilities,
         capabilityRequirements,
         components,
@@ -452,6 +465,87 @@ class Parser {
       };
   }
 
+  private parsePresentation(): PresentationAttachmentDeclaration[] {
+    const start = this.consume();
+    const attachments: PresentationAttachmentDeclaration[] = [];
+    if (!this.expectBlockStart("MYL7001", "Expected an indented presentation block.")) return attachments;
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
+      const attachment = this.expectIdentifier("attachment", "MYL7001", "Expected `attachment <name>`.");
+      const name = this.expect("identifier", "MYL7001", "Expected a presentation attachment name.") ?? attachment ?? start;
+      if (!this.expectBlockStart("MYL7001", "Expected an indented attachment contract.")) continue;
+      const fields = new Map<string, Token[]>();
+      while (!this.at("dedent") && !this.at("eof")) {
+        const field = this.expect("identifier", "MYL7002", "Expected a closed attachment contract field.") ?? this.peek();
+        const values: Token[] = [];
+        while (!this.at("newline") && !this.at("dedent") && !this.at("eof")) values.push(this.consume());
+        this.finishLine();
+        if (fields.has(field.value)) this.report("MYL7002", `Attachment field \`${field.value}\` may appear only once.`, field.span);
+        fields.set(field.value, values);
+      }
+      this.expect("dedent", "MYL7001", "Expected the attachment contract to dedent.");
+      const one = (field: string): Token => {
+        const values = fields.get(field) ?? [];
+        if (values.length !== 1 || values[0]?.kind !== "identifier") {
+          this.report("MYL7002", `Attachment field \`${field}\` requires exactly one nominal identifier.`, name.span);
+        }
+        return values[0] ?? name;
+      };
+      const list = (field: string): Token[] => {
+        const values = fields.get(field) ?? [];
+        const identifiers = values.filter((token) => token.kind === "identifier");
+        if (identifiers.length === 0 || identifiers.length !== values.length) {
+          this.report("MYL7002", `Attachment field \`${field}\` requires a non-empty space-separated closed list.`, name.span);
+        }
+        return identifiers;
+      };
+      const kind = one("kind");
+      const region = one("region");
+      const profile = one("profile");
+      const inputTokens = list("inputs");
+      const lifecycleTokens = list("lifecycle");
+      const fallbackTokens = list("fallback");
+      const limits = one("limits");
+      const accessibility = one("accessibility");
+      const resources = fields.get("requires") ?? [];
+      if (resources[0]?.value !== "resources" || resources.length !== 2 || resources[1]?.kind !== "identifier") {
+        this.report("MYL7002", "Attachment field `requires` must be `requires resources <profile>`.", name.span);
+      }
+      const status = fields.has("status") ? one("status") : undefined;
+      const allowedFields = new Set(["kind", "region", "status", "profile", "inputs", "lifecycle", "fallback", "limits", "accessibility", "requires"]);
+      for (const field of fields.keys()) if (!allowedFields.has(field)) {
+        this.report("MYL7002", `Unknown attachment contract field \`${field}\`.`, name.span);
+      }
+      const inputs = inputTokens.map((token) => token.value as PresentationAttachmentInput);
+      const lifecycle = lifecycleTokens.map((token) => token.value as PresentationAttachmentLifecycle);
+      const fallback = fallbackTokens.map((token) => token.value as PresentationAttachmentFallback);
+      const end = resources[1] ?? accessibility;
+      attachments.push({
+        name: name.value,
+        kind: kind.value as "decorative-canvas",
+        region: region.value,
+        ...(status ? { status: status.value } : {}),
+        profile: profile.value,
+        inputs,
+        lifecycle,
+        fallback,
+        limitsProfile: limits.value,
+        accessibility: accessibility.value as "hidden",
+        resourceProfile: resources[1]?.value ?? "",
+        nameSpan: name.span,
+        regionSpan: region.span,
+        profileSpan: profile.span,
+        limitsSpan: limits.span,
+        resourcesSpan: resources[1]?.span ?? name.span,
+        span: this.spanFrom(attachment ?? name, end),
+      });
+    }
+    this.expect("dedent", "MYL7001", "Expected the presentation block to dedent.");
+    if (attachments.length === 0) this.report("MYL7001", "A presentation block must declare at least one attachment.", start.span);
+    return attachments;
+  }
+
   private parseIntegrationOperation(): IntegrationDeclaration["operations"][number] {
       const start = this.peek();
       const verbTokens: Token[] = [];
@@ -605,7 +699,7 @@ class Parser {
         case "events": events.push(...this.parseEvents()); break;
         case "capabilities": capabilityRequirements.push(...this.parseCapabilities("require")); break;
         case "information":
-          if (this.languageVersion === "0.6") information.push(...this.parseInformation());
+          if (this.languageVersion === "0.6" || this.languageVersion === "0.7") information.push(...this.parseInformation());
           else {
             this.report("MYL1104", "Unknown component declaration `information`.", keyword.span);
             this.recoverLine();
@@ -617,7 +711,7 @@ class Parser {
         case "behavior": actions.push(...this.parseBehavior()); break;
         case "invariant": invariants.push(this.parseInvariant()); break;
         case "rules":
-          if (this.languageVersion === "0.6") rules.push(...this.parseRules());
+          if (this.languageVersion === "0.6" || this.languageVersion === "0.7") rules.push(...this.parseRules());
           else {
             this.report("MYL1104", "Unknown component declaration `rules`.", keyword.span);
             this.recoverLine();
@@ -1163,7 +1257,7 @@ class Parser {
         continue;
       }
       if (
-        this.languageVersion === "0.6"
+        (this.languageVersion === "0.6" || this.languageVersion === "0.7")
         && ["load", "save", "remember", "forget", "go", "sign", "choose", "pay", "submit", "record"].includes(this.peek().value)
       ) {
         steps.push(this.parseProductOperation());
@@ -1171,7 +1265,7 @@ class Parser {
       }
       const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
       if (operation.value === "copy") {
-        if (this.languageVersion !== "0.6") {
+        if (this.languageVersion !== "0.6" && this.languageVersion !== "0.7") {
           this.report("MYL3018", "Clipboard actions require languageVersion 0.6.", operation.span);
         }
         const value = this.parseExpression();
@@ -2433,7 +2527,7 @@ export function parseMyelin(source: string, file = "<memory>", languageVersion: 
   const parsed = new Parser(result.tokens, result.diagnostics, source, file, languageVersion).parse();
   if (parsed.document) {
     parsed.document.languageVersion = languageVersion;
-    parsed.document.version = languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
+    parsed.document.version = languageVersion === "0.7" ? 7 : languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
     for (const intent of parsed.document.softIntents) {
       if (languageVersion === "0.5") {
         intent.id = intent.authoredId ?? "";

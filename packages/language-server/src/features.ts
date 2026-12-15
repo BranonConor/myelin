@@ -66,8 +66,8 @@ export async function getProjectDiagnostics(
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
     ...validateProject(project).diagnostics,
-    ...(languageVersion === "0.6" ? validateProductOperations(project) : []),
-    ...(config && languageVersion === "0.6"
+    ...(["0.6", "0.7"].includes(languageVersion) ? validateProductOperations(project) : []),
+    ...(config && ["0.6", "0.7"].includes(languageVersion)
       ? getTargetConfigs(config).flatMap((target) =>
         validateIntegrationBindings(project, config, target).diagnostics)
       : []),
@@ -169,7 +169,7 @@ export async function getProjectCompletions(
       end: position,
     });
     const contextual: CompletionItem[] = [];
-    if (languageVersion === "0.6" && /requires\s+authority\s+\S*$/u.test(linePrefix)) {
+    if (["0.6", "0.7"].includes(languageVersion) && /requires\s+authority\s+\S*$/u.test(linePrefix)) {
       const effectClass = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document?.integrations
         .find((integration) =>
           integration.span.start.offset <= document.offsetAt(position)
@@ -189,7 +189,7 @@ export async function getProjectCompletions(
         });
       }
     }
-    if (languageVersion === "0.6" && /\bafter\s+\w+\s+phase\s+\S*$/u.test(linePrefix)) {
+    if (["0.6", "0.7"].includes(languageVersion) && /\bafter\s+\w+\s+phase\s+\S*$/u.test(linePrefix)) {
       for (const phase of productPhaseTargets(project)) contextual.push({
         label: phase,
         kind: CompletionItemKind.EnumMember,
@@ -447,9 +447,15 @@ export function getCompletions(
     "load", "keep only newest", "keep each by", "while waiting", "stop after", "retry up to",
     "rules", "cannot", "after phase", "reveal", "transition", "motion", "motionControl",
   ]);
+  const presentationConstructs = new Set([
+    "presentation", "attachment", "decorative-canvas", "viewport", "pointer", "time", "visibility",
+    "data-saving", "initialize", "resize", "render", "pause", "resume",
+    "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region",
+  ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
-    if (productConstructs.has(construct.label)) return languageVersion === "0.6";
+    if (presentationConstructs.has(construct.label)) return languageVersion === "0.7";
+    if (productConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7";
     return true;
   }).map((construct) => ({
     label: construct.label,
@@ -460,7 +466,7 @@ export function getCompletions(
       ? `${construct.snippet} id \${3:intent-name}` : construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
-  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6")) return shared;
+  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7")) return shared;
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!parsed.document) return shared;
   const localComponents = parsed.document.components.map((component) => ({
@@ -552,7 +558,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
   if (
     construct
     && productConstructs.has(construct.label)
-    && languageVersion !== "0.6"
+    && languageVersion !== "0.6" && languageVersion !== "0.7"
   ) return null;
   if (!construct) {
     const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);

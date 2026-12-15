@@ -109,6 +109,52 @@ export interface IntegrationConfig {
   schemas?: Record<string, IntegrationSchemaAliasConfig>;
 }
 
+export interface PresentationAttachmentLimitsConfig {
+  maxCssPixels: number;
+  maxDprDesktop: number;
+  maxDprMobile: number;
+  maxFpsDesktop: number;
+  maxFpsMobile: number;
+  initializationTimeoutMs: number;
+  renderTimeoutMs: number;
+  maxMessagesPerSecond: number;
+  maxMessageBytes: number;
+}
+
+export interface PresentationAttachmentProfileConfig {
+  kind: "decorative-canvas";
+  inputs: import("./types.js").PresentationAttachmentInput[];
+  lifecycle: import("./types.js").PresentationAttachmentLifecycle[];
+  fallback: import("./types.js").PresentationAttachmentFallback[];
+  limitsProfile: string;
+  accessibility: "hidden";
+  resourceProfile: string;
+}
+
+export interface PresentationAttachmentBindingConfig {
+  profile: string;
+  contract: CapabilityContractIdentity;
+  implementation: {
+    module: string;
+    export: string;
+    integrity: string;
+    toolchain: {
+      id: string;
+      version: string;
+      buildDigest: string;
+    };
+  };
+}
+
+export interface PresentationConfig {
+  profiles: Record<string, PresentationAttachmentProfileConfig>;
+  limits: Record<string, PresentationAttachmentLimitsConfig>;
+  resources: Record<string, {
+    allowed: Array<"webgpu" | "webgl" | "offscreen-canvas" | "animation-frame">;
+  }>;
+  bindings: Record<string, PresentationAttachmentBindingConfig>;
+}
+
 export interface AgentProviderConfig {
   adapter: string;
   module?: string;
@@ -155,6 +201,7 @@ export interface MyelinConfig {
   };
   capabilities?: CapabilityConfig;
   integrations?: IntegrationConfig;
+  presentation?: PresentationConfig;
 }
 
 export function defineMyelinConfig(config: MyelinConfig): MyelinConfig {

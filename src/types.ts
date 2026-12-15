@@ -1,4 +1,4 @@
-export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6";
+export type LanguageVersion = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6" | "0.7";
 
 export interface SourceLocation {
   file: string;
@@ -182,6 +182,45 @@ export interface IntegrationDeclaration {
   nameSpan: SourceSpan;
   classSpan: SourceSpan;
   authoritySpan: SourceSpan;
+  span: SourceSpan;
+}
+
+export type PresentationAttachmentInput =
+  | "viewport"
+  | "pointer"
+  | "time"
+  | "visibility"
+  | "motion"
+  | "data-saving"
+  | "capability";
+
+export type PresentationAttachmentLifecycle =
+  | "initialize"
+  | "resize"
+  | "render"
+  | "pause"
+  | "resume"
+  | "destroy";
+
+export type PresentationAttachmentFallback = "webgpu" | "webgl" | "css";
+
+export interface PresentationAttachmentDeclaration {
+  name: string;
+  kind: "decorative-canvas";
+  region: string;
+  status?: string;
+  profile: string;
+  inputs: PresentationAttachmentInput[];
+  lifecycle: PresentationAttachmentLifecycle[];
+  fallback: PresentationAttachmentFallback[];
+  limitsProfile: string;
+  accessibility: "hidden";
+  resourceProfile: string;
+  nameSpan: SourceSpan;
+  regionSpan: SourceSpan;
+  profileSpan: SourceSpan;
+  limitsSpan: SourceSpan;
+  resourcesSpan: SourceSpan;
   span: SourceSpan;
 }
 
@@ -506,7 +545,7 @@ export interface DesignToken {
 
 export interface MyelinDocument {
   kind: "MyelinDocument";
-  version: 2 | 3 | 4 | 5 | 6;
+  version: 2 | 3 | 4 | 5 | 6 | 7;
   languageVersion: LanguageVersion;
   moduleKind: "app" | "module";
   name: string;
@@ -514,6 +553,7 @@ export interface MyelinDocument {
   sourceHash: string;
   imports: ImportDeclaration[];
   integrations: IntegrationDeclaration[];
+  presentationAttachments: PresentationAttachmentDeclaration[];
   capabilities: CapabilityDeclaration[];
   capabilityRequirements: CapabilityRequirement[];
   components: ComponentDeclaration[];

@@ -36,8 +36,9 @@ The candidate's complete semantic content is emitted at build time, remains
 readable with JavaScript disabled, and is retained only when the generated
 runtime validates its compiler-owned source/instance identities. It is not yet
 replacement-ready. Its motion slice is generated from closed reveal,
-interaction-transition, and motion lifecycle declarations; GPU attachment and
-stable screenshot thresholds remain deferred.
+interaction-transition, and motion lifecycle declarations. Its contour field
+is a 0.7 typed presentation attachment with an exact trusted worker binding and
+WebGPU → WebGL → CSS fallback. Stable screenshot thresholds remain deferred.
 
 ## Visual regression references
 

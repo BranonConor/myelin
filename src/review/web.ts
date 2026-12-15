@@ -168,6 +168,7 @@ const labels = {
   modules: "Modules / imports",
   "product-information": "Product information / status",
   integrations: "Integrations / authority",
+  "presentation-attachments": "Presentation attachments / isolated authority",
   "product-operations": "Product operations / outcomes",
   "product-rules": "Product rules / phase assertions",
   capabilities: "Capability contracts / requirements",

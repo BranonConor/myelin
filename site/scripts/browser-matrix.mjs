@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import { createReadStream } from "node:fs";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const output = path.join(root, "site/dist");
+const prefix = "/myelin/";
+const chrome = process.env.CHROME_BIN
+  ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
+const allViewports = [
+  [320, 740],
+  [375, 812],
+  [390, 844],
+  [768, 1024],
+  [1024, 768],
+  [1440, 1000],
+];
+const allModes = [
+  { id: "normal", query: "", reduced: false, javaScript: true },
+  { id: "webgl", query: "?myelin-presentation=webgl", reduced: false, javaScript: true },
+  { id: "reduced", query: "", reduced: true, javaScript: true },
+  { id: "css", query: "?myelin-presentation=css", reduced: false, javaScript: true },
+  { id: "no-js", query: "", reduced: false, javaScript: false },
+];
+const viewports = process.env.MYELIN_MATRIX_WIDTH
+  ? allViewports.filter(([width]) => width === Number(process.env.MYELIN_MATRIX_WIDTH))
+  : allViewports;
+const modes = process.env.MYELIN_MATRIX_MODE
+  ? allModes.filter(({ id }) => id === process.env.MYELIN_MATRIX_MODE)
+  : allModes;
+const routes = process.env.MYELIN_MATRIX_ROUTE === "compiled" ? ["myelin-compiled/"] : ["", "myelin-compiled/"];
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+    if (!pathname.startsWith(prefix)) return response.writeHead(404).end("Not found");
+    const relative = pathname.slice(prefix.length) || "index.html";
+    const candidate = path.resolve(output, relative);
+    if (candidate !== output && !candidate.startsWith(`${output}${path.sep}`)) return response.writeHead(403).end("Forbidden");
+    const info = await stat(candidate);
+    const file = info.isDirectory() ? path.join(candidate, "index.html") : candidate;
+    response.writeHead(200, {
+      "content-type": {
+        ".css": "text/css",
+        ".html": "text/html",
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".json": "application/json",
+        ".svg": "image/svg+xml",
+      }[path.extname(file)] ?? "application/octet-stream",
+      "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+    });
+    createReadStream(file).pipe(response);
+  } catch {
+    response.writeHead(404).end("Not found");
+  }
+});
+
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const address = server.address();
+assert(address && typeof address === "object");
+const origin = `http://127.0.0.1:${address.port}`;
+const profile = await mkdtemp(path.join(os.tmpdir(), "myelin-chrome-"));
+const browser = spawn(chrome, [
+  "--headless=new",
+  "--remote-debugging-port=0",
+  `--user-data-dir=${profile}`,
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-sync",
+  "--metrics-recording-only",
+  "--enable-webgl",
+  "--enable-unsafe-webgpu",
+  "--use-angle=swiftshader",
+  "about:blank",
+], { stdio: "ignore" });
+
+try {
+  const portFile = path.join(profile, "DevToolsActivePort");
+  let port;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    try {
+      port = Number((await readFile(portFile, "utf8")).split("\n")[0]);
+      break;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  assert(Number.isInteger(port), "Chrome DevTools port was not created");
+  const target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" }).then((response) => response.json());
+  const cdp = await connect(target.webSocketDebuggerUrl);
+  await cdp.send("Page.enable");
+  await cdp.send("Runtime.enable");
+
+  for (const route of routes) {
+    for (const [width, height] of viewports) {
+      for (const mode of modes) {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width,
+          height,
+          deviceScaleFactor: width <= 390 ? 3 : 2,
+          mobile: width <= 390,
+        });
+        await cdp.send("Emulation.setEmulatedMedia", {
+          media: "",
+          features: [{ name: "prefers-reduced-motion", value: mode.reduced ? "reduce" : "no-preference" }],
+        });
+        await cdp.send("Emulation.setScriptExecutionDisabled", { value: !mode.javaScript });
+        const loaded = cdp.event("Page.loadEventFired");
+        await cdp.send("Page.navigate", { url: `${origin}${prefix}${route}${mode.query}` });
+        await loaded;
+        if (mode.javaScript) {
+          await cdp.evaluate("new Promise((resolve) => setTimeout(resolve, 350))", true);
+        }
+        const result = await cdp.evaluate(`(() => {
+          const root = document.querySelector("[data-myelin-root]") || document.documentElement;
+          const canvas = document.querySelector("[data-myelin-attachment]");
+          return {
+            title: document.title,
+            main: Boolean(document.querySelector("main")),
+            overflow: document.documentElement.scrollWidth > innerWidth + 1,
+            overflowSize: document.documentElement.scrollWidth + "/" + document.body.scrollWidth + "/" + innerWidth,
+            canvasHidden: !canvas || (canvas.getAttribute("aria-hidden") === "true" && canvas.getAttribute("role") === "presentation"),
+            renderer: document.getElementById("rendererStatus")?.textContent ?? document.querySelector(".renderer-status")?.textContent ?? "",
+            webGpuAvailable: Boolean(navigator.gpu),
+            attachmentActive: root.classList.contains("myelin-attachment-active"),
+            fallbackReason: root.dataset.myelinPresentationFallback ?? "",
+            overflowElements: [...document.querySelectorAll("*")].flatMap((element) => {
+              const rect = element.getBoundingClientRect();
+              return rect.right > innerWidth + 1 || rect.left < -1
+                ? [String(element.id || element.className || element.tagName)
+                  + "(" + Math.round(rect.left) + ".." + Math.round(rect.right)
+                  + ";" + element.scrollWidth + "/" + element.clientWidth + ")"]
+                : [];
+            }).slice(0, 10),
+          };
+        })()`);
+        assert.match(result.title, /Myelin/);
+        assert.equal(result.main, true, `${route || "oracle"} ${width} ${mode.id} missing main`);
+        assert.equal(result.overflow, false, `${route || "oracle"} ${width} ${mode.id} overflow ${result.overflowSize}: ${result.overflowElements.join(", ")}`);
+        assert.equal(result.canvasHidden, true, `${route || "oracle"} ${width} ${mode.id} exposed decorative canvas`);
+        if (route && (mode.id === "css" || mode.id === "reduced" || mode.id === "no-js")) {
+          assert.equal(result.attachmentActive, false, `${width} ${mode.id} activated GPU`);
+        }
+        if (mode.id === "webgl") {
+          assert.doesNotMatch(result.renderer, /WebGPU/iu, `${route || "oracle"} ${width} ignored forced WebGL`);
+          if (route) {
+            assert.ok(
+              result.attachmentActive
+                ? result.renderer === "WebGL contour field (attachment-reported)"
+                : result.renderer === "Static contour system" || result.renderer === "CSS contour field",
+              `${width} forced WebGL produced misleading status: ${result.renderer} (${result.fallbackReason})`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  await cdp.send("Emulation.setScriptExecutionDisabled", { value: false });
+  const loaded = cdp.event("Page.loadEventFired");
+  await cdp.send("Page.navigate", { url: `${origin}${prefix}myelin-compiled/?myelin-presentation=webgl` });
+  await loaded;
+  await cdp.evaluate("new Promise((resolve) => setTimeout(resolve, 600))", true);
+  await cdp.evaluate("dispatchEvent(new PointerEvent('pointermove', { clientX: 120, clientY: 240 })); dispatchEvent(new Event('resize'));");
+  const beforeHide = await cdp.evaluate(`({
+    renderer: document.getElementById("rendererStatus")?.textContent ?? "",
+    canvas: Boolean(document.querySelector("[data-myelin-attachment]"))
+  })`);
+  assert.ok(["WebGL contour field (attachment-reported)", "CSS contour field", "Static contour system"].includes(beforeHide.renderer));
+  await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'));");
+  const afterHide = await cdp.evaluate("Boolean(document.querySelector('[data-myelin-attachment]'))");
+  assert.equal(afterHide, false, "pagehide did not release the attachment surface");
+  cdp.close();
+  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases plus pointer/resize/pagehide.`);
+} finally {
+  browser.kill("SIGTERM");
+  await new Promise((resolve) => browser.once("exit", resolve));
+  await rm(profile, { recursive: true, force: true });
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+async function connect(url) {
+  const socket = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, { once: true });
+    socket.addEventListener("error", reject, { once: true });
+  });
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Map();
+  socket.addEventListener("message", (event) => {
+    const message = JSON.parse(String(event.data));
+    if (message.id) {
+      const request = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) request?.reject(new Error(message.error.message));
+      else request?.resolve(message.result);
+      return;
+    }
+    const queue = listeners.get(message.method);
+    const listener = queue?.shift();
+    listener?.(message.params);
+  });
+  return {
+    send(method, params = {}) {
+      const requestId = ++id;
+      socket.send(JSON.stringify({ id: requestId, method, params }));
+      return new Promise((resolve, reject) => pending.set(requestId, { resolve, reject }));
+    },
+    event(method) {
+      return new Promise((resolve) => {
+        const queue = listeners.get(method) ?? [];
+        queue.push(resolve);
+        listeners.set(method, queue);
+      });
+    },
+    async evaluate(expression, awaitPromise = false) {
+      const result = await this.send("Runtime.evaluate", {
+        expression,
+        awaitPromise,
+        returnByValue: true,
+      });
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+      return result.result.value;
+    },
+    close() {
+      socket.close();
+    },
+  };
+}

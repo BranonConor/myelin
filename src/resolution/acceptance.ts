@@ -190,7 +190,7 @@ export async function acceptResolutionV2(
     const generated = generateTarget(program, target, manifest);
     const files = bindGeneratedManifest(generated, buildInput, inputDigest, materializationDigest);
     validateGeneratedFiles(files);
-    if (project.entry.languageVersion === "0.6") validateGeneratedTrace(project, files);
+    if (project.entry.languageVersion === "0.6" || project.entry.languageVersion === "0.7") validateGeneratedTrace(project, files);
     const inventory = createOutputInventory(files);
     const outputDigest = resolutionDigest("output", inventory);
     const preview = createPreview(buildInput, inputDigest, outputDigest);
@@ -295,7 +295,7 @@ export async function acceptResolutionV2(
           currentMaterializationDigest,
         );
         validateGeneratedFiles(currentFiles);
-        if (currentProject.entry.languageVersion === "0.6") validateGeneratedTrace(currentProject, currentFiles);
+        if (currentProject.entry.languageVersion === "0.6" || currentProject.entry.languageVersion === "0.7") validateGeneratedTrace(currentProject, currentFiles);
         if (currentMaterializationDigest !== target.materializationDigest
           || canonicalJson(createOutputInventory(currentFiles)) !== canonicalJson(target.inventory)) {
           throw new ArtifactError("/outputs", "Generated output changed during generation.", "MYL2206");

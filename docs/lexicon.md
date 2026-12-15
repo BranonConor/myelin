@@ -1,5 +1,17 @@
 # Myelin syntax lexicon
 
+## Presentation
+
+- **presentation** — top-level 0.7 block for bounded specialized visuals.
+- **attachment** — nominal compiler-owned visual surface contract.
+- **profile** — trusted exact contract profile; never an implementation hook.
+- **region** — Myelin semantic element identity that owns placement.
+- **inputs** — closed snapshots: viewport, pointer, time, visibility, motion,
+  data-saving, and capability.
+- **lifecycle** — initialize, resize, render, pause, resume, destroy.
+- **fallback** — deterministic renderer chain ending in CSS.
+- **limits / resources** — nominal trusted budget and authority profiles.
+
 This is a non-normative lookup reference for syntax implemented by the current parser, validator, resolver contract, and vanilla backend. The [normative language specification](specification.md) controls semantics. Anything marked **planned** is not accepted or enforced today.
 
 For ordinary product work, begin with language version 0.6 `information`,

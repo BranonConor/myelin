@@ -1,5 +1,12 @@
 # Authoring tooling
 
+Myelin 0.7 tooling highlights and completes the closed `presentation` and
+`attachment` vocabulary. Source maps include attachment contracts and spans;
+semantic review shows the source request beside the trusted profile, exact
+contract and implementation integrity, toolchain identity, typed inputs,
+lifecycle, limits, fallback, resources, accessibility, and effective
+authority.
+
 Myelin's first authoring layer consists of a deterministic formatter, a language server, and a development-installable VS Code extension. These tools consume the same parser, checker, formatter, and shared construct metadata as the CLI.
 
 ## Formatter
