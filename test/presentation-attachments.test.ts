@@ -12,6 +12,7 @@ import {
   renderPresentationAttachmentRuntime,
 } from "../src/presentation-attachments.js";
 import { loadProject } from "../src/project.js";
+import { loadSemanticReview } from "../src/review/model.js";
 import type { MyelinConfig, PresentationAttachmentBindingConfig } from "../src/config.js";
 
 const source = `app "Attachment"
@@ -110,15 +111,24 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.deepEqual(prepared.manifest?.entries[0]?.contract.fallback, ["webgpu", "webgl", "css"]);
     assert.ok(prepared.files.some((file) => file.path === "myelin-attachment-worker.js"
       && file.content.includes("dedicated") === false
-      && file.content.includes("self.fetch = undefined")
-      && file.content.includes("self.WebTransport = undefined")
+      && file.content.includes('hardenChain("fetch")') === false
+      && file.content.includes('"fetch", "XMLHttpRequest"')
+      && file.content.includes("safeDefine(object, name")
+      && file.content.includes('subtleDigest("SHA-256"')
+      && file.content.includes("event.stopImmediatePropagation()")
       && file.content.includes("messageCount > (limits?.maxMessagesPerSecond ?? 240)")));
     assert.ok(prepared.files.some((file) => file.path.startsWith("attachments/")));
+    const publicManifest = JSON.parse(prepared.files.find((file) => file.path === "myelin.attachments.json")!.content);
+    assert.equal(publicManifest.entries[0].implementation.runtimeSource, undefined);
+    assert.equal(typeof prepared.manifest?.entries[0]?.implementation.runtimeSource, "string");
     const runtime = renderPresentationAttachmentRuntime(prepared.manifest);
     assert.match(runtime, /runtime\.pending\.get\(message\.sequence\)/u);
     assert.match(runtime, /maxMessagesPerSecond/u);
     assert.match(runtime, /render-timeout/u);
     assert.match(runtime, /allowedKeys/u);
+    assert.match(runtime, /source: entry\.implementation\.runtimeSource/u);
+    assert.match(runtime, /integrity: entry\.implementation\.integrity/u);
+    assert.match(runtime, /attachment-reported/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -176,6 +186,24 @@ test("rejects stale bytes, profile broadening, and ambient worker APIs", async (
     prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
     assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
 
+    const prototypeRecovery = `export const value = globalThis["f" + "etch"];\n`;
+    binding.implementation.integrity = `sha256-${createHash("sha256").update(prototypeRecovery).digest("base64")}`;
+    await writeFile(path.join(root, "renderer.mjs"), prototypeRecovery);
+    prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
+    assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
+
+    const constructorRecovery = `export const value = (() => {}).constructor("return this")();\n`;
+    binding.implementation.integrity = `sha256-${createHash("sha256").update(constructorRecovery).digest("base64")}`;
+    await writeFile(path.join(root, "renderer.mjs"), constructorRecovery);
+    prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
+    assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
+
+    const commentObfuscatedImport = `export const value = import/*comment*/([location.origin, "/mutable-helper.mjs"].join(""));\n`;
+    binding.implementation.integrity = `sha256-${createHash("sha256").update(commentObfuscatedImport).digest("base64")}`;
+    await writeFile(path.join(root, "renderer.mjs"), commentObfuscatedImport);
+    prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
+    assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
+
     config.presentation!.profiles.contour.inputs = ["viewport"];
     prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
     assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7012"));
@@ -199,6 +227,39 @@ test("trusted config rejects implementation traversal", async () => {
       && error.diagnostics.some((diagnostic) => String(diagnostic.message).includes("project-relative module")));
   } finally {
     await rm(root, { recursive: true, force: true });
+    await rm(built.root, { recursive: true, force: true });
+  }
+});
+
+test("semantic review performs exact attachment preflight and includes runtime evidence", async () => {
+  const built = await fixture();
+  const configFile = path.join(built.root, "myelin.config.json");
+  try {
+    await writeFile(configFile, JSON.stringify(built.config));
+    const review = await loadSemanticReview({
+      baseSource: path.join(built.root, "app.myl"),
+      proposedSource: path.join(built.root, "app.myl"),
+      baseConfig: configFile,
+      proposedConfig: configFile,
+      projectRoot: built.root,
+    });
+    assert.equal(review.proposed.preview.status, "ready");
+    assert.ok(review.proposed.previewFiles["myelin.attachments.json"]);
+    assert.ok(review.proposed.previewFiles["myelin-attachment-worker.js"]);
+    assert.ok(Object.keys(review.proposed.previewFiles).some((file) => file.startsWith("attachments/")));
+
+    built.config.presentation!.bindings.field.implementation.integrity = `sha256-${Buffer.alloc(32).toString("base64")}`;
+    await writeFile(configFile, JSON.stringify(built.config));
+    const stale = await loadSemanticReview({
+      baseSource: path.join(built.root, "app.myl"),
+      proposedSource: path.join(built.root, "app.myl"),
+      baseConfig: configFile,
+      proposedConfig: configFile,
+      projectRoot: built.root,
+    });
+    assert.equal(stale.proposed.preview.status, "invalid");
+    assert.ok(stale.proposed.diagnostics.some((diagnostic) => diagnostic.code === "MYL7013"));
+  } finally {
     await rm(built.root, { recursive: true, force: true });
   }
 });

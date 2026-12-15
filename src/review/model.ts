@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MyelinConfig, VanillaTargetConfig } from "../config.js";
+import { errorDiagnostic } from "../diagnostics.js";
 import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
 import { loadConfig } from "../config-loader.js";
@@ -33,6 +34,10 @@ import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 import { inspectResolution } from "../resolution/inspect.js";
 import { validateTraceEquivalence } from "../trace-equivalence.js";
 import type { ResolutionAuthorization } from "../resolution/trust.js";
+import {
+  preparePresentationAttachments,
+  type PreparedPresentationAttachments,
+} from "../presentation-attachments.js";
 
 export type ReviewCategory =
   | "modules"
@@ -256,6 +261,7 @@ export interface ReviewTextInputs {
     project?: MyelinProject;
     sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
+    presentationPreflight?: PreparedPresentationAttachments;
   };
   proposed: {
     source: string;
@@ -267,6 +273,7 @@ export interface ReviewTextInputs {
     project?: MyelinProject;
     sources?: ReadonlyMap<string, string>;
     resolutionAuthorization?: ResolutionAuthorization;
+    presentationPreflight?: PreparedPresentationAttachments;
   };
 }
 
@@ -371,13 +378,21 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       modulePath,
       await readFile(path.resolve(root, modulePath), "utf8"),
     ] as const)));
-    return { project, sources };
+    return { project, sources, root };
   };
   const [baseInspection, proposedInspection, baseLoaded, proposedLoaded] = await Promise.all([
     inspectSide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
     inspectSide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
     projectFor(inputs.baseSource, baseConfig, inputs.baseConfig),
     projectFor(inputs.proposedSource, proposedConfig, inputs.proposedConfig),
+  ]);
+  const [basePresentation, proposedPresentation] = await Promise.all([
+    baseConfig && baseLoaded.project.entry.languageVersion === "0.7"
+      ? preparePresentationAttachments(baseLoaded.project, baseConfig, reviewTarget, baseLoaded.root, inputs.baseConfig ?? "myelin.config")
+      : undefined,
+    proposedConfig && proposedLoaded.project.entry.languageVersion === "0.7"
+      ? preparePresentationAttachments(proposedLoaded.project, proposedConfig, reviewTarget, proposedLoaded.root, inputs.proposedConfig ?? "myelin.config")
+      : undefined,
   ]);
   return createSemanticReview({
     base: {
@@ -390,6 +405,7 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       project: baseLoaded.project,
       sources: baseLoaded.sources,
       resolutionAuthorization: baseInspection?.authorization ?? undefined,
+      presentationPreflight: basePresentation,
     },
     proposed: {
       source: proposedSource,
@@ -401,9 +417,18 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       project: proposedLoaded.project,
       sources: proposedLoaded.sources,
       resolutionAuthorization: proposedInspection?.authorization ?? undefined,
+      presentationPreflight: proposedPresentation,
     },
   });
 }
+
+const reviewTarget: VanillaTargetConfig = {
+  id: "review",
+  type: "vanilla",
+  outDir: ".",
+  styling: "inline",
+  script: "module",
+};
 
 export function createSemanticReview(inputs: ReviewTextInputs): SemanticReview {
   const base = createSide("Base", inputs.base);
@@ -514,13 +539,6 @@ function createSide(
       previewFiles: {},
     };
   }
-  const reviewTarget: VanillaTargetConfig = {
-    id: "review",
-    type: "vanilla",
-    outDir: ".",
-    styling: "inline",
-    script: "module",
-  };
   const config = input.config ?? {
     languageVersion,
     entries: [portableSourceName(input.sourceFile)],
@@ -539,6 +557,9 @@ function createSide(
   const integrationPreflight = languageVersion === "0.6" || languageVersion === "0.7"
     ? validateIntegrationBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
+  const missingPresentationPreflight = languageVersion === "0.7"
+    && project.entry.presentationAttachments.length > 0
+    && !input.presentationPreflight;
   const diagnostics = [
     ...parsed.diagnostics,
     ...(input.project?.diagnostics ?? []),
@@ -546,6 +567,14 @@ function createSide(
     ...projectDiagnostics,
     ...capabilityPreflight.diagnostics,
     ...integrationPreflight.diagnostics,
+    ...(input.presentationPreflight?.diagnostics ?? []),
+    ...(missingPresentationPreflight
+      ? [errorDiagnostic(
+          "MYL7022",
+          "Presentation attachment review requires exact implementation-byte preflight; preview is withheld.",
+          project.entry.presentationAttachments[0]?.span,
+        )]
+      : []),
   ];
   const capabilityManifest = languageVersion === "0.6" || languageVersion === "0.7"
     ? mergeCapabilityManifests(
@@ -580,7 +609,15 @@ function createSide(
     lock,
     languageVersion === "0.6" || languageVersion === "0.7" ? lowered.project : input.project,
   );
-  const files = new VanillaBackend().generate(program, reviewTarget, capabilityManifest);
+  const files = [
+    ...new VanillaBackend().generate(
+      program,
+      reviewTarget,
+      capabilityManifest,
+      input.presentationPreflight?.manifest,
+    ),
+    ...(input.presentationPreflight?.files ?? []),
+  ];
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;

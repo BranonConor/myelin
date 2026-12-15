@@ -71,7 +71,8 @@ Current language versions include typed values and actions, components and
 modules, structured asynchronous effects, product information and statuses,
 integration declarations, bounded product operations, and executable product
 rules. Opt-in 0.7 also includes typed bounded presentation attachments whose
-implementation bytes and worker authority are trusted project inputs. The
+implementation bytes and declared worker boundary are trusted project inputs.
+They are CSP-contained hardened JavaScript workers, not a general sandbox. The
 local reviewer compares complete project semantics where supported
 and runs separate sandboxed base/proposed previews. Three 0.6 dogfood
 applications, project-aware tooling, agent-authoring fixtures, and the

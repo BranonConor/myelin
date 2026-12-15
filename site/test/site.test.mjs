@@ -289,6 +289,9 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.summary.replacementReady, false);
   assert.equal(inventory.orderedGaps.length, 1);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
+  assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
+  assert.match(candidateHtml, /connect-src 'none'/);
+  assert.match(candidateHtml, /script-src 'self' blob:/);
   assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
   assert.match(candidateHtml, /<main [^>]*id="main"/);
   assert.match(candidateHtml, /<section [^>]*id="hero"/);

@@ -22,6 +22,7 @@ import { createVanillaPrerender, prerenderProfile } from "./vanilla-prerender.js
 import type { GeneratedFile, TargetBackend } from "./types.js";
 import { refuseV2 } from "../resolution/artifact.js";
 import {
+  publicPresentationAttachmentManifest,
   renderPresentationAttachmentCss,
   renderPresentationAttachmentRuntime,
   type PresentationAttachmentManifest,
@@ -77,12 +78,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     const css = renderCss(program, tokens, presentationManifest);
     const js = renderScript(program, initialState, capabilityManifest, prerender, presentationManifest);
     const inline = config.styling === "inline";
+    const csp = createContentSecurityPolicy(capabilityManifest, presentationManifest, inline);
     const html = [
       "<!doctype html>",
       '<html lang="en">',
       "<head>",
       '  <meta charset="utf-8">',
       '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+      `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp.value)}">`,
       `  <title>${escapeHtml(program.document.name)}</title>`,
       inline ? `  <style>\n${indent(css, 4)}\n  </style>` : '  <link rel="stylesheet" href="./styles.css">',
       "</head>",
@@ -114,7 +117,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
               protocol: "myelin-presentation/1",
               isolation: presentationManifest.isolation,
               ownership: "compiler-owned-surface-inputs-lifecycle-fallback-cleanup",
-              implementationAuthority: "drawing-only-dedicated-worker",
+              implementationAuthority: "csp-contained-hardened-worker-with-attachment-reported-renderer",
               manifestDigest: presentationManifest.digest,
             },
           } : {}),
@@ -192,7 +195,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           target: config.id,
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           capabilityManifest: capabilityManifest ?? null,
-          presentationAttachmentManifest: presentationManifest ?? null,
+          presentationAttachmentManifest: publicPresentationAttachmentManifest(presentationManifest) ?? null,
           semantics: {
             ...semantics,
             ...(prerender ? {
@@ -240,34 +243,55 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           })),
         }, null, 2)}\n`,
       });
+    }
+    if (capabilityManifest || presentationManifest) {
       files.push({
         path: "myelin.csp.json",
         content: `${JSON.stringify({
           version: 1,
-          authority: "defense-in-depth-only",
-          directives: {
-            "default-src": ["'self'"],
-            "script-src": ["'self'"],
-            "worker-src": ["'self'"],
-            "style-src": inline ? ["'self'", "'unsafe-inline'"] : ["'self'"],
-            "connect-src": ["'self'", ...capabilityManifest.connectivity.connectSrc],
-            "form-action": ["'self'", ...new Set(capabilityManifest.capabilities.flatMap((entry) =>
-              entry.contract.effectClass === "authentication" || entry.contract.effectClass === "payments"
-                ? [
-                    ...(entry.permissions.effective.redirectOrigin ?? []),
-                    ...(entry.permissions.effective.origin ?? []),
-                  ].filter((value): value is string => typeof value === "string")
-                : []).sort())],
-            "object-src": ["'none'"],
-            "base-uri": ["'none'"],
-          },
-          capabilityManifestDigest: capabilityManifest.digest,
+          authority: "enforced-by-generated-meta-policy",
+          directives: csp.directives,
+          capabilityManifestDigest: capabilityManifest?.digest ?? null,
+          presentationAttachmentManifestDigest: presentationManifest?.digest ?? null,
         }, null, 2)}\n`,
       });
     }
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
   }
+}
+
+function createContentSecurityPolicy(
+  capabilityManifest: CapabilityManifest | undefined,
+  presentationManifest: PresentationAttachmentManifest | undefined,
+  inlineStyles: boolean,
+): { directives: Record<string, string[]>; value: string } {
+  const formAction = capabilityManifest
+    ? ["'self'", ...new Set(capabilityManifest.capabilities.flatMap((entry) =>
+        entry.contract.effectClass === "authentication" || entry.contract.effectClass === "payments"
+          ? [
+              ...(entry.permissions.effective.redirectOrigin ?? []),
+              ...(entry.permissions.effective.origin ?? []),
+            ].filter((value): value is string => typeof value === "string")
+          : []).sort())]
+    : ["'self'"];
+  const connectivity = capabilityManifest && capabilityManifest.capabilities.length > 0
+    ? ["'self'", ...capabilityManifest.connectivity.connectSrc]
+    : [];
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
+    "worker-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
+    "style-src": inlineStyles ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+    "connect-src": connectivity.length > 0 ? connectivity : ["'none'"],
+    "form-action": formAction,
+    "object-src": ["'none'"],
+    "base-uri": ["'none'"],
+  };
+  return {
+    directives,
+    value: Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`).join("; "),
+  };
 }
 
 export function generateAcceptedVanilla(

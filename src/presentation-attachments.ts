@@ -42,6 +42,7 @@ export interface PresentationAttachmentManifestEntry {
     integrity: string;
     toolchain: PresentationAttachmentBindingConfig["implementation"]["toolchain"];
     emittedModule: string;
+    runtimeSource?: string;
   };
 }
 
@@ -58,6 +59,25 @@ export interface PreparedPresentationAttachments {
   diagnostics: Diagnostic[];
   manifest?: PresentationAttachmentManifest;
   files: GeneratedFile[];
+}
+
+export function publicPresentationAttachmentManifest(
+  manifest?: PresentationAttachmentManifest,
+): PresentationAttachmentManifest | undefined {
+  if (!manifest) return undefined;
+  return {
+    ...manifest,
+    entries: manifest.entries.map((entry) => ({
+      ...entry,
+      implementation: {
+        module: entry.implementation.module,
+        export: entry.implementation.export,
+        integrity: entry.implementation.integrity,
+        toolchain: entry.implementation.toolchain,
+        emittedModule: entry.implementation.emittedModule,
+      },
+    })),
+  };
 }
 
 export function presentationAttachmentToolchainIdentity(): PresentationAttachmentBindingConfig["implementation"]["toolchain"] {
@@ -91,6 +111,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
   return `
 (() => {
   const manifest = ${JSON.stringify(manifest)};
+  const workerSource = ${JSON.stringify(renderAttachmentWorker())};
   const runtimes = new Map();
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
   const safeStatus = (id, value) => {
@@ -110,7 +131,12 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     runtime.canvas?.remove();
     runtime.observer?.disconnect();
     runtime.resizeObserver?.disconnect();
-    document.querySelector("[data-myelin-root]")?.classList.remove("myelin-attachment-active");
+    runtime.cleanupListeners?.();
+    runtime.pending?.clear();
+    runtimes.delete(entry.name);
+    const root = document.querySelector("[data-myelin-root]");
+    root?.classList.remove("myelin-attachment-active");
+    if (root?.dataset) root.dataset.myelinPresentationFallback = reason;
     safeStatus(entry.status, reason === "css" ? "CSS contour field" : "Static contour system");
     document.dispatchEvent(new CustomEvent("myelin:presentation-fallback", { detail: { attachment: entry.name, renderer: "css", reason } }));
   };
@@ -154,8 +180,17 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     root.prepend(canvas);
     runtime.canvas = canvas;
     const offscreen = canvas.transferControlToOffscreen();
-    const baseUrl = String(document.baseURI ?? "").replace(/[^/]*$/u, "");
-    const worker = new Worker(baseUrl + "myelin-attachment-worker.js", { type: "module", name: "myelin:" + entry.name });
+    const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+    let worker;
+    try {
+      worker = new Worker(workerUrl, {
+        type: "module",
+        name: "myelin:" + entry.name,
+        credentials: "omit",
+      });
+    } finally {
+      URL.revokeObjectURL(workerUrl);
+    }
     runtime.worker = worker;
     const mobile = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 720;
     const maxDpr = mobile ? entry.limits.maxDprMobile : entry.limits.maxDprDesktop;
@@ -172,7 +207,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const send = (type, detail = {}, transfer = []) => {
       if (runtime.failed) return;
       const message = { protocol: "myelin-presentation/1", attachmentId: runtime.id, sequence: ++runtime.sequence, type, ...detail };
-      const bytes = JSON.stringify({ ...message, canvas: undefined }).length;
+      const bytes = JSON.stringify({ ...message, canvas: undefined, source: undefined }).length;
       if (!withinBudget(runtime.outboundRate, bytes) || runtime.pending.size >= 16) return fallback(entry, runtime, "protocol");
       runtime.pending.set(message.sequence, type);
       worker.postMessage(message, transfer);
@@ -252,16 +287,20 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       if (message.type === "ready") {
         if (!chain.includes(message.renderer) || message.renderer === "css") return fallback(entry, runtime, "protocol");
         root.classList.add("myelin-attachment-active");
-        safeStatus(entry.status, message.renderer === "webgpu" ? "WebGPU contour field" : "WebGL contour field");
+        safeStatus(entry.status, message.renderer === "webgpu"
+          ? "WebGPU contour field (attachment-reported)"
+          : "WebGL contour field (attachment-reported)");
         resize();
         start();
       }
     });
     worker.addEventListener("error", () => fallback(entry, runtime, "worker-crash"));
+    worker.addEventListener("messageerror", () => fallback(entry, runtime, "protocol"));
     runtime.initializationTimeout = setTimeout(() => fallback(entry, runtime, "initialization-timeout"), entry.limits.initializationTimeoutMs);
     send("initialize", {
       canvas: offscreen,
-      module: baseUrl + entry.implementation.emittedModule,
+      source: entry.implementation.runtimeSource,
+      integrity: entry.implementation.integrity,
       exportName: entry.implementation.export,
       fallback: chain.filter((value) => value !== "css"),
       resources: entry.resources,
@@ -275,6 +314,11 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     globalThis.addEventListener?.("pointermove", pointer, { passive: true });
     globalThis.addEventListener?.("resize", resize, { passive: true });
     document.addEventListener("visibilitychange", visibility);
+    runtime.cleanupListeners = () => {
+      globalThis.removeEventListener?.("pointermove", pointer);
+      globalThis.removeEventListener?.("resize", resize);
+      document.removeEventListener("visibilitychange", visibility);
+    };
     runtime.observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([record]) => {
       runtime.visible = Boolean(record?.isIntersecting);
       runtime.visible ? start() : stop();
@@ -287,9 +331,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       clearTimeout(runtime.renderTimeout);
       worker.terminate();
       runtime.observer?.disconnect();
-      globalThis.removeEventListener?.("pointermove", pointer);
-      globalThis.removeEventListener?.("resize", resize);
-      document.removeEventListener("visibilitychange", visibility);
+      runtime.cleanupListeners?.();
       canvas.remove();
     };
   };
@@ -305,7 +347,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
 const requiredLifecycle = ["initialize", "resize", "render", "pause", "resume", "destroy"];
 const allowedInputs = new Set(["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"]);
 const allowedFallback = new Set(["webgpu", "webgl", "css"]);
-const forbiddenImplementationSource = /\b(?:document|window|localStorage|sessionStorage|indexedDB|caches|cookieStore|fetch|XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|RTCPeerConnection|EventSource|BroadcastChannel|Worker|SharedWorker|importScripts|postMessage|onmessage)\b|\bnavigator\s*\.\s*(?:storage|locks|serviceWorker|clipboard)\b|(?:\bimport\s*\(|\bimport\s+[^;]*\bfrom\b|\bexport\s+[^;]*\bfrom\b)|(?:https?:|data:|blob:)/u;
+const forbiddenImplementationSource = /\b(?:document|window|globalThis|self|localStorage|sessionStorage|indexedDB|caches|cookieStore|fetch|XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|RTCPeerConnection|EventSource|BroadcastChannel|Worker|SharedWorker|importScripts|postMessage|onmessage|eval|Function|Proxy|Reflect|constructor|__proto__|import)\b|\bObject\s*\.\s*(?:getPrototypeOf|setPrototypeOf|defineProperty|defineProperties)\b|\bnavigator\s*\.\s*(?:storage|locks|serviceWorker|clipboard)\b|(?:\bexport\b[^;]*\bfrom\b)|(?:https?:|data:|blob:)/u;
 
 export function presentationAttachmentDigest(
   modulePath: string,
@@ -416,6 +458,7 @@ export async function preparePresentationAttachments(
         integrity: binding.implementation.integrity,
         toolchain: binding.implementation.toolchain,
         emittedModule,
+        runtimeSource: loaded.source,
       },
     });
   }
@@ -425,16 +468,35 @@ export async function preparePresentationAttachments(
   }
   const ordered = sortProjectDiagnostics(diagnostics);
   if (ordered.some((diagnostic) => diagnostic.severity === "error")) return { diagnostics: ordered, files: [] };
+  const publicEntries = entries.map((entry) => publicPresentationAttachmentManifest({
+    version: 1,
+    target: { id: target.id, type: target.type },
+    projectGraphDigest: project.graph.hash,
+    isolation: "dedicated-module-worker-offscreen-canvas",
+    entries: [entry],
+    digest: "",
+  })!.entries[0]!);
   const base = {
     version: 1 as const,
     target: { id: target.id, type: target.type },
     projectGraphDigest: project.graph.hash,
     isolation: "dedicated-module-worker-offscreen-canvas" as const,
-    entries: entries.sort((left, right) => left.name.localeCompare(right.name)),
+    entries: publicEntries.sort((left, right) => left.name.localeCompare(right.name)),
   };
-  const manifest = { ...base, digest: hashValue(base) };
+  const publicManifest = { ...base, digest: hashValue(base) };
+  const sourceByName = new Map(entries.map((entry) => [entry.name, entry.implementation.runtimeSource]));
+  const manifest: PresentationAttachmentManifest = {
+    ...publicManifest,
+    entries: publicManifest.entries.map((entry) => ({
+      ...entry,
+      implementation: {
+        ...entry.implementation,
+        runtimeSource: sourceByName.get(entry.name),
+      },
+    })),
+  };
   files.push(
-    { path: "myelin.attachments.json", content: `${JSON.stringify(manifest, null, 2)}\n` },
+    { path: "myelin.attachments.json", content: `${JSON.stringify(publicManifest, null, 2)}\n` },
     { path: "myelin-attachment-worker.js", content: renderAttachmentWorker() },
   );
   return { diagnostics: ordered, manifest, files };
@@ -510,19 +572,76 @@ async function loadImplementation(
     return undefined;
   }
   const source = await readFile(resolved, "utf8");
+  if (Buffer.byteLength(source, "utf8") > 262_144) {
+    diagnostics.push(errorDiagnostic("MYL7021", `Attachment implementation for \`${declaration.name}\` exceeds the 256 KiB compiler ceiling.`, declaration.span));
+    return undefined;
+  }
   const digest = createHash("sha256").update(source).digest();
   const integrity = `sha256-${digest.toString("base64")}`;
   if (integrity !== binding.implementation.integrity) {
     diagnostics.push(errorDiagnostic("MYL7013", `Attachment implementation bytes for \`${declaration.name}\` are stale or substituted; expected ${binding.implementation.integrity}.`, declaration.span));
     return undefined;
   }
-  if (forbiddenImplementationSource.test(source)) {
+  const normalizedSource = stripJavaScriptComments(source);
+  if (!normalizedSource || forbiddenImplementationSource.test(normalizedSource)) {
     diagnostics.push(errorDiagnostic(
       "MYL7019",
       `Attachment implementation \`${declaration.name}\` requests ambient globals, messaging, imports, or URLs outside the isolated drawing contract.`,
       declaration.span,
     ));
     return undefined;
+  }
+
+  function stripJavaScriptComments(source: string): string | undefined {
+    let result = "";
+    let quote = "";
+    for (let index = 0; index < source.length; index += 1) {
+      const character = source[index]!;
+      const next = source[index + 1];
+      if (quote) {
+        result += character;
+        if (character === "\\") {
+          if (next !== undefined) result += source[++index]!;
+        } else if (character === quote) {
+          quote = "";
+        }
+        continue;
+      }
+      if (character === '"' || character === "'") {
+        quote = character;
+        result += character;
+        continue;
+      }
+      if (character === "/" && next === "/") {
+        result += "  ";
+        index += 2;
+        while (index < source.length && source[index] !== "\n") {
+          result += " ";
+          index += 1;
+        }
+        if (index < source.length) result += "\n";
+        continue;
+      }
+      if (character === "/" && next === "*") {
+        result += "  ";
+        index += 2;
+        let closed = false;
+        while (index < source.length) {
+          if (source[index] === "*" && source[index + 1] === "/") {
+            result += "  ";
+            index += 1;
+            closed = true;
+            break;
+          }
+          result += source[index] === "\n" ? "\n" : " ";
+          index += 1;
+        }
+        if (!closed) return undefined;
+        continue;
+      }
+      result += character;
+    }
+    return quote ? undefined : result;
   }
   return { source, digestHex: digest.toString("hex") };
 }
@@ -540,42 +659,67 @@ function safeArtifactName(value: string): string {
 }
 
 function renderAttachmentWorker(): string {
-  return `let attachmentId;
+  return `const workerGlobal = self;
+const sendMessage = workerGlobal.postMessage.bind(workerGlobal);
+const closeWorker = workerGlobal.close.bind(workerGlobal);
+const addWorkerListener = workerGlobal.addEventListener.bind(workerGlobal);
+const now = Date.now.bind(Date);
+const stringify = JSON.stringify.bind(JSON);
+const subtleDigest = workerGlobal.crypto.subtle.digest.bind(workerGlobal.crypto.subtle);
+const createObjectURL = URL.createObjectURL.bind(URL);
+const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+const BlobConstructor = Blob;
+const TextEncoderConstructor = TextEncoder;
+const safeDefine = Object.defineProperty.bind(Object);
+const safeGetPrototypeOf = Object.getPrototypeOf.bind(Object);
+const safeKeys = Object.keys.bind(Object);
+const safeSet = Set;
+const safeError = Error;
+let hardeningFailure = "";
+const hardenProperty = (object, name) => {
+  if (!object) return;
+  try {
+    safeDefine(object, name, { value: undefined, writable: false, configurable: false });
+  } catch {
+    if (object[name] !== undefined && !hardeningFailure) hardeningFailure = name;
+  }
+};
+const hardenChain = (name) => {
+  let object = workerGlobal;
+  while (object) {
+    if (name in object) hardenProperty(object, name);
+    object = safeGetPrototypeOf(object);
+  }
+};
+const blockedGlobals = [
+  "fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "WebTransport", "RTCPeerConnection",
+  "EventSource", "BroadcastChannel", "Worker", "SharedWorker", "indexedDB", "caches", "cookieStore",
+  "importScripts", "postMessage", "onmessage", "removeEventListener",
+];
+let attachmentId;
 let host;
 let lastSequence = -1;
 let limits;
-let rateStarted = Date.now();
+let rateStarted = now();
 let messageCount = 0;
-const allowedTypes = new Set(["initialize", "resize", "render", "pause", "resume", "destroy"]);
-const reply = (type, sequence, detail = {}) => postMessage({ protocol: "myelin-presentation/1", attachmentId, type, sequence, ...detail });
-self.fetch = undefined;
-self.XMLHttpRequest = undefined;
-self.WebSocket = undefined;
-self.WebSocketStream = undefined;
-self.WebTransport = undefined;
-self.RTCPeerConnection = undefined;
-self.EventSource = undefined;
-self.BroadcastChannel = undefined;
-self.Worker = undefined;
-self.SharedWorker = undefined;
-self.indexedDB = undefined;
-self.caches = undefined;
-self.cookieStore = undefined;
-self.importScripts = undefined;
-try { Object.defineProperty(navigator, "storage", { value: undefined }); } catch {}
-try { Object.defineProperty(navigator, "locks", { value: undefined }); } catch {}
-try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch {}
-try { Object.defineProperty(navigator, "clipboard", { value: undefined }); } catch {}
-self.onmessage = async (event) => {
+const allowedTypes = new safeSet(["initialize", "resize", "render", "pause", "resume", "destroy"]);
+const reply = (type, sequence, detail = {}) => sendMessage({ protocol: "myelin-presentation/1", attachmentId, type, sequence, ...detail });
+const base64 = (bytes) => {
+  let value = "";
+  for (const byte of bytes) value += String.fromCharCode(byte);
+  return btoa(value);
+};
+addWorkerListener("message", async (event) => {
+  event.stopImmediatePropagation();
   const message = event.data;
-  const now = Date.now();
-  if (now - rateStarted >= 1000) {
-    rateStarted = now;
+  const timestamp = now();
+  if (timestamp - rateStarted >= 1000) {
+    rateStarted = timestamp;
     messageCount = 0;
   }
   messageCount += 1;
   let bytes;
-  try { bytes = JSON.stringify({ ...message, canvas: undefined }).length; } catch { return; }
+  try { bytes = stringify({ ...message, canvas: undefined, source: undefined }).length; } catch { return; }
   if (messageCount > (limits?.maxMessagesPerSecond ?? 240) || bytes > (limits?.maxMessageBytes ?? 16384)) return;
   if (!message || message.protocol !== "myelin-presentation/1" || typeof message.attachmentId !== "string"
     || !Number.isSafeInteger(message.sequence) || message.sequence <= lastSequence || !allowedTypes.has(message.type)) return;
@@ -585,8 +729,29 @@ self.onmessage = async (event) => {
   try {
     if (message.type === "initialize") {
       if (host) throw new Error("already-initialized");
+      for (const name of blockedGlobals) hardenChain(name);
+      for (const name of ["storage", "locks", "serviceWorker", "clipboard"]) {
+        let object = workerGlobal.navigator;
+        while (object) {
+          if (name in object) hardenProperty(object, name);
+          object = safeGetPrototypeOf(object);
+        }
+      }
+      if (hardeningFailure) throw new safeError("worker-hardening-" + hardeningFailure);
       limits = message.limits;
-      const implementation = await import(message.module);
+      if (typeof message.source !== "string" || message.source.length > 262144
+        || typeof message.integrity !== "string" || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(message.integrity)) {
+        throw new safeError("invalid-module-identity");
+      }
+      const digest = new Uint8Array(await subtleDigest("SHA-256", new TextEncoderConstructor().encode(message.source)));
+      if ("sha256-" + base64(digest) !== message.integrity) throw new safeError("module-integrity-failure");
+      const moduleUrl = createObjectURL(new BlobConstructor([message.source], { type: "text/javascript" }));
+      let implementation;
+      try {
+        implementation = await import(moduleUrl);
+      } finally {
+        revokeObjectURL(moduleUrl);
+      }
       const factory = implementation[message.exportName];
       if (typeof factory !== "function") throw new Error("missing-factory");
       host = await factory({
@@ -611,7 +776,7 @@ self.onmessage = async (event) => {
       await host.destroy();
       host = undefined;
       reply("destroyed", message.sequence);
-      close();
+      closeWorker();
       return;
     }
     reply("ack", message.sequence);
@@ -620,6 +785,6 @@ self.onmessage = async (event) => {
     host = undefined;
     reply("failure", message.sequence, { code: String(error?.message ?? "attachment-failure").slice(0, 80).replace(/[^a-z0-9_-]/gi, "-") });
   }
-};
+}, { capture: true });
 `;
 }

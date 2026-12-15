@@ -65,7 +65,7 @@
       "id": "renderer-build",
       "items": [
         { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete build-time semantic page with all tab panels and selectable code visible without JavaScript", "status": "exact" },
-        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with worker isolation, exact module identity, WebGPU → WebGL → CSS fallback, bounded typed inputs, visibility pause, and cleanup", "status": "exact" },
+        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with CSP-contained hardened worker, runtime digest verification, attachment-reported WebGPU → WebGL → CSS fallback, bounded typed inputs, visibility pause, and cleanup", "status": "exact" },
         { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
         { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "complete compiler-owned semantic prerender with source/instance ownership and fail-closed hydration validation", "status": "exact" },

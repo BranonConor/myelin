@@ -9,6 +9,12 @@ and toolchain ID/version/build digest. Implementation paths are project
 relative, traversal and symlink root escape are rejected, and review exposes a
 redacted public module identity rather than the private path.
 
+The compiler embeds the verified implementation source in the generated
+runtime, verifies the full SHA-256 digest again before worker import, and uses a
+blob worker so the generated document CSP applies to worker execution. The
+separately emitted content-addressed module remains auditable output, not the
+runtime trust root.
+
 Profiles must exactly equal the authored kind, typed inputs, lifecycle,
 fallback, limits name, hidden accessibility, and resource name. Limits are
 subject to compiler hard ceilings (8,294,400 pixels, DPR 2, desktop 60 fps,

@@ -39,23 +39,31 @@ Profile, limits, and resource names are nominal requests for trusted setup.
 Myelin owns and creates the canvas, placement, dimensions, accessibility
 attributes, typed snapshots, frame scheduling, visibility and region pause,
 fallback selection, timeout, protocol validation, cleanup, review evidence,
-CSP description, and resource ceilings. The implementation owns only drawing
-into the transferred `OffscreenCanvas` through `myelin-presentation/1`.
+an enforced generated CSP, and resource ceilings. The implementation receives
+the transferred `OffscreenCanvas` and the closed attachment inputs through
+`myelin-presentation/1`; it does not receive ordinary DOM ownership.
 
-The implementation runs in a dedicated module worker. The worker bootstrap
-removes direct fetch, XHR, WebSocket, EventSource, IndexedDB, Cache Storage, and
-`importScripts` globals before loading the exact implementation module. Build
-preflight rejects imports, URLs, messaging APIs, DOM/storage/network globals,
+The implementation runs in a dedicated module worker with omitted script
+credentials. The compiler embeds the reviewed implementation bytes in the
+generated runtime, and the bootstrap verifies their complete SHA-256 digest
+before importing a blob module. Before import, the bootstrap captures its
+protocol primitives and installs non-configurable masks across the worker and
+navigator prototype chains for direct network, storage, messaging, nested
+worker, and dynamic-code APIs. Build preflight also rejects imports, URLs,
+messaging APIs, DOM/storage/network globals, dynamic code and prototype access,
 path traversal, root escape, symlink escape, stale bytes, profile mismatch,
-unknown resources, and ambient configured bindings.
+unknown resources, oversized modules, and ambient configured bindings.
 
-This is the strongest practical browser boundary in this slice, not a general
-JavaScript sandbox. A compromised same-origin module may still exploit browser
-or JavaScript engine behavior, use computational denial of service before the
-host timeout can terminate it, or reach future worker globals not covered by
-the current denylist. Exact byte review, a dedicated worker, CSP, hard budgets,
-timeouts, protocol validation, and deterministic CSS fallback are therefore
-all required together.
+This is not a general JavaScript sandbox. The generated document enforces CSP
+with `connect-src 'none'` when no typed capability requires connectivity, and
+the browser matrix exercises the same policy. JavaScript computation, timers,
+cryptography, and the requested GPU APIs remain available; a compromised
+reviewed module can consume CPU or GPU until the host timeout terminates the
+worker, exploit a browser defect, or attempt to use a future worker API that is
+not yet hardened. It may also lie about which renderer its own factory chose,
+so renderer status is explicitly attachment-reported rather than independent
+proof. Exact bytes, hardening, CSP, budgets, timeouts, protocol validation, and
+deterministic CSS fallback are required together.
 
 ## Trusted binding and identity
 
@@ -83,9 +91,10 @@ strictly increasing sequence. Cross-attachment messages, stale sequences,
 oversized messages, invalid renderer claims, worker crash/hang, and render
 timeout terminate the worker and reveal the existing CSS fallback.
 
-The compiler reports the renderer returned by the worker only when it is a
-permitted member of the requested chain. CSS remains visible until WebGPU or
-WebGL initialization is acknowledged, preventing success-shaped GPU status.
+The compiler labels the renderer returned by the worker as attachment-reported
+and accepts it only when it is a permitted member of the requested chain. CSS
+remains visible until initialization is acknowledged, preventing a premature
+GPU status from hiding the fallback; the acknowledgment does not prove pixels.
 Reduced motion without the declared user override, save-data, low-capability
 devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
 
