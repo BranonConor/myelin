@@ -155,27 +155,23 @@ test("logo layers have exactly equal visible thickness", async () => {
 
 test("renderer lifecycle releases GPU and observers", async () => {
   const main = await readFile(path.join(root, "site/src/main.js"), "utf8");
-  const webgl = await readFile(path.join(root, "site/src/render/webgl.js"), "utf8");
-  const webgpu = await readFile(path.join(root, "site/src/render/webgpu.js"), "utf8");
+  const renderer = await readFile(path.join(root, "site/compiled/presentation/contour.mjs"), "utf8");
   assert.match(main, /visibilitychange/);
   assert.match(main, /pagehide/);
   assert.match(main, /observer\.disconnect/);
   assert.match(main, /renderer\?\.destroy/);
   assert.doesNotMatch(main, /heroObserver/);
-  assert.match(webgl, /deleteProgram/);
-  assert.match(webgpu, /device\.destroy/);
+  assert.match(renderer, /deleteProgram/);
+  assert.match(renderer, /device\.destroy/);
 });
 
 test("animated contour field keeps visible organic motion", async () => {
-  const webgl = await readFile(path.join(root, "site/src/render/webgl.js"), "utf8");
-  const webgpu = await readFile(path.join(root, "site/src/render/webgpu.js"), "utf8");
+  const renderer = await readFile(path.join(root, "site/compiled/presentation/contour.mjs"), "utf8");
   const css = await readFile(path.join(root, "site/src/styles.css"), "utf8");
   const main = await readFile(path.join(root, "site/src/main.js"), "utf8");
-  for (const shader of [webgl, webgpu]) {
-    assert.match(shader, /time \* \.55/);
-    assert.match(shader, /time \* \.14/);
-    assert.match(shader, /q\.x - q\.y|p\.x - p\.y/);
-  }
+  assert.match(renderer, /time \* \.55/);
+  assert.match(renderer, /time \* \.14/);
+  assert.match(renderer, /q\.x - q\.y|p\.x - p\.y/);
   assert.match(css, /@keyframes contour-drift/);
   assert.match(css, /animation: contour-drift 4\.8s/);
   assert.match(css, /\.gpu-active \.contour-fallback \{ opacity: 0; animation: none; \}/);
@@ -284,20 +280,26 @@ test("compiled candidate is built under an enforced no-read policy for handcraft
 
 test("compiled candidate inventory is complete and honestly blocks replacement", async () => {
   const inventory = JSON.parse(await readFile(path.join(root, "site/parity/inventory.json"), "utf8"));
-  assert.deepEqual(inventory.viewports, [320, 375, 768, 1024, 1440]);
+  assert.deepEqual(inventory.viewports, [320, 375, 390, 768, 1024, 1440]);
   const items = inventory.categories.flatMap(({ items }) => items);
   assert.equal(items.length, inventory.summary.total);
   for (const status of ["exact", "substantial", "gap"]) {
     assert.equal(items.filter((item) => item.status === status).length, inventory.summary[status]);
   }
   assert.equal(inventory.summary.replacementReady, false);
-  assert.equal(inventory.orderedGaps.length, 2);
+  assert.equal(inventory.orderedGaps.length, 1);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
   assert.match(candidateHtml, /<main [^>]*id="main"/);
   assert.match(candidateHtml, /<section [^>]*id="hero"/);
   assert.match(candidateHtml, /<footer [^>]*id="siteFooter"/);
   assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "exact"));
+  assert.ok(items.some(({ id, status }) => id === "webgpu-webgl" && status === "exact"));
+  const attachments = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.attachments.json"), "utf8"));
+  assert.equal(attachments.isolation, "dedicated-module-worker-offscreen-canvas");
+  assert.deepEqual(attachments.entries[0].contract.fallback, ["webgpu", "webgl", "css"]);
+  assert.equal(attachments.entries[0].contract.accessibility, "hidden");
+  assert.match(attachments.entries[0].implementation.integrity, /^sha256-/);
   const sourceMap = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8"));
   const mappedSources = new Set();
   const collect = (nodes) => {

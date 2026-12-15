@@ -97,6 +97,12 @@ When a lock hash does not match the parsed source, it is labeled stale.
   profile and exact DOM source/instance attributes. Preview startup validates
   those identities and initial state before behavior attaches; divergence is
   shown as a hydration failure rather than silently rebuilding a different DOM.
+- Language version 0.7 source-map schema 8 additionally records every typed
+  presentation attachment contract. Review shows the source request, trusted
+  profile and binding, exact contract and implementation integrity, toolchain
+  build identity, typed inputs, lifecycle, limits, fallback, resources,
+  accessibility, and effective worker authority without exposing private
+  implementation paths.
 
 For language version 0.6, review compares product information/status,
 integrations and exact authority, operations/outcomes/concurrency/retry/timeout,

@@ -21,6 +21,11 @@ import { renderComponentRuntime } from "./vanilla-component-runtime.js";
 import { createVanillaPrerender, prerenderProfile } from "./vanilla-prerender.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
 import { refuseV2 } from "../resolution/artifact.js";
+import {
+  renderPresentationAttachmentCss,
+  renderPresentationAttachmentRuntime,
+  type PresentationAttachmentManifest,
+} from "../presentation-attachments.js";
 
 const defaultTokens: Record<string, Literal> = {
   "color.background": "#f7f7f8",
@@ -55,6 +60,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     program: ResolvedMyelin,
     config: VanillaTargetConfig,
     capabilityManifest?: CapabilityManifest,
+    presentationManifest?: PresentationAttachmentManifest,
     acceptance?: typeof resolutionV2Acceptance,
   ): GeneratedFile[] {
     if (acceptance !== resolutionV2Acceptance
@@ -62,14 +68,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
         || (program.resolution && "artifactVersion" in program.resolution))) refuseV2("generation");
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
-    const prerender = program.document.languageVersion === "0.6"
+    const prerender = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? createVanillaPrerender(program, initialState)
       : undefined;
     const initialBody = prerender?.staticHtml ?? (program.document.languageVersion === "0.1"
       ? renderNodes(program.document.structure, createBuildEnvironment(program, initialState))
       : "");
-    const css = renderCss(program, tokens);
-    const js = renderScript(program, initialState, capabilityManifest, prerender);
+    const css = renderCss(program, tokens, presentationManifest);
+    const js = renderScript(program, initialState, capabilityManifest, prerender, presentationManifest);
     const inline = config.styling === "inline";
     const html = [
       "<!doctype html>",
@@ -87,7 +93,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       "</html>",
       "",
     ].join("\n");
-    const semantics = program.document.languageVersion === "0.4" || program.document.languageVersion === "0.6"
+    const semantics = program.document.languageVersion === "0.4" || program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? {
           languageVersion: program.document.languageVersion,
           components: "keyed-runtime",
@@ -103,6 +109,15 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
             traces: "metadata-only",
             mockScheduling: "logical-turn-fifo",
           },
+          ...(presentationManifest ? {
+            presentationAttachments: {
+              protocol: "myelin-presentation/1",
+              isolation: presentationManifest.isolation,
+              ownership: "compiler-owned-surface-inputs-lifecycle-fallback-cleanup",
+              implementationAuthority: "drawing-only-dedicated-worker",
+              manifestDigest: presentationManifest.digest,
+            },
+          } : {}),
           browserCapabilities: {
             form: "native-validation-collection-errors-and-focus",
             navigation: "typed-routes-history-focus-and-owner-cancellation",
@@ -162,9 +177,11 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
           outputSchema: prerender
-            ? { vanilla: 2, prerender: prerender.profile, sourceMap: 7 }
+            ? { vanilla: 2, prerender: prerender.profile, sourceMap: program.document.languageVersion === "0.7" ? 8 : 7 }
             : { vanilla: 1 },
-          semanticSupport: program.document.languageVersion === "0.6"
+          semanticSupport: program.document.languageVersion === "0.7"
+            ? "product-operations-and-typed-presentation-attachments"
+            : program.document.languageVersion === "0.6"
             ? "product-operations-over-core-browser-capability-adapters"
             : program.document.languageVersion === "0.4"
             ? "core-browser-capability-adapters"
@@ -175,6 +192,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           target: config.id,
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           capabilityManifest: capabilityManifest ?? null,
+          presentationAttachmentManifest: presentationManifest ?? null,
           semantics: {
             ...semantics,
             ...(prerender ? {
@@ -194,7 +212,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                 },
               } : {}),
             } : {}),
-            accessibility: ["0.3", "0.4", "0.6"].includes(program.document.languageVersion)
+            accessibility: ["0.3", "0.4", "0.6", "0.7"].includes(program.document.languageVersion)
               ? componentAccessibility(program)
               : program.document.accessibility
               ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
@@ -230,6 +248,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           directives: {
             "default-src": ["'self'"],
             "script-src": ["'self'"],
+            "worker-src": ["'self'"],
             "style-src": inline ? ["'self'", "'unsafe-inline'"] : ["'self'"],
             "connect-src": ["'self'", ...capabilityManifest.connectivity.connectSrc],
             "form-action": ["'self'", ...new Set(capabilityManifest.capabilities.flatMap((entry) =>
@@ -256,7 +275,7 @@ export function generateAcceptedVanilla(
   config: VanillaTargetConfig,
   capabilityManifest?: CapabilityManifest,
 ): GeneratedFile[] {
-  return new VanillaBackend().generate(program, config, capabilityManifest, resolutionV2Acceptance);
+  return new VanillaBackend().generate(program, config, capabilityManifest, undefined, resolutionV2Acceptance);
 }
 
 function componentAccessibility(program: ResolvedMyelin): object | null {
@@ -363,7 +382,11 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
   }
 }
 
-function renderCss(program: ResolvedMyelin, tokens: Record<string, Literal>): string {
+function renderCss(
+  program: ResolvedMyelin,
+  tokens: Record<string, Literal>,
+  presentationManifest?: PresentationAttachmentManifest,
+): string {
   const customProperties = Object.entries(tokens)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([name, value]) => `  --myelin-${name.replaceAll(".", "-")}: ${String(value)};`)
@@ -394,6 +417,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--myelin-colo
 .myelin-field input { padding: 0.65rem; border: 1px solid color-mix(in srgb, var(--myelin-color-text) 30%, transparent); }
 
 ${renderEditorialCss()}
+${renderPresentationAttachmentCss(presentationManifest)}
 
 ${responsive}
 `;
@@ -403,7 +427,7 @@ function renderEditorialCss(): string {
   return `
 html { width: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; color-scheme: dark; }
 body { width: 100%; max-width: 100%; overflow-x: hidden; }
-[data-myelin-root] { position: relative; isolation: isolate; --editorial-line: color-mix(in srgb, var(--myelin-color-text) 16%, transparent); --editorial-muted: color-mix(in srgb, var(--myelin-color-text) 62%, transparent); --editorial-page: min(91vw, 94rem); }
+[data-myelin-root] { position: relative; isolation: isolate; --editorial-line: color-mix(in srgb, var(--myelin-color-text) 16%, transparent); --editorial-muted: color-mix(in srgb, var(--myelin-color-text) 62%, transparent); --editorial-page: min(91vw, 94rem, 100%); }
 [data-myelin-root]::before { position: fixed; z-index: -1; inset: 0; pointer-events: none; opacity: .42; background: repeating-radial-gradient(ellipse at 70% 22%, transparent 0 12px, color-mix(in srgb, var(--myelin-color-text) 10%, transparent) 12px 24px), radial-gradient(circle at 70% 22%, color-mix(in srgb, var(--myelin-color-text) 9%, transparent), transparent 36%); transform-origin: 70% 22%; animation: myelin-contour-drift 4.8s ease-in-out infinite; content: ""; }
 @keyframes myelin-contour-drift {
   0%, 100% { background-position: 0 0, 0 0; transform: scale(1.04, 1.1) translate3d(-3%, 2%, 0); }
@@ -437,6 +461,7 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="margin-note"] { align-self: end; padding-left: 1.2rem; border-left: 1px solid var(--myelin-color-text); color: var(--editorial-muted); }
 [data-role="workflow"] { width: var(--editorial-page); margin: auto; padding: 0 0 clamp(6rem,12vw,12rem); list-style: none; }
 [data-role="workflow-item"] { display: grid; min-height: 10rem; align-items: center; border-top: 1px solid var(--editorial-line); grid-template-columns: minmax(7rem,.45fr) 2fr .7fr; gap: clamp(2rem,5vw,6rem); }
+[data-role="section-grid"] > *, [data-role="section-heading"] > *, [data-role="workflow-item"] > *, [data-role="editorial-split"] > *, [data-role="site-footer"] > * { min-width: 0; overflow-wrap: anywhere; }
 [data-role="workflow-item"] h3 { margin: 0; font-size: clamp(1.8rem,3.2vw,3.7rem); font-weight: 500; letter-spacing: -.04em; }
 [data-role="editorial-split"] { display: grid; width: var(--editorial-page); margin: auto; padding: clamp(6rem,12vw,12rem) 0; border-top: 1px solid var(--editorial-line); grid-template-columns: 1fr 1.25fr; align-items: center; gap: clamp(3rem,7vw,8rem); }
 [data-role="legend"] { display: flex; margin: 2rem 0; flex-wrap: wrap; gap: 1.4rem; color: var(--editorial-muted); font-size: .75rem; }
@@ -509,9 +534,11 @@ function renderScript(
   initialState: Record<string, RuntimeValue>,
   capabilityManifest?: CapabilityManifest,
   prerender?: ReturnType<typeof createVanillaPrerender>,
+  presentationManifest?: PresentationAttachmentManifest,
 ): string {
-  if (["0.3", "0.4", "0.6"].includes(program.document.languageVersion)) {
-    return renderComponentRuntime(program, initialState, capabilityManifest, prerender);
+  if (["0.3", "0.4", "0.6", "0.7"].includes(program.document.languageVersion)) {
+    return `${renderComponentRuntime(program, initialState, capabilityManifest, prerender)}
+${renderPresentationAttachmentRuntime(presentationManifest)}`;
   }
   const runtimeProgram = {
     languageVersion: program.document.languageVersion,
@@ -775,9 +802,9 @@ function portableSourceName(file: string): string {
 }
 
 function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
-  if (["0.3", "0.4", "0.5", "0.6"].includes(program.document.languageVersion) && program.project) {
+  if (["0.3", "0.4", "0.5", "0.6", "0.7"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
-    const mapped = program.document.languageVersion === "0.6"
+    const mapped = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? {
           ...sourceMap,
           version: 7,

@@ -797,7 +797,7 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4" || config.languageVersion === "0.6"
+  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4" || config.languageVersion === "0.6" || config.languageVersion === "0.7"
     ? await readProject(file, cwd, config.languageVersion)
     : undefined;
   const document = project?.entry ?? await readDocument(file, config.languageVersion);

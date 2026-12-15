@@ -64,6 +64,7 @@
     "site:preview": "node scripts/serve-static.mjs site/dist 4175",
     "site:test": "node --test site/test/*.test.mjs",
     "site:check": "npm run site:test && npm run site:build",
+    "site:browser-matrix": "npm run site:build && node site/scripts/browser-matrix.mjs",
     "serve": "node scripts/serve-static.mjs",
     "test": "node --import tsx --test test/*.test.ts test/**/*.test.ts",
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",

@@ -1,5 +1,21 @@
 # Target and agent configuration
 
+## Trusted presentation bindings (0.7)
+
+`presentation` is trusted declarative setup with four closed maps: `profiles`,
+`limits`, `resources`, and `bindings`. A binding pins the source contract
+module/name/digest, nominal profile, implementation module/export/SRI digest,
+and toolchain ID/version/build digest. Implementation paths are project
+relative, traversal and symlink root escape are rejected, and review exposes a
+redacted public module identity rather than the private path.
+
+Profiles must exactly equal the authored kind, typed inputs, lifecycle,
+fallback, limits name, hidden accessibility, and resource name. Limits are
+subject to compiler hard ceilings (8,294,400 pixels, DPR 2, desktop 60 fps,
+mobile 30 fps, finite initialization/render timeouts, 240 messages/sec, and
+16 KiB messages). Configured bindings not requested by source are rejected as
+ambient authority.
+
 > **Current configuration reference.** Normative language, determinism, and
 > target-adapter requirements are defined by the
 > [language specification](specification.md) and

@@ -89,6 +89,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   validateDuplicates(document, diagnostics);
   validateInformation(document, languageVersion, diagnostics);
   validateIntegrations(document, languageVersion, diagnostics);
+  validatePresentationAttachments(document, languageVersion, diagnostics);
   validateCompositionVersion(document, languageVersion, diagnostics);
   validateCapabilityLanguage(document, languageVersion, diagnostics);
   for (const declaration of document.state) {
@@ -96,15 +97,32 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     names.set(declaration.name, declaration.valueType);
   }
 
+  function validatePresentationAttachments(
+    document: MyelinDocument,
+    languageVersion: LanguageVersion,
+    diagnostics: Diagnostic[],
+  ): void {
+    if (document.presentationAttachments.length > 0 && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic("MYL3018", "Presentation attachments require languageVersion 0.7.", document.presentationAttachments[0]!.span));
+      return;
+    }
+    const names = new Set<string>();
+    for (const attachment of document.presentationAttachments) {
+      if (names.has(attachment.name)) diagnostics.push(errorDiagnostic("MYL7010", `Duplicate presentation attachment \`${attachment.name}\`.`, attachment.nameSpan));
+      names.add(attachment.name);
+    }
+  }
+
   function validateIntegrations(
     document: MyelinDocument,
     languageVersion: LanguageVersion,
     diagnostics: Diagnostic[],
   ): void {
-    if (document.integrations.length > 0 && languageVersion !== "0.6") {
+    if (document.integrations.length > 0 && languageVersion !== "0.6" && languageVersion !== "0.7") {
       diagnostics.push(errorDiagnostic("MYL3018", "Integration declarations require languageVersion 0.6.", document.integrations[0]!.span));
       return;
     }
+
     const names = new Set<string>();
     for (const integration of document.integrations) {
       if (names.has(integration.name)) {
@@ -169,7 +187,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     visitNodes(document.structure, (node) => {
       if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
     });
-    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6") {
+    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7") {
       if (document.moduleKind === "module") {
         diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
       }
@@ -213,7 +231,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
         diagnostics.push(errorDiagnostic("MYL2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
       }
     }
-    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6") {
+    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
     const role = element.properties.find((property) => property.name === "role");
@@ -236,6 +254,16 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   });
   for (const component of document.components) {
     visitStructure(component.structure, (element) => validateExperienceElement(element, languageVersion, diagnostics));
+  }
+  for (const attachment of document.presentationAttachments) {
+    if (!elementIds.has(attachment.region)) {
+      diagnostics.push(errorDiagnostic("MYL7008", `Presentation attachment \`${attachment.name}\` owns unknown region \`${attachment.region}\`.`, attachment.regionSpan));
+    }
+    if (attachment.status) {
+      const status = elementIds.get(attachment.status);
+      if (!status) diagnostics.push(errorDiagnostic("MYL7009", `Presentation attachment \`${attachment.name}\` references unknown status element \`${attachment.status}\`.`, attachment.span));
+      else if (status.kind !== "text") diagnostics.push(errorDiagnostic("MYL7009", `Presentation attachment status \`${attachment.status}\` must be a text element.`, status.span));
+    }
   }
   validateMotionOwnership(document, diagnostics);
   visitStructure(document.structure, (element) => {
@@ -298,7 +326,7 @@ function validateCapabilityLanguage(
   const phaseInvariant = [...document.invariants, ...document.components.flatMap((component) => component.invariants)]
     .find((invariant) => invariant.phase);
   if (
-    languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6"
+    languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7"
     && (contracts.length || requirements.length || awaits.length || phaseInvariant
       || hasCapabilitySupplies(document.structure)
       || document.components.some((component) => hasCapabilitySupplies(component.structure)))
@@ -310,7 +338,7 @@ function validateCapabilityLanguage(
     ));
     return;
   }
-  if (languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6") return;
+  if (languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7") return;
 
   const contractNames = new Set<string>();
   for (const contract of contracts) {
@@ -660,7 +688,7 @@ function validateInformation(
     ...document.information,
     ...document.components.flatMap((component) => component.information),
   ];
-  if (languageVersion !== "0.6") {
+  if (languageVersion !== "0.6" && languageVersion !== "0.7") {
     if (declarations.length) diagnostics.push(errorDiagnostic(
       "MYL3018",
       "Information categories and closed status metadata require languageVersion 0.6.",
@@ -875,7 +903,7 @@ function validateExperienceElement(
   if (motionControl && (element.kind !== "button" || motionControl.value !== true)) {
     diagnostics.push(errorDiagnostic("MYL2028", `Element \`${element.id}\` must be a button with \`motionControl true\`.`, motionControl.span));
   }
-  if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6") {
+  if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6" && languageVersion !== "0.7") {
     diagnostics.push(errorDiagnostic("MYL3018", "Reveal, interaction-transition, and motion lifecycle policies require languageVersion 0.6.", (reveal ?? transition ?? motion ?? motionControl)!.span));
   }
 }

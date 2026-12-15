@@ -14,8 +14,8 @@ import { createSourceGraphV2 } from "./resolution/identity.js";
 import { resolutionDigest } from "./resolution/canonical.js";
 
 export interface ProjectSourceMap {
-  version: 3 | 4 | 5 | 6 | 7;
-  languageVersion: "0.3" | "0.4" | "0.5" | "0.6";
+  version: 3 | 4 | 5 | 6 | 7 | 8;
+  languageVersion: "0.3" | "0.4" | "0.5" | "0.6" | "0.7";
   project: ProjectSourceIdentity;
   resolution?: { artifactVersion: 2; sourceGraphProfile: "myelin-source-graph/2"; sourceGraphDigest: string };
   modules: ProjectSourceMapModule[];
@@ -58,6 +58,20 @@ export interface ProjectSourceMapModule {
       inputSpan: SourceSpan;
       resultSpan: SourceSpan;
       failures: Array<{ name: string; retryable: boolean; span: SourceSpan }>;
+    }>;
+    presentationAttachments: Array<{
+      name: string;
+      kind: string;
+      region: string;
+      status?: string;
+      profile: string;
+      inputs: string[];
+      lifecycle: string[];
+      fallback: string[];
+      limitsProfile: string;
+      accessibility: string;
+      resourceProfile: string;
+      span: SourceSpan;
     }>;
   }>;
   information: Array<{
@@ -174,8 +188,8 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
   const identity = project.entry.project;
   if (!identity) throw new Error("Project source identity is unavailable.");
   return {
-    version: project.entry.languageVersion === "0.6" ? 6 : project.entry.languageVersion === "0.5" ? 5 : project.entry.languageVersion === "0.4" ? 4 : 3,
-    languageVersion: project.entry.languageVersion === "0.6" ? "0.6" : project.entry.languageVersion === "0.5" ? "0.5" : project.entry.languageVersion === "0.4" ? "0.4" : "0.3",
+    version: project.entry.languageVersion === "0.7" ? 8 : project.entry.languageVersion === "0.6" ? 6 : project.entry.languageVersion === "0.5" ? 5 : project.entry.languageVersion === "0.4" ? 4 : 3,
+    languageVersion: project.entry.languageVersion === "0.7" ? "0.7" : project.entry.languageVersion === "0.6" ? "0.6" : project.entry.languageVersion === "0.5" ? "0.5" : project.entry.languageVersion === "0.4" ? "0.4" : "0.3",
     project: identity,
     ...(project.entry.languageVersion === "0.5" ? {
       resolution: {
@@ -231,6 +245,20 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
             inputSpan: operation.inputSpan,
             resultSpan: operation.resultSpan,
             failures: operation.failures.map(({ name, retryable, span }) => ({ name, retryable, span })),
+          })),
+          presentationAttachments: document.presentationAttachments.map((attachment) => ({
+            name: attachment.name,
+            kind: attachment.kind,
+            region: attachment.region,
+            ...(attachment.status ? { status: attachment.status } : {}),
+            profile: attachment.profile,
+            inputs: attachment.inputs,
+            lifecycle: attachment.lifecycle,
+            fallback: attachment.fallback,
+            limitsProfile: attachment.limitsProfile,
+            accessibility: attachment.accessibility,
+            resourceProfile: attachment.resourceProfile,
+            span: attachment.span,
           })),
         })),
         information: mapInformation(document.information),

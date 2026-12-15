@@ -1,5 +1,5 @@
 {
-  "languageVersion": "0.6",
+  "languageVersion": "0.7",
   "entries": ["app.myl"],
   "targets": [
     {
@@ -13,5 +13,56 @@
   "resolution": {
     "provider": { "adapter": "mock" },
     "harness": { "mode": "cli" }
+  },
+  "presentation": {
+    "profiles": {
+      "contourField": {
+        "kind": "decorative-canvas",
+        "inputs": ["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"],
+        "lifecycle": ["initialize", "resize", "render", "pause", "resume", "destroy"],
+        "fallback": ["webgpu", "webgl", "css"],
+        "limitsProfile": "contourFieldBudget",
+        "accessibility": "hidden",
+        "resourceProfile": "decorativeGpu"
+      }
+    },
+    "limits": {
+      "contourFieldBudget": {
+        "maxCssPixels": 5000000,
+        "maxDprDesktop": 1.8,
+        "maxDprMobile": 1.35,
+        "maxFpsDesktop": 60,
+        "maxFpsMobile": 30,
+        "initializationTimeoutMs": 3000,
+        "renderTimeoutMs": 500,
+        "maxMessagesPerSecond": 120,
+        "maxMessageBytes": 4096
+      }
+    },
+    "resources": {
+      "decorativeGpu": {
+        "allowed": ["webgpu", "webgl", "offscreen-canvas", "animation-frame"]
+      }
+    },
+    "bindings": {
+      "signalField": {
+        "profile": "contourField",
+        "contract": {
+          "module": "app.myl",
+          "name": "signalField",
+          "digest": "943a24e37e3bd5c8a28ee8d9292b1869300c89c40a84948ed93370ab3406e107"
+        },
+        "implementation": {
+          "module": "presentation/contour.mjs",
+          "export": "createContourAttachment",
+          "integrity": "sha256-5w3fOLTbvqKAdS80yj1YAbiLApE/ObHV4Nx1pmF+VVI=",
+          "toolchain": {
+            "id": "myelin-vanilla-presentation-worker",
+            "version": "1",
+            "buildDigest": "sha256:5d66f2fc84faa258af111df689b6c499820fc2dd4a101af3693bffbac013f708"
+          }
+        }
+      }
+    }
   }
 }

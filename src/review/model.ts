@@ -38,6 +38,7 @@ export type ReviewCategory =
   | "modules"
   | "product-information"
   | "integrations"
+  | "presentation-attachments"
   | "product-operations"
   | "product-rules"
   | "capabilities"
@@ -157,6 +158,21 @@ export interface ConfigReview {
     implementation: string;
     credentialSource: string;
     operations: string[];
+  }>;
+  presentationAttachments: Array<{
+    name: string;
+    contract: string;
+    digest: string;
+    profile: string;
+    implementation: string;
+    implementationIntegrity: string;
+    toolchain: string;
+    inputs: string[];
+    lifecycle: string[];
+    fallback: string[];
+    limits: Record<string, number>;
+    resources: string[];
+    accessibility: string;
   }>;
 }
 
@@ -298,6 +314,7 @@ const categories: ReviewCategory[] = [
   "modules",
   "product-information",
   "integrations",
+  "presentation-attachments",
   "product-operations",
   "product-rules",
   "capabilities",
@@ -510,16 +527,16 @@ function createSide(
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
   };
   const project = input.project ?? singleDocumentReviewProject(document);
-  const projectDiagnostics = languageVersion === "0.6"
+  const projectDiagnostics = languageVersion === "0.6" || languageVersion === "0.7"
     ? [
         ...validateProject(project).diagnostics,
         ...validateProductOperations(project),
       ]
     : [];
-  const capabilityPreflight = languageVersion === "0.6"
+  const capabilityPreflight = languageVersion === "0.6" || languageVersion === "0.7"
     ? validateCapabilityBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
-  const integrationPreflight = languageVersion === "0.6"
+  const integrationPreflight = languageVersion === "0.6" || languageVersion === "0.7"
     ? validateIntegrationBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
   const diagnostics = [
@@ -530,14 +547,14 @@ function createSide(
     ...capabilityPreflight.diagnostics,
     ...integrationPreflight.diagnostics,
   ];
-  const capabilityManifest = languageVersion === "0.6"
+  const capabilityManifest = languageVersion === "0.6" || languageVersion === "0.7"
     ? mergeCapabilityManifests(
         project,
         reviewTarget,
         [capabilityPreflight.manifest, integrationPreflight.manifest],
       )
     : undefined;
-  const lowered = languageVersion === "0.6" ? lowerProductProject(project, config) : { project, diagnostics: [] };
+  const lowered = languageVersion === "0.6" || languageVersion === "0.7" ? lowerProductProject(project, config) : { project, diagnostics: [] };
   diagnostics.push(...lowered.diagnostics);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return {
@@ -561,13 +578,13 @@ function createSide(
   const program = materializeResolvedDocument(
     lowered.project.entry,
     lock,
-    languageVersion === "0.6" ? lowered.project : input.project,
+    languageVersion === "0.6" || languageVersion === "0.7" ? lowered.project : input.project,
   );
   const files = new VanillaBackend().generate(program, reviewTarget, capabilityManifest);
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
-  if (languageVersion === "0.6") {
+  if (languageVersion === "0.6" || languageVersion === "0.7") {
     const trace = validateTraceEquivalence(project, lowered.project, sourceMap);
     diagnostics.push(...trace.diagnostics);
     if (!trace.valid) {
@@ -926,6 +943,36 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
             key: `trusted:${integration.name}`,
             title: `trusted integration binding ${integration.name}`,
             value: integration,
+          })),
+      ]);
+    case "presentation-attachments":
+      return mapEntities([
+        ...projectDocuments.flatMap(([modulePath, module]) => module.presentationAttachments.map((attachment) => ({
+          key: `${module === document ? "$entry" : modulePath}:${attachment.name}`,
+          title: `presentation attachment ${attachment.name}`,
+          value: {
+            kind: attachment.kind,
+            region: attachment.region,
+            status: attachment.status ?? null,
+            profile: attachment.profile,
+            inputs: attachment.inputs,
+            lifecycle: attachment.lifecycle,
+            fallback: attachment.fallback,
+            limitsProfile: attachment.limitsProfile,
+            accessibility: attachment.accessibility,
+            resourceProfile: attachment.resourceProfile,
+            trusted: side.config?.presentationAttachments.find((candidate) => candidate.name === attachment.name),
+          },
+          span: attachment.span,
+          document: module,
+        }))),
+        ...(side.config?.presentationAttachments ?? []).filter((attachment) =>
+          !projectDocuments.some(([, module]) =>
+            module.presentationAttachments.some((candidate) => candidate.name === attachment.name)))
+          .map((attachment) => ({
+            key: `trusted:${attachment.name}`,
+            title: `trusted presentation binding ${attachment.name}`,
+            value: attachment,
           })),
       ]);
     case "product-operations":
@@ -1367,6 +1414,25 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         operations: [...binding.grant.operations].sort(),
       };
     }),
+    presentationAttachments: Object.keys(config.presentation?.bindings ?? {}).sort().map((name) => {
+      const binding = config.presentation!.bindings[name]!;
+      const profile = config.presentation!.profiles[binding.profile];
+      return {
+        name,
+        contract: `${binding.contract.module}#${binding.contract.name}`,
+        digest: binding.contract.digest,
+        profile: binding.profile,
+        implementation: "configured exact worker module",
+        implementationIntegrity: binding.implementation.integrity,
+        toolchain: `${binding.implementation.toolchain.id}@${binding.implementation.toolchain.version} (${binding.implementation.toolchain.buildDigest})`,
+        inputs: [...(profile?.inputs ?? [])],
+        lifecycle: [...(profile?.lifecycle ?? [])],
+        fallback: [...(profile?.fallback ?? [])],
+        limits: { ...(profile ? config.presentation!.limits[profile.limitsProfile] : {}) },
+        resources: [...(profile ? config.presentation!.resources[profile.resourceProfile]?.allowed ?? [] : [])],
+        accessibility: profile?.accessibility ?? "missing",
+      };
+    }),
   };
 }
 
@@ -1390,6 +1456,19 @@ function createAuthorityReview(
         adapter: `${integration.adapter}; ${integration.implementation}; authority ${integration.authorityProfile}`,
         operations: integration.operations,
         permissions: integration.effectivePermissions,
+      })),
+      ...(side.config?.presentationAttachments ?? []).map((attachment) => ({
+        alias: attachment.name,
+        contract: attachment.contract,
+        adapter: `${attachment.implementation}; ${attachment.toolchain}; profile ${attachment.profile}`,
+        operations: attachment.lifecycle,
+        permissions: {
+          resources: attachment.resources,
+          limits: attachment.limits,
+          inputs: attachment.inputs,
+          fallback: attachment.fallback,
+          accessibility: attachment.accessibility,
+        },
       })),
     ];
   return {

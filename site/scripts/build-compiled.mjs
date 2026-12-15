@@ -58,6 +58,7 @@ const sourceFiles = [
   path.join(compiledRoot, "app.myl"),
   path.join(compiledRoot, "components.myl"),
   path.join(compiledRoot, "myelin.config.json"),
+  path.join(compiledRoot, "presentation/contour.mjs"),
 ];
 for (const sourceFile of sourceFiles) {
   const source = await readFile(sourceFile, "utf8");

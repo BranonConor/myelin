@@ -122,6 +122,31 @@ test("supports 0.6 information diagnostics, formatting, completion, and hover", 
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /lower deterministically/u);
 });
 
+test("supports closed 0.7 presentation attachment diagnostics and completion", () => {
+  const source = `app "Presentation"
+  presentation
+    attachment field
+      kind decorative-canvas
+      region hero
+      profile contour
+      inputs viewport pointer time visibility motion data-saving capability
+      lifecycle initialize resize render pause resume destroy
+      fallback webgpu webgl css
+      limits bounded
+      accessibility hidden
+      requires resources decorative
+
+  structure
+    screen main
+      section hero
+`;
+  const document = TextDocument.create("file:///workspace/presentation.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.7"), []);
+  assert.ok(getDiagnostics(document, "0.6").some((diagnostic) => diagnostic.code === "MYL1104"));
+  assert.ok(getCompletions(document, { line: 2, character: 6 }, "0.7").some((entry) => entry.label === "attachment"));
+  assert.ok(!getCompletions(document, { line: 2, character: 6 }, "0.6").some((entry) => entry.label === "attachment"));
+});
+
 test("supports closed 0.6 experience policy completion and hover", () => {
   const source = `app "Product"
   structure

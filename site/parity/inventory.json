@@ -2,7 +2,7 @@
   "version": 1,
   "oracle": "/myelin/",
   "candidate": "/myelin-compiled/",
-  "viewports": [320, 375, 768, 1024, 1440],
+  "viewports": [320, 375, 390, 768, 1024, 1440],
   "statusScale": {
     "exact": "Covered by deterministic structural or interaction assertions in this slice.",
     "substantial": "Meaningful candidate exists and is measured, but exact visual or lifecycle parity remains.",
@@ -43,7 +43,7 @@
       "items": [
         { "id": "tokens", "oracle": "black diamond palette, sans and mono systems", "candidate": "strict palette and typography tokens", "status": "substantial" },
         { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
-        { "id": "viewport-matrix", "oracle": [320, 375, 768, 1024, 1440], "candidate": [320, 375, 768, 1024, 1440], "status": "exact" },
+        { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
         { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
         { "id": "pixel-parity", "oracle": "reference screenshots", "candidate": "not threshold-certified", "status": "gap" }
       ]
@@ -65,7 +65,7 @@
       "id": "renderer-build",
       "items": [
         { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete build-time semantic page with all tab panels and selectable code visible without JavaScript", "status": "exact" },
-        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "deferred pending typed hostile-host attachment", "status": "gap" },
+        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with worker isolation, exact module identity, WebGPU → WebGL → CSS fallback, bounded typed inputs, visibility pause, and cleanup", "status": "exact" },
         { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
         { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "complete compiler-owned semantic prerender with source/instance ownership and fail-closed hydration validation", "status": "exact" },
@@ -74,14 +74,13 @@
     }
   ],
   "summary": {
-    "exact": 24,
+    "exact": 25,
     "substantial": 7,
-    "gap": 2,
+    "gap": 1,
     "total": 33,
     "replacementReady": false
   },
   "orderedGaps": [
-    "Define and independently review a typed presentation attachment before binding WebGPU/WebGL.",
     "Add stable browser screenshot thresholds across the full viewport matrix after the preceding visual and lifecycle gaps are implemented."
   ]
 }

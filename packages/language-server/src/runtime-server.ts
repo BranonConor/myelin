@@ -31,7 +31,7 @@ let projectEntry: string | undefined;
 
 connection.onInitialize(async (params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
-  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5" || selected === "0.6") languageVersion = selected;
+  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5" || selected === "0.6" || selected === "0.7") languageVersion = selected;
   projectRoot = params.rootUri ? fileURLToPath(params.rootUri) : params.rootPath ?? undefined;
   if (projectRoot) {
     const configFile = await findConfig(projectRoot);
@@ -136,7 +136,7 @@ async function publishDiagnostics(document: TextDocument): Promise<void> {
     void connection.sendDiagnostics({
       uri: document.uri,
       version: document.version,
-      diagnostics: context.version === "0.5" || context.version === "0.6"
+      diagnostics: context.version === "0.5" || context.version === "0.6" || context.version === "0.7"
         ? diagnostics.get(path.relative(context.root, fileURLToPath(document.uri)).split(path.sep).join("/")) ?? getDiagnostics(document, context.version)
         : getDiagnostics(document, context.version),
     });

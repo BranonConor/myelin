@@ -1,5 +1,19 @@
 # Myelin language specification
 
+## 0.7 typed presentation attachments
+
+Language version 0.7 is a strict compatible extension of 0.6. A top-level
+`presentation` block contains one or more `attachment` contracts. The normative
+grammar, ownership boundary, exact trusted binding, worker protocol, budgets,
+fallback semantics, and limitations are defined by
+[RFC 0007](./rfcs/0007-typed-presentation-attachments.md).
+
+Product source cannot contain implementation paths, URLs, globals, selectors,
+functions, shaders, provider names, permissions, or arbitrary lifecycle hooks.
+The only 0.7 attachment kind is `decorative-canvas`; its accessibility value is
+always `hidden`; its lifecycle is exactly initialize, resize, render, pause,
+resume, and destroy; and its fallback must be a unique chain ending in `css`.
+
 **Status:** Normative foundation for the current prototype and the Myelin 1.0 design.
 
 This document is the authoritative language and semantic specification for Myelin.

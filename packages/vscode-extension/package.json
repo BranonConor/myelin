@@ -68,10 +68,11 @@
             "0.3",
             "0.4",
             "0.5",
-            "0.6"
+            "0.6",
+            "0.7"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and the fail-closed resolution-v2 foundation. 0.6 adds product information, integrations, bounded operations, executable rules, semantic documents, closed reveal/transition/motion lifecycle policies, deterministic lowering, project-aware intelligence, and trace-safe review tooling."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and the fail-closed resolution-v2 foundation. 0.6 adds product information, integrations, bounded operations, executable rules, semantic documents, and motion lifecycle policies. 0.7 adds typed bounded presentation attachments with exact trusted worker bindings."
         },
         "myelin.trace.server": {
           "type": "string",

@@ -30,7 +30,11 @@ The following shipped capabilities remain part of the product:
 - **0.6:** product information/status, integration declarations, bounded
   product operations, executable product rules, project-aware tooling,
   semantic before/after review, migration analysis, dogfood applications, and
-  authoring conformance; and
+  authoring conformance;
+- **0.7:** typed bounded presentation attachments with compiler-owned surfaces,
+  dedicated worker/OffscreenCanvas isolation, exact trusted implementation and
+  toolchain identity, resource budgets, lifecycle, deterministic fallback,
+  source maps, manifests, semantic review, and tooling; and
 - **tooling:** CLI, language server, VS Code package, deterministic vanilla
   backend, local sandboxed semantic review, conformance fixtures, and
   byte-stable builds.
@@ -68,9 +72,9 @@ worker and TypeScript compiler remain covered by the same boundary and
 adversarial mutation test. The runtime now has one deterministic reveal/listener
 owner, stale-node guards, visibility pause/resume, a bounded fallback timer, and
 complete `pagehide`/destroy cleanup. The machine-readable parity inventory
-reports 24 exact, 7 substantial, and 2 gap items. Replacement remains blocked
-on stable visual thresholds and a safely bounded typed GPU presentation
-attachment.
+reports 25 exact, 7 substantial, and 1 gap item. The typed GPU presentation
+attachment is current in 0.7; replacement remains blocked on stable visual
+thresholds and pixel parity.
 
 Myelin must author or generate all meaningful:
 

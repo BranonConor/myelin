@@ -52,10 +52,12 @@ ambient override, visibility pause/resume, bounded fallback timer, and complete
 `pagehide`/destroy cleanup. Work proceeds from measured parity gaps, not from an
 arbitrary escape hatch.
 
-The contour renderer may become one bounded typed presentation attachment. Its
-canvas ownership, inputs, lifecycle, fallback, resources, and authority must be
-explicit and reviewable. Only that declared attachment may import the
-hand-authored WebGPU/WebGL host implementation.
+The contour renderer is now one bounded typed presentation attachment. Myelin
+owns its canvas, typed snapshots, lifecycle, fallback, budgets, cleanup,
+manifest/review evidence, and worker protocol. Trusted configuration binds the
+contract to exact implementation and toolchain bytes. The implementation runs
+in a dedicated worker with `OffscreenCanvas` and owns only drawing; the same
+canonical module also backs the handcrafted oracle wrappers.
 
 Current evidence and remaining gaps are recorded in
 `site/parity/inventory.json`. The first slice covers all nine editorial themes,
@@ -64,8 +66,8 @@ ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
 mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
 source independence, complete no-JavaScript content, fail-closed hydration,
 repeatable viewport reveals, interaction transitions, motion override, and
-single-owner lifecycle cleanup. It does not claim pixel parity or GPU
-presentation parity.
+single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity. It
+does not claim stable screenshot thresholds or pixel parity.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,

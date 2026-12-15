@@ -1,0 +1,625 @@
+import { createHash } from "node:crypto";
+import { readFile, realpath } from "node:fs/promises";
+import path from "node:path";
+import type {
+  MyelinConfig,
+  PresentationAttachmentBindingConfig,
+  PresentationAttachmentLimitsConfig,
+  PresentationAttachmentProfileConfig,
+  TargetConfig,
+} from "./config.js";
+import { errorDiagnostic } from "./diagnostics.js";
+import { hashValue } from "./hash.js";
+import { sortProjectDiagnostics } from "./project.js";
+import { IMPLEMENTATION_MANIFEST } from "./resolution/implementation-manifest.js";
+import type {
+  Diagnostic,
+  MyelinProject,
+  PresentationAttachmentDeclaration,
+} from "./types.js";
+import type { GeneratedFile } from "./targets/types.js";
+
+export interface PresentationAttachmentManifestEntry {
+  name: string;
+  region: string;
+  status?: string;
+  declarationDigest: string;
+  profile: string;
+  contract: {
+    kind: "decorative-canvas";
+    inputs: PresentationAttachmentDeclaration["inputs"];
+    lifecycle: PresentationAttachmentDeclaration["lifecycle"];
+    fallback: PresentationAttachmentDeclaration["fallback"];
+    limitsProfile: string;
+    accessibility: "hidden";
+    resourceProfile: string;
+  };
+  limits: PresentationAttachmentLimitsConfig;
+  resources: string[];
+  implementation: {
+    module: string;
+    export: string;
+    integrity: string;
+    toolchain: PresentationAttachmentBindingConfig["implementation"]["toolchain"];
+    emittedModule: string;
+  };
+}
+
+export interface PresentationAttachmentManifest {
+  version: 1;
+  target: { id: string; type: string };
+  projectGraphDigest: string;
+  isolation: "dedicated-module-worker-offscreen-canvas";
+  entries: PresentationAttachmentManifestEntry[];
+  digest: string;
+}
+
+export interface PreparedPresentationAttachments {
+  diagnostics: Diagnostic[];
+  manifest?: PresentationAttachmentManifest;
+  files: GeneratedFile[];
+}
+
+export function presentationAttachmentToolchainIdentity(): PresentationAttachmentBindingConfig["implementation"]["toolchain"] {
+  return {
+    id: "myelin-vanilla-presentation-worker",
+    version: "1",
+    buildDigest: `sha256:${hashValue({
+      build: IMPLEMENTATION_MANIFEST.build,
+      artifacts: {
+        presentation: IMPLEMENTATION_MANIFEST.implementations.targetRuntime.artifacts["src/presentation-attachments.ts"],
+        vanilla: IMPLEMENTATION_MANIFEST.implementations.targetBackend.artifacts["src/targets/vanilla.ts"],
+      },
+    })}`,
+  };
+}
+
+export function renderPresentationAttachmentCss(manifest?: PresentationAttachmentManifest): string {
+  if (!manifest?.entries.length) return "";
+  return `
+[data-myelin-attachment] { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .68; mix-blend-mode: screen; }
+[data-myelin-root].myelin-attachment-active::before { opacity: 0; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-myelin-attachment] { display: none; }
+  .myelin-motion-enabled [data-myelin-attachment] { display: block; }
+}
+`;
+}
+
+export function renderPresentationAttachmentRuntime(manifest?: PresentationAttachmentManifest): string {
+  if (!manifest?.entries.length) return "";
+  return `
+(() => {
+  const manifest = ${JSON.stringify(manifest)};
+  const runtimes = new Map();
+  const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
+  const safeStatus = (id, value) => {
+    if (!id) return;
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  };
+  const fallback = (entry, runtime, reason = "static") => {
+    if (runtime.failed) return;
+    runtime.failed = true;
+    runtime.running = false;
+    if (runtime.frame) cancelAnimationFrame(runtime.frame);
+    runtime.frame = 0;
+    runtime.initializationTimeout && clearTimeout(runtime.initializationTimeout);
+    runtime.renderTimeout && clearTimeout(runtime.renderTimeout);
+    runtime.worker?.terminate();
+    runtime.canvas?.remove();
+    runtime.observer?.disconnect();
+    runtime.resizeObserver?.disconnect();
+    document.querySelector("[data-myelin-root]")?.classList.remove("myelin-attachment-active");
+    safeStatus(entry.status, reason === "css" ? "CSS contour field" : "Static contour system");
+    document.dispatchEvent(new CustomEvent("myelin:presentation-fallback", { detail: { attachment: entry.name, renderer: "css", reason } }));
+  };
+  const initialize = (entry) => {
+    const region = document.getElementById(entry.region);
+    const root = document.querySelector("[data-myelin-root]");
+    if (!region || !root) return;
+    const runtime = {
+      id: entry.name + ":" + manifest.digest.slice(-16),
+      sequence: 0,
+      acknowledged: true,
+      running: false,
+      visible: true,
+      failed: false,
+      pointer: { x: .72, y: .24 },
+      lastFrame: 0,
+      frame: 0,
+      pending: new Map(),
+      inboundRate: { started: Date.now(), count: 0 },
+      outboundRate: { started: Date.now(), count: 0 },
+    };
+    runtimes.set(entry.name, runtime);
+    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
+    const saveData = navigator.connection?.saveData === true;
+    const lowCapability = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
+    const forced = /(?:^|[?&])myelin-presentation=(webgl|css)(?:&|$)/u.exec(document.location?.search ?? "")?.[1];
+    const motionEnabled = !reduced.matches || document.documentElement.classList.contains("myelin-motion-enabled");
+    let chain = [...entry.contract.fallback];
+    if (forced === "webgl") chain = chain.filter((value) => value !== "webgpu");
+    if (forced === "css") chain = ["css"];
+    if (!motionEnabled || saveData || lowCapability) chain = ["css"];
+    if (chain[0] === "css" || typeof Worker !== "function" || typeof HTMLCanvasElement === "undefined"
+      || typeof HTMLCanvasElement.prototype.transferControlToOffscreen !== "function") {
+      fallback(entry, runtime, "css");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.dataset.myelinAttachment = entry.name;
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("role", "presentation");
+    root.prepend(canvas);
+    runtime.canvas = canvas;
+    const offscreen = canvas.transferControlToOffscreen();
+    const baseUrl = String(document.baseURI ?? "").replace(/[^/]*$/u, "");
+    const worker = new Worker(baseUrl + "myelin-attachment-worker.js", { type: "module", name: "myelin:" + entry.name });
+    runtime.worker = worker;
+    const mobile = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 720;
+    const maxDpr = mobile ? entry.limits.maxDprMobile : entry.limits.maxDprDesktop;
+    const frameInterval = 1000 / (mobile ? entry.limits.maxFpsMobile : entry.limits.maxFpsDesktop);
+    const withinBudget = (rate, bytes) => {
+      const now = Date.now();
+      if (now - rate.started >= 1000) {
+        rate.started = now;
+        rate.count = 0;
+      }
+      rate.count += 1;
+      return rate.count <= entry.limits.maxMessagesPerSecond && bytes <= entry.limits.maxMessageBytes;
+    };
+    const send = (type, detail = {}, transfer = []) => {
+      if (runtime.failed) return;
+      const message = { protocol: "myelin-presentation/1", attachmentId: runtime.id, sequence: ++runtime.sequence, type, ...detail };
+      const bytes = JSON.stringify({ ...message, canvas: undefined }).length;
+      if (!withinBudget(runtime.outboundRate, bytes) || runtime.pending.size >= 16) return fallback(entry, runtime, "protocol");
+      runtime.pending.set(message.sequence, type);
+      worker.postMessage(message, transfer);
+      return message.sequence;
+    };
+    const size = () => {
+      const dpr = clamp(devicePixelRatio || 1, 1, maxDpr);
+      const scale = Math.min(1, Math.sqrt(entry.limits.maxCssPixels / Math.max(1, innerWidth * innerHeight * dpr * dpr)));
+      return { width: Math.max(1, Math.floor(innerWidth * dpr * scale)), height: Math.max(1, Math.floor(innerHeight * dpr * scale)), dpr };
+    };
+    const resize = () => {
+      const viewport = size();
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      send("resize", { input: viewport });
+    };
+    const loop = (time) => {
+      runtime.frame = 0;
+      if (!runtime.running || runtime.failed || document.hidden || !runtime.visible) return;
+      if (runtime.acknowledged && time - runtime.lastFrame >= frameInterval) {
+        runtime.acknowledged = false;
+        runtime.lastFrame = time;
+        const sequence = send("render", { input: {
+          time: Math.round(time),
+          pointer: { x: clamp(runtime.pointer.x, 0, 1), y: clamp(runtime.pointer.y, 0, 1) },
+          viewport: size(),
+          visibility: "visible",
+          motion: motionEnabled ? "full" : "reduced",
+          dataSaving: saveData,
+          capability: { webgpu: Boolean(navigator.gpu), webgl: true },
+        } });
+        runtime.renderTimeout = setTimeout(() => {
+          if (!runtime.acknowledged && runtime.pending.get(sequence) === "render") fallback(entry, runtime, "render-timeout");
+        }, entry.limits.renderTimeoutMs);
+      }
+      runtime.frame = requestAnimationFrame(loop);
+    };
+    const start = () => {
+      if (runtime.failed || runtime.running || document.hidden || !runtime.visible) return;
+      runtime.running = true;
+      send("resume");
+      runtime.frame = requestAnimationFrame(loop);
+    };
+    const stop = () => {
+      if (!runtime.running) return;
+      runtime.running = false;
+      if (runtime.frame) cancelAnimationFrame(runtime.frame);
+      runtime.frame = 0;
+      send("pause");
+    };
+    worker.addEventListener("message", (event) => {
+      const message = event.data;
+      let bytes;
+      try {
+        bytes = JSON.stringify(message).length;
+      } catch {
+        return fallback(entry, runtime, "protocol");
+      }
+      if (!message || message.protocol !== "myelin-presentation/1" || message.attachmentId !== runtime.id
+        || !Number.isSafeInteger(message.sequence) || !withinBudget(runtime.inboundRate, bytes)) return fallback(entry, runtime, "protocol");
+      const allowedKeys = new Set(["protocol", "attachmentId", "sequence", "type", "renderer", "code"]);
+      if (Object.keys(message).some((key) => !allowedKeys.has(key))
+        || (message.renderer !== undefined && typeof message.renderer !== "string")
+        || (message.code !== undefined && typeof message.code !== "string")) return fallback(entry, runtime, "protocol");
+      const pendingType = runtime.pending.get(message.sequence);
+      if (!pendingType) return fallback(entry, runtime, "protocol");
+      const expected = pendingType === "initialize" ? ["ready", "failure"]
+        : pendingType === "destroy" ? ["destroyed", "failure"] : ["ack", "failure"];
+      if (!expected.includes(message.type)) return fallback(entry, runtime, "protocol");
+      runtime.pending.delete(message.sequence);
+      if (pendingType === "initialize") clearTimeout(runtime.initializationTimeout);
+      if (pendingType === "render") {
+        clearTimeout(runtime.renderTimeout);
+        runtime.acknowledged = true;
+      }
+      if (message.type === "failure") return fallback(entry, runtime, "worker-failure");
+      if (message.type === "ready") {
+        if (!chain.includes(message.renderer) || message.renderer === "css") return fallback(entry, runtime, "protocol");
+        root.classList.add("myelin-attachment-active");
+        safeStatus(entry.status, message.renderer === "webgpu" ? "WebGPU contour field" : "WebGL contour field");
+        resize();
+        start();
+      }
+    });
+    worker.addEventListener("error", () => fallback(entry, runtime, "worker-crash"));
+    runtime.initializationTimeout = setTimeout(() => fallback(entry, runtime, "initialization-timeout"), entry.limits.initializationTimeoutMs);
+    send("initialize", {
+      canvas: offscreen,
+      module: baseUrl + entry.implementation.emittedModule,
+      exportName: entry.implementation.export,
+      fallback: chain.filter((value) => value !== "css"),
+      resources: entry.resources,
+      limits: entry.limits,
+    }, [offscreen]);
+    const pointer = (event) => {
+      runtime.pointer.x += (clamp(event.clientX / Math.max(1, innerWidth), 0, 1) - runtime.pointer.x) * .28;
+      runtime.pointer.y += (1 - clamp(event.clientY / Math.max(1, innerHeight), 0, 1) - runtime.pointer.y) * .28;
+    };
+    const visibility = () => document.hidden ? stop() : start();
+    globalThis.addEventListener?.("pointermove", pointer, { passive: true });
+    globalThis.addEventListener?.("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", visibility);
+    runtime.observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([record]) => {
+      runtime.visible = Boolean(record?.isIntersecting);
+      runtime.visible ? start() : stop();
+    }, { threshold: 0 }) : undefined;
+    runtime.observer?.observe(region);
+    runtime.destroy = () => {
+      stop();
+      send("destroy");
+      clearTimeout(runtime.initializationTimeout);
+      clearTimeout(runtime.renderTimeout);
+      worker.terminate();
+      runtime.observer?.disconnect();
+      globalThis.removeEventListener?.("pointermove", pointer);
+      globalThis.removeEventListener?.("resize", resize);
+      document.removeEventListener("visibilitychange", visibility);
+      canvas.remove();
+    };
+  };
+  for (const entry of manifest.entries) initialize(entry);
+  globalThis.addEventListener?.("pagehide", () => {
+    for (const runtime of runtimes.values()) runtime.destroy?.();
+    runtimes.clear();
+  }, { once: true });
+})();
+`;
+}
+
+const requiredLifecycle = ["initialize", "resize", "render", "pause", "resume", "destroy"];
+const allowedInputs = new Set(["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"]);
+const allowedFallback = new Set(["webgpu", "webgl", "css"]);
+const forbiddenImplementationSource = /\b(?:document|window|localStorage|sessionStorage|indexedDB|caches|cookieStore|fetch|XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|RTCPeerConnection|EventSource|BroadcastChannel|Worker|SharedWorker|importScripts|postMessage|onmessage)\b|\bnavigator\s*\.\s*(?:storage|locks|serviceWorker|clipboard)\b|(?:\bimport\s*\(|\bimport\s+[^;]*\bfrom\b|\bexport\s+[^;]*\bfrom\b)|(?:https?:|data:|blob:)/u;
+
+export function presentationAttachmentDigest(
+  modulePath: string,
+  declaration: PresentationAttachmentDeclaration,
+): string {
+  return hashValue({
+    module: modulePath,
+    name: declaration.name,
+    kind: declaration.kind,
+    region: declaration.region,
+    status: declaration.status ?? null,
+    profile: declaration.profile,
+    inputs: declaration.inputs,
+    lifecycle: declaration.lifecycle,
+    fallback: declaration.fallback,
+    limitsProfile: declaration.limitsProfile,
+    accessibility: declaration.accessibility,
+    resourceProfile: declaration.resourceProfile,
+  });
+}
+
+export async function preparePresentationAttachments(
+  project: MyelinProject,
+  config: MyelinConfig,
+  target: TargetConfig,
+  root: string,
+  configFile = "myelin.config",
+): Promise<PreparedPresentationAttachments> {
+  if (project.entry.languageVersion !== "0.7") return { diagnostics: [], files: [] };
+  const diagnostics: Diagnostic[] = [];
+  const declarations = [...project.documents.entries()].flatMap(([modulePath, document]) =>
+    document.presentationAttachments.map((declaration) => ({ modulePath, declaration })));
+  const names = new Set<string>();
+  const entries: PresentationAttachmentManifestEntry[] = [];
+  const files: GeneratedFile[] = [];
+
+  for (const { modulePath, declaration } of declarations) {
+    validateDeclaration(declaration, diagnostics);
+    if (names.has(declaration.name)) {
+      diagnostics.push(errorDiagnostic("MYL7010", `Presentation attachment \`${declaration.name}\` must have a unique project identity.`, declaration.nameSpan));
+      continue;
+    }
+    names.add(declaration.name);
+    const profile = config.presentation?.profiles[declaration.profile];
+    const binding = config.presentation?.bindings[declaration.name];
+    const limits = config.presentation?.limits[declaration.limitsProfile];
+    const resources = config.presentation?.resources[declaration.resourceProfile];
+    if (!profile || !binding || !limits || !resources) {
+      diagnostics.push(errorDiagnostic(
+        "MYL7011",
+        `Attachment \`${declaration.name}\` requires trusted profile \`${declaration.profile}\`, limits \`${declaration.limitsProfile}\`, resources \`${declaration.resourceProfile}\`, and an exact binding in ${configFile}.`,
+        declaration.span,
+      ));
+      continue;
+    }
+    if (!profileMatches(profile, declaration) || binding.profile !== declaration.profile) {
+      diagnostics.push(errorDiagnostic("MYL7012", `Trusted attachment profile \`${declaration.profile}\` does not exactly match the product contract.`, declaration.profileSpan));
+      continue;
+    }
+    const digest = presentationAttachmentDigest(modulePath, declaration);
+    if (binding.contract.module !== modulePath
+      || binding.contract.name !== declaration.name
+      || binding.contract.digest !== digest) {
+      diagnostics.push(errorDiagnostic(
+        "MYL7013",
+        `Attachment binding \`${declaration.name}\` has a stale or substituted contract identity; expected \`${modulePath}#${declaration.name}\` with digest \`${digest}\`.`,
+        declaration.span,
+      ));
+      continue;
+    }
+    if (JSON.stringify(binding.implementation.toolchain) !== JSON.stringify(presentationAttachmentToolchainIdentity())) {
+      diagnostics.push(errorDiagnostic(
+        "MYL7020",
+        `Attachment binding \`${declaration.name}\` has a stale or substituted toolchain build identity.`,
+        declaration.span,
+      ));
+      continue;
+    }
+    validateLimits(limits, declaration, diagnostics);
+    if (!resources.allowed.includes("offscreen-canvas") || !resources.allowed.includes("animation-frame")) {
+      diagnostics.push(errorDiagnostic("MYL7014", `Resource profile \`${declaration.resourceProfile}\` must explicitly allow offscreen-canvas and animation-frame.`, declaration.resourcesSpan));
+      continue;
+    }
+    const loaded = await loadImplementation(root, binding, declaration, diagnostics);
+    if (!loaded) continue;
+    const emittedModule = `attachments/${safeArtifactName(declaration.name)}-${loaded.digestHex.slice(0, 16)}.mjs`;
+    files.push({ path: emittedModule, content: loaded.source });
+    entries.push({
+      name: declaration.name,
+      region: declaration.region,
+      ...(declaration.status ? { status: declaration.status } : {}),
+      declarationDigest: digest,
+      profile: declaration.profile,
+      contract: {
+        kind: declaration.kind,
+        inputs: declaration.inputs,
+        lifecycle: declaration.lifecycle,
+        fallback: declaration.fallback,
+        limitsProfile: declaration.limitsProfile,
+        accessibility: declaration.accessibility,
+        resourceProfile: declaration.resourceProfile,
+      },
+      limits,
+      resources: [...resources.allowed],
+      implementation: {
+        module: publicModuleIdentity(binding.implementation.module),
+        export: binding.implementation.export,
+        integrity: binding.implementation.integrity,
+        toolchain: binding.implementation.toolchain,
+        emittedModule,
+      },
+    });
+  }
+
+  for (const name of Object.keys(config.presentation?.bindings ?? {})) {
+    if (!names.has(name)) diagnostics.push(errorDiagnostic("MYL7015", `Configured attachment binding \`${name}\` is ambient presentation authority not requested by source.`));
+  }
+  const ordered = sortProjectDiagnostics(diagnostics);
+  if (ordered.some((diagnostic) => diagnostic.severity === "error")) return { diagnostics: ordered, files: [] };
+  const base = {
+    version: 1 as const,
+    target: { id: target.id, type: target.type },
+    projectGraphDigest: project.graph.hash,
+    isolation: "dedicated-module-worker-offscreen-canvas" as const,
+    entries: entries.sort((left, right) => left.name.localeCompare(right.name)),
+  };
+  const manifest = { ...base, digest: hashValue(base) };
+  files.push(
+    { path: "myelin.attachments.json", content: `${JSON.stringify(manifest, null, 2)}\n` },
+    { path: "myelin-attachment-worker.js", content: renderAttachmentWorker() },
+  );
+  return { diagnostics: ordered, manifest, files };
+}
+
+function validateDeclaration(declaration: PresentationAttachmentDeclaration, diagnostics: Diagnostic[]): void {
+  if (declaration.kind !== "decorative-canvas") diagnostics.push(errorDiagnostic("MYL7003", "The first presentation slice supports only `decorative-canvas` attachments.", declaration.span));
+  if (declaration.accessibility !== "hidden") diagnostics.push(errorDiagnostic("MYL7004", "Decorative canvas attachments must be accessibility-hidden and cannot carry meaning.", declaration.span));
+  if (new Set(declaration.inputs).size !== declaration.inputs.length || declaration.inputs.some((input) => !allowedInputs.has(input))) {
+    diagnostics.push(errorDiagnostic("MYL7005", "Attachment inputs must be unique members of the closed typed input set.", declaration.span));
+  }
+  if (requiredLifecycle.some((phase) => !declaration.lifecycle.includes(phase as never))
+    || declaration.lifecycle.length !== requiredLifecycle.length) {
+    diagnostics.push(errorDiagnostic("MYL7006", `Attachment lifecycle must be exactly ${requiredLifecycle.join(", ")}.`, declaration.span));
+  }
+  if (new Set(declaration.fallback).size !== declaration.fallback.length
+    || declaration.fallback.some((fallback) => !allowedFallback.has(fallback))
+    || !declaration.fallback.includes("css")
+    || declaration.fallback.at(-1) !== "css") {
+    diagnostics.push(errorDiagnostic("MYL7007", "Attachment fallback must be a unique deterministic chain ending in `css`.", declaration.span));
+  }
+}
+
+function profileMatches(profile: PresentationAttachmentProfileConfig, declaration: PresentationAttachmentDeclaration): boolean {
+  return profile.kind === declaration.kind
+    && profile.limitsProfile === declaration.limitsProfile
+    && profile.accessibility === declaration.accessibility
+    && profile.resourceProfile === declaration.resourceProfile
+    && JSON.stringify(profile.inputs) === JSON.stringify(declaration.inputs)
+    && JSON.stringify(profile.lifecycle) === JSON.stringify(declaration.lifecycle)
+    && JSON.stringify(profile.fallback) === JSON.stringify(declaration.fallback);
+}
+
+function validateLimits(
+  limits: PresentationAttachmentLimitsConfig,
+  declaration: PresentationAttachmentDeclaration,
+  diagnostics: Diagnostic[],
+): void {
+  const valid = Number.isInteger(limits.maxCssPixels) && limits.maxCssPixels >= 1 && limits.maxCssPixels <= 8_294_400
+    && limits.maxDprDesktop > 0 && limits.maxDprDesktop <= 2
+    && limits.maxDprMobile > 0 && limits.maxDprMobile <= limits.maxDprDesktop
+    && Number.isInteger(limits.maxFpsDesktop) && limits.maxFpsDesktop >= 1 && limits.maxFpsDesktop <= 60
+    && Number.isInteger(limits.maxFpsMobile) && limits.maxFpsMobile >= 1 && limits.maxFpsMobile <= 30
+    && Number.isInteger(limits.initializationTimeoutMs) && limits.initializationTimeoutMs >= 100 && limits.initializationTimeoutMs <= 10_000
+    && Number.isInteger(limits.renderTimeoutMs) && limits.renderTimeoutMs >= 16 && limits.renderTimeoutMs <= 2_000
+    && Number.isInteger(limits.maxMessagesPerSecond) && limits.maxMessagesPerSecond >= 1 && limits.maxMessagesPerSecond <= 240
+    && Number.isInteger(limits.maxMessageBytes) && limits.maxMessageBytes >= 256 && limits.maxMessageBytes <= 16_384;
+  if (!valid) diagnostics.push(errorDiagnostic("MYL7016", `Attachment limits profile \`${declaration.limitsProfile}\` exceeds compiler hard ceilings.`, declaration.limitsSpan));
+}
+
+async function loadImplementation(
+  root: string,
+  binding: PresentationAttachmentBindingConfig,
+  declaration: PresentationAttachmentDeclaration,
+  diagnostics: Diagnostic[],
+): Promise<{ source: string; digestHex: string } | undefined> {
+  const modulePath = binding.implementation.module;
+  if (!isPortablePath(modulePath)) {
+    diagnostics.push(errorDiagnostic("MYL7017", "Attachment implementation modules must be portable project-relative paths without traversal.", declaration.span));
+    return undefined;
+  }
+  const projectRoot = await realpath(root);
+  const absolute = path.resolve(projectRoot, modulePath);
+  let resolved: string;
+  try {
+    resolved = await realpath(absolute);
+  } catch {
+    diagnostics.push(errorDiagnostic("MYL7018", `Attachment implementation for \`${declaration.name}\` is missing.`, declaration.span));
+    return undefined;
+  }
+  if (resolved !== projectRoot && !resolved.startsWith(`${projectRoot}${path.sep}`)) {
+    diagnostics.push(errorDiagnostic("MYL7017", "Attachment implementation resolves outside the project root or through a disallowed symlink.", declaration.span));
+    return undefined;
+  }
+  const source = await readFile(resolved, "utf8");
+  const digest = createHash("sha256").update(source).digest();
+  const integrity = `sha256-${digest.toString("base64")}`;
+  if (integrity !== binding.implementation.integrity) {
+    diagnostics.push(errorDiagnostic("MYL7013", `Attachment implementation bytes for \`${declaration.name}\` are stale or substituted; expected ${binding.implementation.integrity}.`, declaration.span));
+    return undefined;
+  }
+  if (forbiddenImplementationSource.test(source)) {
+    diagnostics.push(errorDiagnostic(
+      "MYL7019",
+      `Attachment implementation \`${declaration.name}\` requests ambient globals, messaging, imports, or URLs outside the isolated drawing contract.`,
+      declaration.span,
+    ));
+    return undefined;
+  }
+  return { source, digestHex: digest.toString("hex") };
+}
+
+function isPortablePath(value: string): boolean {
+  return value.length > 0 && !path.isAbsolute(value) && !value.includes("\\") && !value.split("/").includes("..");
+}
+
+function publicModuleIdentity(value: string): string {
+  return `project:${createHash("sha256").update(value).digest("hex").slice(0, 16)}`;
+}
+
+function safeArtifactName(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]/gu, "-");
+}
+
+function renderAttachmentWorker(): string {
+  return `let attachmentId;
+let host;
+let lastSequence = -1;
+let limits;
+let rateStarted = Date.now();
+let messageCount = 0;
+const allowedTypes = new Set(["initialize", "resize", "render", "pause", "resume", "destroy"]);
+const reply = (type, sequence, detail = {}) => postMessage({ protocol: "myelin-presentation/1", attachmentId, type, sequence, ...detail });
+self.fetch = undefined;
+self.XMLHttpRequest = undefined;
+self.WebSocket = undefined;
+self.WebSocketStream = undefined;
+self.WebTransport = undefined;
+self.RTCPeerConnection = undefined;
+self.EventSource = undefined;
+self.BroadcastChannel = undefined;
+self.Worker = undefined;
+self.SharedWorker = undefined;
+self.indexedDB = undefined;
+self.caches = undefined;
+self.cookieStore = undefined;
+self.importScripts = undefined;
+try { Object.defineProperty(navigator, "storage", { value: undefined }); } catch {}
+try { Object.defineProperty(navigator, "locks", { value: undefined }); } catch {}
+try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch {}
+try { Object.defineProperty(navigator, "clipboard", { value: undefined }); } catch {}
+self.onmessage = async (event) => {
+  const message = event.data;
+  const now = Date.now();
+  if (now - rateStarted >= 1000) {
+    rateStarted = now;
+    messageCount = 0;
+  }
+  messageCount += 1;
+  let bytes;
+  try { bytes = JSON.stringify({ ...message, canvas: undefined }).length; } catch { return; }
+  if (messageCount > (limits?.maxMessagesPerSecond ?? 240) || bytes > (limits?.maxMessageBytes ?? 16384)) return;
+  if (!message || message.protocol !== "myelin-presentation/1" || typeof message.attachmentId !== "string"
+    || !Number.isSafeInteger(message.sequence) || message.sequence <= lastSequence || !allowedTypes.has(message.type)) return;
+  if (attachmentId && attachmentId !== message.attachmentId) return;
+  attachmentId = message.attachmentId;
+  lastSequence = message.sequence;
+  try {
+    if (message.type === "initialize") {
+      if (host) throw new Error("already-initialized");
+      limits = message.limits;
+      const implementation = await import(message.module);
+      const factory = implementation[message.exportName];
+      if (typeof factory !== "function") throw new Error("missing-factory");
+      host = await factory({
+        canvas: message.canvas,
+        fallback: message.fallback,
+        resources: message.resources,
+        limits: message.limits,
+      });
+      if (!host || typeof host.renderer !== "string" || !message.fallback.includes(host.renderer)
+        || !["resize", "render", "pause", "resume", "destroy"].every((method) => typeof host[method] === "function")) {
+        throw new Error("invalid-host-contract");
+      }
+      reply("ready", message.sequence, { renderer: host.renderer });
+      return;
+    }
+    if (!host) throw new Error("not-initialized");
+    if (message.type === "render") await host.render(message.input);
+    else if (message.type === "resize") await host.resize(message.input);
+    else if (message.type === "pause") await host.pause();
+    else if (message.type === "resume") await host.resume();
+    else if (message.type === "destroy") {
+      await host.destroy();
+      host = undefined;
+      reply("destroyed", message.sequence);
+      close();
+      return;
+    }
+    reply("ack", message.sequence);
+  } catch (error) {
+    try { await host?.destroy?.(); } catch {}
+    host = undefined;
+    reply("failure", message.sequence, { code: String(error?.message ?? "attachment-failure").slice(0, 80).replace(/[^a-z0-9_-]/gi, "-") });
+  }
+};
+`;
+}

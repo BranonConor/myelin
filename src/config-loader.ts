@@ -179,9 +179,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5", "0.6"].includes(String(value.languageVersion))) {
+  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7"].includes(String(value.languageVersion))) {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", or \"0.6\".`),
+      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", \"0.6\", or \"0.7\".`),
     ]);
   }
   if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {
@@ -292,14 +292,72 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
       }
     }
   }
-  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6") {
+  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6" && value.languageVersion !== "0.7") {
     throw new MyelinError("Invalid Myelin configuration.", [
       errorDiagnostic("MYL3018", `${file}: trusted capability bindings require languageVersion 0.4 or a compatible later version.`),
     ]);
   }
   validateCapabilities(value.capabilities, file);
   validateIntegrations(value.integrations, file);
+  validatePresentation(value.presentation, value.languageVersion, file);
   return value as unknown as MyelinConfig;
+}
+
+function validatePresentation(value: unknown, languageVersion: unknown, file: string): void {
+  if (value === undefined) return;
+  if (languageVersion !== "0.7") throw configError(file, "Trusted presentation attachments require languageVersion 0.7.");
+  if (!isRecord(value) || !isRecord(value.profiles) || !isRecord(value.limits)
+    || !isRecord(value.resources) || !isRecord(value.bindings)) {
+    throw configError(file, "`presentation` must declare profiles, limits, resources, and bindings objects.");
+  }
+  const inputs = new Set(["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"]);
+  const lifecycle = new Set(["initialize", "resize", "render", "pause", "resume", "destroy"]);
+  const fallback = new Set(["webgpu", "webgl", "css", "static"]);
+  for (const [name, profile] of Object.entries(value.profiles)) {
+    if (!isRecord(profile)
+      || profile.kind !== "decorative-canvas"
+      || !Array.isArray(profile.inputs) || profile.inputs.length === 0 || !profile.inputs.every((entry) => inputs.has(String(entry)))
+      || !Array.isArray(profile.lifecycle) || profile.lifecycle.length === 0 || !profile.lifecycle.every((entry) => lifecycle.has(String(entry)))
+      || !Array.isArray(profile.fallback) || profile.fallback.length === 0 || !profile.fallback.every((entry) => fallback.has(String(entry)))
+      || typeof profile.limitsProfile !== "string"
+      || profile.accessibility !== "hidden"
+      || typeof profile.resourceProfile !== "string") {
+      throw configError(file, `Presentation profile \`${name}\` must be a closed decorative-canvas contract.`);
+    }
+  }
+  for (const [name, limits] of Object.entries(value.limits)) {
+    if (!isRecord(limits) || Object.keys(limits).sort().join(",") !== [
+      "initializationTimeoutMs", "maxCssPixels", "maxDprDesktop", "maxDprMobile", "maxFpsDesktop",
+      "maxFpsMobile", "maxMessageBytes", "maxMessagesPerSecond", "renderTimeoutMs",
+    ].sort().join(",") || Object.values(limits).some((entry) => typeof entry !== "number" || !Number.isFinite(entry))) {
+      throw configError(file, `Presentation limits \`${name}\` must declare every closed numeric budget.`);
+    }
+  }
+  for (const [name, resources] of Object.entries(value.resources)) {
+    if (!isRecord(resources) || !Array.isArray(resources.allowed)
+      || resources.allowed.some((entry) => !["webgpu", "webgl", "offscreen-canvas", "animation-frame"].includes(String(entry)))) {
+      throw configError(file, `Presentation resource profile \`${name}\` contains an unknown resource.`);
+    }
+  }
+  for (const [name, binding] of Object.entries(value.bindings)) {
+    if (!isRecord(binding) || typeof binding.profile !== "string" || !isRecord(binding.contract)
+      || !isRecord(binding.implementation) || !isRecord(binding.implementation.toolchain)) {
+      throw configError(file, `Presentation binding \`${name}\` must declare profile, contract, implementation, and toolchain identities.`);
+    }
+    for (const entry of [
+      binding.contract.module, binding.contract.name, binding.contract.digest,
+      binding.implementation.module, binding.implementation.export, binding.implementation.integrity,
+      binding.implementation.toolchain.id, binding.implementation.toolchain.version,
+      binding.implementation.toolchain.buildDigest,
+    ]) if (typeof entry !== "string" || entry.length === 0) {
+      throw configError(file, `Presentation binding \`${name}\` contains an empty identity field.`);
+    }
+    if (!isPortableConfigPath(String(binding.implementation.module))
+      || !/^(?:sha256|sha384|sha512)-[A-Za-z0-9+/=]+$/u.test(String(binding.implementation.integrity))
+      || !/^sha256:[0-9a-f]{64}$/u.test(String(binding.implementation.toolchain.buildDigest))) {
+      throw configError(file, `Presentation binding \`${name}\` must pin a project-relative module, SRI bytes, and toolchain build digest.`);
+    }
+  }
 }
 
 function validateIntegrations(value: unknown, file: string): void {

@@ -35,6 +35,17 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "presentation",
+    detail: "Typed bounded presentation attachments (0.7)",
+    documentation: "Declares specialized visual product intent without naming implementation files, URLs, globals, selectors, functions, shaders, providers, or permissions. Trusted project configuration binds each nominal profile to exact implementation and toolchain bytes.",
+    snippet: "presentation\n  attachment ${1:name}\n    kind decorative-canvas\n    region ${2:region}\n    profile ${3:profile}\n    inputs viewport pointer time visibility motion data-saving capability\n    lifecycle initialize resize render pause resume destroy\n    fallback webgpu webgl css\n    limits ${4:budget}\n    accessibility hidden\n    requires resources ${5:resources}",
+  },
+  {
+    label: "attachment",
+    detail: "Presentation attachment contract (0.7)",
+    documentation: "Names one compiler-owned visual surface. Myelin owns placement, dimensions, accessibility, typed snapshots, lifecycle, deterministic fallback, cleanup, review evidence, and resource enforcement; the trusted worker module may only draw through the declared protocol.",
+  },
+  {
     label: "integration",
     detail: "Nominal product integration contract (0.6)",
     documentation: "Declares an explicit effect class, a named trusted authority profile, and closed typed operations. Layer 3 lowers this declaration deterministically to a nominal 0.4 capability contract; provider, origin, credentials, permissions, retries, timeouts, storage, and implementation are never inferred from source.",
@@ -394,6 +405,11 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     label,
     detail: "Myelin 0.4 capability syntax",
     documentation: `The Myelin 0.4 \`${label}\` capability/effect construct.`,
+  })),
+  ...["decorative-canvas", "viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability", "initialize", "resize", "render", "pause", "resume", "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region"].map((label) => ({
+    label,
+    detail: "Myelin 0.7 presentation attachment syntax",
+    documentation: `The closed Myelin 0.7 \`${label}\` presentation attachment term.`,
   })),
   ...["network", "storage", "navigation", "form", "files", "analytics", "authentication", "payments", "custom"].map((label) => ({
     label,
