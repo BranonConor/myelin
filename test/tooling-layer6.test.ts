@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -50,6 +51,15 @@ test("trace equivalence rejects stale, duplicate, and wrong-owner product traces
     const wrongSpan = structuredClone(generated);
     wrongSpan.modules[0]!.information[0]!.span.end.offset = wrongSpan.modules[0]!.root.end.offset + 1;
     assert.ok(validateTraceEquivalence(project, lowered, wrongSpan).diagnostics.some((entry) => entry.code === "MYL6053"));
+    assert.ok(validateTraceEquivalence(project, lowered, undefined).diagnostics.some((entry) => entry.code === "MYL6050"));
+
+    const drifted = structuredClone(lowered);
+    const status = drifted.entry.information[0]!;
+    assert.equal(status.kind, "status");
+    if (status.kind !== "status") throw new Error("Expected status fixture.");
+    status.cases.push({ ...structuredClone(status.cases[0]!), name: "offline" });
+    assert.ok(validateTraceEquivalence(project, drifted, createProjectSourceMap(drifted)).diagnostics
+      .some((entry) => entry.code === "MYL6055"));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -82,6 +92,27 @@ test("migration analysis is review-only and refuses authority or product-intent 
     assert.ok(report.candidates.some((entry) =>
       entry.construct === "capability Search"
       && entry.reason.includes("authority profile")));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("migration output refuses to overwrite any loaded source module", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-migration-output-"));
+  try {
+    const source = `app "Legacy"
+  state
+    query: string = ""
+`;
+    await writeFile(path.join(root, "app.myl"), source);
+    const cli = path.resolve(import.meta.dirname, "../src/cli.ts");
+    const tsx = path.resolve(import.meta.dirname, "../node_modules/tsx/dist/loader.mjs");
+    const result = spawnSync(process.execPath, [
+      "--import", tsx, cli, "migrate", "app.myl", "--output", "app.myl",
+    ], { cwd: root, encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /MYL6063/u);
+    assert.equal(await import("node:fs/promises").then(({ readFile }) => readFile(path.join(root, "app.myl"), "utf8")), source);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

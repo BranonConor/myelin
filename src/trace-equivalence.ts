@@ -10,7 +10,7 @@ export interface TraceEquivalenceResult {
 export function validateTraceEquivalence(
   authored: MyelinProject,
   lowered: MyelinProject,
-  generated?: unknown,
+  generated: unknown,
 ): TraceEquivalenceResult {
   const authoredMap = createProjectSourceMap(authored);
   const loweredMap = createProjectSourceMap(lowered);
@@ -18,16 +18,14 @@ export function validateTraceEquivalence(
     ...validateMapShape(loweredMap),
     ...compareProductMeaning(authoredMap, loweredMap),
   ];
-  if (generated !== undefined) {
-    if (!isProjectSourceMap(generated)) {
-      diagnostics.push(errorDiagnostic(
-        "MYL6050",
-        "Generated trace artifact is missing the project source-map identity required for Myelin 0.6.",
-        authored.entry.span,
-      ));
-    } else {
-      diagnostics.push(...validateMapShape(generated), ...compareGenerated(loweredMap, generated, authored.entry.span));
-    }
+  if (!isProjectSourceMap(generated)) {
+    diagnostics.push(errorDiagnostic(
+      "MYL6050",
+      "Generated trace artifact is missing the project source-map identity required for Myelin 0.6.",
+      authored.entry.span,
+    ));
+  } else {
+    diagnostics.push(...validateMapShape(generated), ...compareGenerated(loweredMap, generated, authored.entry.span));
   }
   return { valid: diagnostics.length === 0, diagnostics };
 }
@@ -141,24 +139,50 @@ function validateSpanOwner(
 function compareProductMeaning(authored: ProjectSourceMap, lowered: ProjectSourceMap): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const loweredModules = new Map(lowered.modules.map((module) => [module.path, module]));
+  const authoredPaths = authored.modules.map((module) => module.path).sort();
+  const loweredPaths = lowered.modules.map((module) => module.path).sort();
+  if (JSON.stringify(authoredPaths) !== JSON.stringify(loweredPaths)) {
+    diagnostics.push(errorDiagnostic(
+      "MYL6055",
+      "Lowering changed the checked source graph instead of preserving every authored module exactly.",
+      authored.modules[0]?.root,
+    ));
+  }
   for (const before of authored.modules) {
     const after = loweredModules.get(before.path);
     if (!after) {
       diagnostics.push(errorDiagnostic("MYL6055", `Lowering dropped imported module \`${before.path}\` from trace output.`, before.root));
       continue;
     }
-    compareNamed(before.information, after.information, before.root, `information in ${before.path}`, diagnostics);
-    compareNamed(before.integrations, after.integrations, before.root, `integrations in ${before.path}`, diagnostics);
-    compareNamed(before.rules, after.rules, before.root, `product rules in ${before.path}`, diagnostics, "id");
+    compareSemanticEntries(before.information, after.information, before.root, `information in ${before.path}`, diagnostics);
+    compareSemanticEntries(before.integrations, after.integrations, before.root, `integrations in ${before.path}`, diagnostics);
+    compareSemanticEntries(
+      before.rules.map(productRuleIdentity),
+      after.rules.map(productRuleIdentity),
+      before.root,
+      `product rules in ${before.path}`,
+      diagnostics,
+    );
     compareProductActions(before.actions, after.actions, before.root, diagnostics);
+    const beforeComponents = before.components.map((component) => component.name).sort();
+    const afterComponents = after.components.map((component) => component.name).sort();
+    if (JSON.stringify(beforeComponents) !== JSON.stringify(afterComponents)) {
+      diagnostics.push(errorDiagnostic("MYL6055", `Lowering changed component ownership in \`${before.path}\`.`, before.root));
+    }
     for (const component of before.components) {
       const loweredComponent = after.components.find((candidate) => candidate.name === component.name);
       if (!loweredComponent) {
         diagnostics.push(errorDiagnostic("MYL6055", `Lowering dropped component \`${component.name}\` from trace output.`, component.span));
         continue;
       }
-      compareNamed(component.information, loweredComponent.information, component.span, `information in ${component.name}`, diagnostics);
-      compareNamed(component.rules, loweredComponent.rules, component.span, `product rules in ${component.name}`, diagnostics, "id");
+      compareSemanticEntries(component.information, loweredComponent.information, component.span, `information in ${component.name}`, diagnostics);
+      compareSemanticEntries(
+        component.rules.map(productRuleIdentity),
+        loweredComponent.rules.map(productRuleIdentity),
+        component.span,
+        `product rules in ${component.name}`,
+        diagnostics,
+      );
       compareProductActions(component.actions, loweredComponent.actions, component.span, diagnostics);
     }
   }
@@ -186,6 +210,17 @@ function compareProductActions(
         span,
       ));
     }
+    const expectedAll = before.flatMap((action) =>
+      action.awaits.filter((entry) => entry.product).map((entry) => `${action.name}:${JSON.stringify(productIdentity(entry))}`)).sort();
+    const actualAll = after.flatMap((action) =>
+      action.awaits.filter((entry) => entry.product).map((entry) => `${action.name}:${JSON.stringify(productIdentity(entry))}`)).sort();
+    if (JSON.stringify(expectedAll) !== JSON.stringify(actualAll)) {
+      diagnostics.push(errorDiagnostic(
+        "MYL6056",
+        "Lowering added, removed, or reassigned a product operation outside its authored action owner.",
+        span,
+      ));
+    }
   }
 }
 
@@ -198,19 +233,33 @@ function productIdentity(entry: ProjectSourceMapAction["awaits"][number]): unkno
   };
 }
 
-function compareNamed(
-  before: Array<{ name?: string; id?: string }>,
-  after: Array<{ name?: string; id?: string }>,
+function compareSemanticEntries(
+  before: unknown[],
+  after: unknown[],
   span: SourceSpan,
   label: string,
   diagnostics: Diagnostic[],
-  key: "name" | "id" = "name",
 ): void {
-  const expected = before.map((entry) => entry[key]).sort();
-  const actual = after.map((entry) => entry[key]).sort();
+  const expected = before.map(stableIdentity).sort();
+  const actual = after.map(stableIdentity).sort();
   if (JSON.stringify(expected) !== JSON.stringify(actual)) {
     diagnostics.push(errorDiagnostic("MYL6055", `Lowered trace does not preserve ${label}.`, span));
   }
+}
+
+function productRuleIdentity(rule: ProjectSourceMapModule["rules"][number]): unknown {
+  const { loweredInvariantId: _loweredInvariantId, ...meaning } = rule;
+  return meaning;
+}
+
+function stableIdentity(value: unknown): string {
+  if (value === undefined) return "undefined";
+  if (Array.isArray(value)) return `[${value.map(stableIdentity).join(",")}]`;
+  if (!value || typeof value !== "object") return JSON.stringify(value);
+  return `{${Object.entries(value as Record<string, unknown>)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([key, child]) => `${JSON.stringify(key)}:${stableIdentity(child)}`)
+    .join(",")}}`;
 }
 
 function compareGenerated(expected: ProjectSourceMap, generated: ProjectSourceMap, span: SourceSpan): Diagnostic[] {

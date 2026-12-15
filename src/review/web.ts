@@ -147,10 +147,12 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
   .inspector { grid-column: 1 / -1; position: static; }
 }
 @media (max-width: 720px) {
-  .topbar { align-items: start; flex-direction: column; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .topbar { align-items: start; flex-direction: column; min-width: 0; overflow: hidden; }
   .topbar > * { min-width: 0; max-width: 100%; }
-  .topbar h1 { max-width: calc(100vw - 4rem); overflow-wrap: anywhere; white-space: normal; }
-  .legend span { max-width: 100%; overflow-wrap: anywhere; }
+  .topbar h1 { width: 100%; max-width: calc(100vw - 4rem); font-size: clamp(1.1rem, 6vw, 1.5rem); overflow-wrap: anywhere; white-space: normal; }
+  .legend { display: grid; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; }
+  .legend span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   main { padding: .5rem; }
   #changes-view, .conformance-grid, .source-grid, .graph, .preview-grid { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: 1fr; }

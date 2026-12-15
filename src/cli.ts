@@ -200,6 +200,17 @@ async function main(): Promise<void> {
     const output = flagString(args, "output");
     if (output) {
       const destination = path.resolve(cwd, output);
+      const sourceFiles = new Set(project.graph.modules.map((module) =>
+        path.resolve(cwd, module.path)));
+      if (sourceFiles.has(destination)) {
+        throw new MyelinError("Migration report would overwrite source.", [
+          errorDiagnostic(
+            "MYL6063",
+            "`--output` must name a separate report file and cannot replace any loaded Myelin source module.",
+            project.entry.span,
+          ),
+        ]);
+      }
       await mkdir(path.dirname(destination), { recursive: true });
       await writeFile(destination, `${JSON.stringify(report, null, 2)}\n`, "utf8");
       console.log(`Wrote migration analysis ${path.relative(cwd, destination)}`);

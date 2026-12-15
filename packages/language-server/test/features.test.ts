@@ -294,7 +294,9 @@ test("offers only configured authority and reachable phase targets and renames p
     assert.ok(phases.some((entry) => entry.label === "people.success"));
     assert.ok(!phases.some((entry) => entry.label === "missing.success"));
     const hover = await getProjectHover(document, authorityPosition, "app.myl", root, "0.6", config);
-    assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /Exact permissions/u);
+    const hoverText = String(hover && "value" in hover.contents ? hover.contents.value : "");
+    assert.match(hoverText, /Configured permission fields/u);
+    assert.doesNotMatch(hoverText, /api\.example\.test/u);
     const integrationPosition = document.positionAt(source.indexOf("integration directory") + "integration ".length + 2);
     const rename = await getRenameEdits(document, integrationPosition, "teamDirectory", "app.myl", root, "0.6");
     assert.equal(rename?.changes?.[document.uri]?.length, 2);
@@ -305,6 +307,39 @@ test("offers only configured authority and reachable phase targets and renames p
     assert.ok(informationRename?.changes?.[document.uri]?.every((edit) => document.getText(edit.range) === "view"));
     const ambiguousPosition = document.positionAt(source.indexOf("people: information") + 2);
     assert.equal(await getRenameEdits(document, ambiguousPosition, "results", "app.myl", root, "0.6"), null);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("project intelligence uses unsaved modules and refuses cross-owner rename", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-owner-"));
+  try {
+    const appSource = `app "Imported"
+  import { teamDirectory } from "./directory.myl"
+`;
+    const moduleSource = `module
+  integration teamDirectory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable
+`;
+    await writeFile(path.join(root, "app.myl"), appSource);
+    await writeFile(path.join(root, "directory.myl"), moduleSource.replace("people", "stalePeople"));
+    const app = TextDocument.create(pathToFileURL(path.join(root, "app.myl")).href, "myelin", 1, appSource);
+    const module = TextDocument.create(pathToFileURL(path.join(root, "directory.myl")).href, "myelin", 2, moduleSource);
+    const sources = new Map([
+      ["app.myl", appSource],
+      ["directory.myl", moduleSource],
+    ]);
+    const position = app.positionAt(appSource.indexOf("teamDirectory") + 2);
+    const definitions = await getDefinition(app, position, "app.myl", root, "0.6", sources);
+    assert.equal(definitions.length, 1);
+    assert.equal(definitions[0]?.uri, module.uri);
+    assert.equal(await getRenameEdits(app, position, "directory", "app.myl", root, "0.6", sources), null);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

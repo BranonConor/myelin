@@ -129,9 +129,9 @@ export interface ConfigReview {
     contract: string;
     digest: string;
     adapter: string;
-    adapterSource?: string;
     operations: string[];
     permissions: Record<string, unknown>;
+    permissionDigest: string;
   }>;
   integrations: Array<{
     name: string;
@@ -141,6 +141,8 @@ export interface ConfigReview {
     authorityProfile: string;
     requestedPermissions: Record<string, unknown>;
     effectivePermissions: Record<string, unknown>;
+    requestedPermissionDigest: string;
+    effectivePermissionDigest: string;
     adapter: string;
     implementation: string;
     credentialSource: string;
@@ -1125,12 +1127,10 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         alias,
         contract: `${binding.contract.module}#${binding.contract.name}`,
         digest: binding.contract.digest,
-        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
-        adapterSource: binding.source
-          ? `${binding.source.module}${binding.source.export ? `#${binding.source.export}` : ""}${binding.source.integrity ? ` (${binding.source.integrity})` : ""}`
-          : undefined,
+        adapter: `${binding.adapter.id}@${binding.adapter.version}`,
         operations: [...(grant?.operations ?? [])].sort(),
-        permissions: sortValue(grant?.permissions ?? {}) as Record<string, unknown>,
+        permissions: redactPermissionShape(grant?.permissions ?? {}),
+        permissionDigest: hashValue(sortValue(grant?.permissions ?? {})),
       };
     }),
     integrations: Object.keys(config.integrations?.bindings ?? {}).sort().map((name) => {
@@ -1142,11 +1142,13 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         digest: binding.contract.digest,
         effectClass: profile?.effectClass ?? "missing",
         authorityProfile: binding.authorityProfile,
-        requestedPermissions: sortValue(profile?.permissions ?? {}) as Record<string, unknown>,
-        effectivePermissions: sortValue(binding.grant.permissions) as Record<string, unknown>,
-        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
-        implementation: `${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""} (${binding.implementation.integrity})`,
-        credentialSource: binding.credentialSource.id,
+        requestedPermissions: redactPermissionShape(profile?.permissions ?? {}),
+        effectivePermissions: redactPermissionShape(binding.grant.permissions),
+        requestedPermissionDigest: hashValue(sortValue(profile?.permissions ?? {})),
+        effectivePermissionDigest: hashValue(sortValue(binding.grant.permissions)),
+        adapter: `${binding.adapter.id}@${binding.adapter.version}`,
+        implementation: "configured trusted implementation",
+        credentialSource: "configured credential reference",
         operations: [...binding.grant.operations].sort(),
       };
     }),
@@ -1237,8 +1239,12 @@ function authorityStrings(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(authorityStrings);
   if (typeof value !== "object" || value === null) return [stableJson(value)];
   return Object.entries(value as Record<string, unknown>)
-    .filter(([name]) => !["span", "digest"].includes(name))
+    .filter(([name]) => name !== "span")
     .flatMap(([name, child]) => authorityStrings(child).map((entry) => `${name}:${entry}`));
+}
+
+function redactPermissionShape(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(value).sort().map((name) => [name, "configured"]));
 }
 
 function mapEntities(entities: Entity[]): Map<string, Entity> {

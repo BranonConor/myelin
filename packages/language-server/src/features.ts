@@ -118,8 +118,9 @@ export async function getProjectCompletions(
     projectRoot: string,
     languageVersion: LanguageVersion = "0.4",
     config?: MyelinConfig,
+    sources?: ReadonlyMap<string, string>,
   ): Promise<CompletionItem[]> {
-    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const local = getCompletions(document, position, languageVersion);
     const projectSymbols = [...project.documents.entries()].flatMap(([modulePath, source]) => [
       ...source.capabilities.filter((capability) => capability.exported || source === project.entry).map((capability) => ({
@@ -165,7 +166,7 @@ export async function getProjectCompletions(
           detail: `${declaration.effectClass} authority profile from trusted project configuration`,
           documentation: {
             kind: MarkupKind.Markdown,
-            value: `Product name first: **${profile}** authorizes this integration role.\n\nStrict authority: \`${JSON.stringify(declaration.permissions)}\`. This completion does not broaden or create a grant.`,
+            value: `Product name first: **${profile}** authorizes this integration role.\n\nConfigured permission fields: ${permissionNames(declaration.permissions)}. Values remain in trusted project configuration. This completion does not broaden or create a grant.`,
           },
           insertText: profile,
           insertTextFormat: InsertTextFormat.PlainText,
@@ -191,11 +192,12 @@ export async function getProjectHover(
   projectRoot: string,
   languageVersion: LanguageVersion = "0.4",
   config?: MyelinConfig,
+  sources?: ReadonlyMap<string, string>,
 ): Promise<Hover | null> {
   const token = tokenTextAt(document, position);
   const range = tokenRangeAt(document, position);
   if (!token || !range) return null;
-  const project = await loadProject(entryFile, projectRoot, languageVersion);
+  const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
   for (const source of project.documents.values()) {
     const information = [
       ...source.information,
@@ -249,7 +251,7 @@ export async function getProjectHover(
     range,
     contents: {
       kind: MarkupKind.Markdown,
-      value: `**Authority profile \`${token}\`** — trusted ${profile.effectClass} setup.\n\n**Exact permissions:** \`${JSON.stringify(profile.permissions)}\`. Product source can reference this name but cannot define, widen, or mutate it.`,
+      value: `**Authority profile \`${token}\`** — trusted ${profile.effectClass} setup.\n\n**Configured permission fields:** ${permissionNames(profile.permissions)}. Values remain private to trusted project configuration. Product source can reference this name but cannot define, widen, or mutate it.`,
     },
   };
   return getHover(document, position, languageVersion);
@@ -261,6 +263,7 @@ export async function getDefinition(
     entryFile: string,
     projectRoot: string,
     languageVersion: LanguageVersion = "0.4",
+    sources?: ReadonlyMap<string, string>,
   ): Promise<Location[]> {
     const token = tokenTextAt(document, position);
     if (!token) return [];
@@ -270,7 +273,7 @@ export async function getDefinition(
         && intent.idSpan.start.offset <= document.offsetAt(position) && document.offsetAt(position) <= intent.idSpan.end.offset);
       if (intent?.idSpan) return [{ uri: document.uri, range: spanToRange(intent.idSpan) }];
     }
-    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
     const current = project.documents.get(currentFile);
     const imported = current?.imports.flatMap((declaration) => declaration.items)
@@ -303,11 +306,12 @@ export async function getReferences(
     entryFile: string,
     projectRoot: string,
     languageVersion: LanguageVersion = "0.4",
+    sources?: ReadonlyMap<string, string>,
   ): Promise<Location[]> {
-    const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion);
+    const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
     const token = tokenTextAt(document, position);
     if (!token) return definitions;
-    const project = await loadProject(entryFile, projectRoot, languageVersion);
+    const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const locations = [...definitions];
     for (const [modulePath, source] of project.documents) {
       for (const declaration of source.imports) {
@@ -398,14 +402,17 @@ export async function getRenameEdits(
   entryFile: string,
   projectRoot: string,
   languageVersion: LanguageVersion = "0.4",
+  sources?: ReadonlyMap<string, string>,
 ): Promise<WorkspaceEdit | null> {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(newName)) return null;
   const token = tokenTextAt(document, position);
   if (!token || token === newName || findMyelinConstruct(token)) return null;
-  const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion);
+  const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
   if (definitions.length !== 1) return null;
-  const references = await getReferences(document, position, entryFile, projectRoot, languageVersion);
+  if (definitions[0]!.uri !== document.uri) return null;
+  const references = await getReferences(document, position, entryFile, projectRoot, languageVersion, sources);
   if (!references.length) return null;
+  if (references.some((reference) => reference.uri !== definitions[0]!.uri)) return null;
   return {
     changes: Object.fromEntries([...new Set(references.map((location) => location.uri))].map((uri) => [
       uri,
@@ -578,11 +585,15 @@ function trustedIntegrationMarkdown(binding: import("myelin").IntegrationBinding
     "**Exact trusted lowering**",
     `- contract: \`${binding.contract.module}#${binding.contract.name}\` · \`${binding.contract.digest}\``,
     `- authority profile: \`${binding.authorityProfile}\``,
-    `- adapter: \`${binding.adapter.id}@${binding.adapter.version}\` · \`${binding.adapter.integrity}\``,
-    `- implementation: \`${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""}\` · \`${binding.implementation.integrity}\``,
+    `- adapter: \`${binding.adapter.id}@${binding.adapter.version}\``,
     `- operations: ${binding.grant.operations.map((operation) => `\`${operation}\``).join(", ") || "none"}`,
-    `- effective grant: \`${JSON.stringify(binding.grant.permissions)}\``,
+    `- configured permission fields: ${permissionNames(binding.grant.permissions)}`,
+    "- implementation, integrity, credential references, and permission values remain private to trusted project configuration",
   ].join("\n");
+}
+
+function permissionNames(permissions: Record<string, unknown>): string {
+  return Object.keys(permissions).sort().map((name) => `\`${name}\``).join(", ") || "none";
 }
 
 function capabilityContractMarkdown(capability: import("myelin").CapabilityDeclaration): string {

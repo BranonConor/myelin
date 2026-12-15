@@ -82,8 +82,9 @@ test("classifies static 0.4 capability and async-effect changes without executin
     change.category === "capabilities"
     && change.risk === "authority-expansion"));
   assert.ok(review.authority.expansions.length > 0);
-  assert.deepEqual(review.authority.proposed[0]?.permissions, { origin: ["https://api.example.test"] });
+  assert.deepEqual(review.authority.proposed[0]?.permissions, { origin: "configured" });
   assert.doesNotMatch(JSON.stringify(review), /must-not-enter-review/u);
+  assert.doesNotMatch(JSON.stringify(review.proposed.config), /api\.example\.test|AAAAAAAA|credentialSource|implementation.*module/u);
   assert.equal(review.conformance.asyncRuntime?.tasks, "opaque-owned-records");
   assert.equal(review.conformance.asyncRuntime?.traces, "metadata-only");
   assert.ok(review.conformance.unsupported.some((entry) => entry.includes("mock adapters")));

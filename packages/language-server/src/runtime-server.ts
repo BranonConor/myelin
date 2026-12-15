@@ -73,16 +73,18 @@ connection.onCompletion(async (params) => {
   const document = documents.get(params.textDocument.uri);
   if (!document) return getCompletions();
   const context = await contextForDocument(document);
+  const sources = context ? projectSources(context.root) : undefined;
   return context
-    ? getProjectCompletions(document, params.position, context.entry, context.root, context.version, context.config)
+    ? getProjectCompletions(document, params.position, context.entry, context.root, context.version, context.config, sources)
     : getCompletions(document, params.position, languageVersion);
 });
 connection.onHover(async (params) => {
   const document = documents.get(params.textDocument.uri);
   const context = document ? await contextForDocument(document) : undefined;
+  const sources = context ? projectSources(context.root) : undefined;
   return document
     ? context
-      ? getProjectHover(document, params.position, context.entry, context.root, context.version, context.config)
+      ? getProjectHover(document, params.position, context.entry, context.root, context.version, context.config, sources)
       : getHover(document, params.position, languageVersion)
     : null;
 });
@@ -93,22 +95,25 @@ connection.onDocumentFormatting((params) => {
 connection.onDefinition(async (params) => {
   const document = documents.get(params.textDocument.uri);
   const context = document ? await contextForDocument(document) : undefined;
+  const sources = context ? projectSources(context.root) : undefined;
   return document && context
-    ? getDefinition(document, params.position, context.entry, context.root, context.version)
+    ? getDefinition(document, params.position, context.entry, context.root, context.version, sources)
     : [];
 });
 connection.onReferences(async (params) => {
   const document = documents.get(params.textDocument.uri);
   const context = document ? await contextForDocument(document) : undefined;
+  const sources = context ? projectSources(context.root) : undefined;
   return document && context
-    ? getReferences(document, params.position, context.entry, context.root, context.version)
+    ? getReferences(document, params.position, context.entry, context.root, context.version, sources)
     : [];
 });
 connection.onRenameRequest(async (params) => {
   const document = documents.get(params.textDocument.uri);
   const context = document ? await contextForDocument(document) : undefined;
+  const sources = context ? projectSources(context.root) : undefined;
   return document && context
-    ? getRenameEdits(document, params.position, params.newName, context.entry, context.root, context.version)
+    ? getRenameEdits(document, params.position, params.newName, context.entry, context.root, context.version, sources)
     : null;
 });
 connection.onCodeLens(() =>
@@ -119,10 +124,7 @@ connection.onCodeLens(() =>
 async function publishDiagnostics(document: TextDocument): Promise<void> {
   const context = await contextForDocument(document);
   if (context) {
-    const sources = context.version === "0.5" || context.version === "0.6" ? new Map(documents.all()
-      .filter((buffer) => path.relative(context.root, fileURLToPath(buffer.uri)).split(path.sep)[0] !== "..")
-      .map((buffer) =>
-        [path.relative(context.root, fileURLToPath(buffer.uri)).split(path.sep).join("/"), buffer.getText()])) : undefined;
+    const sources = projectSources(context.root);
     const diagnostics = await getProjectDiagnostics(context.entry, context.root, context.version, context.config, sources);
     for (const [file, entries] of diagnostics) {
       void connection.sendDiagnostics({
@@ -130,6 +132,7 @@ async function publishDiagnostics(document: TextDocument): Promise<void> {
         diagnostics: entries,
       });
     }
+
     void connection.sendDiagnostics({
       uri: document.uri,
       version: document.version,
@@ -145,6 +148,18 @@ async function publishDiagnostics(document: TextDocument): Promise<void> {
     version: document.version,
     diagnostics: getDiagnostics(document, languageVersion),
   });
+}
+
+function projectSources(root: string): Map<string, string> {
+  return new Map(documents.all()
+    .filter((buffer) => {
+      const relative = path.relative(root, fileURLToPath(buffer.uri));
+      return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+    })
+    .map((buffer) => [
+      path.relative(root, fileURLToPath(buffer.uri)).split(path.sep).join("/"),
+      buffer.getText(),
+    ]));
 }
 
 async function contextForDocument(document: TextDocument): Promise<{
