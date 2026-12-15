@@ -24,3 +24,7 @@ app "Preferences"
           set saveStatus = unavailable
         when cancelled
           set saveStatus = unchanged
+
+  rules
+    while saveStatus = saved
+      preferredDensity = "compact"

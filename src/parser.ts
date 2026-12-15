@@ -32,6 +32,7 @@ import type {
   OutcomeActionBlock,
   ParseResult,
   PropertyDeclaration,
+  ProductRuleDeclaration,
   ResponsiveBreakpoint,
   ResponsiveRule,
   SlotDeclaration,
@@ -50,6 +51,8 @@ class Parser {
   private readonly diagnostics: Diagnostic[];
   private softIntentCount = 0;
   private invariantCount = 0;
+  private productRuleCount = 0;
+  private parsingProductRuleExpression = false;
 
   constructor(
     private readonly tokens: Token[],
@@ -95,6 +98,7 @@ class Parser {
     const derived: DerivedDeclaration[] = [];
     const actions: ActionDeclaration[] = [];
     const invariants: InvariantDeclaration[] = [];
+    const rules: ProductRuleDeclaration[] = [];
     const responsive: ResponsiveBreakpoint[] = [];
     const designTokens: DesignToken[] = [];
     let accessibility: AccessibilityDeclaration | undefined;
@@ -159,7 +163,7 @@ class Parser {
             break;
           case "rules":
             if (this.languageVersion === "0.6") {
-              this.rejectDeferredProductBlock(keyword);
+              rules.push(...this.parseRules());
             } else {
               this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
               this.recoverLine();
@@ -205,6 +209,7 @@ class Parser {
         derived,
         actions,
         invariants,
+        rules,
         accessibility,
         responsive,
         designTokens,
@@ -568,6 +573,7 @@ class Parser {
         structure: [],
         actions: [],
         invariants: [],
+        rules: [],
         accessibility: undefined,
         span: this.spanFrom(start, name),
       };
@@ -582,6 +588,7 @@ class Parser {
     const structure: StructuralNode[] = [];
     const actions: ActionDeclaration[] = [];
     const invariants: InvariantDeclaration[] = [];
+    const rules: ProductRuleDeclaration[] = [];
     let accessibility: AccessibilityDeclaration | undefined;
     while (!this.at("dedent") && !this.at("eof")) {
       this.skipNewlines();
@@ -609,6 +616,13 @@ class Parser {
         case "structure": structure.push(...this.parseStructure()); break;
         case "behavior": actions.push(...this.parseBehavior()); break;
         case "invariant": invariants.push(this.parseInvariant()); break;
+        case "rules":
+          if (this.languageVersion === "0.6") rules.push(...this.parseRules());
+          else {
+            this.report("MYL1104", "Unknown component declaration `rules`.", keyword.span);
+            this.recoverLine();
+          }
+          break;
         case "accessibility": accessibility = this.parseAccessibility(); break;
         default:
           this.report("MYL1104", `Unknown component declaration \`${keyword.value}\`.`, keyword.span);
@@ -630,6 +644,7 @@ class Parser {
       structure,
       actions,
       invariants,
+      rules,
       accessibility,
       span: this.spanFrom(start, end),
     };
@@ -1299,6 +1314,7 @@ class Parser {
           inputSpan: input.span,
           policySpan: start.span,
           successSpan: start.span,
+          successBindingSpan: undefined,
           failureSpans: [],
           cancelledSpan: start.span,
         },
@@ -1430,6 +1446,11 @@ class Parser {
       policySpan: policy?.span ?? start.span,
       timeoutSpan: timeout?.span,
       successSpan: success?.span ?? start.span,
+      successBindingSpan: success && success.binding ? this.tokens.find((token) =>
+        token.kind === "identifier"
+        && token.value === success.binding
+        && token.span.start.offset >= success.span.start.offset
+        && token.span.end.offset <= success.span.end.offset)?.span : undefined,
       failureSpans,
       cancelledSpan: cancelled?.span ?? start.span,
     };
@@ -1738,6 +1759,118 @@ class Parser {
     };
   }
 
+  private parseRules(): ProductRuleDeclaration[] {
+    const start = this.consume();
+    if (!this.expectBlockStart("MYL6033", "Expected an indented product rules block.")) return [];
+    const rules: ProductRuleDeclaration[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
+      const ruleStart = this.peek();
+      if (this.isIdentifier("after")) {
+        this.consume();
+        const action = this.expect("identifier", "MYL6034", "Expected an action name after `after`.") ?? ruleStart;
+        let phase: string | undefined;
+        let targetEnd: Token = action;
+        if (this.isIdentifier("phase")) {
+          this.consume();
+          const site = this.expect("identifier", "MYL6035", "Expected a named await site after `phase`.") ?? action;
+          this.expect("dot", "MYL6035", "Expected `.` in a phase-qualified product rule.");
+          const outcome = this.expect("identifier", "MYL6035", "Expected `start`, `success`, `failure`, `cancelled`, or `next`.") ?? site;
+          if (!["start", "success", "failure", "cancelled", "next"].includes(outcome.value)) {
+            this.report("MYL6035", `Unsupported async phase outcome \`${outcome.value}\`.`, outcome.span);
+          }
+          phase = `${site.value}.${outcome.value}`;
+          targetEnd = outcome;
+        }
+        const assertions = this.parseProductAssertions("after");
+        rules.push({
+          id: `rule-${++this.productRuleCount}`,
+          kind: "after",
+          action: action.value,
+          phase,
+          assertions,
+          span: this.spanFrom(ruleStart, assertions.at(-1) ?? targetEnd),
+          targetSpan: this.spanFrom(action, targetEnd),
+          assertionSpans: assertions.map((assertion) => assertion.span),
+        });
+        continue;
+      }
+      if (this.isIdentifier("while")) {
+        this.consume();
+        const condition = this.parseProductRuleExpression();
+        const assertions = this.parseProductAssertions("while");
+        rules.push({
+          id: `rule-${++this.productRuleCount}`,
+          kind: "while",
+          condition,
+          assertions,
+          span: this.spanFrom(ruleStart, assertions.at(-1) ?? condition),
+          conditionSpan: condition.span,
+          assertionSpans: assertions.map((assertion) => assertion.span),
+        });
+        continue;
+      }
+      if (this.isIdentifier("cannot")) {
+        this.consume();
+        const action = this.expect("identifier", "MYL6034", "Expected an action name after `cannot`.") ?? ruleStart;
+        this.expectIdentifier("unless", "MYL6036", "Expected `unless` in an action guard rule.");
+        const condition = this.parseProductRuleExpression();
+        this.finishLine();
+        rules.push({
+          id: `rule-${++this.productRuleCount}`,
+          kind: "cannot",
+          action: action.value,
+          condition,
+          assertions: [],
+          span: this.spanFrom(ruleStart, condition),
+          targetSpan: action.span,
+          conditionSpan: condition.span,
+          assertionSpans: [],
+        });
+        continue;
+      }
+      this.report(
+        "MYL6033",
+        "Expected bounded product rule `after`, `while`, or `cannot ... unless`; temporal and prose rules are unsupported.",
+        ruleStart.span,
+      );
+      this.recoverLine();
+      if (this.at("indent")) this.skipIndentedRegion();
+    }
+    this.expect("dedent", "MYL6033", "Expected the product rules block to dedent.");
+    if (rules.length === 0) this.report("MYL6033", "A product rules block must contain at least one rule.", start.span);
+    return rules;
+  }
+
+  private parseProductAssertions(kind: "after" | "while"): Expression[] {
+    if (!this.expectBlockStart("MYL6037", `Expected indented assertions for the \`${kind}\` rule.`)) return [];
+    const assertions: Expression[] = [];
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
+      assertions.push(this.parseProductRuleExpression());
+      this.finishLine();
+      if (this.at("indent")) {
+        this.report("MYL6037", "Product rule assertions are single pure expressions, not nested prose blocks.", this.peek().span);
+        this.skipIndentedRegion();
+      }
+    }
+    this.expect("dedent", "MYL6037", "Expected product rule assertions to dedent.");
+    if (assertions.length === 0) this.report("MYL6037", "A product rule requires at least one executable assertion.", this.peek().span);
+    return assertions;
+  }
+
+  private parseProductRuleExpression(): Expression {
+    const previous = this.parsingProductRuleExpression;
+    this.parsingProductRuleExpression = true;
+    try {
+      return this.parseExpression();
+    } finally {
+      this.parsingProductRuleExpression = previous;
+    }
+  }
+
   private parseExpression(): Expression {
     return this.parseConditional();
   }
@@ -1785,12 +1918,12 @@ class Parser {
 
   private parseEquality(): Expression {
     let expression = this.parseComparison();
-    if (this.isOperator("==") || this.isOperator("!=")) {
+    if (this.isOperator("==") || this.isOperator("!=") || (this.parsingProductRuleExpression && this.at("equals"))) {
       const operator = this.consume();
       const right = this.parseComparison();
       expression = {
         kind: "binary",
-        operator: operator.value as "==" | "!=",
+        operator: operator.kind === "equals" ? "==" : operator.value as "==" | "!=",
         left: expression,
         right,
         operatorSpan: operator.span,
@@ -1798,6 +1931,20 @@ class Parser {
       };
     } else if (this.isIdentifier("is")) {
       const operator = this.consume();
+      if (this.parsingProductRuleExpression && this.isIdentifier("disabled")) {
+        const alias = this.consume();
+        if (expression.kind !== "name") {
+          this.report("MYL6039", "`is disabled` requires one element name.", expression.span);
+        }
+        expression = {
+          kind: "call",
+          callee: "__product_disabled",
+          args: [expression],
+          calleeSpan: { start: operator.span.start, end: alias.span.end },
+          span: this.spanFrom(expression, alias),
+        };
+        return expression;
+      }
       let negated = false;
       if (this.isIdentifier("not")) {
         negated = true;

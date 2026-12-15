@@ -262,10 +262,10 @@ interface ArtifactSpan {
 }
 
 interface GeneratedSourceMap {
-  elements: Record<string, { kind: string; span: ArtifactSpan }>;
-  state: Record<string, { type: string; span: ArtifactSpan }>;
-  actions: Record<string, { span: ArtifactSpan }>;
-  invariants: Record<string, { declaration: ArtifactSpan; expression: ArtifactSpan }>;
+  elements?: Record<string, { kind: string; span: ArtifactSpan }>;
+  state?: Record<string, { type: string; span: ArtifactSpan }>;
+  actions?: Record<string, { span: ArtifactSpan }>;
+  invariants?: Record<string, { declaration: ArtifactSpan; expression: ArtifactSpan }>;
 }
 
 const categories: ReviewCategory[] = [
@@ -552,6 +552,27 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
   return changes;
 }
 
+function productRuleTitle(rule: import("../types.js").ProductRuleDeclaration): string {
+  if (rule.kind === "cannot") return `cannot ${rule.action} unless guard`;
+  if (rule.kind === "after") return `after ${rule.action}${rule.phase ? ` phase ${rule.phase}` : ""}`;
+  return "while product condition";
+}
+
+function productRuleReviewValue(rule: import("../types.js").ProductRuleDeclaration): unknown {
+  return {
+    kind: rule.kind,
+    action: rule.action,
+    phase: rule.phase,
+    condition: rule.condition,
+    assertions: rule.assertions,
+    lowering: rule.kind === "cannot"
+      ? "action-header-when"
+      : rule.kind === "while"
+        ? "always-not-condition-or-assertions"
+        : "after-invariant",
+  };
+}
+
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
   const projectDocuments = [...side.documents.entries()];
@@ -705,7 +726,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           parent: findParentId(document.structure, element.id),
           childOrder: element.children.filter((child): child is UiElement => child.nodeKind === "element").map((child) => child.id),
         },
-        span: artifactSpan(side.artifacts?.sourceMap.elements[element.id]?.span, element.span),
+        span: artifactSpan(side.artifacts?.sourceMap.elements?.[element.id]?.span, element.span),
         previewElementId: element.id,
       })));
     case "state":
@@ -713,7 +734,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         key: state.name,
         title: `state ${state.name}`,
         value: { type: state.valueType, initial: state.initial },
-        span: artifactSpan(side.artifacts?.sourceMap.state[state.name]?.span, state.span),
+        span: artifactSpan(side.artifacts?.sourceMap.state?.[state.name]?.span, state.span),
       })), ...document.derived.map((derived) => ({
         key: `derived:${derived.name}`,
         title: `derived ${derived.name}`,
@@ -725,19 +746,37 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         key: action.name,
         title: `action ${action.name}`,
         value: action.steps,
-        span: artifactSpan(side.artifacts?.sourceMap.actions[action.name]?.span, action.span),
+        span: artifactSpan(side.artifacts?.sourceMap.actions?.[action.name]?.span, action.span),
       })));
     case "invariants":
-      return mapEntities(document.invariants.map((invariant, index) => ({
-        key: `${index}:${invariant.description}`,
-        title: invariant.description,
-        value: {
-          class: invariant.class ?? "legacy",
-          action: invariant.action,
-          expression: invariant.expression ?? invariant.legacyExpression,
-        },
-        span: artifactSpan(side.artifacts?.sourceMap.invariants[invariant.id]?.declaration, invariant.span),
-      })));
+      return mapEntities([
+        ...document.invariants.map((invariant, index) => ({
+          key: `${index}:${invariant.description}`,
+          title: invariant.description,
+          value: {
+            class: invariant.class ?? "legacy",
+            action: invariant.action,
+            expression: invariant.expression ?? invariant.legacyExpression,
+          },
+          span: artifactSpan(side.artifacts?.sourceMap.invariants?.[invariant.id]?.declaration, invariant.span),
+        })),
+        ...projectDocuments.flatMap(([modulePath, module]) => [
+          ...module.rules.map((rule) => ({
+            key: `product-rule:${modulePath}:$app:${rule.id}`,
+            title: productRuleTitle(rule),
+            value: productRuleReviewValue(rule),
+            span: rule.span,
+            document: module,
+          })),
+          ...module.components.flatMap((component) => component.rules.map((rule) => ({
+            key: `product-rule:${modulePath}:${component.name}:${rule.id}`,
+            title: productRuleTitle(rule),
+            value: productRuleReviewValue(rule),
+            span: rule.span,
+            document: module,
+          }))),
+        ]),
+      ]);
     case "accessibility":
       return mapEntities(document.accessibility ? [{
         key: "declaration",

@@ -456,6 +456,7 @@ function emptyDocument(sourceFile: string, languageVersion: LanguageVersion): My
     derived: [],
     actions: [],
     invariants: [],
+    rules: [],
     responsive: [],
     designTokens: [],
     span: { start: point, end: point },

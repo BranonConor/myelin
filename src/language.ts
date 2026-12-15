@@ -93,6 +93,24 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     documentation: "Retries only the named declared retryable failure on an operation declared safe to retry, with an explicit positive bound and deterministic duration.",
   },
   {
+    label: "rules",
+    detail: "Executable product acceptance rules (0.6)",
+    documentation: "Declares only bounded synchronous or phase-specific `after`, `while`, and `cannot ... unless` rules. They lower to existing after/always invariants and action-header guards; temporal prose and whole-async-action postconditions are rejected.",
+    snippet: "rules\n  ${1|after,while,cannot|} $0",
+  },
+  {
+    label: "cannot",
+    detail: "Exact action entry guard (0.6)",
+    documentation: "Lowers `cannot <action> unless <boolean>` to that action's authoritative `when` guard. A false guard starts no transaction, mutation, product call, or async phase.",
+    snippet: "cannot ${1:action} unless ${2:condition}",
+  },
+  {
+    label: "after phase",
+    detail: "Named async phase postcondition (0.6)",
+    documentation: "Targets one explicit 0.4 await-site or unique product-operation alias and one closed phase outcome: start, success, failure, cancelled, or next.",
+    snippet: "after ${1:action} phase ${2:site}.${3|start,success,failure,cancelled,next|}\n  ${4:assertion}",
+  },
+  {
     label: "id",
     detail: "Authored intent identity (0.5)",
     documentation: "In 0.5, `feel` and `prefer` require a project-unique, committed authored ID. IDs survive formatting and entry moves, never imply approval, and cannot authorize module-local intent. Artifact v2 can generate bounded unapproved proposals; approval and build remain fail-closed.",

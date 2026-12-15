@@ -14,6 +14,7 @@ import type {
   IntegrationOperationDeclaration,
   MyelinDocument,
   MyelinProject,
+  ProductRuleDeclaration,
   SourceSpan,
   StructuralNode,
   TypeNode,
@@ -43,6 +44,7 @@ export function validateProductOperations(project: MyelinProject): Diagnostic[] 
       statusCases(document),
       diagnostics,
     );
+    validateRules(document, modulePath, diagnostics);
     for (const component of document.components) {
       validateStatusCaseCollisions(component, diagnostics);
       validateActions(
@@ -54,6 +56,7 @@ export function validateProductOperations(project: MyelinProject): Diagnostic[] 
         statusCases(component),
         diagnostics,
       );
+      validateRules(component, modulePath, diagnostics);
     }
   }
   return diagnostics.sort(compareDiagnostics);
@@ -127,11 +130,13 @@ export function lowerProductProject(
   }
 
   for (const [modulePath, document] of documents) {
+    lowerRules(document);
     document.actions = lowerActions(document.actions, modulePath, project);
     if (modulePath === project.graph.entry) {
       addRequirements(document.capabilityRequirements, appRequirements, "use", document.span);
     }
     for (const component of document.components) {
+      lowerRules(component);
       component.actions = lowerActions(component.actions, modulePath, project);
       const requirements = componentRequirements.get(`${modulePath}#${component.name}`) ?? new Set<string>();
       addRequirements(component.capabilityRequirements, requirements, "require", component.span);
@@ -213,7 +218,22 @@ function validateActions(
               step.span,
             ));
           }
+          if (binding && actionNames.has(binding)) {
+            diagnostics.push(errorDiagnostic(
+              "MYL6038",
+              `Outcome binding \`${binding}\` cannot shadow an input, information, state, derived value, or action parameter.`,
+              step.span,
+            ));
+          }
+          if (binding && isAuthorityName(binding)) {
+            diagnostics.push(errorDiagnostic(
+              "MYL6030",
+              `Outcome binding \`${binding}\` cannot use an authority- or implementation-bearing name.`,
+              step.span,
+            ));
+          }
         }
+
       }
       if (!step.product) continue;
       const stepNames = stepScopes.get(step) ?? actionNames;
@@ -354,6 +374,196 @@ function validateActions(
       }
     }
   }
+}
+
+function validateRules(
+  scope: MyelinDocument | ComponentDeclaration,
+  _modulePath: string,
+  diagnostics: Diagnostic[],
+): void {
+  const actions = new Map(scope.actions.map((action) => [action.name, action]));
+  const names = scopeTypes(scope);
+  const cases = new Set([...statusCases(scope).values()].flatMap((values) => [...values]));
+  const seen = new Set<string>();
+  const guarded = new Set(scope.actions.filter((action) => action.guard).map((action) => action.name));
+  for (const rule of scope.rules) {
+    const key = `${rule.kind}:${rule.action ?? ""}:${rule.phase ?? ""}:${JSON.stringify(stripRuleSpans(rule.condition))}:${JSON.stringify(rule.assertions.map(stripRuleSpans))}`;
+    if (seen.has(key)) {
+      diagnostics.push(errorDiagnostic("MYL6040", "Duplicate product rule.", rule.span));
+      continue;
+    }
+    seen.add(key);
+    const action = rule.action ? actions.get(rule.action) : undefined;
+    if ((rule.kind === "after" || rule.kind === "cannot") && !action) {
+      diagnostics.push(errorDiagnostic("MYL6034", `Product rule targets unknown action \`${rule.action ?? ""}\`.`, rule.targetSpan ?? rule.span));
+      continue;
+    }
+    if (rule.kind === "cannot") {
+      if (guarded.has(action!.name)) {
+        diagnostics.push(errorDiagnostic("MYL6036", `Action \`${action!.name}\` already has an entry guard; product guard rules cannot combine or override guards.`, rule.span));
+      }
+      guarded.add(action!.name);
+    }
+    if (rule.kind === "after") {
+      const awaits = allActionSteps(action!.steps).filter((step) => step.kind === "await");
+      if (awaits.length && !rule.phase) {
+        diagnostics.push(errorDiagnostic("MYL6035", `Async action \`${action!.name}\` has no whole-action postcondition; target one explicit named phase.`, rule.span));
+      } else if (!awaits.length && rule.phase) {
+        diagnostics.push(errorDiagnostic("MYL6035", `Synchronous action \`${action!.name}\` has no async phase \`${rule.phase}\`.`, rule.targetSpan ?? rule.span));
+      } else if (rule.phase && !resolveProductRulePhase(action!, rule.phase)) {
+        diagnostics.push(errorDiagnostic("MYL6035", `Phase target \`${rule.phase}\` is missing or ambiguous in action \`${action!.name}\`.`, rule.targetSpan ?? rule.span));
+      }
+    }
+    const condition = rule.condition ? expandProductRuleAliases(rule.condition, scope.structure, diagnostics) : undefined;
+    const assertions = rule.assertions.map((assertion) => expandProductRuleAliases(assertion, scope.structure, diagnostics));
+    if (rule.kind === "after") {
+      const snapshot: TypeNode = {
+        kind: "record",
+        fields: [...names].filter(([name]) => !cases.has(name)).map(([name, type]) => ({ name, type, span: type.span })),
+        span: rule.span,
+      };
+      for (const assertion of assertions) {
+        const normalized = snapshotProductRule(replaceStatusCases(assertion, cases), names, cases);
+        const type = checkExpression(normalized, {
+          names: new Map([["before", snapshot], ["after", snapshot]]),
+          diagnostics,
+          allowChanged: true,
+          stateNames: new Set([...names.keys()].filter((name) => !cases.has(name))),
+        });
+        if (type?.kind !== "scalar" || type.name !== "boolean") {
+          diagnostics.push(errorDiagnostic("MYL6037", "Product rule assertions must be boolean.", assertion.span));
+        }
+      }
+      continue;
+    }
+    const expressionNames = new Map(names);
+    if (rule.kind === "cannot" && action?.parameter) expressionNames.set(action.parameter.name, action.parameter.valueType);
+    for (const expression of [...(condition ? [condition] : []), ...assertions]) {
+      const type = checkExpression(replaceStatusCases(expression, cases), { names: expressionNames, diagnostics });
+      if (type?.kind !== "scalar" || type.name !== "boolean") {
+        diagnostics.push(errorDiagnostic("MYL6037", "Product rule conditions and assertions must be boolean.", expression.span));
+      }
+    }
+  }
+}
+
+function lowerRules(scope: MyelinDocument | ComponentDeclaration): void {
+  const names = scopeTypes(scope);
+  const cases = new Set([...statusCases(scope).values()].flatMap((values) => [...values]));
+  const actions = new Map(scope.actions.map((action) => [action.name, action]));
+  for (const rule of scope.rules) {
+    const condition = rule.condition
+      ? replaceStatusCases(expandProductRuleAliases(rule.condition, scope.structure, []), cases)
+      : undefined;
+    const assertions = rule.assertions.map((assertion) =>
+      replaceStatusCases(expandProductRuleAliases(assertion, scope.structure, []), cases));
+    if (rule.kind === "cannot") {
+      const action = actions.get(rule.action ?? "");
+      if (action && condition) action.guard = { mode: "when", expression: condition, span: rule.span };
+      continue;
+    }
+    const expression = rule.kind === "while"
+      ? productBinary("or", productUnary(condition!), productConjunction(assertions, rule.span), rule.span)
+      : productConjunction(assertions.map((assertion) => snapshotProductRule(assertion, names, cases)), rule.span);
+    const phase = rule.phase && rule.action ? resolveProductRulePhase(actions.get(rule.action)!, rule.phase) : undefined;
+    rule.loweredInvariantId = `product-${rule.id}`;
+    scope.invariants.push({
+      id: rule.loweredInvariantId,
+      description: rule.kind === "while" ? "Product rule while condition" : `Product rule after ${rule.action}${phase ? ` phase ${phase}` : ""}`,
+      class: rule.kind === "while" ? "always" : "after",
+      action: rule.action,
+      phase,
+      expression,
+      expressionSpan: expression.span,
+      span: rule.span,
+    });
+  }
+}
+
+function resolveProductRulePhase(action: ActionDeclaration, authored: string): string | undefined {
+  const dot = authored.lastIndexOf(".");
+  if (dot < 1) return undefined;
+  const target = authored.slice(0, dot);
+  const outcome = authored.slice(dot + 1);
+  if (!["start", "success", "failure", "cancelled", "next"].includes(outcome)) return undefined;
+  const awaits = allActionSteps(action.steps).filter((step) => step.kind === "await");
+  const exact = awaits.filter((step) => step.site === target);
+  if (exact.length === 1) return `${exact[0]!.site}.${outcome}`;
+  const aliases = awaits.filter((step) => step.product?.operation === target);
+  return aliases.length === 1 ? `${aliases[0]!.site}.${outcome}` : undefined;
+}
+
+function expandProductRuleAliases(expression: Expression, structure: StructuralNode[], diagnostics: Diagnostic[]): Expression {
+  return mapProductRuleExpression(structuredClone(expression), (candidate) => {
+    if (candidate.kind !== "call" || candidate.callee !== "__product_disabled") return candidate;
+    const id = candidate.args[0]?.kind === "name" ? candidate.args[0].name : undefined;
+    const elements = productRuleElements(structure).filter((element) => element.id === id);
+    const bindings = elements.flatMap((element) => element.properties.filter((property) => property.name === "disabled" && property.expression));
+    if (!id || elements.length !== 1 || bindings.length !== 1 || !bindings[0]!.expression) {
+      diagnostics.push(errorDiagnostic("MYL6039", `\`${id ?? "unknown"} is disabled\` requires exactly one element with one boolean \`disabled = <expression>\` binding in the same scope.`, candidate.span));
+      return { kind: "literal", value: false, span: candidate.span };
+    }
+    return structuredClone(bindings[0]!.expression);
+  });
+}
+
+function snapshotProductRule(expression: Expression, names: Map<string, TypeNode>, cases: Set<string>): Expression {
+  return mapProductRuleExpression(structuredClone(expression), (candidate) =>
+    candidate.kind === "name" && names.has(candidate.name) && !cases.has(candidate.name)
+      ? {
+          kind: "member",
+          object: { kind: "name", name: "after", span: candidate.span },
+          field: candidate.name,
+          safe: false,
+          fieldSpan: candidate.span,
+          span: candidate.span,
+        }
+      : candidate);
+}
+
+function mapProductRuleExpression(expression: Expression, map: (expression: Expression) => Expression): Expression {
+  const descend = (candidate: Expression): Expression => {
+    const mapped = map(candidate);
+    if (mapped !== candidate) return mapped;
+    switch (candidate.kind) {
+      case "list": return { ...candidate, items: candidate.items.map(descend) };
+      case "record": return { ...candidate, fields: candidate.fields.map((field) => ({ ...field, value: descend(field.value) })) };
+      case "interpolation": return { ...candidate, parts: candidate.parts.map((part) => typeof part === "string" ? part : descend(part)) };
+      case "unary": return { ...candidate, operand: descend(candidate.operand) };
+      case "binary": return { ...candidate, left: descend(candidate.left), right: descend(candidate.right) };
+      case "conditional": return { ...candidate, condition: descend(candidate.condition), then: descend(candidate.then), else: descend(candidate.else) };
+      case "is-none": return { ...candidate, value: descend(candidate.value) };
+      case "member": return { ...candidate, object: descend(candidate.object) };
+      case "index": return { ...candidate, object: descend(candidate.object), index: descend(candidate.index) };
+      case "call": return { ...candidate, args: candidate.args.map(descend) };
+      default: return candidate;
+    }
+  };
+  return descend(expression);
+}
+
+function productConjunction(expressions: Expression[], span: SourceSpan): Expression {
+  return expressions.reduce((left, right) => productBinary("and", left, right, span));
+}
+
+function productUnary(operand: Expression): Expression {
+  return { kind: "unary", operator: "not", operand, operatorSpan: operand.span, span: operand.span };
+}
+
+function productBinary(operator: "and" | "or", left: Expression, right: Expression, span: SourceSpan): Expression {
+  return { kind: "binary", operator, left, right, operatorSpan: span, span };
+}
+
+function productRuleElements(nodes: StructuralNode[]): Array<Extract<StructuralNode, { nodeKind: "element" }>> {
+  return nodes.flatMap((node): Array<Extract<StructuralNode, { nodeKind: "element" }>> => [
+    ...(node.nodeKind === "element" ? [node] : []),
+    ...productRuleElements(node.children),
+  ]);
+}
+
+function stripRuleSpans(expression: Expression | undefined): unknown {
+  return expression && JSON.parse(JSON.stringify(expression, (key, value) =>
+    ["span", "operatorSpan", "fieldSpan", "calleeSpan"].includes(key) ? undefined : value));
 }
 
 function collectActionStepScopes(

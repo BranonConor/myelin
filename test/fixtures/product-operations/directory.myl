@@ -4,6 +4,10 @@ app "Directory"
     people: information list<string> = []
     view: status DirectoryView = ready | loading | loaded | offline | unauthorized | unavailable
 
+  structure
+    screen directory
+      button searchButton "Search" disabled = view == loading action search
+
   integration teamDirectory
     class network
     requires authority teamDirectoryRead
@@ -34,3 +38,9 @@ app "Directory"
         stop after 4s
         when cancelled
           set view = ready
+
+  rules
+    while view = loading
+      searchButton is disabled
+    after search phase people.success
+      view = loaded

@@ -68,6 +68,17 @@ export interface ProjectSourceMapModule {
   capabilityRequirements: Array<{ alias: string; contract: string; span: SourceSpan }>;
   actions: ProjectSourceMapAction[];
   invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
+  rules: Array<{
+    id: string;
+    kind: string;
+    action?: string;
+    phase?: string;
+    loweredInvariantId?: string;
+    span: SourceSpan;
+    targetSpan?: SourceSpan;
+    conditionSpan?: SourceSpan;
+    assertionSpans: SourceSpan[];
+  }>;
   components: ProjectSourceMapComponent[];
   structure: ProjectSourceMapNode[];
 }
@@ -85,6 +96,7 @@ export interface ProjectSourceMapComponent {
   derived: Array<{ name: string; span: SourceSpan }>;
   actions: ProjectSourceMapAction[];
   invariants: Array<{ id: string; action?: string; phase?: string; span: SourceSpan; expressionSpan: SourceSpan }>;
+  rules: ProjectSourceMapModule["rules"];
   structure: ProjectSourceMapNode[];
 }
 
@@ -102,6 +114,7 @@ export interface ProjectSourceMapAction {
       success: string;
       failure: string;
       cancelled: string;
+      next: string;
     };
     span: SourceSpan;
     inputSpan: SourceSpan;
@@ -126,6 +139,7 @@ export interface ProjectSourceMapAction {
       policySpan: SourceSpan;
       timeoutSpan?: SourceSpan;
       successSpan: SourceSpan;
+      successBindingSpan?: SourceSpan;
       failures: Array<{
         name: string;
         branchSpan: SourceSpan;
@@ -221,6 +235,7 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
         capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
         actions: document.actions.map((action) => mapAction(action, `${record.path}#$app`)),
         invariants: document.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
+        rules: mapRules(document.rules),
         components: document.components.map((component) => mapComponent(component, record.path)),
         structure: document.structure.map((node) => mapNode(node, record.path, "$app")),
       };
@@ -242,6 +257,7 @@ function mapComponent(component: ComponentDeclaration, modulePath: string): Proj
     derived: component.derived.map(({ name, span }) => ({ name, span })),
     actions: component.actions.map((action) => mapAction(action, `${modulePath}#${component.name}`)),
     invariants: component.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
+    rules: mapRules(component.rules),
     structure: component.structure.map((node) => mapNode(node, modulePath, `component:${component.name}`)),
   };
 }
@@ -271,7 +287,7 @@ function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAc
         site: step.site,
         offset: step.span.start.offset,
       }),
-      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled"].map((phase) => [
+      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled", "next"].map((phase) => [
         phase,
         hashValue({
           kind: "async-phase",
@@ -305,6 +321,7 @@ function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAc
         policySpan: step.product.policySpan,
         timeoutSpan: step.product.timeoutSpan,
         successSpan: step.product.successSpan,
+        successBindingSpan: step.product.successBindingSpan,
         failures: step.product.failureSpans.map((failure) => ({ ...failure })),
         cancelledSpan: step.product.cancelledSpan,
       } : undefined,
@@ -315,6 +332,20 @@ function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAc
       span: step.span,
     })),
   };
+}
+
+function mapRules(rules: import("./types.js").ProductRuleDeclaration[]): ProjectSourceMapModule["rules"] {
+  return rules.map(({ id, kind, action, phase, loweredInvariantId, span, targetSpan, conditionSpan, assertionSpans }) => ({
+    id,
+    kind,
+    action,
+    phase,
+    loweredInvariantId,
+    span,
+    targetSpan,
+    conditionSpan,
+    assertionSpans,
+  }));
 }
 
 function mapInformation(

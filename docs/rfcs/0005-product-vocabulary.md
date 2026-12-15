@@ -1,6 +1,6 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Accepted design; implementation layers 1-4 are current
+**Status:** Accepted design; implementation layers 1-5 are current
 
 **Target:** Language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
@@ -26,20 +26,21 @@ and 0.4 capability syntax remains available as explicit advanced syntax in
 identified in the implementation-status paragraph below are current.
 
 **Implementation status.** Explicit language version 0.6 currently implements
-roadmap layers 1-4: the `information` block, its four closed value categories,
+roadmap layers 1-5: the `information` block, its four closed value categories,
 closed `status` metadata, exact `integration` declarations, explicit effect
 classes and authority-profile names, and deterministic lowering of valid
 integrations to nominal 0.4 capability contracts and canonical manifests. It
 also implements the bounded product-call grammar, explicit latest/keyed
 ownership, waiting phases, exhaustive typed success/failure/cancellation,
-bounded retry, unified timeout-to-cancelled behavior, and deterministic
-lowering to existing 0.4 task primitives.
+bounded retry, unified timeout-to-cancelled behavior, deterministic lowering
+to existing 0.4 task primitives, executable product rules, exact action-header
+guards, and product-operation outcome bindings.
 Parser, formatter, AST/JSON, spans, diagnostics, graph/import handling, source
 maps, trusted configuration, syntax highlighting, completion, hover, manifest,
 semantic-review, generated-output, and deterministic mock-runtime surfaces are
-current for those forms. Product rules, automated migration, broad visual
-before/after review, and migration trace-equivalence tooling are later layers
-and are rejected or fail closed rather than partially executed.
+current for those forms. Automated migration, broad visual before/after review,
+and migration trace-equivalence tooling are later layers and are rejected or
+fail closed rather than partially executed.
 
 The design has three layers:
 
@@ -621,6 +622,6 @@ This RFC may move from Proposed to Accepted only with:
 - usability evidence that product/design reviewers can explain behavioral
   diffs without reading generated JavaScript or capability mechanics.
 
-Implementation must land separately. Until then, all examples in this RFC are
-proposals and must not be copied into executable `app.myl` files or presented as
-current syntax.
+Layers 1-5 are implemented separately from acceptance of this RFC. Automated
+migration and broad before/after trace-equivalence tooling remain proposed and
+must not be presented as current syntax or behavior.

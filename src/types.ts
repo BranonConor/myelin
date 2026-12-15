@@ -368,6 +368,7 @@ export interface ProductOperationSource {
   policySpan: SourceSpan;
   timeoutSpan?: SourceSpan;
   successSpan: SourceSpan;
+  successBindingSpan?: SourceSpan;
   failureSpans: Array<{
     name: string;
     branchSpan: SourceSpan;
@@ -450,6 +451,22 @@ export interface InvariantDeclaration {
   span: SourceSpan;
 }
 
+export type ProductRuleKind = "after" | "while" | "cannot";
+
+export interface ProductRuleDeclaration {
+  id: string;
+  kind: ProductRuleKind;
+  action?: string;
+  phase?: string;
+  condition?: Expression;
+  assertions: Expression[];
+  span: SourceSpan;
+  targetSpan?: SourceSpan;
+  conditionSpan?: SourceSpan;
+  assertionSpans: SourceSpan[];
+  loweredInvariantId?: string;
+}
+
 export interface AccessibilityDeclaration {
   standard?: string;
   requirements: string[];
@@ -496,6 +513,7 @@ export interface MyelinDocument {
   derived: DerivedDeclaration[];
   actions: ActionDeclaration[];
   invariants: InvariantDeclaration[];
+  rules: ProductRuleDeclaration[];
   accessibility?: AccessibilityDeclaration;
   responsive: ResponsiveBreakpoint[];
   designTokens: DesignToken[];
@@ -515,6 +533,7 @@ export interface ComponentDeclaration {
   structure: StructuralNode[];
   actions: ActionDeclaration[];
   invariants: InvariantDeclaration[];
+  rules: ProductRuleDeclaration[];
   accessibility?: AccessibilityDeclaration;
   span: SourceSpan;
 }

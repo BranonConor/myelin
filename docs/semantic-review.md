@@ -56,6 +56,11 @@ When a lock hash does not match the parsed source, it is labeled stale.
   contract digests, pinned adapter identities, reachable operations, and
   effective permission values without public options, raw payloads, or secrets.
   Added or widened authority is highlighted as a review risk.
+- In language version 0.6, product rules appear as authored rule entities with
+  their exact lowering class: action-header guard, always implication, or
+  synchronous/named-phase after invariant. Product-operation success/failure
+  bindings and source spans remain visible without exposing adapter,
+  credential, provider, transport, or authority details.
 - Strict declarations, authored soft intent, and resolution-artifact decisions
   have distinct labels.
 - Lock cards show source binding, resolver provenance, and the current v0.1
@@ -74,6 +79,9 @@ When a lock hash does not match the parsed source, it is labeled stale.
   invariants/guards, browser capability support, and effective authority.
 - Selecting a semantic structure change uses generated source-map spans to
   highlight the corresponding `.myl` lines and preview element.
+
+Broad visual before/after lowering comparison and migration trace-equivalence
+remain proposed layer-6 tooling; the current reviewer does not claim them.
 
 ## Normative staged-resolution terminology
 
