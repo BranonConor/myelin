@@ -175,7 +175,8 @@ export const buildInputSchema = object({
   assets: array(rawInput, 100000, ["path"]), environment,
 });
 export const outputInventorySchema = array(object({
-  path: pathSchema, executable: boolean, encoding: literal("raw"), digest: digestSchema,
+  path: pathSchema, mediaType: text("^[a-z0-9.+-]+/[a-z0-9.+-]+$", 128),
+  mode: number(0, 511, true), executable: boolean, encoding: literal("raw"), digest: digestSchema,
 }), 100000, ["path"]);
 export const previewSchema = object({
   profile: literal("myelin-preview/1"), harness: implementation,
@@ -195,6 +196,23 @@ export const receiptSchema = object({
   result: union(literal("verified"), literal("rejected")),
   baselineReceiptDigest: nullable(digestSchema),
   quorumClassification: union(literal("design"), literal("capability-sensitive"), literal("bootstrap")),
+});
+export const stageReceiptSchema = object({
+  kind: literal("myelin-stage-receipt"), version: literal(1),
+  profile: literal("myelin-exact-stage-acceptance/1"),
+  stage: union(literal("preview"), literal("materialization"), literal("build")),
+  status: union(literal("accepted"), literal("rejected")),
+  repositoryId: opaque, projectId: uuidSchema, entry: pathSchema,
+  target: object({
+    id: opaque, type: literal("vanilla"), contractVersion: text("^.+$"),
+    implementationDigest: digestSchema, optionsDigest: digestSchema,
+  }),
+  inputDigest: digestSchema, proposalDigest: nullable(digestSchema), decisionSetDigest: digestSchema,
+  approvalEnvelopeDigests: set(digestSchema), trustSnapshotDigest: digestSchema, trustEpoch: uint,
+  verificationContextDigest: digestSchema, policyDigests: policyDigestsSchema,
+  toolchainDigest: digestSchema, runtime: implementation, backend: implementation,
+  materializationDigest: digestSchema, outputInventoryDigest: nullable(digestSchema),
+  previewDigest: nullable(digestSchema),
 });
 export const trustPolicySchema = object({
   profile: literal("myelin-trust-policy/1"), repositoryId: opaque, projectId: uuidSchema,
@@ -278,6 +296,7 @@ export type ApprovalPayloadV1 = Infer<typeof approvalPayloadSchema>;
 export type VerificationContextV1 = Infer<typeof verificationContextSchema>;
 export type OutputInventoryV1 = Infer<typeof outputInventorySchema>;
 export type ApprovalNoteV1 = Infer<typeof approvalNoteSchema>;
+export type StageReceiptV1 = Infer<typeof stageReceiptSchema>;
 
 export const RESOLUTION_SCHEMAS = {
   "proposal/2": proposalSchema, "intent/1": intentSchema, "decision/1": decisionSchema,
@@ -289,5 +308,6 @@ export const RESOLUTION_SCHEMAS = {
   "approval-payload/1": approvalPayloadSchema, "trust-policy/1": trustPolicySchema,
   "build-input/2": buildInputSchema, "preview/1": previewSchema,
   "receipt/1": receiptSchema, "output-inventory/1": outputInventorySchema,
+  "stage-receipt/1": stageReceiptSchema,
   "verification-context/1": verificationContextSchema, "approval-note/1": approvalNoteSchema,
 } as const;

@@ -49,8 +49,10 @@ import {
   generateResolutionProposalV2,
   loadConfiguredResolutionResolver,
   MockResolverV2,
+  reconstructConfiguredResolutionResolverIdentity,
   type ResolutionResolverV2,
 } from "./resolution/generation.js";
+import { acceptResolutionV2 } from "./resolution/acceptance.js";
 
 interface Arguments {
   command?: string;
@@ -83,7 +85,7 @@ async function main(): Promise<void> {
   const v2 = artifactVersion === "2" || config?.resolution.artifactVersion === 2 || args.flags.has("proposal");
   if (args.command === "resolution" || (v2 && ["check", "resolve", "build", "review"].includes(args.command))) {
     const operation = args.command === "resolution" ? args.positional.shift() : args.command;
-    if (!operation || !["status", "attest", "approve", "verify", "migrate", "check", "resolve", "build", "review"].includes(operation)) {
+    if (!operation || !["status", "attest", "approve", "verify", "migrate", "check", "resolve", "build", "review", "preview", "materialize"].includes(operation)) {
       throw new MyelinError("Unknown resolution operation.", [errorDiagnostic("MYL0001", "Use `resolution status`, `resolution attest`, `resolution approve`, or `resolution verify`.")]);
     }
     const file = args.positional[0] ?? config?.entries[0];
@@ -140,6 +142,74 @@ async function main(): Promise<void> {
         errorDiagnostic("MYL2216", "V1 locks contain no independent approval and cannot be migrated into v2 attestations."),
       ]);
     }
+    if (operation === "preview" || operation === "materialize" || operation === "build" || operation === "review") {
+      if (!config || config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2) {
+        throw new MyelinError("V2 configuration required.", [
+          errorDiagnostic("MYL2200", "Exact preview, materialization, and build require resolution v2 configuration."),
+        ]);
+      }
+      if (args.flags.has("allow-unresolved")) {
+        throw new MyelinError("Unresolved v2 acceptance is forbidden.", [
+          errorDiagnostic("MYL2210", "`--allow-unresolved` cannot bypass exact v2 approval acceptance."),
+        ]);
+      }
+      const proposalPath = requiredFlag(args, "proposal", "Select the exact proposal with `--proposal <file>`.");
+      const proposal = await readProposal(path.resolve(cwd, proposalPath));
+      const project = await loadProject(file, cwd, "0.5");
+      const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
+      const protectedVerification = await loadProtectedVerificationInputs(cwd);
+      const targetFlags = flagStrings(args, "target");
+      const stage = operation === "materialize" ? "materialization"
+        : operation === "build" ? "build" : "preview";
+      const acceptance = await acceptResolutionV2({
+        proposal,
+        proposalFile: proposalPath,
+        configFile: configPath,
+        project,
+        config,
+        root: cwd,
+        resolver,
+        protectedVerification,
+        targetIds: targetFlags,
+        stage,
+      });
+      const receiptDirectory = flagString(args, "receipt-dir")
+        ? path.resolve(cwd, flagString(args, "receipt-dir")!)
+        : path.join(path.dirname(path.resolve(cwd, proposalPath)), "receipts");
+      const writtenReceipts: string[] = [];
+      for (const target of acceptance.targets) {
+        const digest = resolutionDigest("receipt", target.receipt);
+        const receiptFile = path.join(receiptDirectory, `${digest.slice("sha256:".length)}.json`);
+        await writeCanonical(receiptFile, target.receipt);
+        writtenReceipts.push(path.relative(cwd, receiptFile));
+      }
+      const result = {
+        profile: acceptance.profile,
+        stage: acceptance.stage,
+        disposition: stage === "build" ? "built" : stage === "preview" ? "previewed" : "materialized",
+        proposalDigest: acceptance.proposalDigest,
+        targets: acceptance.targets.map((target, index) => ({
+          target: target.target.id,
+          inputDigest: target.inputDigest,
+          materializationDigest: target.materializationDigest,
+          outputDigest: target.outputDigest,
+          previewDigest: target.previewDigest,
+          receipt: writtenReceipts[index],
+          files: target.inventory.map((file) => file.path),
+        })),
+      };
+      if (args.flags.has("json")) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.log(`Resolution v2 ${result.disposition}: ${acceptance.proposalDigest}`);
+        for (const target of result.targets) {
+          console.log(`  ${target.target}: input ${target.inputDigest}`);
+          console.log(`    output ${target.outputDigest}`);
+          console.log(`    preview ${target.previewDigest}`);
+          console.log(`    receipt ${target.receipt}`);
+        }
+      }
+      return;
+    }
     const protectedVerification = operation === "verify" || hasProtectedTrustInputs()
       ? await loadProtectedVerificationInputs(cwd)
       : undefined;
@@ -172,7 +242,7 @@ async function main(): Promise<void> {
     }
     if (operation === "verify") {
       process.exitCode = inspection.authorization?.disposition === "authorized"
-        && inspection.disposition === "trust-authorized" ? 0 : 1;
+        && inspection.disposition === "approved-current" ? 0 : 1;
       return;
     }
     process.exitCode = 1;
@@ -191,7 +261,7 @@ async function main(): Promise<void> {
     if (!sourceFile) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
     const project = await loadProject(sourceFile, cwd, "0.5");
     checkProposalSource(proposal, project, config.resolution.projectId ?? "");
-    const resolver = await loadConfiguredResolutionResolver(config, cwd);
+    const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
     const currentSnapshot = await verifyProposalContext(proposal, project, config, cwd, resolver);
     const protectedVerification = await loadProtectedVerificationInputs(cwd);
     const { trustPolicy: policy, verificationContext: context } = protectedVerification;
@@ -245,7 +315,7 @@ async function main(): Promise<void> {
     if (!sourceFile) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
     const project = await loadProject(sourceFile, cwd, "0.5");
     checkProposalSource(proposal, project, config.resolution.projectId ?? "");
-    const resolver = await loadConfiguredResolutionResolver(config, cwd);
+    const resolver = await reconstructConfiguredResolutionResolverIdentity(config, cwd, proposal);
     const protectedVerification = await loadProtectedVerificationInputs(cwd);
     const principal = requiredFlag(args, "principal", "Declare the independent approver principal with `--principal <id>`.");
     confirmActor(args, principal);
@@ -435,7 +505,13 @@ async function main(): Promise<void> {
 
   async function writeCanonical(file: string, value: unknown): Promise<void> {
     await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, canonicalJson(value), { encoding: "utf8", mode: 0o600, flag: "wx" });
+    const bytes = canonicalJson(value);
+    try {
+      await writeFile(file, bytes, { encoding: "utf8", mode: 0o600, flag: "wx" });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST"
+        || await readFile(file, "utf8") !== bytes) throw error;
+    }
   }
 
   function confirmActor(args: Arguments, principal: string): void {
@@ -837,6 +913,11 @@ function flagString(args: Arguments, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+function flagStrings(args: Arguments, name: string): string[] {
+  const value = flagString(args, name);
+  return value ? value.split(",").filter(Boolean) : [];
+}
+
 function resolveFlagPath(args: Arguments, cwd: string, name: string): string | undefined {
   const value = flagString(args, name);
   return value ? path.resolve(cwd, value) : undefined;
@@ -874,6 +955,9 @@ Usage:
   myelin resolution approve <file>
     (fails closed until slice 4 can independently recompute exact approval bindings)
   myelin resolution verify <file> --proposal <file> [--json]
+  myelin resolution preview <file> --proposal <file> [--target <id[,id...]>] [--receipt-dir <dir>] [--json]
+  myelin resolution materialize <file> --proposal <file> [--target <id[,id...]>] [--receipt-dir <dir>] [--json]
+  myelin build <file> --artifact-version 2 --proposal <file> [--target <id[,id...]>] [--receipt-dir <dir>] [--json]
   myelin check <file> --artifact-version 2 [--proposal <file>] [--json]
 
 Build rejects unresolved soft intent by default. The --allow-unresolved escape hatch
@@ -883,9 +967,10 @@ signing, offline trust/quorum verification, and context/status inspection.
 Trust roots and evaluation context must be supplied through protected
 MYELIN_PROTECTED_* runner environment and digest-pinned;
 candidate repository configuration may identify evidence but never establishes trust.
-Approval signing is disabled until slice 4 can independently recompute exact bindings.
-Preview, materialization, build, and acceptance remain fail-closed until slice 4.
-Build acceptance remains fail closed, including --allow-unresolved. V1 is not approval.
+Approval signing, preview, materialization, and build reconstruct exact inputs from
+the trusted project root. V2 acceptance requires current producer trust, exact-input
+approval quorum, deterministic inventory equality, and protected trust inputs.
+--allow-unresolved never bypasses v2 acceptance. V1 is not approval.
 If configuration omits targets, build uses the vanilla web target and writes to dist/.`);
 }
 

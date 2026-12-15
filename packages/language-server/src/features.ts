@@ -102,7 +102,7 @@ export async function getResolutionCodeLenses(
   const authorization = inspection.authorization;
   const trustStatus = authorization
     ? authorization.disposition === "authorized"
-      ? `producer verified · ${authorization.quorum.classification} quorum satisfied · slice 4 required`
+      ? `producer verified · ${authorization.quorum.classification} quorum satisfied · exact input buildable`
       : `trust rejected · ${authorization.quorum.classification} quorum ${authorization.quorum.satisfied ? "satisfied" : "missing"}`
     : "producer/approval trust missing";
   return intents.map((intent) => {
@@ -120,7 +120,7 @@ export async function getResolutionCodeLenses(
           intentDigest: intent.intentDigest,
           dependencies,
           authorization,
-          approval: authorization?.disposition === "authorized" ? "trust-authorized-slice-4-blocked" : "missing-or-rejected",
+          approval: inspection.stages.approved ? "approved-current" : "missing-or-rejected",
         }],
       },
     };
@@ -540,7 +540,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     const intent = parsed.document?.softIntents.find((intent) => intent.authoredId === document.getText(range));
     if (intent) return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Slice 3 verifies detached Ed25519 producer provenance, repository-pinned trust, independent approval roles/quorum, scope and revocation. Retained decisions still require fresh approval. Exact preview/materialize/build acceptance remains fail-closed until slice 4. Unsaved buffers are candidates only.` },
+      contents: { kind: MarkupKind.Markdown,       value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Detached Ed25519 producer provenance, repository-pinned trust, independent approval roles/quorum, scope, revocation, exact input reconstruction, deterministic output inventories, and stage receipts are verified. Retained decisions still require fresh approval. Unsaved buffers are candidates only.` },
     };
   }
   const construct = findMyelinConstruct(document.getText(range));

@@ -234,7 +234,7 @@ test("official RFC 8032 public vector imports as the exact Ed25519 key", () => {
   assert.equal(keyIdForPublicKey(raw), `sha256:${createHash("sha256").update(raw).digest("hex")}`);
 });
 
-test("producer provenance and independent design approval authorize offline but remain slice-4 fail-closed", () => {
+test("producer provenance and independent design approval authorize the exact input for stage validation", () => {
   const proposal = resolutionFixtures().proposal;
   const policy = trustPolicy(proposal);
   const baseline = baselineReceipt(proposal, policy);
@@ -252,11 +252,11 @@ test("producer provenance and independent design approval authorize offline but 
   assert.equal(result.producer.verified, true);
   assert.equal(result.quorum.classification, "design");
   assert.equal(result.quorum.satisfied, true);
-  assert.deepEqual(result.diagnostics.map((entry) => entry.reason), ["slice-4-required"]);
+  assert.deepEqual(result.diagnostics.map((entry) => entry.reason), []);
   assert.deepEqual(result.acceptance, {
     ready: false,
-    diagnostic: "MYL2229",
-    reason: "slice-4-required",
+    diagnostic: "MYL2210",
+    reason: "stage-validation-required",
   });
   assert.equal(canonicalJson(result), canonicalJson(authorizeResolution({
     proposal,
@@ -471,7 +471,6 @@ test("tampering, replay, wrong project/scope/role, expiration, and revocation pr
     "expired-approval",
     "revoked-key",
     "insufficient-quorum",
-    "slice-4-required",
   ] as const) assert.ok(reasons.includes(reason), reason);
   assert.deepEqual(result.diagnostics, [...result.diagnostics].sort((a, b) =>
     a.code.localeCompare(b.code)
@@ -617,7 +616,7 @@ test("selectively retained decisions require current origin producer evidence an
     }],
   });
   assert.equal(verified.disposition, "authorized");
-  assert.deepEqual(verified.diagnostics.map((entry) => entry.reason), ["slice-4-required"]);
+  assert.deepEqual(verified.diagnostics.map((entry) => entry.reason), []);
 });
 
 test("retained-origin independence blocks every producer through deep A-to-B-to-C chains", () => {
@@ -1016,12 +1015,12 @@ test("CLI uses protected trust pins, reconstructs approval input, and verifies r
       disposition: string;
       authorization: { disposition: string; acceptance: { ready: boolean; diagnostic: string } };
     };
-    assert.equal(status.disposition, "trust-authorized", verified.stdout);
+    assert.equal(status.disposition, "approved-current", verified.stdout);
     assert.equal(status.authorization.disposition, "authorized");
     assert.deepEqual(status.authorization.acceptance, {
       ready: false,
-      diagnostic: "MYL2229",
-      reason: "slice-4-required",
+      diagnostic: "MYL2210",
+      reason: "stage-validation-required",
     });
 
     await chmod(path.join(root, "producer.pk8"), 0o644);

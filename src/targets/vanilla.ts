@@ -32,6 +32,8 @@ const defaultTokens: Record<string, Literal> = {
   "space.page": "clamp(20px, 5vw, 72px)",
 };
 
+const resolutionV2Acceptance = Symbol("resolution-v2-acceptance");
+
 export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
   readonly type = "vanilla" as const;
 
@@ -39,8 +41,11 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     program: ResolvedMyelin,
     config: VanillaTargetConfig,
     capabilityManifest?: CapabilityManifest,
+    acceptance?: typeof resolutionV2Acceptance,
   ): GeneratedFile[] {
-    if (program.document.languageVersion === "0.5" || (program.resolution && "artifactVersion" in program.resolution)) refuseV2("generation");
+    if (acceptance !== resolutionV2Acceptance
+      && (program.document.languageVersion === "0.5"
+        || (program.resolution && "artifactVersion" in program.resolution))) refuseV2("generation");
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
     const initialBody = program.document.languageVersion === "0.1"
@@ -207,7 +212,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     if (!inline) files.push({ path: "styles.css", content: css });
     return files;
   }
+}
 
+export function generateAcceptedVanilla(
+  program: ResolvedMyelin,
+  config: VanillaTargetConfig,
+  capabilityManifest?: CapabilityManifest,
+): GeneratedFile[] {
+  return new VanillaBackend().generate(program, config, capabilityManifest, resolutionV2Acceptance);
 }
 
 function componentAccessibility(program: ResolvedMyelin): object | null {

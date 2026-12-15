@@ -43,9 +43,15 @@ export default {
 } satisfies MyelinConfig;
 ```
 
-The TypeScript loader supports data-oriented config files. Type-only imports are erased before evaluation. Runtime relative imports from a transpiled TypeScript data URL are intentionally not supported in v0.1; use a JavaScript config if runtime composition is necessary.
+The configuration loader statically evaluates closed data. Type-only imports,
+`const` bindings, literals, arrays, objects, spreads of already evaluated data,
+and `satisfies`/type assertions are supported. Runtime imports, calls, computed
+values, accessors, and other executable code are rejected for TypeScript,
+JavaScript, and MJS configurations.
 
-`myelin.config.ts` remains TypeScript intentionally. It is trusted project/build configuration, not Myelin product source, so TypeScript braces are unaffected by the indentation-only `.myl` grammar.
+`myelin.config.ts` remains useful for editor type checks while staying
+non-executable at load time. TypeScript braces are unaffected by the
+indentation-only `.myl` grammar.
 
 ## Language version
 
@@ -277,12 +283,12 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete v2 slices 1-3 example and migration guidance](resolution-v2-foundation.md).
+See the [complete v2 slices 1-4 example and migration guidance](resolution-v2-foundation.md).
 This opt-in enables authored-ID checking, bounded proposal generation and
-context/dependency inspection plus offline producer/approval trust verification,
-not deployable builds. V2 preview/materialize/build acceptance fails closed even
-with `--allow-unresolved`;
-no legacy lock can satisfy it. Omitting these settings preserves 0.1-0.4 behavior.
+context/dependency inspection, offline producer/approval trust verification,
+and exact approved preview/materialization/build for the vanilla target.
+`--allow-unresolved` never bypasses v2 acceptance and no legacy lock can satisfy
+it. Omitting these settings preserves 0.1-0.4 behavior.
 
 Repository-verifiable trust is configured only with public repository data and
 protected verification inputs:

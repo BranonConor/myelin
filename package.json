@@ -60,6 +60,8 @@
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",
     "test:tooling": "npm test && npm run build && npm test --workspace @myelin/language-server && npm test --workspace myelin-vscode",
     "package:vscode": "npm run package --workspace myelin-vscode",
+    "verify:compiled-executables": "node scripts/verify-compiled-executables.mjs",
+    "prepack": "npm run build && npm run verify:compiled-executables",
     "test:all": "npm run check && npm run test:tooling && npm run build:tooling"
   },
   "engines": {

@@ -171,6 +171,27 @@ The v0.1 lock binds to the hash of the entire source file.
 
 Finer-grained intent hashing is planned; v0.1 deliberately chooses the safer whole-file invalidation rule.
 
+## Approved resolution v2 build
+
+Language 0.5 uses authored intent IDs, a committed identity registry, detached
+producer evidence, exact-input approval attestations, and protected trust
+inputs. After `resolution approve`, the same proposal can be validated through
+each distinct stage:
+
+```bash
+node dist/cli.js resolution preview app.myl --proposal proposal.json --json
+node dist/cli.js resolution materialize app.myl --proposal proposal.json --json
+node dist/cli.js build app.myl --artifact-version 2 --proposal proposal.json --json
+```
+
+Each command reconstructs the current source/import/config/authority/toolchain
+input and current trust/quorum. Preview and build report the same deterministic
+output inventory and preview identity. Build publishes all selected targets
+only after every target validates and emits a stage receipt under the
+proposal's `receipts/` directory. `--allow-unresolved` cannot bypass this gate.
+See [Resolution artifact v2](resolution-v2-foundation.md) for protected
+environment variables and the complete trust setup.
+
 ## Run the 0.6 product applications
 
 The RFC 0005 dogfood set uses product-facing information, integrations,
