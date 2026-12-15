@@ -34,7 +34,8 @@
         { "id": "review-tabs", "oracle": "pointer activation", "candidate": "pointer plus Left/Right/Home/End keyboard activation", "status": "exact" },
         { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy action with explicit failure event; success label deferred until typed outcomes exist", "status": "substantial" },
         { "id": "navigation", "oracle": "fragment and external links", "candidate": "fragment, comparison, and external links", "status": "exact" },
-        { "id": "motion-override", "oracle": "local reduced-motion override", "candidate": "respects reduced motion without override", "status": "gap" }
+        { "id": "motion-override", "oracle": "source-bound local reduced-motion ambient override", "candidate": "compiler-owned source-bound local ambient override with visible failure event", "status": "exact" },
+        { "id": "interaction-transitions", "oracle": "250ms lift and workflow-surface hover/focus/active behavior with coarse-pointer suppression", "candidate": "closed lift and surface policies with the same duration and coarse-pointer suppression", "status": "exact" }
       ]
     },
     {
@@ -54,8 +55,10 @@
         { "id": "visible-focus", "oracle": true, "candidate": true, "status": "exact" },
         { "id": "aria-live", "oracle": "renderer status", "candidate": "static renderer status", "status": "exact" },
         { "id": "tab-pattern", "oracle": "ARIA selection", "candidate": "ARIA selection, controls, panels, roving tabindex", "status": "exact" },
-        { "id": "reduced-motion", "oracle": "motion and renderer constraints", "candidate": "reveal transitions disabled", "status": "substantial" },
-        { "id": "reveal-cleanup", "oracle": "pagehide cleanup", "candidate": "myelin.destroy observer cleanup", "status": "substantial" }
+        { "id": "reduced-motion", "oracle": "nonessential animation and transitions disabled; explicit ambient override does not restore reveals", "candidate": "same CSS and JS policy with visible state changes retained", "status": "exact" },
+        { "id": "viewport-reveal", "oracle": "8% threshold, -8% bottom root margin, 105% initial viewport allowance, repeated entry/exit", "candidate": "closed viewport policy with identical threshold, root margin, initial allowance, and repeated entry/exit", "status": "exact" },
+        { "id": "reveal-cleanup", "oracle": "observer disconnect on pagehide", "candidate": "single observer plus bounded timer disconnected on pagehide and myelin.destroy", "status": "exact" },
+        { "id": "lifecycle-ownership", "oracle": "visibility and pagehide lifecycle owned by one page runtime", "candidate": "single runtime owner, stale-node guard, reconciliation reuse, visibility pause/resume, listener/media cleanup, bounded timer", "status": "exact" }
       ]
     },
     {
@@ -71,14 +74,13 @@
     }
   ],
   "summary": {
-    "exact": 18,
-    "substantial": 9,
-    "gap": 3,
-    "total": 30,
+    "exact": 24,
+    "substantial": 7,
+    "gap": 2,
+    "total": 33,
     "replacementReady": false
   },
   "orderedGaps": [
-    "Match the oracle motion override, visibility/offscreen scheduling, and pagehide lifecycle without generic host authority.",
     "Define and independently review a typed presentation attachment before binding WebGPU/WebGL.",
     "Add stable browser screenshot thresholds across the full viewport matrix after the preceding visual and lifecycle gaps are implemented."
   ]

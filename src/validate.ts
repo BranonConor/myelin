@@ -57,6 +57,10 @@ const editorialRoles = new Set([
   "link-list", "centered-callout", "site-footer",
 ]);
 
+const revealPolicies = new Set(["once", "viewport"]);
+const transitionPolicies = new Set(["lift", "surface", "selection"]);
+const motionPolicies = new Set(["user-toggle"]);
+
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
   diagnostics.push(...validateAuthoredIntents(document));
@@ -216,6 +220,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     if (role && (typeof role.value !== "string" || !editorialRoles.has(role.value))) {
       diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
     }
+    validateExperienceElement(element, languageVersion, diagnostics);
     if (element.kind === "link") {
       const href = element.properties.find((property) => property.name === "href");
       if (!href || (!href.expression && (typeof href.value !== "string" || !isSafeUrl(href.value)))) {
@@ -229,6 +234,10 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       }
     }
   });
+  for (const component of document.components) {
+    visitStructure(component.structure, (element) => validateExperienceElement(element, languageVersion, diagnostics));
+  }
+  validateMotionOwnership(document, diagnostics);
   visitStructure(document.structure, (element) => {
     if (element.kind !== "tab") return;
     const controls = element.properties.find((property) => property.name === "controls");
@@ -842,6 +851,70 @@ function visitStructure(nodes: StructuralNode[], visitor: (element: UiElement) =
   for (const node of nodes) {
     if (node.nodeKind === "element") visitor(node);
     visitStructure(node.children, visitor);
+  }
+}
+
+function validateExperienceElement(
+  element: UiElement,
+  languageVersion: LanguageVersion,
+  diagnostics: Diagnostic[],
+): void {
+  const reveal = element.properties.find((property) => property.name === "reveal");
+  if (reveal && reveal.value !== true && (typeof reveal.value !== "string" || !revealPolicies.has(reveal.value))) {
+    diagnostics.push(errorDiagnostic("MYL2025", `Element \`${element.id}\` uses unknown reveal policy \`${String(reveal.value)}\`.`, reveal.span));
+  }
+  const transition = element.properties.find((property) => property.name === "transition");
+  if (transition && (typeof transition.value !== "string" || !transitionPolicies.has(transition.value))) {
+    diagnostics.push(errorDiagnostic("MYL2026", `Element \`${element.id}\` uses unknown interaction transition \`${String(transition.value)}\`.`, transition.span));
+  }
+  const motion = element.properties.find((property) => property.name === "motion");
+  if (motion && (typeof motion.value !== "string" || !motionPolicies.has(motion.value))) {
+    diagnostics.push(errorDiagnostic("MYL2027", `Element \`${element.id}\` uses unknown motion policy \`${String(motion.value)}\`.`, motion.span));
+  }
+  const motionControl = element.properties.find((property) => property.name === "motionControl");
+  if (motionControl && (element.kind !== "button" || motionControl.value !== true)) {
+    diagnostics.push(errorDiagnostic("MYL2028", `Element \`${element.id}\` must be a button with \`motionControl true\`.`, motionControl.span));
+  }
+  if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6") {
+    diagnostics.push(errorDiagnostic("MYL3018", "Reveal, interaction-transition, and motion lifecycle policies require languageVersion 0.6.", (reveal ?? transition ?? motion ?? motionControl)!.span));
+  }
+}
+
+function validateMotionOwnership(document: MyelinDocument, diagnostics: Diagnostic[]): void {
+  let ownerCount = 0;
+  const visit = (nodes: StructuralNode[], owner: UiElement | undefined): void => {
+    for (const node of nodes) {
+      if (node.nodeKind !== "element") {
+        visit(node.children, owner);
+        continue;
+      }
+      const motion = node.properties.find((property) => property.name === "motion");
+      const motionControl = node.properties.find((property) => property.name === "motionControl");
+      let nextOwner = owner;
+      if (motion) {
+        ownerCount += 1;
+        if (node.kind !== "screen") {
+          diagnostics.push(errorDiagnostic("MYL2029", `Motion policy owner \`${node.id}\` must be a screen.`, motion.span));
+        }
+        if (owner || ownerCount > 1) {
+          diagnostics.push(errorDiagnostic("MYL2029", "A document may declare only one non-nested motion policy owner.", motion.span));
+        }
+        nextOwner = node;
+      }
+      if (motionControl && !nextOwner) {
+        diagnostics.push(errorDiagnostic("MYL2029", `Motion control \`${node.id}\` must be inside the document's motion policy screen.`, motionControl.span));
+      }
+      visit(node.children, nextOwner);
+    }
+  };
+  visit(document.structure, undefined);
+  for (const component of document.components) {
+    visitStructure(component.structure, (element) => {
+      const property = element.properties.find(({ name }) => name === "motion" || name === "motionControl");
+      if (property) {
+        diagnostics.push(errorDiagnostic("MYL2029", "Motion policy owners and controls must be declared in document structure, not reusable components.", property.span));
+      }
+    });
   }
 }
 

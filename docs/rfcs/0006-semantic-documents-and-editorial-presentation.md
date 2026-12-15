@@ -1,6 +1,6 @@
 # RFC 0006: Semantic documents and editorial presentation
 
-**Status:** Implemented through semantic prerender slice
+**Status:** Implemented through motion/lifecycle convergence slice
 **Language version:** 0.6 additive, gated vocabulary  
 **Target:** deterministic vanilla web
 
@@ -58,16 +58,66 @@ The catalog is intentionally small and general. New roles require a language
 change, semantic-review visibility, deterministic lowering, and representative
 product use.
 
-## 4. Reveal semantics
+## 4. Reveal, transition, and motion semantics
 
-`reveal true` declares ordinary entrance reveal intent. The vanilla runtime
-uses one intersection observer, adds an `is-visible` state, stops observing
-visible nodes, and disconnects it through `myelin.destroy()` or `pagehide`.
-When intersection observation is unavailable, the page is hidden, or observer
-delivery stalls, content becomes visible. Reduced-motion CSS removes movement
-and transition.
+`reveal true` remains the compatible one-time entrance declaration.
+`reveal "once"` states that policy explicitly, while `reveal "viewport"`
+declares repeatable viewport entry and exit. The vanilla runtime uses one
+observer with a closed `8%` threshold and `-8%` bottom root margin, marks
+elements initially visible when their top is within `105%` of the viewport,
+and applies the generated `is-visible` state. A bounded three-second fallback
+makes stalled reveals visible without removing repeatable viewport ownership.
+
+`transition "lift"`, `transition "surface"`, and `transition "selection"` are
+closed interaction policies for controls, hoverable rows, and selected
+controls. They lower to deterministic generated CSS including hover, focus
+within, active, coarse-pointer, and reduced-motion behavior. They are not CSS
+property bags or animation primitives.
+
+`motion "user-toggle"` on an owned document surface and `motionControl true`
+on a generated button declare the optional reduced-motion ambient override.
+The compiler owns the source-bound storage key, generated event handling,
+failure event, pressed state, accessible label, and reload. A document permits
+one screen-level owner, and every control must be its descendant; reusable
+components cannot own the policy or its controls. The override restores only
+the declared decorative contour motion; reveal and interaction transitions
+remain eliminated under `prefers-reduced-motion`.
 
 Reveal never controls whether content exists or is accessible.
+
+### 4.1 Oracle inventory used by the compiled candidate
+
+- The header is immediately visible and is not reveal-managed. Hero eyebrow,
+  title, lede, actions, and status participate in reveal; the decorative scroll
+  cue does not.
+- Reveal starts from `opacity: 0` and `translateY(28px)` only after JavaScript
+  readiness. Entry/exit uses threshold `.08`, bottom root margin `-8%`, and an
+  initial `105%` viewport-top allowance. Opacity lasts `750ms ease`; transform
+  lasts `750ms cubic-bezier(.2,.8,.2,1)`. The oracle defines no per-item delay
+  or stagger.
+- Primary and secondary actions transition transform/background/color for
+  `250ms`; hover lifts `3px`. Workflow rows transition padding/background for
+  `250ms` and add `1.4rem` inline padding. Coarse/no-hover input suppresses both
+  movements. Focus remains the shared `2px` visible outline with `5px` offset.
+- Review tabs change selection, panel visibility, and the file label in the
+  same activation transaction. Keyboard focus/roving selection remains owned by
+  the generated ARIA tab implementation; no animation completion gates state.
+- The CSS contour fallback drifts for `4.8s ease-in-out infinite`. Reduced
+  motion disables smooth scrolling, reveal movement, interaction transitions,
+  and contour animation. The explicit local override restores only decorative
+  contour motion and keeps reveal content immediately visible.
+- Document hiding pauses owned scheduled work; becoming visible resumes it.
+  `pagehide` and explicit destruction release observers, listeners, media
+  subscriptions, and bounded timers. No-JavaScript and hydration-failure paths
+  never receive the readiness class, so all content remains visible.
+
+Observer, timer, media-query, document, and global listeners have one generated
+runtime owner. Reconciliation reuses that owner, visibility pauses and resumes
+observation, replaced nodes are rejected before mutation, and `pagehide` or
+`myelin.destroy()` disconnects observers, clears the bounded timer, and removes
+all listeners. Enhancement attaches only after prerender validation. Missing
+JavaScript, a hydration mismatch, missing observer support, and reduced motion
+all leave meaningful content visible.
 
 ## 5. Prerender ownership and hydration
 
@@ -120,23 +170,28 @@ DOM, navigation, network, storage, or arbitrary script authority.
   `script-src 'self'` and external CSS without `unsafe-inline`.
 - There is no raw HTML/CSS/JS escape hatch.
 - Editorial roles cannot name selectors or declarations.
+- Reveal, transition, and motion values are closed enums checked before output.
+- Motion controls cannot select storage keys, listeners, selectors, or scripts.
 - Clipboard receives only the checked string expression.
-- Reveal code observes generated nodes only and owns one bounded observer.
+- Reveal code observes generated nodes only and owns one bounded observer and
+  timer regardless of reconciliation count.
 
 ## 8. Review and tooling
 
-The existing structure/source-map review path records the new semantic kinds,
-properties, source spans, state, actions, responsive rules, strict tokens, and
-generated preview. Language tooling derives completions and hover from the
-shared construct catalog; VS Code grammar highlights the added closed words.
-Source-map schema 7 adds the `myelin-prerender/1` DOM ownership attributes so
-review and runtime traces use the same generated entity IDs without duplicate
-or missing ownership.
+The existing structure/source-map review path records the new policies as
+ordinary checked element properties with source spans and generated entity
+identity. The manifest exposes the closed experience and ownership contract.
+Runtime traces record hydration, motion-policy selection, reveal ownership,
+visibility pause/resume, and teardown. Language tooling derives completion and
+hover from the shared construct catalog; VS Code grammar highlights the added
+closed words. Source-map schema 7 continues to bind the
+`myelin-prerender/1` DOM ownership attributes so review and runtime traces use
+the same generated entity IDs without duplicate or missing ownership.
 
 ## 9. Deferred work
 
 This slice deliberately defers typed presentation attachments, GPU contour
-binding, richer inline text runs, ordered/description-list primitives, named
-transition variants, and exact handcrafted visual parity. The compiled route
-uses the static CSS contour treatment until a hostile-host attachment contract
-can be designed and independently reviewed.
+binding, richer inline text runs, ordered/description-list primitives, and
+stable screenshot thresholds. The compiled route uses the generated static/CSS
+contour treatment until a hostile-host attachment contract can be designed and
+independently reviewed.

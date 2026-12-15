@@ -16,6 +16,8 @@ Initial VS Code support for `.myl` files:
   reachable phase completion, product-first hover with exact strict lowering,
   cross-module definition/references, and source-symbol rename for information,
   statuses, integrations, operations, actions, aliases, and components;
+- closed 0.6 semantic-document reveal, interaction-transition, and motion
+  lifecycle completion and hover;
 - syntax highlighting for interpolation, optional access, typed expressions,
   derived values, conditions, and invariant classes; and
 - an explicit `myelin.languageVersion` setting that defaults to `0.1`.

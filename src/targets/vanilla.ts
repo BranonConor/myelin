@@ -35,6 +35,19 @@ const defaultTokens: Record<string, Literal> = {
 
 const resolutionV2Acceptance = Symbol("resolution-v2-acceptance");
 
+function hasExperiencePolicies(program: ResolvedMyelin): boolean {
+  const documents = program.project?.documents.values() ?? [program.document];
+  const visit = (nodes: StructuralNode[]): boolean => nodes.some((node) => {
+    if (node.nodeKind === "element" && node.properties.some((property) =>
+      ["reveal", "transition", "motion", "motionControl"].includes(property.name))) return true;
+    return visit(node.children);
+  });
+  for (const document of documents) {
+    if (visit(document.structure) || document.components.some((component) => visit(component.structure))) return true;
+  }
+  return false;
+}
+
 export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
   readonly type = "vanilla" as const;
 
@@ -172,6 +185,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                 noJavaScript: "complete-content-all-tab-panels-visible",
                 ownership: "source-entity-and-runtime-instance",
               },
+              ...(hasExperiencePolicies(program) ? {
+                experience: {
+                  reveal: "closed-once-or-repeatable-viewport-policy",
+                  transitions: ["lift", "surface", "selection"],
+                  motionPreference: "system-reduced-motion-with-declared-user-ambient-override",
+                  lifecycle: "single-owner-observer-listeners-bounded-fallback-visibility-pause-pagehide-cleanup",
+                },
+              } : {}),
             } : {}),
             accessibility: ["0.3", "0.4", "0.6"].includes(program.document.languageVersion)
               ? componentAccessibility(program)
@@ -287,7 +308,12 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
   if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
   if (properties.role) attributes.push(`data-role="${escapeHtml(String(properties.role))}"`);
-  if (properties.reveal === true) attributes.push("data-reveal");
+  if (properties.reveal === true || typeof properties.reveal === "string") {
+    attributes.push(`data-reveal="${escapeHtml(properties.reveal === true ? "once" : String(properties.reveal))}"`);
+  }
+  if (typeof properties.transition === "string") attributes.push(`data-transition="${escapeHtml(properties.transition)}"`);
+  if (typeof properties.motion === "string") attributes.push(`data-motion-policy="${escapeHtml(properties.motion)}"`);
+  if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
   if (properties.live) attributes.push(`aria-live="${escapeHtml(String(properties.live))}"`);
   if (properties.labelledBy) attributes.push(`aria-labelledby="${escapeHtml(String(properties.labelledBy))}"`);
   if (properties.hidden === true) attributes.push("hidden");
@@ -377,7 +403,14 @@ function renderEditorialCss(): string {
   return `
 html { width: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; color-scheme: dark; }
 body { width: 100%; max-width: 100%; overflow-x: hidden; }
-[data-myelin-root] { --editorial-line: color-mix(in srgb, var(--myelin-color-text) 16%, transparent); --editorial-muted: color-mix(in srgb, var(--myelin-color-text) 62%, transparent); --editorial-page: min(91vw, 94rem); }
+[data-myelin-root] { position: relative; isolation: isolate; --editorial-line: color-mix(in srgb, var(--myelin-color-text) 16%, transparent); --editorial-muted: color-mix(in srgb, var(--myelin-color-text) 62%, transparent); --editorial-page: min(91vw, 94rem); }
+[data-myelin-root]::before { position: fixed; z-index: -1; inset: 0; pointer-events: none; opacity: .42; background: repeating-radial-gradient(ellipse at 70% 22%, transparent 0 12px, color-mix(in srgb, var(--myelin-color-text) 10%, transparent) 12px 24px), radial-gradient(circle at 70% 22%, color-mix(in srgb, var(--myelin-color-text) 9%, transparent), transparent 36%); transform-origin: 70% 22%; animation: myelin-contour-drift 4.8s ease-in-out infinite; content: ""; }
+@keyframes myelin-contour-drift {
+  0%, 100% { background-position: 0 0, 0 0; transform: scale(1.04, 1.1) translate3d(-3%, 2%, 0); }
+  25% { background-position: 4vw -3vh, 2vw -1vh; transform: scale(1.14, 1.04) translate3d(2%, -3%, 0); }
+  50% { background-position: -3vw 4vh, -2vw 2vh; transform: scale(1.2, 1.14) translate3d(4%, 1%, 0); }
+  75% { background-position: 2vw 2vh, 1vw 3vh; transform: scale(1.08, 1.2) translate3d(-2%, 3%, 0); }
+}
 [data-myelin-root] a { color: inherit; }
 [data-myelin-root] :focus-visible { outline: 2px solid var(--myelin-color-text); outline-offset: 5px; }
 [data-role="skip-link"] { position: fixed; z-index: 20; top: 1rem; left: 1rem; padding: .8rem 1rem; color: var(--myelin-color-background); background: var(--myelin-color-text); transform: translateY(-160%); }
@@ -392,11 +425,11 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="hero-title"] { margin: clamp(2rem, 7vh, 5rem) 0 2rem; font-size: clamp(4.5rem, 13vw, 12rem); font-weight: 500; letter-spacing: -.085em; line-height: .78; }
 [data-role="hero-lede"] { width: min(44rem, 74vw); margin: clamp(2rem, 7vh, 5rem) 0 2.2rem auto; color: var(--editorial-muted); font-size: clamp(1.05rem, 1.45vw, 1.4rem); }
 [data-role="actions"] { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .8rem; }
-[data-role="button-primary"], [data-role="button-secondary"] { display: inline-flex; min-height: 3.4rem; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 1.4rem; border: 1px solid var(--editorial-line); border-radius: 999px; font-size: .78rem; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; transition: transform .25s, background .25s, color .25s; }
-[data-role="button-primary"]:hover, [data-role="button-secondary"]:hover { transform: translateY(-3px); }
+[data-role="button-primary"], [data-role="button-secondary"] { display: inline-flex; min-height: 3.4rem; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 1.4rem; border: 1px solid var(--editorial-line); border-radius: 999px; font-size: .78rem; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; }
 [data-role="button-primary"] { color: var(--myelin-color-background); background: var(--myelin-color-text); }
 [data-role="button-secondary"] { color: var(--myelin-color-text); background: color-mix(in srgb, var(--myelin-color-background) 70%, transparent); }
-[data-role="status-row"] { display: grid; margin-top: clamp(3rem, 9vh, 7rem); padding-top: 1rem; border-top: 1px solid var(--editorial-line); grid-template-columns: 1fr 1fr auto; gap: 1rem; color: var(--editorial-muted); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+[data-role="status-row"] { display: grid; margin-top: clamp(3rem, 9vh, 7rem); padding-top: 1rem; border-top: 1px solid var(--editorial-line); grid-template-columns: 1fr 1fr auto auto; align-items: center; gap: 1rem; color: var(--editorial-muted); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+[data-motion-control] { padding: .35rem .55rem; border: 1px solid var(--editorial-line); border-radius: 999px; color: var(--myelin-color-text); background: transparent; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 [data-role="section-grid"], [data-role="section-heading"] { display: grid; width: var(--editorial-page); margin: auto; padding: clamp(6rem, 12vw, 12rem) 0; border-top: 1px solid var(--editorial-line); grid-template-columns: minmax(7rem,.45fr) 2fr minmax(10rem,.7fr); gap: clamp(2rem,5vw,6rem); }
 [data-role="section-heading"] { grid-template-columns: minmax(7rem,.45fr) 2fr .7fr; }
 [data-role="section-grid"] h2, [data-role="section-heading"] h2, [data-role="centered-callout"] h2 { margin: 0; font-size: clamp(3rem, 6.5vw, 7.5rem); font-weight: 450; letter-spacing: -.065em; line-height: .94; }
@@ -432,12 +465,25 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="link-list"] a { display: block; padding: 1rem 0; border-bottom: 1px solid var(--editorial-line); text-decoration: none; }
 [data-role="centered-callout"] { display: flex; min-height: 80svh; padding: clamp(5rem,10vw,9rem) 5vw; align-items: center; flex-direction: column; justify-content: center; text-align: center; }
 [data-role="site-footer"] { display: grid; width: var(--editorial-page); margin: auto; padding: 2.5rem 0; border-top: 1px solid var(--editorial-line); grid-template-columns: 1fr 2fr 1fr; gap: 2rem; color: var(--editorial-muted); }
-.myelin-reveal-ready [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.myelin-reveal-ready [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .75s ease, transform .75s cubic-bezier(.2,.8,.2,1); }
 .myelin-reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+[data-transition="lift"] { transition: transform .25s, background .25s, color .25s; }
+[data-transition="lift"]:hover { transform: translateY(-3px); }
+[data-transition="lift"]:active { transform: translateY(-1px); }
+[data-transition="surface"] { transition: padding .25s, background .25s; }
+[data-transition="surface"]:hover, [data-transition="surface"]:focus-within { padding-inline: 1.4rem; background: color-mix(in srgb, var(--myelin-color-text) 8%, transparent); }
+[data-transition="selection"] { transition: color .25s, background .25s, box-shadow .25s; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .myelin-reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
-  [data-role="button-primary"], [data-role="button-secondary"] { transition: none; }
+  [data-myelin-root]::before { opacity: .2; animation: none; }
+  [data-transition] { transition: none; }
+  [data-transition="lift"]:hover, [data-transition="lift"]:active { transform: none; }
+  .myelin-motion-enabled [data-myelin-root]::before { animation: myelin-contour-drift 4.8s ease-in-out infinite; }
+}
+@media (hover: none), (pointer: coarse) {
+  [data-transition="lift"]:hover, [data-transition="lift"]:active { transform: none; }
+  [data-transition="surface"]:hover, [data-transition="surface"]:focus-within { padding-inline: 0; background: transparent; }
 }
 @media (max-width: 720px) {
   [data-role="page-header"] { padding: 1rem 0; }

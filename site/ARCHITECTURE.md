@@ -46,8 +46,11 @@ or package `src/index.html`, `src/styles.css`, or `src/main.js`.
 Myelin must own all meaningful content, semantic structure, links, code blocks,
 tabs, reusable editorial components, layout, responsive variants,
 accessibility, state, interaction, clipboard behavior, presentation, ordinary
-animation, and lifecycle behavior. Work proceeds from measured parity gaps, not
-from an arbitrary escape hatch.
+animation, and lifecycle behavior. The generated candidate now owns the
+oracle-aligned viewport reveal policy, interaction transitions, reduced-motion
+ambient override, visibility pause/resume, bounded fallback timer, and complete
+`pagehide`/destroy cleanup. Work proceeds from measured parity gaps, not from an
+arbitrary escape hatch.
 
 The contour renderer may become one bounded typed presentation attachment. Its
 canvas ownership, inputs, lifecycle, fallback, resources, and authority must be
@@ -59,9 +62,10 @@ Current evidence and remaining gaps are recorded in
 semantic landmarks, reusable editorial components, links, code/diff surfaces,
 ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
 mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
-source independence, complete no-JavaScript content, and fail-closed hydration.
-It does not claim pixel parity, the oracle's motion override/lifecycle parity,
-or GPU presentation parity.
+source independence, complete no-JavaScript content, fail-closed hydration,
+repeatable viewport reveals, interaction transitions, motion override, and
+single-owner lifecycle cleanup. It does not claim pixel parity or GPU
+presentation parity.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,

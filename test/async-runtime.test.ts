@@ -46,6 +46,7 @@ interface RuntimeTrace {
 interface RuntimeApi {
   invoke(name: string, ownerId?: string, payload?: unknown): void;
   cancelOwner(ownerId?: string, reason?: string): void;
+  destroy(): void;
   installAdapter(alias: string, adapter: {
     id: string;
     version: string;
@@ -154,6 +155,33 @@ test("builds byte-identical async artifacts with runtime and capability metadata
   } finally {
     await rm(first.root, { recursive: true, force: true });
     await rm(second.root, { recursive: true, force: true });
+  }
+});
+
+test("runtime destruction cancels pending work and suppresses scheduled callbacks", async () => {
+  const built = await buildFixture();
+  const runtime = runRuntime(built.script);
+  try {
+    let complete: ((outcome: unknown) => void) | undefined;
+    assert.equal(runtime.api.installAdapter("service", {
+      id: "test.service",
+      version: "1.0.0",
+      integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      invoke(_request, settle) { complete = settle; },
+    }), true);
+    runtime.api.invoke("timeout");
+    runtime.api.destroy();
+    assert.equal(runtime.api.getTasks().at(-1)?.status, "cancelled");
+    assert.equal(runtime.api.getTasks().at(-1)?.cancellationReason, "target-shutdown");
+    const traceLength = runtime.api.getTrace().length;
+    complete?.({ kind: "success", value: { message: "late" } });
+    assert.equal(runtime.api.getTrace().length, traceLength);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(runtime.api.getState().phase, "waiting");
+    assert.throws(() => runtime.api.invoke("bump"), /MYLR6001/);
+  } finally {
+    runtime.close();
+    await rm(built.root, { recursive: true, force: true });
   }
 });
 

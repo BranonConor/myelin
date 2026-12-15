@@ -14,7 +14,15 @@ product-facing starting point.
 - `code`, `codeblock`: escaped inline and block code presentation.
 - `tabs`, `tab`, `panel`: generated ARIA tab semantics with keyboard navigation.
 - `role "<closed-role>"`: a compiler-owned editorial role, never a CSS class or raw declaration.
-- `reveal true`: entrance reveal with immediate and reduced-motion fallbacks.
+- `reveal true` or `reveal "once"`: one-time entrance reveal with immediate,
+  failure, and reduced-motion fallbacks.
+- `reveal "viewport"`: repeatable viewport entry/exit reveal with one generated
+  observer owner.
+- `transition "lift" | "surface" | "selection"`: closed interaction transition
+  policies with active, focus, coarse-pointer, and reduced-motion behavior.
+- `motion "user-toggle"`: system reduced-motion policy with a compiler-owned
+  ambient-motion override.
+- `motionControl true`: generated button control for that motion policy.
 - `copy <string-expression>`: a bounded post-commit clipboard action.
 
 See [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md)

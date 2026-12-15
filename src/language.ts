@@ -284,6 +284,30 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     snippet: "structure\n  $0",
   },
   {
+    label: "reveal",
+    detail: "Bounded viewport reveal policy (0.6)",
+    documentation: "Declares compatible one-time reveal with `true` or `\"once\"`, or repeatable viewport entry/exit with `\"viewport\"`. The generated runtime owns one observer, a bounded visibility fallback, stale-node guards, visibility pause/resume, and teardown.",
+    snippet: 'reveal "${1|once,viewport|}"',
+  },
+  {
+    label: "transition",
+    detail: "Closed interaction transition (0.6)",
+    documentation: "Selects one generated interaction policy: `lift`, `surface`, or `selection`. Policies include bounded hover/focus/active behavior and deterministic coarse-pointer and reduced-motion fallbacks; they do not expose CSS primitives.",
+    snippet: 'transition "${1|lift,surface,selection|}"',
+  },
+  {
+    label: "motion",
+    detail: "Reduced-motion lifecycle policy (0.6)",
+    documentation: "The `user-toggle` policy respects system reduced motion and permits only a compiler-owned ambient-decoration override. Reveals and interaction transitions remain reduced.",
+    snippet: 'motion "user-toggle"',
+  },
+  {
+    label: "motionControl",
+    detail: "Generated motion-policy control (0.6)",
+    documentation: "Marks a button as the compiler-owned control for the nearest generated `user-toggle` motion policy. Storage identity, events, labels, and failure reporting remain compiler owned.",
+    snippet: "motionControl true",
+  },
+  {
     label: "state",
     detail: "State block",
     documentation: "Declares typed application state and initial values.",

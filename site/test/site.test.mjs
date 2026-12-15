@@ -291,7 +291,7 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
     assert.equal(items.filter((item) => item.status === status).length, inventory.summary[status]);
   }
   assert.equal(inventory.summary.replacementReady, false);
-  assert.equal(inventory.orderedGaps.length, 3);
+  assert.equal(inventory.orderedGaps.length, 2);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
   assert.match(candidateHtml, /<main [^>]*id="main"/);
@@ -397,6 +397,124 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
   }
 });
 
+test("compiled motion lifecycle has deterministic ownership and reduced-motion behavior", async () => {
+  const [html, script] = await Promise.all([
+    readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/app.js"), "utf8"),
+  ]);
+  const observers = [];
+  class FakeObserver {
+    constructor(callback, options) {
+      this.callback = callback;
+      this.options = options;
+      this.observed = new Set();
+      this.disconnectCount = 0;
+      observers.push(this);
+    }
+    observe(target) { this.observed.add(target); }
+    unobserve(target) { this.observed.delete(target); }
+    disconnect() { this.disconnectCount += 1; this.observed.clear(); }
+    emit(target, isIntersecting) { this.callback([{ target, isIntersecting }]); }
+  }
+  const media = {
+    matches: false,
+    listeners: new Set(),
+    addEventListener(_type, listener) { this.listeners.add(listener); },
+    removeEventListener(_type, listener) { this.listeners.delete(listener); },
+  };
+  const timers = new Map();
+  let timerSequence = 0;
+  const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
+  window.document.write(html);
+  const run = () => {
+    const context = vm.createContext({
+      document: window.document,
+      navigator: { clipboard: { writeText: async () => undefined } },
+      localStorage: window.localStorage,
+      location: window.location,
+      history: window.history,
+      CustomEvent: window.CustomEvent,
+      IntersectionObserver: FakeObserver,
+      matchMedia: () => media,
+      innerHeight: 900,
+      addEventListener: window.addEventListener.bind(window),
+      removeEventListener: window.removeEventListener.bind(window),
+      Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise, Symbol,
+      setTimeout(callback) { const id = ++timerSequence; timers.set(id, callback); return id; },
+      clearTimeout(id) { timers.delete(id); },
+    });
+    vm.runInContext(script, context);
+    return context;
+  };
+
+  const first = run();
+  const firstApi = first.myelin;
+  const viewportReveal = window.document.querySelector('[data-reveal="viewport"]');
+  assert.equal(observers.length, 1);
+  assert.equal(observers[0].options.rootMargin, "0px 0px -8% 0px");
+  assert.equal(observers[0].options.threshold, .08);
+  assert.ok(observers[0].observed.has(viewportReveal));
+  observers[0].emit(viewportReveal, false);
+  assert.equal(viewportReveal.classList.contains("is-visible"), false);
+  observers[0].emit(viewportReveal, true);
+  assert.equal(viewportReveal.classList.contains("is-visible"), true);
+  first.myelin.invoke("showGenerated");
+  assert.equal(observers.length, 1);
+
+  Object.defineProperty(window.document, "hidden", { configurable: true, value: true });
+  window.document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.ok(observers[0].disconnectCount >= 1);
+  assert.equal(timers.size, 0);
+  Object.defineProperty(window.document, "hidden", { configurable: true, value: false });
+  window.document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.ok(observers[0].observed.size > 0);
+
+  window.dispatchEvent(new window.Event("pagehide"));
+  assert.ok(observers[0].disconnectCount >= 2);
+  assert.equal(media.listeners.size, 0);
+  assert.equal(first.myelin, undefined);
+  firstApi.destroy();
+  window.close();
+
+  const reducedWindow = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
+  reducedWindow.document.write(html);
+  const motionStorageKey = script.match(/myelin-motion:[a-f0-9]+/u)?.[0];
+  assert.ok(motionStorageKey);
+  reducedWindow.localStorage.setItem(motionStorageKey, "on");
+  const reducedMedia = {
+    matches: true,
+    listeners: new Set(),
+    addEventListener(_type, listener) { this.listeners.add(listener); },
+    removeEventListener(_type, listener) { this.listeners.delete(listener); },
+  };
+  const reducedContext = vm.createContext({
+    document: reducedWindow.document,
+    navigator: {},
+    localStorage: reducedWindow.localStorage,
+    location: reducedWindow.location,
+    history: reducedWindow.history,
+    CustomEvent: reducedWindow.CustomEvent,
+    IntersectionObserver: FakeObserver,
+    matchMedia: () => reducedMedia,
+    innerHeight: 900,
+    addEventListener: reducedWindow.addEventListener.bind(reducedWindow),
+    removeEventListener: reducedWindow.removeEventListener.bind(reducedWindow),
+    Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise, Symbol,
+    setTimeout, clearTimeout,
+  });
+  const observerCount = observers.length;
+  vm.runInContext(script, reducedContext);
+  assert.equal(observers.length, observerCount);
+  assert.equal(reducedWindow.document.querySelectorAll('[data-reveal]:not(.is-visible)').length, 0);
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").hidden, false);
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-pressed"), "true");
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-label"), "Disable decorative motion");
+  assert.equal(reducedWindow.document.documentElement.classList.contains("myelin-motion-reduced"), true);
+  reducedContext.myelin.destroy();
+  assert.equal(reducedMedia.listeners.size, 0);
+  reducedWindow.close();
+});
+
 test("compiled candidate fails closed when prerendered ownership is tampered", async () => {
   const [html, script] = await Promise.all([
     readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),
@@ -407,24 +525,46 @@ test("compiled candidate fails closed when prerendered ownership is tampered", a
   window.document.querySelector("#heroTitle").textContent = "tampered";
   const rootElement = window.document.querySelector("[data-myelin-root]");
   const failures = [];
+  const observers = [];
+  const media = {
+    matches: false,
+    listeners: new Set(),
+    addEventListener(_type, listener) { this.listeners.add(listener); },
+    removeEventListener(_type, listener) { this.listeners.delete(listener); },
+  };
+  class FakeObserver {
+    constructor() { observers.push(this); }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   rootElement.addEventListener("myelin:hydration-mismatch", (event) => failures.push({ ...event.detail }));
   const context = vm.createContext({
     document: window.document,
     navigator: {},
     CustomEvent: window.CustomEvent,
-    IntersectionObserver: undefined,
+    IntersectionObserver: FakeObserver,
+    matchMedia: () => media,
     innerHeight: 900,
     history: window.history,
     location: window.location,
-    addEventListener() {},
+    addEventListener: window.addEventListener.bind(window),
+    removeEventListener: window.removeEventListener.bind(window),
     Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
     setTimeout, clearTimeout,
   });
   vm.runInContext(script, context);
   try {
     assert.equal(rootElement.dataset.myelinHydration, "mismatch");
+    assert.equal(window.document.documentElement.classList.contains("myelin-reveal-ready"), false);
     assert.equal(window.document.querySelector("#heroTitle").textContent, "tampered");
     assert.equal(context.myelin.getRenderCount(), 0);
+    assert.equal(observers.length, 0);
+    assert.equal(media.listeners.size, 0);
+    Object.defineProperty(window.document, "hidden", { configurable: true, value: false });
+    window.document.dispatchEvent(new window.Event("visibilitychange"));
+    for (const listener of media.listeners) listener();
+    assert.equal(window.document.documentElement.classList.contains("myelin-reveal-ready"), false);
     assert.deepEqual(failures.map(({ code, reason, profile }) => ({ code, reason, profile })), [{
       code: "MYLR6001",
       reason: "dom",
