@@ -1,6 +1,7 @@
 # Myelin marketing site
 
-A cinematic, static marketing site built around Myelin's official Black Diamond identity and layered-channel principle.
+A cinematic, hand-authored static marketing site built around Myelin's official
+Black Diamond identity and layered-channel principle.
 
 ## Run
 
@@ -24,7 +25,11 @@ npm run site:preview
 
 The renderer selects WebGPU, then WebGL, then a meaningful CSS contour fallback. Reduced motion, data saver, low battery, coarse pointers, visibility, offscreen state, resize, and capped device pixel ratio are handled explicitly.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the dogfooding boundary, lifecycle budget, and static deployment recommendation.
+The deployed `/myelin/` page is authored under `site/src`. `site/app.myl`
+compiles a separate semantic companion under `/myelin-reference/`; it does not
+generate the production site. See [ARCHITECTURE.md](ARCHITECTURE.md) for that
+boundary, the planned `/myelin-compiled/` parity milestone, lifecycle budget,
+and static deployment recommendation.
 
 ## Visual regression references
 

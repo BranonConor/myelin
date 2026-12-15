@@ -42,6 +42,7 @@ try {
   const extension = path.join(temporary, "extension.cjs");
   await Promise.all([
     build({
+      absWorkingDir: root,
       entryPoints: [path.join(root, "packages/language-server/src/server.ts")],
       bundle: true,
       platform: "node",
@@ -49,6 +50,7 @@ try {
       outfile: server,
     }),
     build({
+      absWorkingDir: root,
       entryPoints: [path.join(root, "packages/vscode-extension/src/extension.ts")],
       bundle: true,
       platform: "node",

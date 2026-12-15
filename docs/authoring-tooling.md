@@ -80,15 +80,15 @@ npm run package:vscode
 
 ## Current limitations
 
-Explicit 0.5 supports [authored intent IDs and v2 schema foundations](resolution-v2-foundation.md):
-ID completion, hover, definition ranges, formatting and project-wide registry
-diagnostics, including unsaved candidate buffers. Artifact v2 resolve,
-approval and generation are unavailable. IDs are entry-only; imports and
-components never acquire resolver authority. Older language modes are unchanged.
+Explicit 0.5 supports [authored intent IDs and resolution v2](resolution-v2-foundation.md):
+ID completion, hover, definition ranges, formatting, project-wide registry
+diagnostics, proposal/trust inspection, exact approval, and vanilla build
+binding. IDs are entry-only; imports and components never acquire resolver
+authority. Older language modes are unchanged.
 
 - Formatting remains whole-document and parser-valid only.
-- Rename, refactoring, code actions, inferred runtime values, and generated-file
-  diagnostics are not implemented.
+- General refactoring, code actions, inferred runtime values, and generated-file
+  diagnostics are not implemented. Rename is bounded to checked source symbols.
 - Formatting refuses parser-invalid source rather than attempting speculative recovery.
 - The extension has no embedded semantic-review preview, visual editor, canvas,
   general code-action framework, or marketplace release pipeline. Rename is

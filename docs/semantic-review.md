@@ -1,9 +1,16 @@
 # Local semantic review
 
-`myelin review` is the first local product surface for reviewing a Myelin change
+`myelin review` is the primary adoption surface for reviewing a Myelin change
 without treating generated JavaScript as the primary artifact. It consumes the
 exported parser, checker, resolution-lock schema, deterministic vanilla backend,
 manifest, and source map. It does not define alternate language semantics.
+
+## Start with a policy change
+
+Run `npm run policy:review` after installation to compare the local
+[policy settings example](../examples/policy-settings/README.md). It shows a
+real guard and disabled-binding change; the review does not infer a rationale
+or record acceptance.
 
 ## Run the seeded scenario
 
@@ -67,7 +74,12 @@ When a lock hash does not match the parsed source, it is labeled stale.
   prototype approval rule. Missing 1.0 approval metadata is called out rather
   than inferred.
 - Deterministic base and proposed vanilla outputs run side by side in iframes
-  with `sandbox="allow-scripts"` and a restrictive Content Security Policy.
+  with `sandbox="allow-scripts"`, external generated scripts, and a restrictive
+  Content Security Policy. The loopback server rejects non-loopback host
+  authority and places the UI, API, preview HTML, bridge, and generated scripts
+  under one unguessable per-server capability path. Opaque-origin preview
+  scripts receive only `Access-Control-Allow-Origin: null`; there is no wildcard
+  CORS endpoint. Generated JavaScript is never rewritten into an inline script.
   Missing, stale, invalid, or trace-mismatched sides are clearly withheld rather
   than rendered.
 - Supported actions can be invoked from the review toolbar. Reviewers can
@@ -85,7 +97,9 @@ When a lock hash does not match the parsed source, it is labeled stale.
 For language version 0.6, review compares product information/status,
 integrations and exact authority, operations/outcomes/concurrency/retry/timeout,
 rules/guards/phase assertions, imported components/modules, and strict lowering
-where useful. Generated previews are available only after exact
+where useful. Imported component structure, state, guards, behavior, invariants,
+accessibility, and related declarations are namespaced and mapped back to their
+owning source modules. Generated previews are available only after exact
 source/lowering/generated trace equivalence succeeds. Review remains review; it
 does not claim cryptographic approval.
 
@@ -118,7 +132,7 @@ and output identity before reporting those states.
 
 The seeded review subject is a meaningful Myelin-authored application and the
 reviewer compiles it through the real vanilla backend. The reviewer host remains
-TypeScript/browser JavaScript because Myelin v0.1 cannot express dynamic
+TypeScript/browser JavaScript because Myelin does not currently express dynamic
 artifact loading, semantic change collections, source navigation, iframe
 sandboxing, relationship diagrams, or developer-server behavior. The project
 does not claim full self-hosting.

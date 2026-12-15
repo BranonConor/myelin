@@ -51,8 +51,8 @@ jobs:
       - name: Build Myelin
         run: npm run build
 
-      - name: Run Myelin tests
-        run: npm test
+      - name: Run full Myelin suite
+        run: npm run test:all
 
       - name: Smoke-test Pages artifact
         run: node site/scripts/smoke.mjs

@@ -228,12 +228,16 @@ footer a { text-decoration: none; }
 @media (max-width: 560px) {
   :root { --page: calc(100vw - 2rem); }
   .site-header { padding-top: 1rem; }
+  .site-header nav { display: none; }
   .hero { padding-top: 7rem; }
+  .hero > * { min-width: 0; }
   .hero-eyebrow { max-width: 85%; }
-  .hero h1 { font-size: clamp(3.2rem, 16vw, 5.4rem); line-height: .82; }
-  .hero h1 em { display: inline-block; max-width: 100%; }
+  .hero h1 { font-size: clamp(3.1rem, 15vw, 5.2rem); line-height: .84; }
+  .hero h1 span, .hero h1 em { max-width: 100%; overflow-wrap: anywhere; }
+  .hero h1 em { display: inline-block; }
+  .hero-lede { overflow-wrap: anywhere; }
   .hero-actions, .try-actions { max-width: 100%; }
-  .button { width: auto; gap: 1rem; }
+  .hero-actions .button, .try-actions .button { width: 100%; gap: 1rem; }
   .section-shell { padding: 5rem 0; gap: 2rem; }
   h2 { font-size: clamp(2.65rem, 13.5vw, 3.4rem); }
   .path-list h3 { font-size: 1.65rem; }

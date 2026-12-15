@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { request } from "node:http";
 import path from "node:path";
 import test from "node:test";
 import { createSemanticReview, loadSemanticReview } from "../src/review/model.js";
 import { startReviewServer } from "../src/review/server.js";
 import { parseMyelin } from "../src/parser.js";
+import { loadProject } from "../src/project.js";
 import type { ResolutionLock } from "../src/types.js";
 
 const root = process.cwd();
@@ -139,32 +141,146 @@ test("serves a backend-free review app and sandboxed interactive preview", async
   const review = await loadExampleReview();
   const server = await startReviewServer(review, { port: 0 });
   context.after(() => server.close());
+  const origin = new URL(server.url).origin;
 
-  const [app, data, preview, script] = await Promise.all([
+  const [app, data, script] = await Promise.all([
     fetch(server.url),
-    fetch(`${server.url}/api/review`),
-    fetch(`${server.url}/preview/proposed/index.html`),
-    fetch(`${server.url}/review.js`),
+    fetch(new URL("api/review", server.url)),
+    fetch(new URL("review.js", server.url)),
   ]);
   assert.equal(app.status, 200);
   assert.match(await app.text(), /sandbox="allow-scripts"/);
   assert.equal(data.status, 200);
-  const payload = await data.json() as { changes: unknown[]; proposed: { previewFiles: object } };
+  const payload = await data.json() as {
+    changes: unknown[];
+    proposed: { previewFiles: object; sources: Record<string, string> };
+  };
   assert.ok(payload.changes.length > 0);
   assert.deepEqual(payload.proposed.previewFiles, {});
+  assert.ok(Object.values(payload.proposed.sources).includes(review.proposed.source));
+  assert.match(new URL(server.url).pathname, /^\/[A-Za-z0-9_-]{32}\/$/);
+  assert.equal((await fetch(`${origin}/api/review`)).status, 404);
+  assert.equal((await fetch(`${origin}/preview/proposed/index.html`)).status, 404);
+  const preview = await fetch(new URL("preview/proposed/index.html", server.url));
   assert.equal(preview.status, 200);
   const previewHtml = await preview.text();
-  assert.match(previewHtml, /myelin-preview-state/);
-  assert.match(previewHtml, /getTasks/);
-  assert.match(previewHtml, /getTrace/);
-  assert.match(previewHtml, /const state =/);
-  assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
-  assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.match(previewHtml, /src="\.\/app\.js"/);
+  assert.match(previewHtml, /src="\.\.\/\.\.\/preview-bridge\.js"/);
+  assert.doesNotMatch(previewHtml, /<script>[\s\S]*const state =/);
+  assert.match(
+    preview.headers.get("content-security-policy") ?? "",
+    new RegExp(`default-src 'none'; script-src ${origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+  );
+  const generatedScript = await fetch(new URL("preview/proposed/app.js", server.url));
+  assert.equal(generatedScript.status, 200);
+  assert.equal(generatedScript.headers.get("access-control-allow-origin"), "null");
+  const bridge = await fetch(new URL("preview-bridge.js", server.url));
+  assert.equal(bridge.status, 200);
+  assert.equal(bridge.headers.get("access-control-allow-origin"), "null");
+  const bridgeScript = await bridge.text();
+  assert.match(bridgeScript, /myelin-preview-state/);
+  assert.match(bridgeScript, /getTasks/);
+  assert.match(bridgeScript, /getTrace/);
+  assert.match(bridgeScript, /event\.source !== parent/);
+  assert.match(bridgeScript, /addEventListener\("load", postState/);
   const reviewScript = await script.text();
   assert.match(reviewScript, /myelin-highlight/);
   assert.match(reviewScript, /myelin-install-mock/);
   assert.match(reviewScript, /myelin-advance-mock/);
   assert.match(reviewScript, /Authority expansion requires explicit review/);
+
+  const hostileStatus = await new Promise<number>((resolve, reject) => {
+    const hostile = request(server.url, { headers: { Host: "attacker.example:4174" } }, (response) => {
+      response.resume();
+      resolve(response.statusCode ?? 0);
+    });
+    hostile.once("error", reject);
+    hostile.end();
+  });
+  assert.equal(hostileStatus, 421);
+});
+
+test("loads imported 0.6 projects from the explicit project root", async () => {
+  const source = path.join(root, "examples/product-dogfood/support-directory/app.myl");
+  const config = path.join(root, "examples/product-dogfood/support-directory/myelin.config.ts");
+  const review = await loadSemanticReview({
+    projectRoot: root,
+    baseSource: source,
+    proposedSource: source,
+    baseConfig: config,
+    proposedConfig: config,
+  });
+  assert.equal(review.base.preview.status, "ready");
+  assert.equal(review.proposed.preview.status, "ready");
+  assert.equal(review.changes.length, 0);
+  assert.ok([...review.base.documents.keys()].some((file) => file.endsWith("support-person.myl")));
+});
+
+test("reports imported component behavior changes with imported source mappings", async () => {
+  const entryPath = "test/fixtures/component-runtime/app.myl";
+  const modulePath = "test/fixtures/component-runtime/counter.myl";
+  const entry = `app "Imported review"
+  import { Counter } from "./counter.myl"
+  structure
+    screen home
+      use Counter counter
+        input label = "Counter"
+`;
+  const baseModule = `module
+  export component Counter
+    inputs
+      label: string
+    state
+      count: number = 0
+    structure
+      section counter
+        text summary content = label
+        button increment "Increment" action increment
+    behavior
+      action increment when count >= 0
+        set count = count + 1
+`;
+  const proposedModule = baseModule.replace(" action increment when count >= 0", " action increment");
+  const baseSources = new Map([[entryPath, entry], [modulePath, baseModule]]);
+  const proposedSources = new Map([[entryPath, entry], [modulePath, proposedModule]]);
+  const [baseProject, proposedProject] = await Promise.all([
+    loadProject(entryPath, root, "0.3", baseSources),
+    loadProject(entryPath, root, "0.3", proposedSources),
+  ]);
+  const review = createSemanticReview({
+    base: {
+      source: entry,
+      sourceFile: entryPath,
+      config: {
+        languageVersion: "0.3",
+        entries: [entryPath],
+        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+      },
+      project: baseProject,
+      sources: baseSources,
+    },
+    proposed: {
+      source: entry,
+      sourceFile: entryPath,
+      config: {
+        languageVersion: "0.3",
+        entries: [entryPath],
+        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+      },
+      project: proposedProject,
+      sources: proposedSources,
+    },
+  });
+  const behavior = review.changes.find((change) =>
+    change.category === "behavior" && change.title === "action Counter.increment");
+  assert.ok(behavior?.baseMapping);
+  assert.ok(behavior.proposedMapping);
+  assert.equal(behavior.baseMapping.file, modulePath);
+  assert.equal(
+    baseModule.split("\n")[behavior.baseMapping.startLine - 1]?.trim(),
+    "action increment when count >= 0",
+  );
+  assert.match(behavior.summary, /guard/);
 });
 
 async function loadExampleReview() {

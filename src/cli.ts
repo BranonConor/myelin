@@ -604,6 +604,7 @@ async function main(): Promise<void> {
       ]);
     }
     const review = await loadSemanticReview({
+      projectRoot: cwd,
       baseSource: path.resolve(cwd, baseSource),
       proposedSource: path.resolve(cwd, proposedSource),
       baseLock: resolveFlagPath(args, cwd, "base-lock"),

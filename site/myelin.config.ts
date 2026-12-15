@@ -1,6 +1,7 @@
 import type { MyelinConfig } from "../src/config.js";
 
 export default {
+  languageVersion: "0.6",
   entries: ["site/app.myl"],
   targets: [
     {

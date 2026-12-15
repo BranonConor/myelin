@@ -87,7 +87,7 @@
     }
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.cjs && esbuild ../language-server/src/server.ts --bundle --platform=node --format=cjs --outfile=dist/server.cjs",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && cd ../.. && esbuild packages/vscode-extension/src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=packages/vscode-extension/dist/extension.cjs && esbuild packages/language-server/src/server.ts --bundle --platform=node --format=cjs --outfile=packages/vscode-extension/dist/server.cjs",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/**/*.test.mjs",
     "package": "npm --prefix ../.. run build && npm run build && vsce package --no-dependencies --out dist/myelin-vscode.vsix && node ../../scripts/verify-resolution-identities.mjs"

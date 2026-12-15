@@ -6,7 +6,7 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with slices 1-4 implemented**: authored IDs, closed schemas,
+It is **accepted, with layers through 8b implemented**: authored IDs, closed schemas,
 canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
 proposal generation, safe selective decision retention, detached producer
 signatures, repository-pinned trust, independent approval/quorum and revocation,

@@ -1,9 +1,19 @@
-# Marketing site architecture
+# Marketing site architecture and compilation oracle
 
-The site deliberately separates semantic product authorship from specialized rendering.
+The deployed site at `/myelin/` is currently hand-authored. It is the
+visual/behavioral/structural oracle for the next product milestone, not evidence
+that Myelin can already generate this experience.
 
-- `app.myl` is the dogfooded semantic reference. It expresses the page's product structure, state, review interactions, invariants, accessibility requirements, responsive intent, and design tokens in Myelin. Every production build compiles it with the repository's deterministic vanilla target into `dist/myelin-reference/`, including the manifest and source map.
-- `src/index.html` is the editorial presentation layer. The current vanilla target does not yet support links, rich code samples, tab semantics, or arbitrary document composition well enough to produce this launch surface without misrepresenting language support. The hand-authored shell mirrors the Myelin model and is tested for critical semantic parity.
+- `src/index.html`, `src/styles.css`, and `src/main.js` are the handcrafted
+  production implementation.
+- `app.myl` is a semantic companion. It expresses a bounded subset of the
+  page's product structure, state, interactions, invariants, accessibility
+  requirements, responsive intent, and design tokens. Every production build
+  compiles it into `dist/myelin-reference/`, including the manifest and source
+  map. That route is not the live site.
+- The current vanilla target does not yet support links, rich code samples, tab
+  semantics, editorial composition, or the complete presentation/lifecycle
+  behavior required to generate the production experience.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -12,15 +22,38 @@ All visible code surfaces share the same editorial code-card system: identical
 Myelin token vocabulary, monochrome palette, mono typography, spacing, border,
 chrome, and line rhythm. Semantic review keeps green/red diff meaning, and
 generated output remains visibly derived, but neither surface invents a second
-IDE theme. The dogfood showcase uses only current implemented syntax; proposed
-product vocabulary lives in RFC 0005 and is labeled as such.
+IDE theme. The semantic companion showcase uses only current implemented
+syntax.
 
 The compiled reference emits ordinary portable HTML, CSS, and JavaScript with a
 small generated runtime where behavior needs it. It has no React/framework
 runtime dependency. Generated JavaScript is compiler-owned output, not a claim
 of hand-written-looking or one-to-one translation.
 
-This boundary pressures the language in useful ways: richer semantic document elements, links, code blocks, tabs, content projection, host-capability declarations, and presentation attachment are concrete future language/backend requirements rather than features the site pretends already exist.
+## Myelin Compiles Myelin
+
+The next milestone adds `/myelin-compiled/` as a generated candidate beside the
+handcrafted `/myelin/` oracle. Its build must not read, copy, transform, or
+package `src/index.html`, `src/styles.css`, or `src/main.js`, and it must not
+duplicate their HTML, CSS, or ordinary interaction JavaScript.
+
+Myelin must own all meaningful content, semantic structure, links, code blocks,
+tabs, reusable editorial components, layout, responsive variants,
+accessibility, state, interaction, clipboard behavior, presentation, ordinary
+animation, and lifecycle behavior. Work proceeds from measured parity gaps, not
+from an arbitrary escape hatch.
+
+The contour renderer may become one bounded typed presentation attachment. Its
+canvas ownership, inputs, lifecycle, fallback, resources, and authority must be
+explicit and reviewable. Only that declared attachment may import the
+hand-authored WebGPU/WebGL host implementation.
+
+Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
+parity, keyboard/focus/clipboard scenarios, accessibility evidence,
+reduced-motion and renderer-fallback coverage, deterministic clean builds,
+exact `/myelin-compiled/` Pages-path smoke tests, and an automated no-read/no-copy
+check for the handcrafted source. After independent verification, the compiled
+route replaces production and the handcrafted implementation becomes a fixture.
 
 ## Performance and lifecycle budget
 

@@ -1,0 +1,51 @@
+app "Publishing policy"
+  information
+    changeSummary: temporary string = "Require review before publishing policy"
+    ownerAssigned: information boolean = true
+    reviewStatus: status ReviewStatus = draft | reviewed
+    saveStatus: status SaveStatus = unchanged | saved
+
+  structure
+    screen settings
+      section summary
+        heading title "Publishing policy" level 1
+        text changeLabel "Proposed change"
+        text change content = changeSummary
+        text reviewLabel "Review status"
+        text reviewValue content = reviewStatus
+        text saveValue content = saveStatus
+      section actions
+        heading actionsTitle "Actions" level 2
+        button markReviewed "Mark reviewed" action reviewChange
+        button save "Save policy" disabled = not ownerAssigned action savePolicy
+        button reset "Reset review" action resetReview
+
+  behavior
+    action reviewChange
+      set reviewStatus = reviewed
+    action savePolicy
+      set saveStatus = saved
+    action resetReview
+      set reviewStatus = draft
+      set saveStatus = unchanged
+
+  rules
+    cannot savePolicy unless ownerAssigned
+    after savePolicy
+      saveStatus = saved
+    while reviewStatus = reviewed
+      ownerAssigned = true
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+
+  responsive
+    breakpoint compact max 680
+      stack actions
+
+  design
+    token color.accent = "#285f52"
+    token color.background = "#f4f7f5"
+    token radius.control = "10px"
