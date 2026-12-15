@@ -57,6 +57,10 @@ const editorialRoles = new Set([
   "link-list", "centered-callout", "site-footer",
 ]);
 
+const revealPolicies = new Set(["once", "viewport"]);
+const transitionPolicies = new Set(["lift", "surface", "selection"]);
+const motionPolicies = new Set(["user-toggle"]);
+
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
   diagnostics.push(...validateAuthoredIntents(document));
@@ -215,6 +219,25 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     const role = element.properties.find((property) => property.name === "role");
     if (role && (typeof role.value !== "string" || !editorialRoles.has(role.value))) {
       diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
+    }
+    const reveal = element.properties.find((property) => property.name === "reveal");
+    if (reveal && reveal.value !== true && (typeof reveal.value !== "string" || !revealPolicies.has(reveal.value))) {
+      diagnostics.push(errorDiagnostic("MYL2025", `Element \`${element.id}\` uses unknown reveal policy \`${String(reveal.value)}\`.`, reveal.span));
+    }
+    const transition = element.properties.find((property) => property.name === "transition");
+    if (transition && (typeof transition.value !== "string" || !transitionPolicies.has(transition.value))) {
+      diagnostics.push(errorDiagnostic("MYL2026", `Element \`${element.id}\` uses unknown interaction transition \`${String(transition.value)}\`.`, transition.span));
+    }
+    const motion = element.properties.find((property) => property.name === "motion");
+    if (motion && (typeof motion.value !== "string" || !motionPolicies.has(motion.value))) {
+      diagnostics.push(errorDiagnostic("MYL2027", `Element \`${element.id}\` uses unknown motion policy \`${String(motion.value)}\`.`, motion.span));
+    }
+    const motionControl = element.properties.find((property) => property.name === "motionControl");
+    if (motionControl && (element.kind !== "button" || motionControl.value !== true)) {
+      diagnostics.push(errorDiagnostic("MYL2028", `Element \`${element.id}\` must be a button with \`motionControl true\`.`, motionControl.span));
+    }
+    if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6") {
+      diagnostics.push(errorDiagnostic("MYL3018", "Reveal, interaction-transition, and motion lifecycle policies require languageVersion 0.6.", (reveal ?? transition ?? motion ?? motionControl)!.span));
     }
     if (element.kind === "link") {
       const href = element.properties.find((property) => property.name === "href");

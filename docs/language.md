@@ -7,6 +7,22 @@
 
 ## Semantic documents and editorial presentation
 
+Language version 0.6 also provides bounded experiential policies on semantic
+elements:
+
+```myl
+screen main motion "user-toggle"
+  heading title "A visible product state" level 1 reveal "viewport"
+  link continue "Continue" href "#next" transition "lift"
+  button motionToggle "Enable motion" motionControl true
+```
+
+`reveal` accepts compatible `true`, `"once"`, or repeatable `"viewport"`.
+`transition` accepts `"lift"`, `"surface"`, or `"selection"`.
+`motion "user-toggle"` and `motionControl true` expose the compiler-owned
+reduced-motion ambient override. These declarations do not accept selectors,
+CSS, storage keys, callbacks, or JavaScript. and editorial presentation
+
 Language version 0.6 includes the first closed semantic-document slice:
 `header`, `nav`, `article`, `aside`, `footer`, safe `link`, `code`,
 `codeblock`, and ARIA `tabs`/`tab`/`panel` elements. Compiler-owned editorial

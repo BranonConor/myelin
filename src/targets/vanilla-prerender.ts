@@ -160,7 +160,12 @@ class PrerenderRenderer {
     }
     if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
     if (properties.role) attributes.push(`data-role="${escapeHtml(String(properties.role))}"`);
-    if (properties.reveal === true) attributes.push("data-reveal");
+    if (properties.reveal === true || typeof properties.reveal === "string") {
+      attributes.push(`data-reveal="${escapeHtml(properties.reveal === true ? "once" : String(properties.reveal))}"`);
+    }
+    if (typeof properties.transition === "string") attributes.push(`data-transition="${escapeHtml(properties.transition)}"`);
+    if (typeof properties.motion === "string") attributes.push(`data-motion-policy="${escapeHtml(properties.motion)}"`);
+    if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
     if (properties.live) attributes.push(`aria-live="${escapeHtml(String(properties.live))}"`);
     if (properties.labelledBy) attributes.push(`aria-labelledby="${escapeHtml(domReference(properties.labelledBy))}"`);
     if (element.kind === "panel" && context.panelLabels.has(domId)) {

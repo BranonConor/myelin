@@ -7,8 +7,8 @@ module
     structure
       group heading role "section-heading"
         text sectionIndex content = index role "section-index"
-        heading sectionTitle content = title level 2 reveal true
-        text sectionIntroduction content = introduction reveal true
+        heading sectionTitle content = title level 2 reveal "viewport"
+        text sectionIntroduction content = introduction reveal "viewport"
 
   export component ActionLinks
     inputs
@@ -18,5 +18,5 @@ module
       secondaryHref: string
     structure
       group links role "actions"
-        link primary content = primaryLabel href = primaryHref role "button-primary"
-        link secondary content = secondaryLabel href = secondaryHref role "button-secondary"
+        link primary content = primaryLabel href = primaryHref role "button-primary" transition "lift"
+        link secondary content = secondaryLabel href = secondaryHref role "button-secondary" transition "lift"

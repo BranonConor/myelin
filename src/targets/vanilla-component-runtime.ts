@@ -51,6 +51,7 @@ export function renderComponentRuntime(
   const entryModule = program.project?.graph.entry ?? program.document.sourceFile;
   const runtimeProgram = {
     entryModule,
+    motionStorageKey: `myelin-motion:${hashValue(program.document.project?.sourceGraphHash ?? program.document.sourceHash)}`,
     modules,
     components,
     contracts,
@@ -78,6 +79,8 @@ export function renderComponentRuntime(
   const prerenderContract = ${embedJson(prerenderContract)};
   const initialAppState = ${embedJson(initialState)};
   const root = document.querySelector?.("[data-myelin-root]") ?? document.documentElement;
+  const runtimeOwnerKey = Symbol.for("myelin.runtime.owner");
+  root[runtimeOwnerKey]?.destroy?.();
   const externalQueue = [];
   const eventQueue = [];
   const adapterStartQueue = [];
@@ -313,7 +316,12 @@ function renderElement(node, scope, runtime, context) {
   if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && node.kind !== "input") attributes.push('aria-label="' + escapeHtml(properties.label) + '"');
   if (properties.role) attributes.push('data-role="' + escapeHtml(properties.role) + '"');
-  if (properties.reveal === true) attributes.push("data-reveal");
+  if (properties.reveal === true || typeof properties.reveal === "string") {
+    attributes.push('data-reveal="' + escapeHtml(properties.reveal === true ? "once" : properties.reveal) + '"');
+  }
+  if (typeof properties.transition === "string") attributes.push('data-transition="' + escapeHtml(properties.transition) + '"');
+  if (typeof properties.motion === "string") attributes.push('data-motion-policy="' + escapeHtml(properties.motion) + '"');
+  if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
   if (properties.live) attributes.push('aria-live="' + escapeHtml(properties.live) + '"');
   if (properties.labelledBy) attributes.push('aria-labelledby="' + escapeHtml(domReference(properties.labelledBy)) + '"');
   if (node.kind === "panel" && context.panelLabels.has(domId)) attributes.push('aria-labelledby="' + escapeHtml(context.panelLabels.get(domId)) + '"');
@@ -701,34 +709,99 @@ function sameDomNode(current, expected) {
 }
 let revealObserver;
 let revealFallback;
-const revealVisibilityHandler = () => {
-  if (document.hidden) showAllRevealElements();
-};
-function showRevealElement(element) {
-  element.classList?.add("is-visible");
+let destroyed = false;
+let revealTraceActive = false;
+let motionTraceRecorded = false;
+const observedReveals = new Set();
+const reducedMotionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+function setRevealVisible(element, visible = true) {
+  if (typeof root.contains === "function" && !root.contains(element)) {
+    revealObserver?.unobserve?.(element);
+    observedReveals.delete(element);
+    return;
+  }
+  element.classList?.toggle("is-visible", visible);
+}
+function showRevealElement(element, complete = true) {
+  setRevealVisible(element, true);
+  if (!complete) return;
   revealObserver?.unobserve?.(element);
+  observedReveals.delete(element);
 }
 function showAllRevealElements() {
-  for (const element of root.querySelectorAll?.("[data-reveal]") ?? []) showRevealElement(element);
+  for (const element of root.querySelectorAll?.("[data-reveal]") ?? []) {
+    showRevealElement(element, element.dataset.reveal !== "viewport");
+  }
+}
+function observeRevealElement(element) {
+  if (observedReveals.has(element)) return;
+  revealObserver?.observe?.(element);
+  observedReveals.add(element);
+}
+function pauseReveal() {
+  revealObserver?.disconnect();
+  observedReveals.clear();
+}
+function applyMotionPolicy() {
+  const policy = root.querySelector?.('[data-motion-policy="user-toggle"]');
+  if (!policy) return;
+  let forced = false;
+  try {
+    forced = globalThis.localStorage?.getItem(program.motionStorageKey) === "on";
+  } catch (error) {
+    dispatch("myelin:motion-policy-failure", { code: "MYLR6002", operation: "read", message: String(error?.message ?? error) });
+  }
+  document.documentElement?.classList?.toggle("myelin-motion-enabled", forced);
+  document.documentElement?.classList?.toggle("myelin-motion-reduced", reducedMotionQuery?.matches === true);
+  for (const control of root.querySelectorAll?.("[data-motion-control]") ?? []) {
+    control.hidden = reducedMotionQuery?.matches !== true;
+    control.textContent = forced ? "Motion: on" : "Enable motion";
+  }
+  if (!motionTraceRecorded) {
+    motionTraceRecorded = true;
+    recordTrace({ type: "motion-policy", reduced: reducedMotionQuery?.matches === true, ambientOverride: forced });
+  }
 }
 function enhanceDocument() {
+  if (destroyed) return;
   for (const tab of root.querySelectorAll?.('[role="tab"][aria-controls]') ?? []) {
     const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
     if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
   }
   const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
-  if (typeof IntersectionObserver !== "function") {
+  for (const element of observedReveals) {
+    if (!root.contains?.(element)) {
+      revealObserver?.unobserve?.(element);
+      observedReveals.delete(element);
+    }
+  }
+  if (reducedMotionQuery?.matches === true || typeof IntersectionObserver !== "function") {
     for (const element of revealElements) showRevealElement(element);
+    document.documentElement?.classList?.add("myelin-reveal-ready");
+    applyMotionPolicy();
+    if (!revealTraceActive) {
+      revealTraceActive = true;
+      recordTrace({ type: "reveal-owner", mode: reducedMotionQuery?.matches === true ? "reduced" : "fallback", count: revealElements.length });
+    }
     return;
   }
   revealObserver ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) if (entry.isIntersecting) showRevealElement(entry.target);
+    if (destroyed || document.hidden) return;
+    for (const entry of entries) {
+      const policy = entry.target.dataset.reveal;
+      if (policy === "viewport") setRevealVisible(entry.target, entry.isIntersecting);
+      else if (entry.isIntersecting) showRevealElement(entry.target);
+    }
   }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
   for (const element of revealElements) {
-    if (element.classList?.contains("is-visible") || element.getBoundingClientRect?.().top < innerHeight * 1.05) {
+    const policy = element.dataset.reveal;
+    if (element.getBoundingClientRect?.().top < innerHeight * 1.05) {
+      showRevealElement(element, policy !== "viewport");
+      if (policy === "viewport") observeRevealElement(element);
+    } else if (policy === "once" && element.classList?.contains("is-visible")) {
       showRevealElement(element);
     } else {
-      revealObserver.observe(element);
+      observeRevealElement(element);
     }
   }
   clearTimeout(revealFallback);
@@ -736,14 +809,36 @@ function enhanceDocument() {
     revealFallback = undefined;
     showAllRevealElements();
   }, 3000);
-  document.documentElement.classList.add("myelin-reveal-ready");
+  document.documentElement?.classList?.add("myelin-reveal-ready");
+  applyMotionPolicy();
+  if (!revealTraceActive) {
+    revealTraceActive = true;
+    recordTrace({ type: "reveal-owner", mode: "observer", count: revealElements.length });
+  }
 }
+const revealVisibilityHandler = () => {
+  if (document.hidden) {
+    pauseReveal();
+    recordTrace({ type: "reveal-visibility", state: "paused" });
+  } else {
+    recordTrace({ type: "reveal-visibility", state: "resumed" });
+    enhanceDocument();
+  }
+};
+const reducedMotionHandler = () => {
+  pauseReveal();
+  enhanceDocument();
+  applyMotionPolicy();
+};
 function cleanupReveal() {
   clearTimeout(revealFallback);
   revealFallback = undefined;
-  revealObserver?.disconnect();
+  pauseReveal();
   revealObserver = undefined;
-  document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
+  if (revealTraceActive) {
+    revealTraceActive = false;
+    recordTrace({ type: "reveal-owner", mode: "destroyed" });
+  }
 }
 function actionDefinition(ownerId, runtime, name) {
   if (ownerId === "$app") {
@@ -2155,12 +2250,25 @@ function advanceMockScheduler(turns = 1) {
   }
 }
 installBuiltInAdapters();
-document.addEventListener("click", (event) => {
+const clickHandler = (event) => {
   if (!startupReady) return;
+  const motionControl = event.target.closest?.("[data-motion-control]");
+  if (motionControl) {
+    if (event.isTrusted !== true) return;
+    try {
+      const forced = globalThis.localStorage?.getItem(program.motionStorageKey) === "on";
+      if (forced) globalThis.localStorage?.removeItem(program.motionStorageKey);
+      else globalThis.localStorage?.setItem(program.motionStorageKey, "on");
+      globalThis.location?.reload?.();
+    } catch (error) {
+      dispatch("myelin:motion-policy-failure", { code: "MYLR6002", operation: "write", message: String(error?.message ?? error) });
+    }
+    return;
+  }
   const trigger = event.target.closest?.("[data-action]");
   if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined, event.isTrusted === true);
-});
-document.addEventListener("keydown", (event) => {
+};
+const keydownHandler = (event) => {
   if (!startupReady) return;
   const tab = event.target?.closest?.('[role="tab"]');
   if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -2172,37 +2280,41 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   tabs[next]?.focus();
   tabs[next]?.click();
-});
-document.addEventListener("submit", (event) => {
+};
+const submitHandler = (event) => {
   const form = event.target?.closest?.("[data-myelin-form]");
   if (!form) return;
   event.preventDefault?.();
   if (!startupReady || !form.dataset.action) return;
   invoke(form.dataset.action, form.dataset.myelinInstance ?? "$app");
-});
-globalThis.addEventListener?.("pagehide", () => {
-  cleanupReveal();
-}, { once: true });
-document.addEventListener?.("visibilitychange", revealVisibilityHandler);
-globalThis.addEventListener?.("popstate", () => {
+};
+const popstateHandler = () => {
   cancelForNavigation(null);
   dispatch("myelin:navigation", { kind: "popstate", state: clone(history.state) });
   if (program.app.actions.some((action) => action.name === "navigationChanged")) {
     enqueueExternal({ kind: "action", ownerId: "$app", name: "navigationChanged", payload: clone(history.state) });
   }
   pump();
-});
+};
+const pagehideHandler = () => shutdownRuntime();
+document.addEventListener("click", clickHandler);
+document.addEventListener("keydown", keydownHandler);
+document.addEventListener("submit", submitHandler);
+globalThis.addEventListener?.("pagehide", pagehideHandler, { once: true });
+document.addEventListener?.("visibilitychange", revealVisibilityHandler);
+reducedMotionQuery?.addEventListener?.("change", reducedMotionHandler);
+globalThis.addEventListener?.("popstate", popstateHandler);
 try {
   const initial = clone(committed);
   const rendered = renderRuntime(initial, committed, "initialize");
   const hydrated = validatePrerender();
   if (hydrated && rendered.html !== prerenderContract.interactiveHtml) throw new HydrationFailure("compiler-runtime");
   committed = initial;
-  applyRender(rendered.html);
   if (hydrated) {
     root.dataset.myelinHydration = "validated";
     recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
   }
+  applyRender(rendered.html);
   startupReady = true;
   for (const operation of rendered.keyedOps) recordTrace(operation);
 } catch (error) {
@@ -2222,7 +2334,21 @@ try {
   }
   else throw error;
 }
-globalThis.myelin = {
+function shutdownRuntime() {
+  if (destroyed) return;
+  destroyed = true;
+  startupReady = false;
+  cleanupReveal();
+  document.removeEventListener?.("click", clickHandler);
+  document.removeEventListener?.("keydown", keydownHandler);
+  document.removeEventListener?.("submit", submitHandler);
+  document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
+  reducedMotionQuery?.removeEventListener?.("change", reducedMotionHandler);
+  globalThis.removeEventListener?.("pagehide", pagehideHandler);
+  globalThis.removeEventListener?.("popstate", popstateHandler);
+  if (root[runtimeOwnerKey] === runtimeApi) delete root[runtimeOwnerKey];
+}
+const runtimeApi = {
   invoke,
   cancelOwner(ownerId = "$app", reason = "target-shutdown") {
     const classification = ["navigation", "owner-teardown", "target-shutdown"].includes(reason)
@@ -2232,7 +2358,7 @@ globalThis.myelin = {
     pump();
   },
   destroy() {
-    cleanupReveal();
+    shutdownRuntime();
   },
   installAdapter,
   installMockAdapter,
@@ -2243,6 +2369,8 @@ globalThis.myelin = {
   getTrace: () => clone(trace),
   getTasks: () => clone(taskRecords),
 };
+root[runtimeOwnerKey] = runtimeApi;
+globalThis.myelin = runtimeApi;
 `;
 }
 

@@ -221,8 +221,24 @@ Current checked properties are:
 - `link href`: required safe URL;
 - `tab controls` and typed boolean `selected`: required ARIA relationship and state;
 - typed boolean `panel hidden`: panel visibility;
-- `role`: one closed compiler-owned editorial role; and
-- `reveal true`: reduced-motion-aware generated reveal lifecycle.
+- `role`: one closed compiler-owned editorial role;
+- `reveal true` / `reveal "once"`: one-time reduced-motion-aware reveal;
+- `reveal "viewport"`: repeatable generated viewport entry/exit state;
+- `transition "lift" | "surface" | "selection"`: one closed generated
+  interaction-transition policy;
+- `motion "user-toggle"`: compiler-owned reduced-motion ambient override policy;
+  and
+- `motionControl true`: a button owned by that motion policy.
+
+These policies require language version 0.6. They MUST NOT accept selectors,
+CSS declarations, timing primitives, storage keys, callbacks, host hooks, or
+arbitrary target code. Generated reveal ownership MUST be singular and bounded,
+MUST reject stale/replaced nodes before mutation, MUST pause/resume with
+document visibility, and MUST release observers, timers, media listeners, and
+document/global listeners on `pagehide` and explicit runtime destruction.
+Motion and reveal enhancement MUST attach only after successful hydration
+validation. No-JavaScript, mismatch, reduced-motion, and observer-failure paths
+MUST keep authored content visible and meaningful.
 
 Image sources MUST use an allowed HTTP(S), root-relative, path-relative,
 fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,

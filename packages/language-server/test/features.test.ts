@@ -122,6 +122,22 @@ test("supports 0.6 information diagnostics, formatting, completion, and hover", 
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /lower deterministically/u);
 });
 
+test("supports closed 0.6 experience policy completion and hover", () => {
+  const source = `app "Product"
+  structure
+    screen main motion "user-toggle"
+      heading title "Title" level 1 reveal "viewport" transition "lift"
+`;
+  const document = TextDocument.create("file:///workspace/experience.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.6"), []);
+  const completions = getCompletions(document, { line: 3, character: 20 }, "0.6");
+  assert.ok(completions.some((entry) => entry.label === "reveal"));
+  assert.ok(completions.some((entry) => entry.label === "transition"));
+  assert.ok(!getCompletions(document, { line: 3, character: 20 }, "0.5").some((entry) => entry.label === "reveal"));
+  const hover = getHover(document, { line: 3, character: 41 }, "0.6");
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /repeatable viewport/u);
+});
+
 test("supports 0.6 integration diagnostics, formatting, completion, and hover", () => {
   const source = `app "Product"
   integration teamDirectory
