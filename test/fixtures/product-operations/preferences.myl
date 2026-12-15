@@ -1,0 +1,26 @@
+app "Preferences"
+  information
+    preferredDensity: remembered string = "comfortable"
+    saveStatus: status SaveStatus = unchanged | saving | saved | unavailable
+
+  integration preferences
+    class storage
+    requires authority preferencesWrite
+    remember preference
+      accepts string
+      returns record {}
+      may be unavailable
+
+  behavior
+    action chooseCompact
+      set preferredDensity = "compact"
+      remember preferredDensity in preferences
+        keep only newest
+        while waiting
+          set saveStatus = saving
+        when remembered
+          set saveStatus = saved
+        when unavailable
+          set saveStatus = unavailable
+        when cancelled
+          set saveStatus = unchanged

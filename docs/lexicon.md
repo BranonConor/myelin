@@ -83,7 +83,7 @@ The deterministic mock has specific behavior for the `typography` subject. Other
 
 ### `information` (language version 0.6)
 
-**Strict syntax/model metadata; runtime lowering deferred**
+**Strict product information with deterministic state lowering**
 
 ```myelin
 information
@@ -98,14 +98,13 @@ The four closed value categories are `information`, `remembered`, `temporary`,
 and `derived`. A status declaration has a product-facing nominal type and at
 least two unique ordered cases. The first case is recorded as the initial case;
 every case records the same canonical string value as its identifier. The AST
-does not alias these declarations to legacy `state` or `derived` nodes.
+preserves dedicated product nodes while executable 0.6 builds lower them to
+the existing mutable-state or pure-derived model.
 
 This layer is accepted only with explicit `languageVersion: "0.6"`. It
 preserves source spans and deterministic JSON serialization, and the formatter
-owns spaces around `|`. Runtime lowering, persistence selection, status
-assignment/exhaustiveness, product operations/outcomes, and product rules
-remain deferred. A build containing these declarations fails
-with `MYL6006`.
+owns spaces around `|`. `remembered` never selects ambient persistence; only
+an explicit product call through a trusted integration may persist it.
 
 ### `integration` (language version 0.6)
 
@@ -133,7 +132,43 @@ Trusted `integrations.authorityProfiles`, `integrations.bindings`, and
 0.4 capability contract and manifest model. Missing profiles or bindings,
 class/profile mismatches, stale identities, permission widening or invalid
 narrowing, unsupported targets, open schema aliases, and ambient bindings fail
-closed. Product calls and outcomes remain planned.
+closed.
+
+### Product operations (language version 0.6)
+
+**Strict bounded calls lowered to 0.4 tasks**
+
+```myelin
+load people from teamDirectory using { query: query }
+  keep only newest
+  while waiting
+    set view = loading
+  when loaded matches
+    set people = matches
+  when offline
+    set view = offline
+  when unavailable
+    retry up to 2 times waiting 300ms
+    set view = unavailable
+  stop after 4s
+  when cancelled
+    set view = ready
+```
+
+Calls use only the closed RFC 0005 verbs and prepositions. Each call resolves
+through one trusted, pinned integration declaration and lowers to its nominal
+0.4 capability identity. Product source cannot provide adapters, origins,
+routes, credentials, permissions, providers, or implementation options.
+
+Every call requires exactly one `keep only newest` or `keep each by <key>`
+policy, one success branch, every declared failure exactly once, and one
+`when cancelled` branch. `while waiting` runs before the pre-await commit and
+dispatch. Retry is positive, bounded, deterministic, failure-specific, and
+legal only for a retryable failure on an operation declared `safe to retry`.
+`stop after` uses the existing whole-sequence timeout, but product source sees
+timeout only through `when cancelled`. `while waiting` is synchronous
+pre-dispatch work and cannot itself contain another operation call; nested
+calls are valid in typed terminal continuations.
 
 ### `structure`
 

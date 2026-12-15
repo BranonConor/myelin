@@ -354,6 +354,31 @@ export interface RetryPolicy {
   span: SourceSpan;
 }
 
+export interface ProductOperationSource {
+  verb: IntegrationDomainVerb;
+  successWord: string;
+  integration: string;
+  operation: string;
+  callSpan: SourceSpan;
+  verbSpan: SourceSpan;
+  integrationSpan: SourceSpan;
+  operationSpan: SourceSpan;
+  inputSpan: SourceSpan;
+  waiting?: OutcomeActionBlock;
+  policySpan: SourceSpan;
+  timeoutSpan?: SourceSpan;
+  successSpan: SourceSpan;
+  failureSpans: Array<{
+    name: string;
+    branchSpan: SourceSpan;
+    bindingSpan?: SourceSpan;
+    retrySpan?: SourceSpan;
+    retryMax?: number;
+    retryBackoff?: TimeoutPolicy;
+  }>;
+  cancelledSpan: SourceSpan;
+}
+
 export interface OutcomeActionBlock {
   steps: ActionStep[];
   span: SourceSpan;
@@ -386,6 +411,7 @@ export interface AwaitOperation {
   timeout?: TimeoutPolicy;
   retry?: RetryPolicy;
   outcome?: AwaitOutcome;
+  product?: ProductOperationSource;
   span: SourceSpan;
 }
 

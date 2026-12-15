@@ -249,9 +249,9 @@ The current runtime exposes state for inspection through
 `document.documentElement.dataset.myelinState`. This is a prototype observation
 surface, not the future binding API.
 
-### 5.3.1 Product information metadata
+### 5.3.1 Product information
 
-**Current syntax/model foundation in explicit language version 0.6, specified
+**Current in explicit language version 0.6, specified
 by [RFC 0005](rfcs/0005-product-vocabulary.md).**
 
 An application or component body may contain an `information` block:
@@ -270,13 +270,12 @@ The accepted value categories are exactly `information`, `remembered`,
 nominal type, an ordered set of at least two unique cases, the first case as its
 initial case, and each case identifier as its canonical string representation.
 These are dedicated product AST nodes, not aliases for arbitrary natural
-language or existing state nodes.
-
-This implementation layer is metadata-only. It MUST NOT select persistence,
-change owner lifecycle, create runtime state, or lower derived expressions.
-Builds containing these declarations fail closed until their normative state
-lowering layer is implemented. Product calls and outcomes and product rules
-remain unavailable. Language versions 0.1 through 0.5 retain their selected
+language. Executable lowering is nevertheless exact: `information`,
+`remembered`, and `temporary` lower to existing owner-scoped mutable state;
+`derived` lowers to the existing pure derived-value model; and status cases
+lower to their canonical strings. `remembered` MUST NOT select persistence,
+credentials, storage, or an adapter without an explicit product call through a
+trusted integration. Language versions 0.1 through 0.5 retain their selected
 lexer, parser, formatter, checker, runtime, and build behavior.
 
 ### 5.3.2 Product integration declarations
@@ -322,8 +321,62 @@ mapping, schema identities, idempotency, retryability, and sensitivity
 metadata. Secrets and secret-shaped public options MUST NOT enter source maps,
 manifests, review data, generated client configuration, or diagnostics.
 
-Product calls/operations/outcomes, product retry/timeout/concurrency syntax,
-product rules, and runtime invocation remain unavailable and fail closed.
+### 5.3.3 Product integration operations
+
+**Current in explicit language version 0.6, specified by
+[RFC 0005](rfcs/0005-product-vocabulary.md).**
+
+Product calls use only the closed domain-verb shapes from RFC 0005. They MUST
+resolve through one visible integration declaration and its trusted pinned
+declaration digest. Source MUST NOT provide or override an adapter, authority
+profile expansion, origin, route, credential, permission, provider identity,
+implementation module, or target detail.
+
+Each call MUST declare exactly one concurrency policy:
+
+- `keep only newest` lowers to 0.4 `policy latest`. The holder identity is the
+  current owner generation, action, and lowered await site. A newer generation
+  cancels the previous holder where possible and suppresses every stale result.
+- `keep each by E` lowers to 0.4 `policy all key E`. The key MUST be a
+  non-optional string or finite number. Holder identity additionally includes
+  its canonical typed key.
+
+Owner teardown, nested calls, cancellation races, and late completion use the
+existing 0.4 task contract. No product call may outlive its application or
+component owner.
+
+`while waiting` lowers into the current pre-await atomic phase and therefore
+MUST contain only synchronous action steps, not another operation call. That
+phase commits and renders before adapter dispatch. Success, each declared failure,
+and cancellation resume as fresh queued atomic phases reading current
+committed state. A call MUST contain exactly one success branch, every declared
+failure exactly once, and exactly one cancellation branch. Catch-all failures,
+undeclared outcomes, duplicate outcomes, missing outcomes, and target
+exceptions are invalid.
+
+`retry up to N times waiting D` lowers to the existing bounded deterministic
+retry policy for the containing named failure. `N` and `D` MUST be positive
+literals, the failure MUST be declared retryable, and the operation MUST be
+declared `safe to retry`. There is no implicit retry. Multiple retried failures
+at one call MUST use the same bound and backoff because they lower to one 0.4
+await policy.
+
+`stop after D` lowers to the existing whole-sequence timeout. Product source
+MUST observe timeout only through `when cancelled`; it cannot branch on,
+inspect, or receive a timeout reason. Timeout, supersession, owner teardown,
+explicit cancellation, adapter cancellation, and target shutdown remain one
+authored cancellation outcome.
+
+Source maps and semantic review MUST preserve the product call, verb,
+integration and operation references, input, policy, waiting phase, success,
+every failure and retry, timeout, bindings, cancellation branch, lowered task
+identity, and start/success/failure/cancelled phase identities. Generated
+runtime output remains ordinary self-contained JavaScript using the 0.4 task
+runtime.
+
+Product rules, automated migration, broad visual before/after review, and
+migration trace-equivalence tooling remain Proposed and MUST fail closed rather
+than being approximated.
 
 ### 5.4 Behavior and action ordering
 

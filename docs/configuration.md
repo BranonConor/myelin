@@ -85,16 +85,17 @@ Every checker-approved 0.4 build also emits:
 `languageVersion: "0.5"` selects the RFC 0004 authored-intent identity and
 resolution-v2 foundation. Its approval and build path remains fail-closed.
 
-`languageVersion: "0.6"` currently adds RFC 0005 roadmap layers 2 and 3:
+`languageVersion: "0.6"` currently adds RFC 0005 roadmap layers 2-4:
 application- and component-local `information` blocks, the `information`,
 `remembered`, `temporary`, and `derived` categories, and closed nominal
 `status` metadata with canonical string case values, plus exact integration
 declarations with explicit effect classes and authority-profile names.
-Information/status declarations do not yet lower into runtime state and builds
-containing them fail with `MYL6006`. Valid integrations lower
-deterministically to nominal 0.4 capability contracts and manifests. Product
-calls/outcomes, product retry/timeout/concurrency syntax, and rules are not
-accepted.
+Information/status declarations lower deterministically to existing state and
+derived-value semantics. Valid integrations lower to nominal 0.4 capability
+contracts and manifests. Bounded product calls require explicit latest/keyed
+ownership, exhaustive declared outcomes and cancellation, and may use explicit
+safe bounded retry and unified timeout cancellation. Product rules, automated
+migration, and broad before/after review UX are not accepted.
 
 ## Integration authority profiles and bindings
 

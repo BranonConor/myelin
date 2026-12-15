@@ -117,7 +117,7 @@ test("supports 0.6 information diagnostics, formatting, completion, and hover", 
   assert.ok(getCompletions(document, { line: 2, character: 6 }, "0.6").some((entry) => entry.label === "status"));
   assert.ok(!getCompletions(document, { line: 2, character: 6 }, "0.5").some((entry) => entry.label === "status"));
   const hover = getHover(document, { line: 1, character: 6 }, "0.6");
-  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /product-facing information metadata/u);
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /lower deterministically/u);
 });
 
 test("supports 0.6 integration diagnostics, formatting, completion, and hover", () => {
@@ -147,6 +147,57 @@ test("supports 0.6 integration diagnostics, formatting, completion, and hover", 
   const value = String(hover && "value" in hover.contents ? hover.contents.value : "");
   assert.match(value, /Authority profile/u);
   assert.match(value, /No provider.*is inferred/us);
+});
+
+test("supports 0.6 product operation completion, hover, formatting, and diagnostics", () => {
+  const source = `app "Product"
+  integration teamDirectory
+    class network
+    requires authority teamDirectoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable
+  information
+    people: information list<string> = []
+    view: status View = ready | loaded | unavailable
+  behavior
+    action search
+      load people from teamDirectory using {}
+        keep only newest
+        when loaded matches
+          set people = matches
+          set view = loaded
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready
+`;
+  const document = TextDocument.create("file:///workspace/product-call.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.6"), []);
+  const completions = getCompletions(document, { line: 14, character: 10 }, "0.6");
+  assert.ok(completions.some((entry) => entry.label === "load"));
+  assert.ok(completions.some((entry) => entry.label === "keep only newest"));
+  assert.ok(completions.some((entry) => entry.label === "stop after"));
+  assert.ok(!getCompletions(document, { line: 14, character: 10 }, "0.5")
+    .some((entry) => entry.label === "keep only newest"));
+  const hover = getHover(document, { line: 13, character: 8 }, "0.6");
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /trusted pinned integration/u);
+  const formatted = getFormattingEdits(TextDocument.create(
+    document.uri,
+    "myelin",
+    2,
+    source.replace("keep only newest", "keep   only   newest"),
+  ), "0.6");
+  assert.match(formatted[0]!.newText, /keep only newest/u);
+  const missingCancellation = TextDocument.create(
+    document.uri,
+    "myelin",
+    3,
+    source.replace("        when cancelled\n          set view = ready\n", ""),
+  );
+  assert.ok(getDiagnostics(missingCancellation, "0.6")
+    .some((diagnostic) => diagnostic.code === "MYL6025"));
 });
 
 test("publishes trusted integration profile and binding diagnostics for projects", async () => {

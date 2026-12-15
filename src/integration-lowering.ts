@@ -158,8 +158,13 @@ export function validateIntegrationBindings(
     diagnostics.push(...preflight.diagnostics);
     const entry = preflight.manifest?.capabilities[0];
     if (!entry || preflight.diagnostics.some((diagnostic) => diagnostic.severity === "error")) continue;
+    const productPolicies = productPoliciesForIntegration(project, modulePath, declaration);
     entries.push({
       ...entry,
+      policies: {
+        timeouts: [...new Set([...entry.policies.timeouts, ...productPolicies.timeouts])].sort(compareBytes),
+        retries: [...new Set([...entry.policies.retries, ...productPolicies.retries])].sort(compareBytes),
+      },
       integration: {
         declarationDigest: digest,
         authorityProfile: declaration.authorityProfile,
@@ -177,6 +182,75 @@ export function validateIntegrationBindings(
           return { alias, module: schema.module, name: schema.name };
         }),
       },
+    });
+  }
+
+  function productPoliciesForIntegration(
+    project: MyelinProject,
+    modulePath: string,
+    declaration: IntegrationDeclaration,
+  ): { timeouts: string[]; retries: string[] } {
+    const timeouts = new Set<string>();
+    const retries = new Set<string>();
+    for (const [callerPath, document] of project.documents) {
+      for (const action of [
+        ...document.actions,
+        ...document.components.flatMap((component) => component.actions),
+      ]) {
+        for (const step of allActionSteps(action.steps)) {
+          if (step.kind !== "await" || !step.product) continue;
+          if (!productCallResolvesTo(project, callerPath, step.product.integration, step.product.operation, modulePath, declaration)) {
+            continue;
+          }
+          if (step.timeout) timeouts.add(`${step.timeout.value}${step.timeout.unit}`);
+          if (step.retry?.kind === "bounded") {
+            retries.add(
+              `max=${step.retry.max};backoff=${step.retry.backoff?.value ?? 0}${step.retry.backoff?.unit ?? "ms"};`
+              + `on=${[...step.retry.failures].sort(compareBytes).join(",")}`,
+            );
+          }
+        }
+      }
+    }
+    return { timeouts: [...timeouts], retries: [...retries] };
+  }
+
+  function productCallResolvesTo(
+    project: MyelinProject,
+    callerPath: string,
+    localIntegration: string,
+    operationName: string,
+    declarationPath: string,
+    declaration: IntegrationDeclaration,
+  ): boolean {
+    if (callerPath === declarationPath && localIntegration === declaration.name) return true;
+    const imported = project.graph.modules.find((record) => record.path === callerPath)?.imports
+      .some((edge) => edge.resolvedPath === declarationPath && edge.names.some((name) =>
+        name.local === localIntegration && name.imported === declaration.name));
+    if (imported) return true;
+    if (localIntegration !== operationName) return false;
+    const candidates = [...project.documents].flatMap(([path, document]) =>
+      document.integrations.flatMap((integration) =>
+        integration.operations.some((operation) => operation.name === operationName)
+          ? [{ path, integration }]
+          : []));
+    return candidates.length === 1
+      && candidates[0]!.path === declarationPath
+      && candidates[0]!.integration.name === declaration.name;
+  }
+
+  function allActionSteps(steps: import("./types.js").ActionStep[]): import("./types.js").ActionStep[] {
+    return steps.flatMap((step) => {
+      if (step.kind !== "await" || !step.outcome) return [step];
+      return [
+        step,
+        ...(step.product?.waiting ? allActionSteps(step.product.waiting.steps) : []),
+        ...allActionSteps(step.outcome.success.steps),
+        ...step.outcome.failure.cases.flatMap((branch) => allActionSteps(branch.steps)),
+        ...(step.outcome.failure.otherwise ? allActionSteps(step.outcome.failure.otherwise.steps) : []),
+        ...(step.outcome.failure.finally ? allActionSteps(step.outcome.failure.finally.steps) : []),
+        ...allActionSteps(step.outcome.cancelled.steps),
+      ];
     });
   }
 

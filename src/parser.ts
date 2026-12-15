@@ -29,6 +29,7 @@ import type {
   Literal,
   LanguageVersion,
   MyelinDocument,
+  OutcomeActionBlock,
   ParseResult,
   PropertyDeclaration,
   ResponsiveBreakpoint,
@@ -1146,20 +1147,14 @@ class Parser {
         steps.push(this.parseAwait());
         continue;
       }
-      const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
       if (
         this.languageVersion === "0.6"
-        && ["load", "save", "remember", "forget", "go", "sign", "choose", "pay", "submit", "record"].includes(operation.value)
+        && ["load", "save", "remember", "forget", "go", "sign", "choose", "pay", "submit", "record"].includes(this.peek().value)
       ) {
-        this.report(
-          "MYL6007",
-          `RFC 0005 product operation \`${operation.value}\` is assigned to a later 0.6 implementation layer.`,
-          operation.span,
-        );
-        this.recoverLine();
-        if (this.at("indent")) this.skipIndentedRegion();
+        steps.push(this.parseProductOperation());
         continue;
       }
+      const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
       if (operation.value === "cancel") {
         const action = this.expect("identifier", "MYL5015", "Expected an action name after `cancel`.") ?? operation;
         this.expect("dot", "MYL5015", "Expected `.` between the action and await-site names.");
@@ -1192,6 +1187,293 @@ class Parser {
       this.finishLine();
     }
     return steps;
+  }
+
+  private parseProductOperation(): AwaitOperation {
+    const start = this.peek();
+    const verbTokens: Token[] = [];
+    const word = (value: string): Token => {
+      const token = this.expectIdentifier(value, "MYL6021", `Expected \`${value}\` in the product operation.`) ?? this.peek();
+      verbTokens.push(token);
+      return token;
+    };
+    let verb: IntegrationDomainVerb;
+    let operation: Token;
+    let integration: Token;
+    let input: Expression;
+
+    if (this.isIdentifier("load")) {
+      word("load");
+      verb = "load";
+      operation = this.expect("identifier", "MYL6021", "Expected the declared load operation name.") ?? start;
+      this.expectIdentifier("from", "MYL6021", "Expected `from <integration>` after the load operation.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared integration name.") ?? operation;
+      this.expectIdentifier("using", "MYL6021", "Expected `using <input>` after the integration.");
+      input = this.parseExpression();
+    } else if (this.isIdentifier("save")) {
+      word("save");
+      verb = "save";
+      operation = this.expect("identifier", "MYL6021", "Expected the declared save operation name.") ?? start;
+      this.expectIdentifier("in", "MYL6021", "Expected `in <integration>` after the save operation.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared integration name.") ?? operation;
+      this.expectIdentifier("using", "MYL6021", "Expected `using <input>` after the integration.");
+      input = this.parseExpression();
+    } else if (this.isIdentifier("remember") || this.isIdentifier("forget")) {
+      const verbToken = this.consume();
+      verbTokens.push(verbToken);
+      verb = verbToken.value as "remember" | "forget";
+      input = this.parseExpression();
+      this.expectIdentifier(verb === "remember" ? "in" : "from", "MYL6021", `Expected \`${verb === "remember" ? "in" : "from"} <integration>\`.`);
+      integration = this.expect("identifier", "MYL6021", "Expected a declared integration name.") ?? verbToken;
+      operation = integration;
+    } else if (this.isIdentifier("go")) {
+      word("go");
+      word("to");
+      verb = "go to";
+      integration = this.expect("identifier", "MYL6021", "Expected a declared navigation integration name.") ?? start;
+      operation = integration;
+      this.expectIdentifier("using", "MYL6021", "Expected `using <input>` after the navigation integration.");
+      input = this.parseExpression();
+    } else if (this.isIdentifier("sign")) {
+      word("sign");
+      const direction = this.expect("identifier", "MYL6021", "Expected `in` or `out` after `sign`.") ?? start;
+      verbTokens.push(direction);
+      if (!["in", "out"].includes(direction.value)) this.report("MYL6021", "Expected `sign in` or `sign out`.", direction.span);
+      verb = direction.value === "out" ? "sign out" : "sign in";
+      this.expectIdentifier("with", "MYL6021", "Expected `with <integration>` after the sign operation.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared authentication integration name.") ?? direction;
+      operation = integration;
+      input = { kind: "record", fields: [], span: integration.span };
+    } else if (this.isIdentifier("choose")) {
+      word("choose");
+      word("a");
+      const kind = this.expect("identifier", "MYL6021", "Expected `file` or `document`.") ?? start;
+      verbTokens.push(kind);
+      if (!["file", "document"].includes(kind.value)) this.report("MYL6021", "Expected `choose a file` or `choose a document`.", kind.span);
+      verb = kind.value === "document" ? "choose a document" : "choose a file";
+      this.expectIdentifier("from", "MYL6021", "Expected `from <integration>` after the choose operation.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared files integration name.") ?? kind;
+      operation = integration;
+      input = { kind: "record", fields: [], span: integration.span };
+    } else if (this.isIdentifier("pay")) {
+      word("pay");
+      verb = "pay";
+      input = this.parseExpression();
+      this.expectIdentifier("with", "MYL6021", "Expected `with <integration>` after the payment input.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared payment integration name.") ?? start;
+      operation = integration;
+    } else if (this.isIdentifier("submit")) {
+      word("submit");
+      verb = "submit";
+      input = this.parseExpression();
+      this.expectIdentifier("through", "MYL6021", "Expected `through <integration>` after the submission input.");
+      integration = this.expect("identifier", "MYL6021", "Expected a declared form integration name.") ?? start;
+      operation = integration;
+    } else {
+      word("record");
+      word("analytics");
+      verb = "record analytics";
+      operation = this.expect("identifier", "MYL6021", "Expected the declared analytics operation name.") ?? start;
+      this.expectIdentifier("using", "MYL6021", "Expected `using <input>` after the analytics operation.");
+      input = this.parseExpression();
+      integration = operation;
+    }
+
+    const callEnd = input.span.end.offset > integration.span.end.offset ? input : integration;
+    if (!this.expectBlockStart("MYL6022", "Expected an indented product operation policy and outcome block.")) {
+      return {
+        kind: "await",
+        site: this.productSite(verb, operation.value, start),
+        capability: integration.value,
+        operation: operation.value,
+        input,
+        product: {
+          verb,
+          successWord: productSuccessWord(verb),
+          integration: integration.value,
+          operation: operation.value,
+          callSpan: this.spanFrom(start, callEnd),
+          verbSpan: this.spanFrom(verbTokens[0] ?? start, verbTokens.at(-1) ?? start),
+          integrationSpan: integration.span,
+          operationSpan: operation.span,
+          inputSpan: input.span,
+          policySpan: start.span,
+          successSpan: start.span,
+          failureSpans: [],
+          cancelledSpan: start.span,
+        },
+        span: this.spanFrom(start, callEnd),
+      };
+    }
+
+    let policy: AwaitOperation["policy"];
+    let waiting: OutcomeActionBlock | undefined;
+    let success: NonNullable<AwaitOperation["outcome"]>["success"] | undefined;
+    const failures: NonNullable<AwaitOperation["outcome"]>["failure"]["cases"] = [];
+    const failureRetries = new Map<string, {
+      max: number;
+      backoff: NonNullable<AwaitOperation["timeout"]>;
+      span: SourceSpan;
+    }>();
+    let timeout: AwaitOperation["timeout"];
+    let cancelled: NonNullable<AwaitOperation["outcome"]>["cancelled"] | undefined;
+    const failureSpans: NonNullable<AwaitOperation["product"]>["failureSpans"] = [];
+    let stage = 0;
+
+    while (!this.at("dedent") && !this.at("eof")) {
+      this.skipNewlines();
+      if (this.at("dedent") || this.at("eof")) break;
+      if (this.isIdentifier("keep")) {
+        const policyStart = this.consume();
+        if (policy || stage > 0) this.report("MYL6023", "The product concurrency policy must appear exactly once and first.", policyStart.span);
+        stage = Math.max(stage, 1);
+        if (this.isIdentifier("only")) {
+          this.consume();
+          const newest = this.expectIdentifier("newest", "MYL6023", "Expected `keep only newest`.") ?? policyStart;
+          policy = { kind: "latest", span: this.spanFrom(policyStart, newest) };
+        } else {
+          this.expectIdentifier("each", "MYL6023", "Expected `keep only newest` or `keep each by <key>`.");
+          this.expectIdentifier("by", "MYL6023", "Expected `by` before the keyed ownership expression.");
+          const key = this.parseExpression();
+          policy = { kind: "all", key, span: this.spanFrom(policyStart, key) };
+        }
+        this.finishLine();
+      } else if (this.isIdentifier("while")) {
+        const waitingStart = this.consume();
+        this.expectIdentifier("waiting", "MYL6024", "Expected `while waiting`.");
+        if (waiting || stage > 1) this.report("MYL6024", "`while waiting` may appear at most once before outcomes.", waitingStart.span);
+        stage = Math.max(stage, 2);
+        waiting = this.parseOutcomeActionBlock(waitingStart, "waiting");
+      } else if (this.isIdentifier("when")) {
+        const branch = this.consume();
+        const outcome = this.expect("identifier", "MYL6025", "Expected a declared success, failure, or `cancelled` outcome.") ?? branch;
+        if (outcome.value === "cancelled") {
+          if (cancelled) this.report("MYL6025", "Duplicate cancellation branch.", branch.span);
+          stage = 5;
+          cancelled = this.parseOutcomeActionBlock(branch, "cancelled");
+          continue;
+        }
+        if (stage >= 4) this.report("MYL6025", "Outcome branches must precede `stop after` and `when cancelled`.", branch.span);
+        stage = Math.max(stage, 3);
+        let bindingToken: Token | undefined;
+        if (this.at("identifier")) bindingToken = this.consume();
+        const block = this.parseProductOutcomeBlock(branch, outcome.value);
+        if (outcome.value === productSuccessWord(verb)) {
+          if (success) this.report("MYL6025", "Duplicate product success branch.", branch.span);
+          success = { ...block, binding: bindingToken?.value ?? "" };
+        } else {
+          failures.push({ name: outcome.value, binding: bindingToken?.value, steps: block.steps, span: block.span });
+          failureSpans.push({
+            name: outcome.value,
+            branchSpan: block.span,
+            bindingSpan: bindingToken?.span,
+            retrySpan: block.retry?.span,
+            retryMax: block.retry?.max,
+            retryBackoff: block.retry?.backoff,
+          });
+          if (block.retry) failureRetries.set(outcome.value, block.retry);
+        }
+      } else if (this.isIdentifier("stop")) {
+        const timeoutStart = this.consume();
+        this.expectIdentifier("after", "MYL6026", "Expected `stop after <duration>`.");
+        if (timeout || stage > 3) this.report("MYL6026", "`stop after` may appear at most once after failure outcomes and before cancellation.", timeoutStart.span);
+        stage = 4;
+        timeout = this.parseDuration(timeoutStart);
+        this.finishLine();
+      } else {
+        this.report("MYL6022", "Expected product concurrency, waiting, outcome, timeout, or cancellation syntax.", this.peek().span);
+        this.recoverLine();
+      }
+    }
+    this.expect("dedent", "MYL6022", "Expected the product operation to dedent.");
+    if (!policy) this.report("MYL6023", "Product calls require exactly one concurrency policy.", start.span);
+    if (!success) this.report("MYL6025", `Product call is missing its single \`when ${productSuccessWord(verb)}\` success branch.`, start.span);
+    if (failures.length === 0) this.report("MYL6025", "Product call must handle every declared failure exactly once.", start.span);
+    if (!cancelled) this.report("MYL6025", "Product call is missing its single `when cancelled` branch.", start.span);
+
+    const retries = failureSpans.filter((branch) => branch.retrySpan);
+    const retry = retries.length === 0 ? undefined : {
+      kind: "bounded" as const,
+      max: failureRetries.get(retries[0]!.name)!.max,
+      backoff: failureRetries.get(retries[0]!.name)!.backoff,
+      failures: retries.map((branch) => branch.name),
+      span: retries.length === 1
+        ? retries[0]!.retrySpan!
+        : { start: retries[0]!.retrySpan!.start, end: retries.at(-1)!.retrySpan!.end },
+    };
+    const empty = { steps: [], span: start.span };
+    const outcome = {
+      success: success ?? { ...empty, binding: "" },
+      failure: {
+        cases: failures,
+        span: failures.length
+          ? { start: failures[0]!.span.start, end: failures.at(-1)!.span.end }
+          : start.span,
+      },
+      cancelled: cancelled ?? empty,
+      span: {
+        start: (success?.span ?? failures[0]?.span ?? cancelled?.span ?? start.span).start,
+        end: (cancelled?.span ?? failures.at(-1)?.span ?? success?.span ?? start.span).end,
+      },
+    };
+    const product = {
+      verb,
+      successWord: productSuccessWord(verb),
+      integration: integration.value,
+      operation: operation.value,
+      callSpan: this.spanFrom(start, callEnd),
+      verbSpan: this.spanFrom(verbTokens[0] ?? start, verbTokens.at(-1) ?? start),
+      integrationSpan: integration.span,
+      operationSpan: operation.span,
+      inputSpan: input.span,
+      waiting,
+      policySpan: policy?.span ?? start.span,
+      timeoutSpan: timeout?.span,
+      successSpan: success?.span ?? start.span,
+      failureSpans,
+      cancelledSpan: cancelled?.span ?? start.span,
+    };
+    return {
+      kind: "await",
+      site: this.productSite(verb, operation.value, start),
+      capability: integration.value,
+      operation: operation.value,
+      input,
+      policy,
+      timeout,
+      retry,
+      outcome,
+      product,
+      span: { start: start.span.start, end: (cancelled ?? timeout ?? failures.at(-1) ?? success ?? policy ?? callEnd).span.end },
+    };
+  }
+
+  private parseProductOutcomeBlock(start: Token, name: string): OutcomeActionBlock & {
+    retry?: { max: number; backoff: NonNullable<AwaitOperation["timeout"]>; span: SourceSpan };
+  } {
+    if (!this.expectBlockStart("MYL6025", `Expected an indented \`${name}\` outcome branch.`)) {
+      return { steps: [], span: start.span };
+    }
+    let retry: { max: number; backoff: NonNullable<AwaitOperation["timeout"]>; span: SourceSpan } | undefined;
+    if (this.isIdentifier("retry")) {
+      const retryStart = this.consume();
+      this.expectIdentifier("up", "MYL6027", "Expected `retry up to <n> times waiting <duration>`.");
+      this.expectIdentifier("to", "MYL6027", "Expected `retry up to <n> times waiting <duration>`.");
+      const max = this.expect("number", "MYL6027", "Expected a positive integer retry bound.") ?? retryStart;
+      this.expectIdentifier("times", "MYL6027", "Expected `times` after the retry bound.");
+      this.expectIdentifier("waiting", "MYL6027", "Expected `waiting` before the deterministic backoff.");
+      const backoff = this.parseDuration(this.peek());
+      if (!/^[1-9][0-9]*$/u.test(max.value)) this.report("MYL6027", "Retry bounds must be positive integers.", max.span);
+      retry = { max: Number(max.value), backoff, span: this.spanFrom(retryStart, backoff) };
+      this.finishLine();
+    }
+    const steps = this.parseActionSteps();
+    this.expect("dedent", "MYL6025", `Expected the \`${name}\` outcome branch to dedent.`);
+    return { steps, retry, span: this.spanFrom(start, steps.at(-1) ?? retry ?? start) };
+  }
+
+  private productSite(verb: IntegrationDomainVerb, operation: string, start: Token): string {
+    return `product_${verb.replaceAll(" ", "_")}_${operation}_${start.span.start.offset}`;
   }
 
   private parseAwait(): AwaitOperation {
@@ -1971,6 +2253,23 @@ function shiftSpan(span: SourceSpan, origin: SourceSpan["start"], columnOffset: 
       offset: origin.offset + columnOffset + span.end.offset,
     },
   };
+}
+
+function productSuccessWord(verb: IntegrationDomainVerb): string {
+  switch (verb) {
+    case "load": return "loaded";
+    case "save": return "saved";
+    case "remember": return "remembered";
+    case "forget": return "forgotten";
+    case "go to": return "arrived";
+    case "sign in": return "signed-in";
+    case "sign out": return "signed-out";
+    case "choose a file":
+    case "choose a document": return "chosen";
+    case "pay": return "paid";
+    case "submit": return "submitted";
+    case "record analytics": return "recorded";
+  }
 }
 
 export function parseMyelin(source: string, file = "<memory>", languageVersion: LanguageVersion = "0.1"): ParseResult {

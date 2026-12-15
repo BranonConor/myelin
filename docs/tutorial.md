@@ -177,12 +177,17 @@ The polished dogfood example uses the same phases:
 
 ```
 
-## Author a 0.6 integration contract
+## Author a 0.6 product operation
 
-Language version 0.6 can declare and validate an external integration without
-implementing a product call:
+Language version 0.6 can declare a trusted integration contract and invoke it
+with bounded product syntax:
 
 ```myelin
+information
+  query: temporary string = ""
+  people: information list<string> = []
+  view: status DirectoryView = ready | loading | loaded | unavailable
+
 integration teamDirectory
   class network
   requires authority teamDirectoryRead
@@ -191,16 +196,40 @@ integration teamDirectory
     returns record { people: list<string> }
     may be unavailable retryable
     safe to retry
+
+behavior
+  action search
+    load people from teamDirectory using { query: query }
+      keep only newest
+      while waiting
+        set view = loading
+      when loaded result
+        set people = result.people
+        set view = loaded
+      when unavailable
+        retry up to 2 times waiting 300ms
+        set view = unavailable
+      stop after 4s
+      when cancelled
+        set view = ready
 ```
 
 The declaration does not select a provider, URL, credential, permission,
 timeout, retry policy, storage namespace, or implementation. Add the trusted
 `integrations.authorityProfiles` and `integrations.bindings` configuration
 shown in [Configuration](configuration.md), using the digest returned by
-`lowerIntegrationDeclaration`. A successful build emits the exact lowered
+`lowerIntegrationDeclaration`. The call cannot override any trusted binding
+detail. It requires explicit concurrency, one success branch, every declared
+failure exactly once, and one cancellation branch. Retry is legal only for a
+retryable failure on a `safe to retry` operation. `stop after` is observed only
+through cancellation.
+
+A successful build emits the exact lowered
 nominal contract, requested/effective authority, adapter and implementation
-identities, and authority-profile name in the capability manifest. Product
-calls and outcomes are a later RFC 0005 layer and remain rejected.bash
+identities, authority-profile name, timeout/retry policies, and complete
+product-to-task source mapping in the capability and source manifests.
+
+```bash
 npm run example:resolve
 npm run example:build
 npm run example:test

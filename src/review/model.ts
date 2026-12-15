@@ -9,6 +9,8 @@ import { VanillaBackend } from "../targets/vanilla.js";
 import type {
   LanguageVersion,
   Literal,
+  ActionDeclaration,
+  ActionStep,
   MyelinDocument,
   MyelinProject,
   ResolutionDecision,
@@ -479,6 +481,39 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
 function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<string, Entity> {
   const document = side.document;
   const projectDocuments = [...side.documents.entries()];
+  function reviewActionSteps(
+    modulePath: string,
+    owner: string,
+    action: ActionDeclaration,
+  ): Entity[] {
+    return allReviewActionSteps(action.steps).filter((step) =>
+      step.kind === "await" || step.kind === "cancel").map((step) => ({
+      key: `${modulePath}:${owner}:${action.name}:${step.kind}:${step.kind === "await" ? step.site : `${step.action}.${step.site}`}`,
+      title: step.kind === "await"
+        ? step.product
+          ? `${step.product.verb} ${step.product.operation} via ${step.product.integration}`
+          : `await ${action.name}.${step.site}`
+        : `cancel ${step.action}.${step.site}`,
+      value: step,
+      span: step.span,
+    }));
+  }
+
+  function allReviewActionSteps(steps: ActionStep[]): ActionStep[] {
+    return steps.flatMap((step) => {
+      if (step.kind !== "await" || !step.outcome) return [step];
+      return [
+        step,
+        ...(step.product?.waiting ? allReviewActionSteps(step.product.waiting.steps) : []),
+        ...allReviewActionSteps(step.outcome.success.steps),
+        ...step.outcome.failure.cases.flatMap((branch) => allReviewActionSteps(branch.steps)),
+        ...(step.outcome.failure.otherwise ? allReviewActionSteps(step.outcome.failure.otherwise.steps) : []),
+        ...(step.outcome.failure.finally ? allReviewActionSteps(step.outcome.failure.finally.steps) : []),
+        ...allReviewActionSteps(step.outcome.cancelled.steps),
+      ];
+    });
+  }
+
   switch (category) {
     case "modules":
       return mapEntities(projectDocuments.flatMap(([modulePath, module]) =>
@@ -552,12 +587,11 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       ]);
     case "async-effects":
       return mapEntities([
-        ...document.actions.flatMap((action) => action.steps.filter((step) => step.kind === "await" || step.kind === "cancel").map((step) => ({
-          key: `${action.name}:${step.kind}:${step.kind === "await" ? step.site : `${step.action}.${step.site}`}`,
-          title: step.kind === "await" ? `await ${action.name}.${step.site}` : `cancel ${step.action}.${step.site}`,
-          value: step,
-          span: step.span,
-        }))),
+        ...projectDocuments.flatMap(([modulePath, module]) => [
+          ...module.actions.flatMap((action) => reviewActionSteps(modulePath, "$app", action)),
+          ...module.components.flatMap((component) =>
+            component.actions.flatMap((action) => reviewActionSteps(modulePath, component.name, action))),
+        ]),
         ...document.invariants.filter((invariant) => invariant.phase).map((invariant) => ({
           key: `phase:${invariant.action}:${invariant.phase}`,
           title: `phase invariant ${invariant.action}.${invariant.phase}`,
@@ -585,6 +619,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       ];
       return mapEntities(nodes);
     }
+
     case "structure":
       return mapEntities(flattenElements(document.structure).map((element) => ({
         key: element.id,

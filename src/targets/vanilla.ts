@@ -65,9 +65,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       "</html>",
       "",
     ].join("\n");
-    const semantics = program.document.languageVersion === "0.4"
+    const semantics = program.document.languageVersion === "0.4" || program.document.languageVersion === "0.6"
       ? {
-          languageVersion: "0.4",
+          languageVersion: program.document.languageVersion,
           components: "keyed-runtime",
           slots: "caller-owned-structural-projection",
           events: "committed-fifo-separate-transactions",
@@ -139,7 +139,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
-          semanticSupport: program.document.languageVersion === "0.4"
+          semanticSupport: program.document.languageVersion === "0.6"
+            ? "product-operations-over-core-browser-capability-adapters"
+            : program.document.languageVersion === "0.4"
             ? "core-browser-capability-adapters"
             : program.document.languageVersion === "0.3"
             ? "components-slots-events-keyed-lists"
@@ -150,7 +152,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           capabilityManifest: capabilityManifest ?? null,
           semantics: {
             ...semantics,
-            accessibility: program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4"
+            accessibility: ["0.3", "0.4", "0.6"].includes(program.document.languageVersion)
               ? componentAccessibility(program)
               : program.document.accessibility
               ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
@@ -329,7 +331,7 @@ function renderScript(
   initialState: Record<string, RuntimeValue>,
   capabilityManifest?: CapabilityManifest,
 ): string {
-  if (program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4") {
+  if (["0.3", "0.4", "0.6"].includes(program.document.languageVersion)) {
     return renderComponentRuntime(program, initialState, capabilityManifest);
   }
   const runtimeProgram = {
@@ -583,7 +585,7 @@ function portableSourceName(file: string): string {
 }
 
 function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
-  if ((program.document.languageVersion === "0.3" || program.document.languageVersion === "0.4") && program.project) {
+  if (["0.3", "0.4", "0.5", "0.6"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
     return capabilityManifest
       ? {

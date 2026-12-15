@@ -374,6 +374,7 @@ export function validateCapabilityProject(project: MyelinProject): ValidationRes
     for (const action of actions) {
       for (const step of allActionSteps(action.steps)) {
         if (step.kind !== "await") continue;
+        if (step.product) continue;
         const rootAlias = scopeAliases.get(step.capability);
         const requirement = rootAlias ? requirements.get(rootAlias) : undefined;
         if (!requirement) continue;
@@ -1034,6 +1035,7 @@ function validateAction(
       continue;
     }
     if (step.kind !== "await") continue;
+    if (step.product) continue;
     const contract = aliases.get(step.capability);
     if (!contract) {
       diagnostics.push(errorDiagnostic("MYL5016", `Capability \`${step.capability}\` is not declared in this scope.`, step.span));

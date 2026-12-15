@@ -181,12 +181,14 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
 
-**Status:** Implementation layer 2 is Current for explicit language version
-0.6: selection, parsing, formatting, closed AST metadata, diagnostics, and
-editor syntax surfaces for `information` categories and closed `status`
-declarations. Version 0.5 remains allocated to RFC 0004 authored intent
-identities. Runtime lowering, integrations, product calls/outcomes, product
-rules, migration, review, and trace equivalence remain deferred to layers 3-6.
+**Status:** Implementation layers 1-4 are Current for explicit language version
+0.6: information/status declarations and runtime lowering, trusted integration
+declarations and nominal 0.4 lowering, bounded product calls, exhaustive typed
+outcomes, latest/keyed ownership, retry, unified timeout cancellation,
+source-map/review/tooling correspondence, and ordinary generated JavaScript.
+Version 0.5 remains allocated to RFC 0004 authored intent identities. Product
+rules, automated migration, broad before/after review UX, and migration trace
+equivalence remain deferred to layers 5-6.
 
 The 0.4 capability and structured-concurrency machinery remains the semantic
 foundation. The next public language milestone should make that power read like
@@ -372,7 +374,7 @@ reviewable layers:
 3. **Complete:** add integration declarations, explicit effect
    class/authority profiles, and lowering to nominal 0.4 capability contracts
    and manifests;
-4. add product calls, exhaustive outcomes, keep-newest/keyed-each policies,
+4. **Complete:** add product calls, exhaustive outcomes, keep-newest/keyed-each policies,
    retry, timeout-to-cancelled behavior, and source-map preservation;
 5. add synchronous and async-phase product rules plus exact action-guard and
    binding-alias lowering;

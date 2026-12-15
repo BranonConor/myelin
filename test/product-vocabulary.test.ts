@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { buildDocument } from "../src/build.js";
-import { MyelinError } from "../src/diagnostics.js";
 import { formatMyelin } from "../src/formatter.js";
 import { lex } from "../src/lexer.js";
 import { parseMyelin } from "../src/parser.js";
@@ -94,7 +93,7 @@ test("gates 0.6 tokens without changing 0.1-0.5 acceptance", () => {
   assert.ok(productPipe.tokens.some((token) => token.kind === "pipe"));
 });
 
-test("rejects malformed, duplicate, and later-layer product declarations deterministically", () => {
+test("rejects malformed, duplicate, and unbounded product declarations deterministically", () => {
   const malformed = parseMyelin(`app "Bad"
   information
     view: status DirectoryView = ready
@@ -134,7 +133,9 @@ test("rejects malformed, duplicate, and later-layer product declarations determi
           set ready = true
 `, "deferred.myl", "0.6");
   assert.equal(productCall.document, undefined);
-  assert.deepEqual(productCall.diagnostics.map(({ code }) => code), ["MYL6007"]);
+  assert.ok(productCall.diagnostics.some(({ code }) => code === "MYL6021"));
+  assert.ok(productCall.diagnostics.some(({ code }) => code === "MYL6023"));
+  assert.ok(productCall.diagnostics.some(({ code }) => code === "MYL6025"));
 });
 
 test("accepts information metadata in component ownership scope", () => {
@@ -206,28 +207,34 @@ test("formats 0.6 information syntax canonically and idempotently", () => {
   );
 });
 
-test("keeps information declarations metadata-only until the lowering layer", async () => {
+test("lowers information declarations deterministically for executable 0.6 builds", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-foundation-"));
   try {
     await writeFile(path.join(root, "app.myl"), source);
     const project = await loadProject("app.myl", root, "0.6");
     assert.deepEqual(project.diagnostics, []);
-    await assert.rejects(
-      buildDocument(project.entry, undefined, {
-        languageVersion: "0.6",
-        entries: ["app.myl"],
-        targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
-        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
-      }, root, true, project),
-      (error: unknown) => error instanceof MyelinError
-        && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL6006"),
-    );
+    const outputs = await buildDocument(project.entry, undefined, {
+      languageVersion: "0.6",
+      entries: ["app.myl"],
+      targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }, root, true, project);
+    assert.ok(outputs[0]?.files.some((file) => file.endsWith("app.js")));
+    const sourceMap = JSON.parse(await readFile(path.join(root, "dist/myelin.sources.json"), "utf8"));
+    assert.deepEqual(sourceMap.modules[0].information.map(({ name, category }: { name: string; category: string }) =>
+      [name, category]), [
+      ["query", "temporary"],
+      ["people", "information"],
+      ["preferredDensity", "remembered"],
+      ["visibleQuery", "derived"],
+      ["view", "status"],
+    ]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("fails closed when imported components contain information metadata", async () => {
+test("lowers imported component information under component ownership", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-imported-product-foundation-"));
   try {
     await writeFile(path.join(root, "app.myl"), `app "Directory"
@@ -248,18 +255,15 @@ test("fails closed when imported components contain information metadata", async
 `);
     const project = await loadProject("app.myl", root, "0.6");
     assert.deepEqual(project.diagnostics, []);
-    await assert.rejects(
-      buildDocument(project.entry, undefined, {
-        languageVersion: "0.6",
-        entries: ["app.myl"],
-        targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
-        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
-      }, root, true, project),
-      (error: unknown) => error instanceof MyelinError
-        && error.diagnostics.some((diagnostic) =>
-          diagnostic.code === "MYL6006"
-          && diagnostic.span?.start.file === "search-box.myl"),
-    );
+    await buildDocument(project.entry, undefined, {
+      languageVersion: "0.6",
+      entries: ["app.myl"],
+      targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }, root, true, project);
+    const sourceMap = JSON.parse(await readFile(path.join(root, "dist/myelin.sources.json"), "utf8"));
+    const imported = sourceMap.modules.find(({ path: modulePath }: { path: string }) => modulePath === "search-box.myl");
+    assert.equal(imported.components[0].information[0].name, "query");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
