@@ -12,8 +12,8 @@ app "Myelin — The programming language for agent-built UIs"
         heading pathTitle "From idea to interface. Five clear steps." level 2
         text intent "Describe the screens, state, actions, rules, and accessibility requirements in readable Myelin source."
         text proposal "An agent suggests only the creative choices deliberately left open."
-        text approval "Review the exact values and reasoning before accepting them into the current prototype lock."
-        text compiler "The compiler uses source plus reviewed inputs and never calls an AI model during the build."
+        text approval "Legacy locks are reviewable inputs; resolution v2 adds independent cryptographic approval for exact current inputs."
+        text compiler "The compiler uses source plus verified resolution inputs and never calls an AI model during the build."
         text output "Ship standard HTML, CSS, JavaScript, manifests, and source maps."
 
       section language

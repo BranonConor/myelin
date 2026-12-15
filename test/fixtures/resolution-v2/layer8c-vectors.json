@@ -1,0 +1,23 @@
+{
+  "profile": "myelin-resolution-v2-layer8c-vectors/1",
+  "vectors": [
+    { "id": "migration-duplicate-prompts", "expected": "explicit-mapping-required" },
+    { "id": "migration-stale-v1-lock", "expected": "MYL2206" },
+    { "id": "migration-font-approximation", "expected": "manual-action" },
+    { "id": "migration-loaded-source-overwrite", "expected": "refused" },
+    { "id": "migration-symlink-output", "expected": "MYL2201" },
+    { "id": "protected-base-candidate-config", "expected": "ignored" },
+    { "id": "protected-base-fork-replay", "expected": "base-head-mismatch" },
+    { "id": "workflow-tampering", "expected": "administrator-and-security-review" },
+    { "id": "candidate-policy-downgrade", "expected": "signed-prior-policy-transition" },
+    { "id": "stale-approval", "expected": "MYL2210" },
+    { "id": "stale-receipt", "expected": "MYL2226" },
+    { "id": "cross-project-copy", "expected": "MYL2221" },
+    { "id": "cross-stage-copy", "expected": "MYL2228" },
+    { "id": "cross-target-copy", "expected": "MYL2210" },
+    { "id": "revocation-after-approval", "expected": "MYL2223" },
+    { "id": "packaging-drift", "expected": "inventory-mismatch" },
+    { "id": "clean-checkout-reproduction", "expected": "byte-identical" },
+    { "id": "ci-locale-timezone-difference", "expected": "byte-identical" }
+  ]
+}

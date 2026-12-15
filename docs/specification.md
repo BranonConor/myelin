@@ -717,9 +717,9 @@ granted by project policy.
 
 The 0.4 contracts, static source model, trusted binding configuration,
 deny-by-default grants, canonical capability manifest, permission diagnostics,
-and authority-aware review/tooling are implemented. Producer trust and
-independently reconstructed BuildInput approval are implemented; the layer 8b vanilla
-runtime also implements deterministic task records, queued pre-await and
+and authority-aware review/tooling are implemented. Producer trust,
+independently reconstructed BuildInput approval and exact vanilla acceptance
+are implemented; the runtime also implements deterministic task records, queued pre-await and
 terminal continuation phases, typed checker-approved adapter dispatch,
 logical-turn mock adapters, per-phase rollback/invariants/rendering,
 metadata-only traces, `latest` supersession, keyed `all`, cancellation,
@@ -896,10 +896,9 @@ repository-verifiable approval.
 
 ### 9.4 Proposed resolution artifact
 
-**Accepted design in
-[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-4 implemented,
-migration and protected-policy CI closure Proposed.** The source-bound resolution
-artifact will additionally record:
+**Current for explicit language version 0.5 under
+[RFC 0004](rfcs/0004-resolution-artifact-v2.md); slices 1-6 implemented.**
+The source-bound resolution artifact records:
 
 - language, schema, checker, and target-contract versions;
 - canonical transitive source digest and per-intent stable identity/digest;
@@ -926,7 +925,8 @@ typed proposal generation and selective retention under the
 [slice 1-4 contract](resolution-v2-foundation.md). Exact-input approval,
 preview/materialization/build acceptance, inventories and stage receipts are
 implemented for the certified vanilla target. RFC acceptance does not implement
-legacy migration or protected-policy CI closure.
+analysis-first legacy migration, protected-base CI, clean-checkout reproduction,
+signed receipt verification and package/conformance closure.
 
 Approval MUST be distinguishable from proposal authorship. Regenerating a
 proposal invalidates approval even if values happen to compare equal, unless a
@@ -1125,8 +1125,8 @@ Generated files MUST identify their input digest in a manifest. Build systems
 SHOULD support clean-room rebuild comparison.
 
 [RFC 0004](rfcs/0004-resolution-artifact-v2.md#9-exact-preview-and-build-identity)
-specifies the exact BuildInput approval binding and the deferred output/preview
-receipt binding. Approval signatures are detached from the input they sign; a
+specifies the exact BuildInput approval and output/preview/receipt bindings.
+Approval signatures are detached from the input they sign; a
 verification receipt binds those signatures, the trust snapshot, preview and
 generated output without a circular digest.
 

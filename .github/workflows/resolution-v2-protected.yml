@@ -1,0 +1,133 @@
+name: Resolution v2 protected verification
+
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out trusted base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out candidate without credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Fetch trusted base into candidate object database
+        working-directory: candidate
+        run: git fetch --no-tags origin "${{ github.event.pull_request.base.sha }}"
+      - name: Install trusted verifier dependencies
+        working-directory: trusted
+        run: npm ci --ignore-scripts
+      - name: Read current GitHub reviews using the trusted workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews?per_page=100" > trusted/reviews.json
+      - name: Install candidate dependencies without lifecycle scripts
+        working-directory: candidate
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+        run: npm ci --ignore-scripts
+      - name: Validate protected-base transition and review classes
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          MYELIN_PROTECTED_ADMIN_REVIEWERS: ${{ vars.MYELIN_PROTECTED_ADMIN_REVIEWERS }}
+          MYELIN_PROTECTED_SECURITY_REVIEWERS: ${{ vars.MYELIN_PROTECTED_SECURITY_REVIEWERS }}
+        run: >-
+          node --import ./trusted/node_modules/tsx/dist/loader.mjs
+          ./trusted/scripts/resolution-v2-protected-ci.mts
+          --trusted-root ./trusted
+          --candidate-root ./candidate
+          --base-sha "${{ github.event.pull_request.base.sha }}"
+          --head-sha "${{ github.event.pull_request.head.sha }}"
+          --event "${{ github.event_path }}"
+          --reviews ./trusted/reviews.json
+      - name: Run full candidate validation without credentials
+        working-directory: candidate
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          NPM_TOKEN: ""
+          VSCE_PAT: ""
+        run: npm run test:all
+      - name: Package VSIX and verify embedded executable identities
+        working-directory: candidate
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          VSCE_PAT: ""
+        run: npm run package:vscode
+      - name: Inspect npm package contents
+        working-directory: candidate
+        run: npm pack --dry-run --json > npm-pack.json
+      - name: Verify npm package inventory with trusted policy
+        env:
+          MYELIN_PROTECTED_ADMIN_REVIEWERS: ${{ vars.MYELIN_PROTECTED_ADMIN_REVIEWERS }}
+          MYELIN_PROTECTED_SECURITY_REVIEWERS: ${{ vars.MYELIN_PROTECTED_SECURITY_REVIEWERS }}
+        run: >-
+          node --import ./trusted/node_modules/tsx/dist/loader.mjs
+          ./trusted/scripts/resolution-v2-protected-ci.mts
+          --trusted-root ./trusted
+          --candidate-root ./candidate
+          --base-sha "${{ github.event.pull_request.base.sha }}"
+          --head-sha "${{ github.event.pull_request.head.sha }}"
+          --event "${{ github.event_path }}"
+          --reviews ./trusted/reviews.json
+          --verify-package
+      - name: Audit production dependencies
+        working-directory: candidate
+        run: npm audit --omit=dev
+      - name: Reproduce clean build in two isolated checkouts
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          NPM_TOKEN: ""
+          MYELIN_PROTECTED_ADMIN_REVIEWERS: ${{ vars.MYELIN_PROTECTED_ADMIN_REVIEWERS }}
+          MYELIN_PROTECTED_SECURITY_REVIEWERS: ${{ vars.MYELIN_PROTECTED_SECURITY_REVIEWERS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/myelin-a" "$RUNNER_TEMP/myelin-b"
+          git -C candidate archive "${{ github.event.pull_request.head.sha }}" | tar -x -C "$RUNNER_TEMP/myelin-a"
+          git -C candidate archive "${{ github.event.pull_request.head.sha }}" | tar -x -C "$RUNNER_TEMP/myelin-b"
+          (cd "$RUNNER_TEMP/myelin-a" && npm ci --ignore-scripts && npm run build:tooling)
+          (cd "$RUNNER_TEMP/myelin-b" && LC_ALL=C TZ=UTC npm ci --ignore-scripts && npm run build:tooling)
+          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
+            ./trusted/scripts/resolution-v2-protected-ci.mts \
+            --trusted-root ./trusted \
+            --candidate-root ./candidate \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --event "${{ github.event_path }}" \
+            --reviews ./trusted/reviews.json \
+            --inventory "$RUNNER_TEMP/myelin-a/dist,$RUNNER_TEMP/myelin-b/dist"
+          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
+            ./trusted/scripts/resolution-v2-protected-ci.mts \
+            --trusted-root ./trusted \
+            --candidate-root ./candidate \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --event "${{ github.event_path }}" \
+            --reviews ./trusted/reviews.json \
+            --inventory "$RUNNER_TEMP/myelin-a/packages/language-server/dist,$RUNNER_TEMP/myelin-b/packages/language-server/dist"
+          node --import ./trusted/node_modules/tsx/dist/loader.mjs \
+            ./trusted/scripts/resolution-v2-protected-ci.mts \
+            --trusted-root ./trusted \
+            --candidate-root ./candidate \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --event "${{ github.event_path }}" \
+            --reviews ./trusted/reviews.json \
+            --inventory "$RUNNER_TEMP/myelin-a/packages/vscode-extension/dist,$RUNNER_TEMP/myelin-b/packages/vscode-extension/dist"

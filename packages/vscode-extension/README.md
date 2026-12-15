@@ -22,12 +22,14 @@ Initial VS Code support for `.myl` files:
 
 Explicit `0.5` enables authored intent ID completion, hover, definition ranges,
 formatting and configured-project registry diagnostics (including unsaved
-candidate buffers). Resolution v2 slice 3 code lenses expose detached producer
+candidate buffers). Resolution v2 code lenses expose detached producer
 verification, independent approval quorum, trust/revocation diagnostics,
-capability-sensitive risk, and missing actions from repository-pinned public
-trust configuration. The editor cannot sign, approve, alter trust policy, or
-accept output. Preview, materialization and build remain fail-closed until
-slice 4. V1 lock presence is not independent approval. Existing 0.1-0.4
+capability-sensitive risk, exact-input buildability, and missing actions from
+repository-pinned public trust configuration. Cryptographic approval,
+buildability, stage receipts, and signed persistent receipt evidence remain
+distinct states. The editor cannot sign, approve, alter trust policy, migrate
+source, publish output, or configure branch protection. V1 lock presence is
+not independent approval. Existing 0.1-0.4
 behavior is unchanged.
 
 See the repository's [authoring tooling guide](https://github.com/BranonConor/myelin/blob/main/docs/authoring-tooling.md) for development-host installation and testing.

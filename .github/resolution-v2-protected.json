@@ -1,0 +1,40 @@
+{
+  "profile": "myelin-resolution-v2-protected-ci/1",
+  "protectedBranch": "main",
+  "protectedPaths": {
+    "workflow": [".github/workflows/", ".github/resolution-v2-protected.json"],
+    "trust-policy": [".myelin/trust/", ".myelin/protected-transition.json"],
+    "wire-contract": ["schemas/resolution/", "src/resolution/contracts.ts", "src/resolution/schema.ts"],
+    "conformance": ["test/conformance/", "test/fixtures/resolution-v2/", "scripts/resolution-v2-vectors.ts", "conformance/resolution-v2.json"],
+    "implementation": ["src/resolution/", "src/build.ts", "src/cli.ts", "src/config.ts", "src/project.ts", "src/resolved.ts", "src/resolver.ts", "src/validate.ts", "src/targets/", "src/resolution/implementation-manifest.ts"],
+    "packaging": ["package.json", "package-lock.json", "packages/language-server/", "packages/vscode-extension/", "scripts/verify-compiled-executables.mjs", "scripts/verify-resolution-identities.mjs"]
+  },
+  "reviewClasses": {
+    "administrator": {
+      "minimum": 1,
+      "logins": [],
+      "environmentVariable": "MYELIN_PROTECTED_ADMIN_REVIEWERS"
+    },
+    "security": {
+      "minimum": 1,
+      "logins": [],
+      "environmentVariable": "MYELIN_PROTECTED_SECURITY_REVIEWERS"
+    }
+  },
+  "requiredPackageEntries": [
+    "dist/cli.js",
+    "dist/index.js",
+    "schemas/resolution/proposal/2.json",
+    "schemas/resolution/trust-policy/1.json",
+    "schemas/resolution/build-input/2.json",
+    "schemas/resolution/stage-receipt/1.json",
+    "scripts/resolution-v2-protected-ci.mts",
+    "scripts/resolution-v2-vectors.ts",
+    "scripts/verify-compiled-executables.mjs",
+    "scripts/verify-resolution-identities.mjs",
+    "conformance/resolution-v2.json",
+    "test/fixtures/resolution-v2/vectors.json",
+    "docs/rfcs/0004-resolution-artifact-v2.md",
+    "docs/resolution-v2-foundation.md"
+  ]
+}

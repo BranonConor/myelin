@@ -1,6 +1,6 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slices 1-4 implemented, M4 incomplete
+**Status:** Current; slices 1-6 implemented
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
@@ -8,8 +8,9 @@
 Closed wire schemas, canonical hashes/vectors, source graph profile,
 authored-ID authoring/indexing, context retention, trust, exact-input approval,
 preview/materialization/build acceptance, output inventories, atomic
-publication and stage receipts are implemented. Legacy migration and protected
-policy CI/conformance closure remain deferred to layer 8c.
+publication, stage and signed verification receipts, analysis-first legacy
+migration, protected-base CI, clean-checkout reproduction, package provenance
+and machine-readable conformance closure are implemented.
 
 **Issue:** [#9](https://github.com/BranonConor/myelin/issues/9)
 
@@ -20,10 +21,10 @@ policy CI/conformance closure remain deferred to layer 8c.
 This RFC specifies the trust contract required before implementing resolution
 artifact v2. Merge records acceptance of this design under
 [governance](../governance.md#5-rfc-process), not implementation or stabilization.
-Only the slice-1 clauses listed in the implementation note above are Current
-as experimental foundations. Other schemas describe future protocol data,
-not implemented trust guarantees; later workflows and acceptance remain
-**Proposed**. No CLI command acquires guarantees by documentation alone.
+The complete six-slice contract is Current behind explicit language version
+0.5 and resolution artifact version 2. Legacy behavior remains separate. No
+CLI command acquires guarantees by documentation alone: verification still
+requires exact current inputs and protected public trust data.
 
 The [staged-resolution specification](../specification.md#9-soft-intent-and-staged-resolution)
 remains authoritative: elaboration proposes bounded data, independent approval
@@ -757,11 +758,12 @@ commands**. Flags and machine JSON schemas must ship together in implementation.
 myelin resolution migrate app.myl --from .myelin/app.lock.json --dry-run
 myelin resolve app.myl --artifact-version 2
 myelin resolution status app.myl --json
-myelin review app.myl --proposal <proposal.json>
-myelin resolution approve app.myl --proposal <proposal.json> --role design-reviewer
-myelin check app.myl --resolution-policy required --json
-myelin build app.myl --resolution-policy required
-myelin resolution verify app.myl --reproduce --offline --json
+myelin resolution approve app.myl --proposal <proposal.json> --role design-reviewer ...
+myelin resolution preview app.myl --proposal <proposal.json> --json
+myelin build app.myl --artifact-version 2 --proposal <proposal.json> --json
+myelin resolution migrate legacy.myl --legacy-lock <v1.json> --mapping <mapping.json> --json
+myelin resolution policy-verify --prior-policy <file> --transition <attestation.json> --evaluation-time <time>
+myelin resolution receipt-verify --attestation <attestation.json> --json
 ```
 
 `resolve` is the only command invoking a provider. It validates strict inputs,
@@ -773,9 +775,8 @@ source/import graph, declaration/catalog/schema context, toolchain, target,
 capability manifest, authority and complete BuildInput from the configured
 project root, and fails if any identity is stale or invalid. It never accepts
 caller-supplied digest fields, fixes, re-resolves, previews, or materializes
-input. Layer 8a signs proposal/BuildInput approval; layer 8b remains responsible
-for exact output/preview verification, receipts, materialization and build
-acceptance.
+input. Exact output/preview verification, receipts, materialization and build
+acceptance use the same reconstructed BuildInput.
 
 `check`, `build`, review and IDE use one verifier API, one schema package and
 one deterministic diagnostic ordering (path bytes, source offset, code,
@@ -847,8 +848,8 @@ v2 rejects legacy artifacts rather than silently falling back.
 
 ## 13. Diagnostics and machine results
 
-Slices 1-3 implement schema/identity/context/provenance/trust diagnostics and
-the fail-closed exact-build boundary; output/build codes remain reserved.
+Slices 1-6 implement schema/identity/context/provenance/trust, migration,
+protected-CI and exact-build diagnostics.
 Existing
 `MYL2100`-`MYL2106` remain legacy resolution diagnostics; `MYL5019` remains a
 capability binding/authority diagnostic and may accompany `MYL2212`.
@@ -1033,8 +1034,9 @@ M4 acceptance requires all of the following, not just lock parsing:
 ## 17. Implementation slices and dependencies
 
 Each slice is a separate reviewable implementation change, with its own tests.
-Slice 1 is implemented; slices 2-6 remain deferred. Acceptance of the RFC alone
-did not implement them.
+Slices 1-6 are implemented. Acceptance of the RFC alone did not implement
+them; the machine-readable evidence map is
+`conformance/resolution-v2.json`.
 
 1. **Schema/identity/canonical foundation:** publish JSON Schemas and golden
    vectors, JCS and strict JSON reader, domain hashes, source graph profile,

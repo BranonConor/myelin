@@ -104,7 +104,9 @@ Open [localhost:4173](http://localhost:4173), then explore:
 - An opt-in [0.5 resolution-v2 foundation](docs/resolution-v2-foundation.md):
   authored stable intent IDs, closed schemas, canonical hash vectors, exact
   approval, deterministic preview/output identities, atomic vanilla builds and
-  stage receipts. Migration and protected-policy CI closure remain deferred.
+  stage receipts, conservative legacy migration, signed receipt verification,
+  protected-base CI, package provenance checks, and machine-readable RFC 0004
+  conformance.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
@@ -127,10 +129,13 @@ exist today. The intended product progression continues toward a bidirectional
 canvas that edits the same `.myl` source rather than creating a separate design
 format.
 
-Independent cryptographic proposal approval is not shipped. The current lock is
-a reviewable prototype input, not proof that a separate trusted person or system
-approved it. RFC 0004 defines that future boundary, and its deployable
-approval/build workflow remains fail-closed until the unfinished slices land.
+Legacy v1 locks remain reviewable prototype inputs and are never proof of
+independent approval. Resolution v2 ships a separate cryptographic
+producer/approval/build boundary: only exact current inputs with protected
+public trust data, quorum, reproducible output, and verified receipts can pass.
+Repository adoption still requires maintainers to configure GitHub branch
+protection and enroll trust/review principals; the repository workflow cannot
+configure those hosted settings for itself.
 
 ## Product source and engineering boundaries
 
@@ -259,7 +264,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
-- [RFC 0004: Resolution artifact v2 (slices 1-4; migration and protected CI deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
+- [RFC 0004: Resolution artifact v2 (Current; external branch protection and signer enrollment required)](docs/rfcs/0004-resolution-artifact-v2.md)
 - [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)

@@ -68,8 +68,8 @@
       <ol class="path-list">
         <li data-reveal><span class="path-number">01</span><div><h3>Describe the product</h3><p>Write the screens, state, actions, rules, and accessibility requirements in readable <code>.myl</code>.</p></div><b>You write it</b></li>
         <li data-reveal><span class="path-number">02</span><div><h3>Let an agent suggest</h3><p>The agent can fill in only the creative choices you deliberately leave open, such as visual feel or typography.</p></div><b>AI proposes</b></li>
-        <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>See the exact values, reasoning, and source they belong to before accepting them into the current prototype lock. Enforced independent approval is planned, not shipped.</p></div><b>You review</b></li>
-        <li data-reveal><span class="path-number">04</span><div><h3>Compile reviewed inputs</h3><p>The compiler uses source plus the checked-in resolution lock. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
+        <li data-reveal><span class="path-number">03</span><div><h3>Review every choice</h3><p>Legacy locks remain reviewable inputs. Resolution v2 separately verifies producer provenance, independent exact-input approval, quorum, revocation, and protected policy.</p></div><b>You review</b></li>
+        <li data-reveal><span class="path-number">04</span><div><h3>Compile verified inputs</h3><p>The compiler uses source plus verified resolution inputs. It does not call an AI model during the build.</p></div><b>Repeatable</b></li>
         <li data-reveal><span class="path-number">05</span><div><h3>Ship standard web files</h3><p>Get portable HTML, CSS, JavaScript, manifests, and source maps you can inspect and host anywhere.</p></div><b>Ready to audit</b></li>
       </ol>
     </section>
@@ -265,7 +265,7 @@
       <p class="section-index">09 / TODAY</p>
       <div>
         <h2 id="status-title" data-reveal>Ready to try.<br>Built to evolve.</h2>
-        <p class="large-copy" data-reveal>Myelin already includes a parser, checker, formatter, compiler, language server, VS Code extension, review UI, reusable components, and controlled browser access. Independent cryptographic proposal approval remains planned work; current locks are reviewable inputs, not proof of independent approval.</p>
+        <p class="large-copy" data-reveal>Myelin already includes a parser, checker, formatter, compiler, language server, VS Code extension, review UI, reusable components, controlled browser access, and an opt-in resolution-v2 trust/build contract. Legacy locks are not approval; v2 requires protected public trust data, independent exact-input approvals, reproducible output, and verified receipts. Adopting repositories must configure branch protection and signer enrollment externally.</p>
       </div>
       <div class="status-links" data-reveal>
         <a href="https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"><span>Roadmap</span><b>What exists and what comes next</b><i>↗</i></a>

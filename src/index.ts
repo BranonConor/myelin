@@ -27,6 +27,7 @@ export * from "./resolution/contracts.js";
 export * from "./resolution/artifact.js";
 export * from "./resolution/identity.js";
 export * from "./resolution/inspect.js";
+export * from "./resolution/migration.js";
 export * from "./resolution/context.js";
 export * from "./resolution/generation.js";
 export * from "./resolution/trust.js";

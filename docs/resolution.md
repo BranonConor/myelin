@@ -6,14 +6,16 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with slices 1-4 implemented**: authored IDs, closed schemas,
+It is **Current, with slices 1-6 implemented**: authored IDs, closed schemas,
 canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
 proposal generation, safe selective decision retention, detached producer
 signatures, repository-pinned trust, independent approval/quorum and revocation,
 exact BuildInput reconstruction, output inventories, deterministic stage
-receipts and atomic approved vanilla builds. See the
-[v2 contract](resolution-v2-foundation.md). Migration and protected-policy CI
-closure remain deferred;
+receipts, signed receipt verification, atomic approved vanilla builds,
+analysis-first legacy migration, protected-base CI, clean-checkout reproduction
+and package/conformance closure. See the
+[v2 contract](resolution-v2-foundation.md). Repository adoption still requires
+external branch-protection and trust/reviewer enrollment;
 v1 lock presence is not independent approval.
 
 For v2, the approved target identity includes its exact output directory.
@@ -114,7 +116,7 @@ separation and bound provenance. Production systems will need:
 - Separate proposal and approval files or states.
 - CI checks that regenerate and compare outputs.
 
-RFC 0004 defines and slice 3 implements these rules with a closed presentation-only catalog,
+RFC 0004 implements these rules with a closed presentation-only catalog,
 detached Ed25519 producer/approval attestations, protected repository trust
 roots, revocation and independent signer policy. Every capability-sensitive
 change invalidates all decisions in the affected entry and requires strict
@@ -130,12 +132,15 @@ context and expose dependency/retention/provenance data. With pinned trust
 configuration they also verify producer signatures, approval roles/scopes,
 quorum, revocation and expiry offline. `resolution approve` reconstructs and
 signs the exact current BuildInput rather than accepting digest arguments.
-They still fail closed before preview, output verification, materialization or
-build because final acceptance is layer 8b.
+Preview, output verification, materialization and build use the same exact-input
+acceptance engine and remain fail closed without current producer trust,
+independent approvals, quorum, protected baseline evidence and reproducible
+output.
 
 [Migration](rfcs/0004-resolution-artifact-v2.md#12-migration-from-myelinlockjson)
 preserves old files, assigns reviewed authored IDs, converts only exactly
 representable values, rebuilds complete provenance and context, and obtains
-fresh approval. No current lock or Git review becomes a v2 approval
-automatically. Retention saves unchanged values, not the review of a changed
-exact build snapshot.
+fresh approval. No current lock or Git review becomes a v2 approval automatically. Use
+`myelin resolution migrate` with an explicit mapping file to produce a
+machine-readable plan and optional isolated output tree. Retention saves
+unchanged values, not the review of a changed exact build snapshot.

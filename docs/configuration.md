@@ -89,7 +89,11 @@ Every checker-approved 0.4 build also emits:
   await sites, policies, outcomes, and generated entities.
 
 `languageVersion: "0.5"` selects the RFC 0004 authored-intent identity and
-resolution-v2 foundation. Its approval and build path remains fail-closed.
+Current resolution-v2 contract. Its approval and build path remains fail-closed
+unless protected public trust inputs, current producer evidence, exact-input
+approval quorum, deterministic output inventories and receipt verification all
+pass. GitHub branch protection and reviewer enrollment are external repository
+settings and are not configured by `myelin.config`.
 
 `languageVersion: "0.6"` currently adds RFC 0005 roadmap layers 2-5:
 application- and component-local `information` blocks, the `information`,
@@ -283,7 +287,7 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete v2 slices 1-4 example and migration guidance](resolution-v2-foundation.md).
+See the [complete current v2 contract and migration guidance](resolution-v2-foundation.md).
 This opt-in enables authored-ID checking, bounded proposal generation and
 context/dependency inspection, offline producer/approval trust verification,
 and exact approved preview/materialization/build for the vanilla target.

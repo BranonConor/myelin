@@ -241,11 +241,9 @@ personality.
 - advanced technical syntax remains available as an explicit escape hatch,
   never the default shown to product authors.
 
-M4 approval work is not removed or weakened. Its implemented identity/schema
-foundation remains valuable, and the unfinished trust/approval slices remain
-required closure before 1.0. Until they land, current locks must continue to be
-described as reviewable prototype inputs rather than independent cryptographic
-approval.
+M4 approval work is not removed or weakened. Legacy locks remain reviewable
+prototype inputs rather than independent cryptographic approval; the Current
+v2 path is an explicit opt-in with separate trust and build acceptance.
 
 ## M4 — Resolution provenance and approval
 
@@ -254,16 +252,19 @@ approval.
 **Design contract:**
 [RFC 0004: Resolution artifact v2, provenance, and approval](rfcs/0004-resolution-artifact-v2.md).
 
-**Status:** Accepted design for [issue #9](https://github.com/BranonConor/myelin/issues/9);
-[layers through 8b implemented](resolution-v2-foundation.md). Explicit 0.5 authored
+**Status:** Current for explicit language version 0.5. [Issue #9](https://github.com/BranonConor/myelin/issues/9)
+is closed by the completed [resolution-v2 contract](resolution-v2-foundation.md). Explicit 0.5 authored
 IDs/registry, closed schemas, JCS/domain hashes, conservative context and
 dependency graphs, typed proposal generation, selective retention, golden
 vectors, producer trust, revocation, independently reconstructed BuildInput
 approval, quorum, shared inspection, exact per-target BuildInput reconstruction,
 closed materialization, deterministic preview/output identities, complete
-inventories, atomic multi-target publication and stage receipts are available.
-Legacy migration and protected-policy CI enforcement remain deferred to layer
-8c. M4 is not Current.
+inventories, atomic multi-target publication, stage and signed verification
+receipts, analysis-first legacy migration, protected-base CI, clean-checkout
+reproduction, package provenance verification, and the machine-readable
+conformance matrix are available. Deployment still requires external GitHub
+branch-protection configuration and enrollment of repository trust/review
+principals; those hosted settings are not changed by repository code.
 
 **Scope**
 
