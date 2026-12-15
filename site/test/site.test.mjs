@@ -448,6 +448,7 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
   };
 
   const first = run();
+  const firstApi = first.myelin;
   const viewportReveal = window.document.querySelector('[data-reveal="viewport"]');
   assert.equal(observers.length, 1);
   assert.equal(observers[0].options.rootMargin, "0px 0px -8% 0px");
@@ -463,6 +464,7 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
   Object.defineProperty(window.document, "hidden", { configurable: true, value: true });
   window.document.dispatchEvent(new window.Event("visibilitychange"));
   assert.ok(observers[0].disconnectCount >= 1);
+  assert.equal(timers.size, 0);
   Object.defineProperty(window.document, "hidden", { configurable: true, value: false });
   window.document.dispatchEvent(new window.Event("visibilitychange"));
   assert.ok(observers[0].observed.size > 0);
@@ -470,11 +472,21 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
   window.dispatchEvent(new window.Event("pagehide"));
   assert.ok(observers[0].disconnectCount >= 2);
   assert.equal(media.listeners.size, 0);
-  first.myelin.destroy();
+  assert.equal(first.myelin, undefined);
+  firstApi.destroy();
   window.close();
 
   const reducedWindow = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
   reducedWindow.document.write(html);
+  const motionStorageKey = script.match(/myelin-motion:[a-f0-9]+/u)?.[0];
+  assert.ok(motionStorageKey);
+  reducedWindow.localStorage.setItem(motionStorageKey, "on");
+  const reducedMedia = {
+    matches: true,
+    listeners: new Set(),
+    addEventListener(_type, listener) { this.listeners.add(listener); },
+    removeEventListener(_type, listener) { this.listeners.delete(listener); },
+  };
   const reducedContext = vm.createContext({
     document: reducedWindow.document,
     navigator: {},
@@ -483,7 +495,7 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
     history: reducedWindow.history,
     CustomEvent: reducedWindow.CustomEvent,
     IntersectionObserver: FakeObserver,
-    matchMedia: () => ({ ...media, matches: true, listeners: new Set() }),
+    matchMedia: () => reducedMedia,
     innerHeight: 900,
     addEventListener: reducedWindow.addEventListener.bind(reducedWindow),
     removeEventListener: reducedWindow.removeEventListener.bind(reducedWindow),
@@ -495,8 +507,11 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
   assert.equal(observers.length, observerCount);
   assert.equal(reducedWindow.document.querySelectorAll('[data-reveal]:not(.is-visible)').length, 0);
   assert.equal(reducedWindow.document.querySelector("[data-motion-control]").hidden, false);
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-pressed"), "true");
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-label"), "Disable decorative motion");
   assert.equal(reducedWindow.document.documentElement.classList.contains("myelin-motion-reduced"), true);
   reducedContext.myelin.destroy();
+  assert.equal(reducedMedia.listeners.size, 0);
   reducedWindow.close();
 });
 
@@ -510,16 +525,31 @@ test("compiled candidate fails closed when prerendered ownership is tampered", a
   window.document.querySelector("#heroTitle").textContent = "tampered";
   const rootElement = window.document.querySelector("[data-myelin-root]");
   const failures = [];
+  const observers = [];
+  const media = {
+    matches: false,
+    listeners: new Set(),
+    addEventListener(_type, listener) { this.listeners.add(listener); },
+    removeEventListener(_type, listener) { this.listeners.delete(listener); },
+  };
+  class FakeObserver {
+    constructor() { observers.push(this); }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   rootElement.addEventListener("myelin:hydration-mismatch", (event) => failures.push({ ...event.detail }));
   const context = vm.createContext({
     document: window.document,
     navigator: {},
     CustomEvent: window.CustomEvent,
-    IntersectionObserver: undefined,
+    IntersectionObserver: FakeObserver,
+    matchMedia: () => media,
     innerHeight: 900,
     history: window.history,
     location: window.location,
-    addEventListener() {},
+    addEventListener: window.addEventListener.bind(window),
+    removeEventListener: window.removeEventListener.bind(window),
     Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
     setTimeout, clearTimeout,
   });
@@ -529,6 +559,12 @@ test("compiled candidate fails closed when prerendered ownership is tampered", a
     assert.equal(window.document.documentElement.classList.contains("myelin-reveal-ready"), false);
     assert.equal(window.document.querySelector("#heroTitle").textContent, "tampered");
     assert.equal(context.myelin.getRenderCount(), 0);
+    assert.equal(observers.length, 0);
+    assert.equal(media.listeners.size, 0);
+    Object.defineProperty(window.document, "hidden", { configurable: true, value: false });
+    window.document.dispatchEvent(new window.Event("visibilitychange"));
+    for (const listener of media.listeners) listener();
+    assert.equal(window.document.documentElement.classList.contains("myelin-reveal-ready"), false);
     assert.deepEqual(failures.map(({ code, reason, profile }) => ({ code, reason, profile })), [{
       code: "MYLR6001",
       reason: "dom",

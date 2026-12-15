@@ -739,6 +739,8 @@ function observeRevealElement(element) {
   observedReveals.add(element);
 }
 function pauseReveal() {
+  clearTimeout(revealFallback);
+  revealFallback = undefined;
   revealObserver?.disconnect();
   observedReveals.clear();
 }
@@ -756,6 +758,8 @@ function applyMotionPolicy() {
   for (const control of root.querySelectorAll?.("[data-motion-control]") ?? []) {
     control.hidden = reducedMotionQuery?.matches !== true;
     control.textContent = forced ? "Motion: on" : "Enable motion";
+    control.setAttribute?.("aria-pressed", String(forced));
+    control.setAttribute?.("aria-label", forced ? "Disable decorative motion" : "Enable decorative motion");
   }
   if (!motionTraceRecorded) {
     motionTraceRecorded = true;
@@ -831,8 +835,6 @@ const reducedMotionHandler = () => {
   applyMotionPolicy();
 };
 function cleanupReveal() {
-  clearTimeout(revealFallback);
-  revealFallback = undefined;
   pauseReveal();
   revealObserver = undefined;
   if (revealTraceActive) {
@@ -1312,10 +1314,11 @@ function completeTask(id, outcome, attemptToken) {
       });
       const delay = durationMilliseconds(task.step.retry.backoff);
       const adapter = installedAdapters.get(task.record.capability);
-      if (adapter?.mock) scheduleLogical(task, "retry", delay);
+      if (adapter?.mock) task.timeoutToken = scheduleLogical(task, "retry", delay);
       else if (typeof setTimeout === "function") {
         const token = ++scheduleSequence;
-        setTimeout(() => {
+        task.timeoutToken = token;
+        task.timeoutHandle = setTimeout(() => {
           enqueueExternal({ kind: "task-control", taskId: id, control: "retry", token, attemptToken: task.attemptToken });
           pump();
         }, delay);
@@ -1489,6 +1492,7 @@ function deliver(event) {
   }
 }
 function enqueueExternal(request) {
+  if (destroyed) return;
   externalQueue.push(request);
   if (capabilityManifest) recordTrace({ type: "queue-insert", queue: "external", request: request.kind, task: request.taskId ?? null });
 }
@@ -1502,10 +1506,12 @@ function handleTaskControl(request) {
   }
   if (request.control === "retry"
     && task.record.status === "retry-wait"
+    && request.token === task.timeoutToken
     && (request.attemptToken === undefined || request.attemptToken === task.attemptToken)
     && task.resumeAuthority
     && ownsSlot(task)
     && ownerAlive(task)) {
+    clearTaskTimeout(task);
     task.record.status = "pending";
     adapterStartQueue.push(task.record.id);
   }
@@ -2242,7 +2248,7 @@ function advanceMockScheduler(turns = 1) {
         kind: "task-control",
         taskId: entry.taskId,
         control: entry.kind,
-        token: entry.kind === "timeout" ? entry.sequence : undefined,
+        token: entry.sequence,
         attemptToken: entry.attemptToken,
       });
     }
@@ -2297,13 +2303,15 @@ const popstateHandler = () => {
   pump();
 };
 const pagehideHandler = () => shutdownRuntime();
-document.addEventListener("click", clickHandler);
-document.addEventListener("keydown", keydownHandler);
-document.addEventListener("submit", submitHandler);
-globalThis.addEventListener?.("pagehide", pagehideHandler, { once: true });
-document.addEventListener?.("visibilitychange", revealVisibilityHandler);
-reducedMotionQuery?.addEventListener?.("change", reducedMotionHandler);
-globalThis.addEventListener?.("popstate", popstateHandler);
+function attachRuntimeListeners() {
+  document.addEventListener("click", clickHandler);
+  document.addEventListener("keydown", keydownHandler);
+  document.addEventListener("submit", submitHandler);
+  globalThis.addEventListener?.("pagehide", pagehideHandler, { once: true });
+  document.addEventListener?.("visibilitychange", revealVisibilityHandler);
+  reducedMotionQuery?.addEventListener?.("change", reducedMotionHandler);
+  globalThis.addEventListener?.("popstate", popstateHandler);
+}
 try {
   const initial = clone(committed);
   const rendered = renderRuntime(initial, committed, "initialize");
@@ -2316,6 +2324,7 @@ try {
   }
   applyRender(rendered.html);
   startupReady = true;
+  attachRuntimeListeners();
   for (const operation of rendered.keyedOps) recordTrace(operation);
 } catch (error) {
   if (error instanceof InvariantFailure) dispatch("myelin:invariant-violation", { code: error.code, invariant: error.invariant, action: "initialize" });
@@ -2338,6 +2347,12 @@ function shutdownRuntime() {
   if (destroyed) return;
   destroyed = true;
   startupReady = false;
+  for (const task of internalTasks.values()) cancelTask(task.record.id, "target-shutdown", false);
+  externalQueue.length = 0;
+  eventQueue.length = 0;
+  adapterStartQueue.length = 0;
+  mockCompletions.length = 0;
+  logicalWakeups.length = 0;
   cleanupReveal();
   document.removeEventListener?.("click", clickHandler);
   document.removeEventListener?.("keydown", keydownHandler);
@@ -2347,6 +2362,9 @@ function shutdownRuntime() {
   globalThis.removeEventListener?.("pagehide", pagehideHandler);
   globalThis.removeEventListener?.("popstate", popstateHandler);
   if (root[runtimeOwnerKey] === runtimeApi) delete root[runtimeOwnerKey];
+  if (globalThis.myelin === runtimeApi) {
+    try { delete globalThis.myelin; } catch { globalThis.myelin = undefined; }
+  }
 }
 const runtimeApi = {
   invoke,

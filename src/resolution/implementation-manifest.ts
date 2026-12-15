@@ -78,7 +78,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:6668c4681e37e3f638357d08c351228c25c414fdb27d9f61af8f24ef25a68b66",
         "src/review/web.ts": "sha256:6aa647c8c5560227e73de91e29c8b3c7363705d3758f2bb0c952d812e1b51ab0",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:78e703bf6557f2dc00021c3c3c622547c9872ed734233826e73c6481379c14f5",
+        "src/validate.ts": "sha256:bc89339b825fa0caba9fdaa97639dcfb993bccbb2590833bed0101409510f6eb",
       },
     },
     materializer: {
@@ -99,7 +99,7 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/targets/vanilla-component-runtime.ts": "sha256:8440194717647457332d965f5e54cdf8bca2bb680b1347b4006f29b9aaca11bb",
+        "src/targets/vanilla-component-runtime.ts": "sha256:576f57157632c09c8287743030b3b1434c8e6d3459402b58507aee56d47d7e53",
       },
     },
     targetBackend: {

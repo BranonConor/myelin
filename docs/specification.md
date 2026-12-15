@@ -240,6 +240,11 @@ Motion and reveal enhancement MUST attach only after successful hydration
 validation. No-JavaScript, mismatch, reduced-motion, and observer-failure paths
 MUST keep authored content visible and meaningful.
 
+A document MAY declare at most one `motion "user-toggle"` owner, and it MUST be
+a `screen`. Every `motionControl true` button MUST be a descendant of that
+screen. Motion owners and controls MUST NOT be declared inside reusable
+components, where instance count or ownership would otherwise be ambiguous.
+
 Image sources MUST use an allowed HTTP(S), root-relative, path-relative,
 fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,
 encoded character references, control characters, and unsupported schemes are

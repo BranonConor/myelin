@@ -77,9 +77,11 @@ property bags or animation primitives.
 `motion "user-toggle"` on an owned document surface and `motionControl true`
 on a generated button declare the optional reduced-motion ambient override.
 The compiler owns the source-bound storage key, generated event handling,
-failure event, label, and reload. The override restores only the declared
-decorative contour motion; reveal and interaction transitions remain eliminated
-under `prefers-reduced-motion`.
+failure event, pressed state, accessible label, and reload. A document permits
+one screen-level owner, and every control must be its descendant; reusable
+components cannot own the policy or its controls. The override restores only
+the declared decorative contour motion; reveal and interaction transitions
+remain eliminated under `prefers-reduced-motion`.
 
 Reveal never controls whether content exists or is accessible.
 

@@ -104,6 +104,22 @@ test("checks closed reveal, transition, and motion policies", () => {
     code === "MYL3018" && message.includes("motion lifecycle policies")));
 });
 
+test("requires one document-owned motion policy around its controls", () => {
+  const invalid = parseMyelin(`app "Policies"
+  structure
+    screen main motion "user-toggle"
+      button valid "Motion" motionControl true
+      group nested motion "user-toggle"
+    button orphan "Motion" motionControl true
+
+  component InvalidMotion
+    structure
+      button reusable "Motion" motionControl true
+`, "app.myl", "0.6").document!;
+  const diagnostics = validateDocument(invalid, { languageVersion: "0.6", allowUnresolved: true }).diagnostics;
+  assert.ok(diagnostics.filter(({ code }) => code === "MYL2029").length >= 3);
+});
+
 test("lowers semantic roles, tabs, clipboard, and source correspondence deterministically", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-semantic-document-"));
   try {
@@ -180,7 +196,7 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(tampered.window.document.querySelector("#generatedText")?.textContent, "tampered");
     const submit = new tampered.window.Event("submit", { bubbles: true, cancelable: true });
     tampered.window.document.querySelector("#contact")!.dispatchEvent(submit);
-    assert.equal(submit.defaultPrevented, true);
+    assert.equal(submit.defaultPrevented, false);
     assert.deepEqual(failures, [{
       code: "MYLR6001",
       reason: "dom",
