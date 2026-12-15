@@ -1,7 +1,12 @@
 app "Profile"
   information
     profileForm: information string = ""
+    profileIsValid: information boolean = true
     submission: status Submission = editing | submitting | accepted | invalid | unavailable
+
+  structure
+    screen profile
+      button submitButton "Submit" disabled = not profileIsValid action submitProfile
 
   integration profileSubmission
     class form
@@ -27,3 +32,8 @@ app "Profile"
           set submission = unavailable
         when cancelled
           set submission = editing
+
+  rules
+    cannot submitProfile unless profileIsValid
+    while submission = submitting
+      submitButton is disabled

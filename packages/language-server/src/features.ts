@@ -211,6 +211,7 @@ export function getCompletions(
   const productConstructs = new Set([
     "information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry",
     "load", "keep only newest", "keep each by", "while waiting", "stop after", "retry up to",
+    "rules", "cannot", "after phase",
   ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
@@ -311,7 +312,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
   const construct = findMyelinConstruct(document.getText(range));
   const productConstructs = new Set([
     "information", "remembered", "temporary", "status", "integration", "requires authority", "safe to retry",
-    "load", "keep", "while", "stop", "retry",
+    "load", "keep", "while", "stop", "retry", "rules", "cannot", "after",
   ]);
   if (
     construct

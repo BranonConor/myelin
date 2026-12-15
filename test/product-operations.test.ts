@@ -92,6 +92,8 @@ test("rejects invalid status assignments and bindings that shadow closed cases",
     for (const [label, source, code] of [
       ["invalid case", base.replace("set view = loaded", 'set view = "invented"'), "MYL6032"],
       ["binding collision", base.replace("when loaded matches", "when loaded ready"), "MYL6005"],
+      ["binding shadows information", base.replace("when loaded matches", "when loaded query"), "MYL6038"],
+      ["authority-named binding", base.replace("when loaded matches", "when loaded providerToken"), "MYL6030"],
       ["information collision", base.replace("people: information list<string> = []", "ready: information list<string> = []"), "MYL6005"],
     ] as const) {
       await writeFile(path.join(root, "app.myl"), source);
@@ -223,11 +225,27 @@ test("nested product outcomes use action and typed continuation bindings", async
           set view = unavailable
         when cancelled
           set view = ready
+  rules
+    after search phase people.next
+      view = ready
 `;
     await writeFile(path.join(root, "app.myl"), source);
     const project = await loadProject("app.myl", root, "0.6");
     assert.deepEqual(project.diagnostics, []);
     assert.deepEqual(validateProductOperations(project), []);
+    const shadowed = source.replace("            when loaded details", "            when loaded matches");
+    await writeFile(path.join(root, "shadowed.myl"), shadowed);
+    const shadowedProject = await loadProject("shadowed.myl", root, "0.6");
+    assert.ok(validateProductOperations(shadowedProject).some((diagnostic) => diagnostic.code === "MYL6038"));
+    const unreachable = source.replace("after search phase people.next", "after search phase people.success");
+    await writeFile(path.join(root, "unreachable.myl"), unreachable);
+    const unreachableProject = await loadProject("unreachable.myl", root, "0.6");
+    assert.ok(validateProductOperations(unreachableProject).some((diagnostic) => diagnostic.code === "MYL6035"));
+    const lowered = lowerProductProject(
+      project,
+      productConfig(project, root, "directory", "directoryRead", ["people", "details"]),
+    );
+    assert.match(lowered.project.entry.invariants[0]!.phase!, /^product_load_people_.*\.next$/u);
     await buildDocument(
       project.entry,
       undefined,
@@ -278,10 +296,11 @@ test("preserves exact product-to-0.4 source correspondence and deterministic gen
     assert.ok(mapped.product.waitingSpan);
     assert.ok(mapped.product.policySpan);
     assert.ok(mapped.product.timeoutSpan);
+    assert.ok(mapped.product.successBindingSpan);
     assert.ok(mapped.product.failures.find((failure: { name: string }) => failure.name === "unavailable").retrySpan);
     assert.ok(mapped.operationEntityId);
     assert.ok(mapped.taskEntityId);
-    assert.deepEqual(Object.keys(mapped.phaseEntityIds), ["start", "success", "failure", "cancelled"]);
+    assert.deepEqual(Object.keys(mapped.phaseEntityIds), ["start", "success", "failure", "cancelled", "next"]);
     assert.equal(sourceMap.modules[0].information[2].statusType, "DirectoryView");
 
     const manifest = JSON.parse(await readFile(path.join(root, "dist/myelin.capabilities.json"), "utf8"));
@@ -294,6 +313,48 @@ test("preserves exact product-to-0.4 source correspondence and deterministic gen
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(secondRoot, { recursive: true, force: true });
+  }
+});
+
+test("phase-specific product rules roll back only the failing continuation", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-rule-rollback-"));
+  try {
+    const source = (await readFile(path.join(fixtures, "directory.myl"), "utf8"))
+      .replace("      view = loaded\n", "      view = offline\n");
+    await writeFile(path.join(root, "app.myl"), source);
+    const project = await loadProject("app.myl", root, "0.6");
+    await buildDocument(project.entry, undefined, productConfig(project, root), root, true, project);
+    const script = await readFile(path.join(root, "dist/app.js"), "utf8");
+    const window = new Window({ url: "https://myelin.test/" });
+    const rootElement = window.document.createElement("div");
+    rootElement.dataset.myelinRoot = "";
+    window.document.body.append(rootElement);
+    const context = vm.createContext({
+      document: window.document,
+      CustomEvent: window.CustomEvent,
+      Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
+      setTimeout, clearTimeout,
+    }) as vm.Context & { myelin: {
+      invoke(name: string): void;
+      installMockAdapter(alias: string, script: unknown[]): boolean;
+      advanceMockScheduler(turns?: number): void;
+      getState(): Record<string, unknown>;
+      getTrace(): Array<Record<string, unknown>>;
+    } };
+    vm.runInContext(script, context);
+    context.myelin.installMockAdapter("teamDirectory", [
+      { operation: "people", outcome: { kind: "success", value: ["Ada"] } },
+    ]);
+    context.myelin.invoke("search");
+    assert.equal(context.myelin.getState().view, "loading");
+    context.myelin.advanceMockScheduler();
+    assert.equal(context.myelin.getState().view, "loading");
+    assert.deepEqual(context.myelin.getState().people, []);
+    assert.ok(context.myelin.getTrace().some((entry) =>
+      entry.type === "phase-rollback" && entry.code === "MYLR3002"));
+    window.close();
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 

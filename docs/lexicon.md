@@ -170,6 +170,39 @@ timeout only through `when cancelled`. `while waiting` is synchronous
 pre-dispatch work and cannot itself contain another operation call; nested
 calls are valid in typed terminal continuations.
 
+### `rules` (language version 0.6)
+
+**Strict executable acceptance criteria lowered to existing invariants and guards**
+
+```myelin
+rules
+  after chooseCompact
+    preferredDensity = "compact"
+  after search phase people.success
+    view = loaded
+  while view = loading
+    searchButton is disabled
+  cannot search unless query != ""
+```
+
+The grammar is closed: synchronous or named-phase `after`, `while`, and
+`cannot ... unless`. Product equality may use `=`; it lowers to typed equality.
+Plain value names in an `after` assertion refer to the phase's `after`
+snapshot, while explicit `before.value` remains available for transition
+claims. A phase target is an authored 0.4 await-site name or one unique product
+operation name in the action.
+
+`while E` lowers to an `always` invariant `not E or assertions`.
+`cannot A unless E` lowers to the action's `when E` header guard, so a false
+predicate starts no transaction, mutation, product call, or async phase.
+`element is disabled` is the only product binding-fact alias currently
+accepted; it requires exactly one same-scope element with exactly one boolean
+`disabled = <expression>` binding.
+
+Whole-async-action postconditions, eventual assertions, `whenever changed`,
+temporal operators, hidden observers, target hooks, inferred phase boundaries,
+and arbitrary prose are rejected.
+
 ### `structure`
 
 **Strict**

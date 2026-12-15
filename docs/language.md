@@ -245,9 +245,9 @@ authority-expansion review, deterministic mock preview controls, project-aware
 capability intelligence, resolver authority restrictions, effective-authority
 and CSP reports, safe all-class examples, and final packaging/conformance.
 
-## Current 0.6 product operations
+## Current 0.6 product vocabulary
 
-[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-4 are Current in explicit
+[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-5 are Current in explicit
 language version 0.6. Product information and closed statuses lower to existing
 state/derived semantics. Exact integration declarations lower through trusted
 authority profiles and pinned declaration digests to nominal 0.4 capability
@@ -263,7 +263,15 @@ teardown, nested calls, stale suppression, atomic phase commits, render order,
 manifests, source maps, semantic review, formatter, and language-server support
 all reuse or preserve the existing 0.4 semantic foundation.
 
-Product rules, automated migration, broad before/after review UX, and migration
+Product `rules` accept only synchronous `after`, explicit named-phase `after`,
+`while`, and `cannot ... unless`. They lower to existing after/always
+invariants and authoritative action-header guards, preserving rollback and
+phase boundaries. `element is disabled` is accepted only when it expands to
+one boolean `disabled` binding in the same scope. Whole-task async
+postconditions, temporal prose, inferred phases, and hidden observers are
+rejected.
+
+Automated migration, broad before/after review UX, and migration
 trace-equivalence tooling remain Proposed.
 
 ## Precedence

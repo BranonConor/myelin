@@ -92,6 +92,10 @@ Open [localhost:4173](http://localhost:4173), then explore:
   allowlisted network operations, consented typed analytics, safe authentication
   sessions, confirmed payments, and user-mediated files. Custom classes require
   exact registered policy and host-installed adapter identities.
+- Explicit language version 0.6 with product information/status declarations,
+  trusted integration definitions, bounded product operations and outcomes,
+  executable synchronous or named-phase product rules, and exact action guards,
+  all lowered to the existing typed 0.4 semantic and runtime core.
 - A typed AST that keeps soft intent separate from strict declarations.
 - An opt-in [0.5 resolution-v2 foundation](docs/resolution-v2-foundation.md):
   authored stable intent IDs, closed schemas and canonical hash vectors.
@@ -245,7 +249,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [RFC 0004: Resolution artifact v2 (slices 1-2; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
-- [RFC 0005: Product vocabulary surface (0.6 layers 1-4 current)](docs/rfcs/0005-product-vocabulary.md)
+- [RFC 0005: Product vocabulary surface (0.6 layers 1-5 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

@@ -11,6 +11,7 @@ import { formatDiagnostic, MyelinError, errorDiagnostic } from "./diagnostics.js
 import { formatMyelin } from "./formatter.js";
 import { validateIntegrationBindings } from "./integration-lowering.js";
 import { parseMyelin } from "./parser.js";
+import { validateProductOperations } from "./product-lowering.js";
 import { loadProject, sortProjectDiagnostics } from "./project.js";
 import { loadSemanticReview } from "./review/model.js";
 import { startReviewServer } from "./review/server.js";
@@ -216,6 +217,7 @@ async function checkCommand(
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved, languageVersion, resolution: document === project.entry ? artifact : undefined }).diagnostics),
       ...validateProject(project).diagnostics,
+      ...(languageVersion === "0.6" ? validateProductOperations(project) : []),
     ];
     if (languageVersion === "0.4" || languageVersion === "0.6") {
       if (!config) {

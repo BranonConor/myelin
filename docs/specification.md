@@ -374,7 +374,40 @@ identity, and start/success/failure/cancelled phase identities. Generated
 runtime output remains ordinary self-contained JavaScript using the 0.4 task
 runtime.
 
-Product rules, automated migration, broad visual before/after review, and
+Product outcome bindings are branch-local and preserve their integration
+operation's closed structural type. They MUST NOT shadow an input, information,
+state, derived value, action parameter, or closed status case, and authority-
+or implementation-bearing names and fields remain invalid. Continuations read
+current committed state; a binding carries only the terminal payload for that
+one branch.
+
+Product rules are Current in explicit language version 0.6:
+
+```myelin
+rules
+  after chooseCompact
+    preferredDensity = "compact"
+  after search phase people.success
+    view = loaded
+  while view = loading
+    searchButton is disabled
+  cannot search unless query != ""
+```
+
+Only synchronous `after`, explicit named-phase `after`, `while`, and
+`cannot ... unless` are accepted. A product operation name may identify a phase
+site only when it resolves to exactly one call in the named action. Synchronous
+`after` lowers to an existing after invariant over explicit snapshots.
+Phase-qualified `after` lowers to the existing 0.4 phase invariant. `while E`
+lowers to `always assert not E or assertions`. `cannot A unless E` lowers to
+the action's authoritative `when E` header guard, and colliding authored guards
+are errors. `element is disabled` expands only when the same scope contains
+exactly one element of that ID with exactly one boolean `disabled` expression
+binding.
+
+Whole-task async postconditions, implicit eventual assertions, `whenever
+changed`, temporal logic, hidden observers, target hooks, inferred phase
+boundaries, automated migration, broad visual before/after review, and
 migration trace-equivalence tooling remain Proposed and MUST fail closed rather
 than being approximated.
 

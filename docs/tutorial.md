@@ -212,6 +212,16 @@ behavior
       stop after 4s
       when cancelled
         set view = ready
+
+structure
+  screen directory
+    button searchButton "Search" disabled = view == loading action search
+
+rules
+  while view = loading
+    searchButton is disabled
+  after search phase people.success
+    view = loaded
 ```
 
 The declaration does not select a provider, URL, credential, permission,
@@ -223,6 +233,13 @@ detail. It requires explicit concurrency, one success branch, every declared
 failure exactly once, and one cancellation branch. Retry is legal only for a
 retryable failure on a `safe to retry` operation. `stop after` is observed only
 through cancellation.
+
+The `rules` block is executable, not documentation. The `while` rule lowers to
+the existing always-invariant boundary and the phase rule lowers to the exact
+success continuation for the unique `people` product call. A mismatch rolls
+back only that atomic phase. Use `cannot search unless <boolean>` for an
+authoritative entry guard. Whole-task async `after search`, eventual claims,
+inferred phase names, and prose rules are rejected.
 
 A successful build emits the exact lowered
 nominal contract, requested/effective authority, adapter and implementation

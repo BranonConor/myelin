@@ -172,6 +172,9 @@ test("supports 0.6 product operation completion, hover, formatting, and diagnost
           set view = unavailable
         when cancelled
           set view = ready
+  rules
+    while view = loaded
+      length(people) >= 0
 `;
   const document = TextDocument.create("file:///workspace/product-call.myl", "myelin", 1, source);
   assert.deepEqual(getDiagnostics(document, "0.6"), []);
@@ -179,6 +182,9 @@ test("supports 0.6 product operation completion, hover, formatting, and diagnost
   assert.ok(completions.some((entry) => entry.label === "load"));
   assert.ok(completions.some((entry) => entry.label === "keep only newest"));
   assert.ok(completions.some((entry) => entry.label === "stop after"));
+  assert.ok(completions.some((entry) => entry.label === "rules"));
+  assert.ok(completions.some((entry) => entry.label === "cannot"));
+  assert.ok(completions.some((entry) => entry.label === "after phase"));
   assert.ok(!getCompletions(document, { line: 14, character: 10 }, "0.5")
     .some((entry) => entry.label === "keep only newest"));
   const hover = getHover(document, { line: 13, character: 8 }, "0.6");

@@ -116,14 +116,12 @@ test("rejects malformed, duplicate, and unbounded product declarations determini
   assert.ok(validateDocument(duplicateDeclaration.document, { languageVersion: "0.6", allowUnresolved: true })
     .diagnostics.some((diagnostic) => diagnostic.code === "MYL2012"));
 
-  for (const declaration of ["rules"]) {
-    const deferred = parseMyelin(`app "Deferred"
-  ${declaration}
+  const invalidRules = parseMyelin(`app "Deferred"
+  rules
     placeholder
 `, "deferred.myl", "0.6");
-    assert.equal(deferred.document, undefined);
-    assert.deepEqual(deferred.diagnostics.map(({ code }) => code), ["MYL6007"]);
-  }
+  assert.equal(invalidRules.document, undefined);
+  assert.deepEqual(invalidRules.diagnostics.map(({ code }) => code), ["MYL6033", "MYL6033"]);
 
   const productCall = parseMyelin(`app "Deferred"
   behavior

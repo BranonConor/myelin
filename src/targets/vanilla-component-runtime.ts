@@ -1110,22 +1110,29 @@ function dispatchAdapter(id) {
 }
 function continuationSteps(task, outcome) {
   if (outcome.kind === "success") {
+    const steps = task.step.outcome.success.steps;
     return {
-      steps: task.step.outcome.success.steps,
+      steps,
       bindings: { [task.step.outcome.success.binding]: clone(outcome.value) },
-      phase: task.step.site + ".success",
+      phase: task.step.site + (steps.some((step) => step.kind === "await") ? ".next" : ".success"),
     };
   }
   if (outcome.kind === "cancelled") {
-    return { steps: task.step.outcome.cancelled.steps, bindings: {}, phase: task.step.site + ".cancelled" };
+    const steps = task.step.outcome.cancelled.steps;
+    return {
+      steps,
+      bindings: {},
+      phase: task.step.site + (steps.some((step) => step.kind === "await") ? ".next" : ".cancelled"),
+    };
   }
   const branch = task.step.outcome.failure.cases.find((candidate) => candidate.name === outcome.failure)
     ?? task.step.outcome.failure.otherwise;
   const bindings = branch?.binding ? { [branch.binding]: clone(outcome.payload) } : {};
+  const steps = [...(branch?.steps ?? []), ...(task.step.outcome.failure.finally?.steps ?? [])];
   return {
-    steps: [...(branch?.steps ?? []), ...(task.step.outcome.failure.finally?.steps ?? [])],
+    steps,
     bindings,
-    phase: task.step.site + ".failure",
+    phase: task.step.site + (steps.some((step) => step.kind === "await") ? ".next" : ".failure"),
   };
 }
 function resumeTask(id, outcome, cancellation = false) {
@@ -2046,7 +2053,7 @@ function serializeSteps(
       ...stripSpans(step),
       operationEntityId,
       taskEntityId,
-      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled"].map((phase) => [
+      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled", "next"].map((phase) => [
         phase,
         hashValue({
           kind: "async-phase",

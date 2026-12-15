@@ -1,8 +1,13 @@
 app "Checkout"
   information
     total: information number = 25
+    minimumOrder: information number = 10
     checkoutStatus: status CheckoutStatus = ready | paying | paid | declined | unauthorized | unavailable
     receipt: information string? = none
+
+  structure
+    screen checkoutScreen
+      button payButton "Pay" disabled = checkoutStatus == paying action submitOrder
 
   integration checkout
     class payments
@@ -31,3 +36,10 @@ app "Checkout"
           set checkoutStatus = unavailable
         when cancelled
           set checkoutStatus = ready
+
+  rules
+    cannot submitOrder unless total >= minimumOrder
+    while checkoutStatus = paying
+      payButton is disabled
+    while checkoutStatus = paid
+      receipt != none
