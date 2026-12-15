@@ -443,7 +443,8 @@ function authorizeResolutionInternal(
   const humans = new Set(policy.principals.filter((entry) => entry.kind === "human").map((entry) => entry.id));
   const rolePrincipals = (role: ApprovalPayloadV1["role"]) => [...validByPrincipalRole]
     .filter(([principal, roles]) => humans.has(principal) && roles.has(role))
-    .map(([principal]) => principal);
+    .map(([principal]) => principalIdentity(policy, principal))
+    .filter((principal, index, entries) => entries.indexOf(principal) === index);
   const design = rolePrincipals("design-reviewer");
   const security = rolePrincipals("security-reviewer");
   const release = rolePrincipals("release-reviewer");
@@ -496,6 +497,13 @@ export function verifyTrustTransition(
   const envelope = parseSchema(attestationSchema, nextEnvelope);
   if (envelope.payload.type !== "trust/1") throw new ArtifactError("/payload/type", "Expected trust transition.", "MYL2225");
   const next = validateTrustPolicy(envelope.payload.policy);
+  const evaluation = parseTimestamp(evaluationTime);
+  if (evaluation < parseTimestamp(prior.validFrom) || evaluation > parseTimestamp(prior.validUntil)) {
+    throw new ArtifactError("/evaluationTime", "Prior trust policy is not valid at the protected evaluation time.", "MYL2225");
+  }
+  if (evaluation < parseTimestamp(next.validFrom) || evaluation > parseTimestamp(next.validUntil)) {
+    throw new ArtifactError("/payload/policy", "Successor trust policy is not valid at the protected evaluation time.", "MYL2225");
+  }
   if (next.parentPolicyDigest !== resolutionDigest("trust", prior) || next.epoch <= prior.epoch
     || next.repositoryId !== prior.repositoryId || next.projectId !== prior.projectId) {
     throw new ArtifactError("/payload/policy", "Trust transition does not extend the pinned prior policy.", "MYL2225");
@@ -528,8 +536,9 @@ export function verifyTrustTransition(
   for (const signature of envelope.signatures) {
     const verified = verifyOneSignature(envelope, signature.keyId, prior, context, diagnostics);
     const principal = verified && prior.principals.find((entry) => entry.id === verified.principal);
-    if (principal?.kind === "human" && principal.roles.includes("administrator")) {
-      validAdministrators.add(principal.id);
+    if (principal?.kind === "human" && principal.roles.includes("administrator")
+      && trustAdministrationScopeAllows(principal.scopes, prior, context)) {
+      validAdministrators.add(principalIdentity(prior, principal.id));
     }
   }
   if (diagnostics.length || validAdministrators.size < prior.quorum.administrators) {
@@ -979,6 +988,25 @@ function scopeAllows(
     && scopes.projects.includes(proposal.projectId)
     && scopes.entries.includes(proposal.entry)
     && scopes.enforcementProfiles.includes(context.enforcementProfile);
+}
+
+function trustAdministrationScopeAllows(
+  scopes: TrustPolicy["principals"][number]["scopes"],
+  policy: TrustPolicy,
+  context: VerificationContextV1,
+): boolean {
+  return scopes.repositories.includes(policy.repositoryId)
+    && scopes.projects.includes(policy.projectId)
+    && scopes.enforcementProfiles.includes(context.enforcementProfile);
+}
+
+function principalIdentity(policy: TrustPolicy, principalId: string): string {
+  const principals = new Map(policy.principals.map((principal) => [principal.id, principal]));
+  let current = principals.get(principalId);
+  while (current && current.delegatedBy !== null) {
+    current = principals.get(current.delegatedBy);
+  }
+  return current?.id ?? principalId;
 }
 
 function proposalAuthorPrincipals(proposal: ResolutionProposalV2, policy: TrustPolicy): Set<string> {

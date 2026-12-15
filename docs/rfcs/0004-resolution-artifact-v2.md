@@ -507,7 +507,11 @@ revoked keys/principals/approval digests, and signed snapshot validity bounds.
 Policy changes require the previous policy's administrator quorum. A candidate
 cannot add its own key, weaken separation, or roll back revocations and then
 validate itself. Bootstrap enrollment is an explicit out-of-band administrator
-operation; it never comes from legacy lock metadata.
+operation; it never comes from legacy lock metadata. Transition signers must be
+human administrators scoped to the protected repository, project and
+enforcement profile. Delegated principal aliases count as one administrator,
+and both predecessor and successor snapshots must be valid at the protected
+evaluation time.
 
 The verifier takes an explicit `verificationContext` containing a trusted
 evaluation time, current signed trust snapshot, minimum epoch, repository ID,
@@ -538,17 +542,20 @@ revocation alone can reject otherwise byte-identical inputs.
 The production minimum is one independent human `design-reviewer` per exact
 entry/target input. Producer, resolver service, harness service, initiating
 actor, and retained-origin proposal authors cannot approve their own proposal.
-Policy principal mappings include delegated service identities to prevent
-using a bot key to conceal self-approval. Human confirmation and signing keys
-must remain outside the resolver sandbox.
+Policy principal mappings include delegated identities to prevent using service
+or human aliases to conceal self-approval or multiply quorum. Every connected
+delegation chain counts as one independent identity for reviewer and
+administrator thresholds. Human confirmation and signing keys must remain
+outside the resolver sandbox.
 
 Capability-sensitive input requires **two distinct independent human
 principals**, one `security-reviewer` and one `release-reviewer`, in addition
 to satisfying the design-review requirement. Either of those two may also
 hold the design role; one principal cannot fill both distinct-person seats.
 Policies may demand more approvals, never weaken these floors. A set of
-separately signed role payloads counts by principal, not number of keys or
-signatures. Revocation of one required signer drops quorum immediately.
+separately signed role payloads counts by independent delegation-root identity,
+not number of keys, aliases or signatures. Revocation of one required signer
+drops quorum immediately.
 
 The protected baseline receipt supplies the previously accepted authority
 digest. A changed authority digest, missing baseline, or unverified baseline

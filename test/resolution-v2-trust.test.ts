@@ -312,6 +312,67 @@ test("bootstrap and capability-sensitive authorization require distinct design, 
   ]);
 });
 
+test("delegated human aliases cannot multiply approval or administrator quorum", () => {
+  const proposal = resolutionFixtures().proposal;
+  const securityAlias = fixtureKey("security-reviewer-alias");
+  const basePolicy = trustPolicy(proposal);
+  const policy: TrustPolicy = {
+    ...basePolicy,
+    keys: [
+      ...basePolicy.keys,
+      {
+        keyId: securityAlias.keyId,
+        algorithm: "ed25519" as const,
+        publicKey: securityAlias.publicKey,
+        principal: securityAlias.principal,
+        validFrom,
+        validUntil,
+      },
+    ].sort((left, right) => left.keyId.localeCompare(right.keyId)),
+    principals: [
+      ...basePolicy.principals.map((principal) => principal.id === administrator.principal
+        ? { ...principal, delegatedBy: security.principal }
+        : principal),
+      {
+        id: securityAlias.principal,
+        kind: "human" as const,
+        roles: ["administrator" as const, "release-reviewer" as const],
+        delegatedBy: administrator.principal,
+        scopes: scope(proposal),
+      },
+    ].sort((left, right) => left.id.localeCompare(right.id)),
+    quorum: { ...basePolicy.quorum, administrators: 2 },
+  };
+  const result = authorizeResolution({
+    proposal,
+    producerAttestations: [producerAttestation(proposal)],
+    approvals: [
+      approval(proposal, policy, design, "design-reviewer", null),
+      approval(proposal, policy, security, "security-reviewer", null),
+      approval(proposal, policy, securityAlias, "release-reviewer", null),
+    ],
+    trustPolicy: policy,
+    verificationContext: verificationContext(policy, null),
+    currentAuthorityDigest,
+    currentInputDigest: currentInputDigest(proposal),
+  });
+  assert.equal(result.quorum.satisfied, false);
+  assert.ok(result.diagnostics.some((entry) => entry.reason === "insufficient-quorum"));
+
+  const next: TrustPolicy = {
+    ...policy,
+    epoch: policy.epoch + 1,
+    parentPolicyDigest: resolutionDigest("trust", policy),
+    validFrom: "2026-01-01T00:01:00Z",
+  };
+  const transition = signAttestationWithKey({ type: "trust/1", policy: next }, administrator.key);
+  transition.signatures.push(
+    signAttestationWithKey({ type: "trust/1", policy: next }, securityAlias.key).signatures[0]!,
+  );
+  transition.signatures.sort((left, right) => left.keyId.localeCompare(right.keyId));
+  assert.throws(() => verifyTrustTransition(policy, transition, evaluationTime), /administrator quorum/u);
+});
+
 test("protected baseline authority comparison detects reductions, removals, and unverifiable baselines", () => {
   const proposal = resolutionFixtures().proposal;
   const policy = trustPolicy(proposal);
@@ -764,6 +825,59 @@ test("trust key rotation requires prior-policy administrator quorum and preserve
   const rollbackEnvelope = signAttestationWithKey({ type: "trust/1", policy: rollback }, administrator.key);
   assert.throws(() => verifyTrustTransition(next, rollbackEnvelope, evaluationTime), /revocation|administrator quorum|trust transition/u);
   assert.throws(() => validateTrustPolicy({ ...prior, validUntil: "2026-02-31T00:00:00Z" }), /calendar timestamp/u);
+});
+
+test("trust transitions require in-scope administrators and current predecessor and successor policies", () => {
+  const proposal = resolutionFixtures().proposal;
+  const prior = trustPolicy(proposal);
+  const next: TrustPolicy = {
+    ...prior,
+    epoch: prior.epoch + 1,
+    parentPolicyDigest: resolutionDigest("trust", prior),
+    validFrom: "2026-01-01T00:01:00Z",
+  };
+  const transition = signAttestationWithKey({ type: "trust/1", policy: next }, administrator.key);
+  const outOfScope: TrustPolicy = {
+    ...prior,
+    principals: prior.principals.map((principal) => principal.id === administrator.principal
+      ? { ...principal, scopes: { ...principal.scopes, projects: ["11111111-2222-3333-4444-555555555555"] } }
+      : principal),
+  };
+  const outOfScopeNext = {
+    ...next,
+    parentPolicyDigest: resolutionDigest("trust", outOfScope),
+  };
+  assert.throws(
+    () => verifyTrustTransition(
+      outOfScope,
+      signAttestationWithKey({ type: "trust/1", policy: outOfScopeNext }, administrator.key),
+      evaluationTime,
+    ),
+    /administrator quorum/u,
+  );
+  assert.throws(
+    () => verifyTrustTransition(
+      { ...prior, validUntil: "2026-01-01T00:01:59Z" },
+      transition,
+      evaluationTime,
+    ),
+    /not valid/u,
+  );
+  assert.throws(
+    () => verifyTrustTransition(
+      prior,
+      signAttestationWithKey({
+        type: "trust/1",
+        policy: { ...next, validFrom: "2026-01-01T00:03:00Z" },
+      }, administrator.key),
+      evaluationTime,
+    ),
+    /not valid/u,
+  );
+  assert.deepEqual(
+    verifyTrustTransition(prior, transition, prior.validUntil),
+    validateTrustPolicy(next),
+  );
 });
 
 test("CLI uses protected trust pins, reconstructs approval input, and verifies repository trust offline", async () => {

@@ -272,10 +272,11 @@ identity, epoch and parent policy, allowed algorithms and attestation versions,
 key validity, principal roles and repository/project/entry/enforcement scopes,
 producer harness/resolver allowlists, immutable model allowlists, quorum,
 approval lifetime, and effective-time revocations. Trust transitions require
-the prior policy's independent human administrator quorum and cannot remove or
-postpone a revocation. A protected verification context pins trusted evaluation
-time, trust digest, minimum epoch, repository ID, baseline receipt and
-enforcement profile. Candidate configuration may locate proposal, producer,
+the prior policy's in-scope independent human administrator quorum while both
+the predecessor and successor are current at the protected evaluation time,
+and cannot remove or postpone a revocation. A protected verification context
+pins trusted evaluation time, trust digest, minimum epoch, repository ID,
+baseline receipt and enforcement profile. Candidate configuration may locate proposal, producer,
 approval and retained-origin evidence, but cannot select repository identity,
 the trust root, minimum epoch, evaluation context or baseline. The CLI requires
 separate out-of-band policy/context digest pins. A bare snapshot is
@@ -292,14 +293,15 @@ BuildInput digest, approver principal, role and lifetime. Layer 8a creates and
 verifies this approval only after independent project-root reconstruction.
 Layer 8b adds output/preview identity, receipts and final acceptance.
 
-Quorum counts principals, not signatures or keys. Normal exact-baseline review
-requires the configured independent human design quorum. Bootstrap,
-capability-sensitive, missing-baseline and changed-authority paths require the
-design quorum plus distinct security and release human principals, with at
-least two distinct sensitive reviewers. Producers, initiating actors, harness
-or resolver services, and delegated identities cannot approve their own
-proposal. Revoked keys, principals or approval digests stop counting
-immediately at the protected evaluation time.
+Quorum counts independent delegation-root identities, not signatures, keys or
+principal aliases. Normal exact-baseline review requires the configured
+independent human design quorum. Bootstrap, capability-sensitive,
+missing-baseline and changed-authority paths require the design quorum plus
+distinct security and release human identities, with at least two distinct
+sensitive reviewers. Producers, initiating actors, harness or resolver
+services, and delegated identities cannot approve their own proposal. Revoked
+keys, principals or approval digests stop counting immediately at the protected
+evaluation time.
 
 ```sh
 export MYELIN_PROTECTED_TRUST_POLICY=/protected/trust.json
