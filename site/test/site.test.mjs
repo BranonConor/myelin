@@ -237,8 +237,8 @@ test("production assets resolve from the repository Pages subpath", async () => 
       const deployed = new URL(reference, documentUrl);
       assert.ok(deployed.pathname.startsWith("/myelin/"), `${reference} escapes the Pages repository subpath`);
       const artifactPath = path.resolve(out, deployed.pathname.slice("/myelin/".length));
-      assert.ok(artifactPath.startsWith(`${out}${path.sep}`), `${reference} escapes site/dist`);
-      await access(artifactPath);
+      assert.ok(artifactPath === out || artifactPath.startsWith(`${out}${path.sep}`), `${reference} escapes site/dist`);
+      await access(deployed.pathname.endsWith("/") ? path.join(artifactPath, "index.html") : artifactPath);
     }
   }
 
@@ -291,10 +291,35 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
     assert.equal(items.filter((item) => item.status === status).length, inventory.summary[status]);
   }
   assert.equal(inventory.summary.replacementReady, false);
-  assert.ok(inventory.orderedGaps.length >= 3);
+  assert.equal(inventory.orderedGaps.length, 3);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
-  assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1"><\/div>/);
-  assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "gap"));
+  assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
+  assert.match(candidateHtml, /<main [^>]*id="main"/);
+  assert.match(candidateHtml, /<section [^>]*id="hero"/);
+  assert.match(candidateHtml, /<footer [^>]*id="siteFooter"/);
+  assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "exact"));
+  const sourceMap = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8"));
+  const mappedSources = new Set();
+  const collect = (nodes) => {
+    for (const node of nodes) {
+      mappedSources.add(node.generatedEntityId);
+      collect(node.children ?? []);
+      for (const slot of node.slots ?? []) collect(slot.children ?? []);
+    }
+  };
+  for (const module of sourceMap.modules) {
+    collect(module.structure);
+    for (const component of module.components) collect(component.structure);
+  }
+  const staticWindow = new Window();
+  staticWindow.document.write(candidateHtml);
+  const owned = [...staticWindow.document.querySelectorAll("[data-myelin-source]")];
+  assert.ok(owned.length > 100);
+  assert.ok(owned.every((node) => mappedSources.has(node.dataset.myelinSource)));
+  assert.ok(owned.every((node) => node.hasAttribute("data-myelin-instance")));
+  const ownershipPairs = owned.map((node) => `${node.dataset.myelinInstance}\u0000${node.dataset.myelinSource}`);
+  assert.equal(new Set(ownershipPairs).size, ownershipPairs.length);
+  staticWindow.close();
   for (const category of [
     "content-semantics",
     "editorial-components",
@@ -314,12 +339,11 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const script = await readFile(path.join(root, "site/dist/myelin-compiled/app.js"), "utf8");
+  const html = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
-  const rootElement = window.document.createElement("div");
-  rootElement.id = "myelin-app";
-  rootElement.dataset.myelinRoot = "";
-  rootElement.tabIndex = -1;
-  window.document.body.append(rootElement);
+  window.document.write(html);
+  const rootElement = window.document.querySelector("[data-myelin-root]");
+  const prerenderedHeader = window.document.querySelector("#siteHeader");
   const clipboard = [];
   const clipboardFailures = [];
   const context = vm.createContext({
@@ -346,6 +370,8 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
     assert.equal(window.document.querySelector("#semanticPanel").getAttribute("aria-labelledby"), "semanticTab");
     assert.equal(window.document.querySelector("#brandIcon").getAttribute("width"), "32");
     assert.equal(window.document.querySelector("#brandIcon").getAttribute("height"), "32");
+    assert.equal(rootElement.dataset.myelinHydration, "validated");
+    assert.equal(window.document.querySelector("#siteHeader"), prerenderedHeader);
 
     context.myelin.invoke("showGenerated");
     assert.equal(window.document.querySelector("#semanticPanel").hidden, true);
@@ -365,6 +391,46 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
       const deployed = new URL(image.getAttribute("src"), window.location.href);
       assert.ok(deployed.pathname.startsWith("/myelin/assets/"));
     }
+  } finally {
+    context.myelin.destroy();
+    window.close();
+  }
+});
+
+test("compiled candidate fails closed when prerendered ownership is tampered", async () => {
+  const [html, script] = await Promise.all([
+    readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/app.js"), "utf8"),
+  ]);
+  const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
+  window.document.write(html);
+  window.document.querySelector("#heroTitle").textContent = "tampered";
+  const rootElement = window.document.querySelector("[data-myelin-root]");
+  const failures = [];
+  rootElement.addEventListener("myelin:hydration-mismatch", (event) => failures.push({ ...event.detail }));
+  const context = vm.createContext({
+    document: window.document,
+    navigator: {},
+    CustomEvent: window.CustomEvent,
+    IntersectionObserver: undefined,
+    innerHeight: 900,
+    history: window.history,
+    location: window.location,
+    addEventListener() {},
+    Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
+    setTimeout, clearTimeout,
+  });
+  vm.runInContext(script, context);
+  try {
+    assert.equal(rootElement.dataset.myelinHydration, "mismatch");
+    assert.equal(window.document.querySelector("#heroTitle").textContent, "tampered");
+    assert.equal(context.myelin.getRenderCount(), 0);
+    assert.deepEqual(failures.map(({ code, reason, profile }) => ({ code, reason, profile })), [{
+      code: "MYLR6001",
+      reason: "dom",
+      profile: "myelin-prerender/1",
+    }]);
+    assert.throws(() => context.myelin.invoke("showGenerated"), /MYLR6001/);
   } finally {
     context.myelin.destroy();
     window.close();

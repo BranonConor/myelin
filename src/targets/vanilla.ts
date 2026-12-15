@@ -18,6 +18,7 @@ import type {
 import { evaluateInitialState } from "../validate.js";
 import { createProjectSourceMap } from "../source-map.js";
 import { renderComponentRuntime } from "./vanilla-component-runtime.js";
+import { createVanillaPrerender, prerenderProfile } from "./vanilla-prerender.js";
 import type { GeneratedFile, TargetBackend } from "./types.js";
 import { refuseV2 } from "../resolution/artifact.js";
 
@@ -48,11 +49,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
         || (program.resolution && "artifactVersion" in program.resolution))) refuseV2("generation");
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
-    const initialBody = program.document.languageVersion === "0.1"
+    const prerender = program.document.languageVersion === "0.6"
+      ? createVanillaPrerender(program, initialState)
+      : undefined;
+    const initialBody = prerender?.staticHtml ?? (program.document.languageVersion === "0.1"
       ? renderNodes(program.document.structure, createBuildEnvironment(program, initialState))
-      : "";
+      : "");
     const css = renderCss(program, tokens);
-    const js = renderScript(program, initialState, capabilityManifest);
+    const js = renderScript(program, initialState, capabilityManifest, prerender);
     const inline = config.styling === "inline";
     const html = [
       "<!doctype html>",
@@ -64,7 +68,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       inline ? `  <style>\n${indent(css, 4)}\n  </style>` : '  <link rel="stylesheet" href="./styles.css">',
       "</head>",
       "<body>",
-      `  <div id="myelin-app" data-myelin-root tabindex="-1">${initialBody ? `\n${indent(initialBody, 4)}\n  ` : ""}</div>`,
+      `  <div id="myelin-app" data-myelin-root tabindex="-1"${prerender ? ` data-myelin-prerender="${prerender.profile}" data-myelin-prerender-digest="${prerender.digest}"` : ""}>${initialBody}</div>`,
       `  <script${config.script !== "classic" ? ' type="module"' : ""} src="./app.js"></script>`,
       "</body>",
       "</html>",
@@ -144,6 +148,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           source: { file: portableSourceName(program.document.sourceFile), hash: program.document.sourceHash },
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
+          outputSchema: prerender
+            ? { vanilla: 2, prerender: prerender.profile, sourceMap: 7 }
+            : { vanilla: 1 },
           semanticSupport: program.document.languageVersion === "0.6"
             ? "product-operations-over-core-browser-capability-adapters"
             : program.document.languageVersion === "0.4"
@@ -157,6 +164,15 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           capabilityManifest: capabilityManifest ?? null,
           semantics: {
             ...semantics,
+            ...(prerender ? {
+              prerender: {
+                profile: prerender.profile,
+                hydration: "validate-owned-static-projection-then-reconcile",
+                mismatch: "fail-closed-visible-event-no-rebuild",
+                noJavaScript: "complete-content-all-tab-panels-visible",
+                ownership: "source-entity-and-runtime-instance",
+              },
+            } : {}),
             accessibility: ["0.3", "0.4", "0.6"].includes(program.document.languageVersion)
               ? componentAccessibility(program)
               : program.document.accessibility
@@ -341,6 +357,7 @@ ${customProperties}
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--myelin-color-text); background: var(--myelin-color-background); font-family: var(--myelin-font-body); line-height: 1.5; }
 [data-myelin-root]:focus { outline: none; }
+[data-myelin-root][data-myelin-hydration="mismatch"]::before { content: "This Myelin interface could not start because its prerendered document no longer matches the compiled runtime."; display: block; padding: 1rem; color: #fff; background: #8b0000; font-weight: 700; }
 [data-myelin-kind="screen"] { min-height: 100vh; padding: var(--myelin-space-page); }
 [data-myelin-kind="section"] { max-width: 72rem; margin: 0 auto; padding: 2rem; background: var(--myelin-color-surface); border-radius: 18px; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--myelin-font-heading); }
@@ -445,9 +462,10 @@ function renderScript(
   program: ResolvedMyelin,
   initialState: Record<string, RuntimeValue>,
   capabilityManifest?: CapabilityManifest,
+  prerender?: ReturnType<typeof createVanillaPrerender>,
 ): string {
   if (["0.3", "0.4", "0.6"].includes(program.document.languageVersion)) {
-    return renderComponentRuntime(program, initialState, capabilityManifest);
+    return renderComponentRuntime(program, initialState, capabilityManifest, prerender);
   }
   const runtimeProgram = {
     languageVersion: program.document.languageVersion,
@@ -713,9 +731,22 @@ function portableSourceName(file: string): string {
 function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
   if (["0.3", "0.4", "0.5", "0.6"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
-    return capabilityManifest
+    const mapped = program.document.languageVersion === "0.6"
       ? {
           ...sourceMap,
+          version: 7,
+          domOwnership: {
+            profile: prerenderProfile,
+            root: "[data-myelin-root]",
+            sourceAttribute: "data-myelin-source",
+            instanceAttribute: "data-myelin-instance",
+            mismatch: "myelin:hydration-mismatch",
+          },
+        }
+      : sourceMap;
+    return capabilityManifest
+      ? {
+          ...mapped,
           effectiveAuthority: capabilityManifest.capabilities.map((entry) => ({
             alias: entry.alias,
             effectClass: entry.contract.effectClass,
@@ -738,7 +769,7 @@ function createSourceMap(program: ResolvedMyelin, capabilityManifest?: Capabilit
               : null,
           })),
         }
-      : sourceMap;
+      : mapped;
   }
   const elements: Record<string, object> = {};
   const conditions: object[] = [];

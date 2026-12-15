@@ -13,8 +13,10 @@ that Myelin can already generate this experience.
   map. That route is not the live site.
 - The current vanilla target supports the first closed semantic-document,
   code, tab, editorial-presentation, clipboard, and reveal slice used by the
-  generated candidate. Build-time semantic prerendering, exact visual parity,
-  motion override/lifecycle parity, and a typed GPU attachment remain deferred.
+  generated candidate. It emits complete build-time semantic HTML and validates
+  compiler-owned DOM/source identity before behavior attaches. Exact visual
+  parity, motion override/lifecycle parity, and a typed GPU attachment remain
+  deferred.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -57,8 +59,9 @@ Current evidence and remaining gaps are recorded in
 semantic landmarks, reusable editorial components, links, code/diff surfaces,
 ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
 mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
-source independence. It does not claim initial-HTML semantic parity, pixel
-parity, the oracle's motion override, or GPU lifecycle parity.
+source independence, complete no-JavaScript content, and fail-closed hydration.
+It does not claim pixel parity, the oracle's motion override/lifecycle parity,
+or GPU presentation parity.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,

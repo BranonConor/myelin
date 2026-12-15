@@ -284,6 +284,7 @@ function runBrowser(script: string): { window: Window; api: RuntimeApi; events: 
   const window = new Window({ url: "https://myelin.test/" });
   const root = window.document.createElement("div");
   root.dataset.myelinRoot = "";
+  root.dataset.myelinUnprerendered = "";
   window.document.body.append(root);
   const events: string[] = [];
   root.addEventListener("myelin:analytics", () => events.push("analytics"));

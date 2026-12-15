@@ -55,16 +55,19 @@ transform, or package `site/src/index.html`, `site/src/styles.css`, or
 `site/src/main.js`. It may not contain duplicated hand-authored HTML, CSS, or
 ordinary interaction JavaScript.
 
-**First slice shipped on this branch:** the generated candidate now covers all
+**Current convergence slice:** the generated candidate now covers all
 nine editorial themes with semantic landmarks, reusable components, safe links,
 code/diff presentation, ARIA tabs, a typed clipboard action, closed editorial
 roles, responsive mobile presentation, reduced-motion reveal behavior,
 deterministic output, exact Pages-subpath routing, and a compiler process that
-cannot read `site/src`; the restricted build worker and TypeScript compiler are
-covered by the same boundary and adversarial mutation test. The machine-readable parity inventory reports 16 exact,
-10 substantial, and 4 gap items. Replacement remains blocked on build-time
-semantic prerendering, stable visual thresholds, the oracle motion/lifecycle
-details, and a safely bounded typed GPU presentation attachment.
+cannot read `site/src`. Complete compiler-owned semantic HTML now exists before
+JavaScript, static mode exposes all tab content, and the runtime validates
+source/instance ownership before attaching behavior. The restricted build
+worker and TypeScript compiler remain covered by the same boundary and
+adversarial mutation test. The machine-readable parity inventory reports 18
+exact, 9 substantial, and 3 gap items. Replacement remains blocked on stable
+visual thresholds, the oracle motion/lifecycle details, and a safely bounded
+typed GPU presentation attachment.
 
 Myelin must author or generate all meaningful:
 

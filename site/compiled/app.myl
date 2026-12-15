@@ -146,7 +146,7 @@ app "Myelin — Executable product intent"
         group dogfoodCopy
           text dogfoodIndex "07 / COMPILED CANDIDATE" role "section-index"
           heading dogfoodTitle "This route is compiled by Myelin." level 2 reveal true
-          text dogfoodText "The handcrafted site remains the oracle at /myelin/. This candidate is generated from site/compiled Myelin source without reading or copying the production HTML, CSS, or ordinary JavaScript. Parity is substantial but incomplete." reveal true
+          text dogfoodText "The handcrafted site remains the oracle at /myelin/. This candidate is generated from site/compiled Myelin source without reading or copying the production HTML, CSS, or ordinary JavaScript. Its complete semantic document is present before JavaScript; parity is still incomplete." reveal true
           use ActionLinks dogfoodActions
             input primaryLabel = "View handcrafted oracle ↗"
             input primaryHref = "../"
@@ -155,7 +155,7 @@ app "Myelin — Executable product intent"
         group compiledCode role "code-window" reveal true
           group compiledChrome "site/compiled/app.myl · Myelin 0.6" role "code-chrome"
           codeblock compiledSource "section review labelledBy \"reviewTitle\"\n  tabs reviewTabs label \"Review representation\"\n    tab semanticTab \"Semantic diff\" controls \"semanticPanel\"\n      selected = reviewMode == \"semantic\"\n      action \"showSemantic\"\n  panel semanticPanel hidden = reviewMode != \"semantic\""
-          group compiledCaption "Generated semantic HTML · deterministic CSS · compiler-owned runtime" role "code-caption"
+          group compiledCaption "Build-time semantic HTML · deterministic CSS · validated compiler-owned hydration" role "code-caption"
 
       section tryLocal labelledBy "tryTitle" role "centered-callout"
         image tryLogo src "../assets/myelin-icon.svg" alt "Myelin" width 72 height 72
@@ -174,7 +174,7 @@ app "Myelin — Executable product intent"
         text statusIndex "09 / TODAY" role "section-index"
         group statusCopy
           heading statusTitle "More people should govern software." level 2 reveal true
-          text statusText "Myelin is experimental. This compiled candidate proves meaningful semantic document, presentation, responsive, tab, clipboard, and reveal behavior, but it does not yet match every visual and lifecycle detail of the oracle." role "lead" reveal true
+          text statusText "Myelin is experimental. This compiled candidate proves complete no-JavaScript semantic content plus validated runtime attachment, presentation, responsive, tab, clipboard, and reveal behavior, but it does not yet match every visual and lifecycle detail of the oracle." role "lead" reveal true
         nav statusLinks label "Project resources" role "link-list" reveal true
           link roadmapLink "Roadmap — what exists and what comes next ↗" href "https://github.com/BranonConor/myelin/blob/main/docs/roadmap.md"
           link policyLink "Policy example — run a real rule change ↗" href "https://github.com/BranonConor/myelin/tree/main/examples/policy-settings"

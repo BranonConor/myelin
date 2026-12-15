@@ -265,7 +265,7 @@ function stableIdentity(value: unknown): string {
 
 function compareGenerated(expected: ProjectSourceMap, generated: ProjectSourceMap, span: SourceSpan): Diagnostic[] {
   const generatedCore: ProjectSourceMap = {
-    version: generated.version,
+    version: expected.version,
     languageVersion: generated.languageVersion,
     project: generated.project,
     ...(generated.resolution ? { resolution: generated.resolution } : {}),
@@ -282,7 +282,9 @@ function compareGenerated(expected: ProjectSourceMap, generated: ProjectSourceMa
 function isProjectSourceMap(value: unknown): value is ProjectSourceMap {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<ProjectSourceMap>;
-  return candidate.languageVersion === "0.6" && candidate.version === 6 && Array.isArray(candidate.modules);
+  return candidate.languageVersion === "0.6"
+    && (candidate.version === 6 || candidate.version === 7)
+    && Array.isArray(candidate.modules);
 }
 
 function portable(file: string): string {

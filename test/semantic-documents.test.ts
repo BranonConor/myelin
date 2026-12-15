@@ -3,6 +3,12 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
+import {
+  Window,
+  type CustomEvent as HappyCustomEvent,
+  type HTMLElement as HappyHTMLElement,
+} from "happy-dom";
 import { buildDocument } from "../src/build.js";
 import { formatMyelin } from "../src/formatter.js";
 import { parseMyelin } from "../src/parser.js";
@@ -23,10 +29,15 @@ const source = `app "Editorial"
           codeblock sourceCode "app \\"Example\\""
         panel generatedPanel hidden = mode != "generated"
           text generatedText "Generated output"
+        text prototypeValue content = __proto__
+        form contact form "contact" action "showGenerated"
+          input email label "Email" field "email" type "email"
+          button submitContact "Submit" submit true
     footer footer role "site-footer"
   state
     mode: string = "semantic"
     copied: boolean = false
+    __proto__: string = "safe"
   behavior
     action showSemantic
       set mode = "semantic"
@@ -84,18 +95,153 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
       resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
     };
     await buildDocument(project.entry, undefined, config, root, true, project);
-    const [css, script, sourceMap] = await Promise.all([
+    const [html, css, script, manifest, sourceMap] = await Promise.all([
+      readFile(path.join(root, "dist/index.html"), "utf8"),
       readFile(path.join(root, "dist/styles.css"), "utf8"),
       readFile(path.join(root, "dist/app.js"), "utf8"),
+      readFile(path.join(root, "dist/myelin.manifest.json"), "utf8").then(JSON.parse),
       readFile(path.join(root, "dist/myelin.sources.json"), "utf8").then(JSON.parse),
     ]);
+    assert.match(html, /data-myelin-prerender="myelin-prerender\/1"/);
+    assert.match(html, /<header [^>]*data-myelin-source=/);
+    assert.match(html, /<main [^>]*data-myelin-source=/);
+    assert.match(html, /<footer [^>]*data-myelin-source=/);
+    assert.match(html, /<pre [^>]*><code>app &quot;Example&quot;<\/code><\/pre>/);
+    assert.match(html, /id="semanticPanel"[^>]*aria-labelledby="semantic"/);
+    assert.match(html, /id="generatedPanel"[^>]*aria-labelledby="generated"[^>]*data-myelin-hidden="true"/);
+    assert.doesNotMatch(html, /id="generatedPanel"[^>]* hidden/);
+    assert.match(html, /id="contact"[^>]*data-myelin-static-form[^>]*aria-disabled="true"/);
+    assert.match(html, /id="email"[^>]*disabled/);
+    assert.match(html, /type="button"[^>]*id="submitContact"[^>]*disabled/);
+    assert.match(html, /id="prototypeValue"[^>]*>safe<\/p>/);
     assert.match(css, /\[data-role="hero"\]/);
     assert.match(script, /myelin:clipboard-failure/);
+    assert.match(script, /myelin:hydration-mismatch/);
+    assert.match(script, /const initialAppState = JSON\.parse/);
+    assert.doesNotMatch(script, /const initialAppState = \{/);
     assert.match(script, /ArrowLeft/);
     assert.match(script, /aria-labelledby/);
+    assert.equal(manifest.semantics.prerender.profile, "myelin-prerender/1");
+    assert.equal(manifest.semantics.prerender.mismatch, "fail-closed-visible-event-no-rebuild");
+    assert.deepEqual(manifest.outputSchema, { vanilla: 2, prerender: "myelin-prerender/1", sourceMap: 7 });
+    assert.equal(sourceMap.version, 7);
+    assert.equal(sourceMap.domOwnership.sourceAttribute, "data-myelin-source");
     const kinds = sourceMap.modules[0].structure.map(({ identity }: { identity: string }) => identity);
     assert.deepEqual(kinds, ["masthead", "main", "footer"]);
+
+    const hydrated = executeGenerated(html, script);
+    const masthead = hydrated.window.document.querySelector("#masthead");
+    assert.equal(hydrated.root.dataset.myelinHydration, "validated");
+    assert.equal(hydrated.context.myelin.getRenderCount(), 1);
+    assert.equal(hydrated.window.document.querySelector("#masthead"), masthead);
+    assert.equal((hydrated.window.document.querySelector("#generatedPanel") as HappyHTMLElement | null)?.hidden, true);
+    assert.equal((hydrated.window.document.querySelector("#email") as HappyHTMLElement | null)?.hasAttribute("disabled"), false);
+    assert.equal(hydrated.window.document.querySelector("#submitContact")?.getAttribute("type"), "submit");
+    assert.equal(hydrated.window.document.querySelector("#contact")?.hasAttribute("data-myelin-static-form"), false);
+    assert.equal(hydrated.context.myelin.getTrace()[0]?.type, "hydrate");
+    hydrated.context.myelin.destroy();
+    hydrated.window.close();
+
+    const tamperedWindow = new Window({ url: "https://myelin.test/" });
+    tamperedWindow.document.write(html);
+    tamperedWindow.document.querySelector("#generatedText")!.textContent = "tampered";
+    const failures: unknown[] = [];
+    tamperedWindow.document.querySelector("[data-myelin-root]")!.addEventListener("myelin:hydration-mismatch", (event) => {
+      failures.push({ ...(event as HappyCustomEvent).detail });
+    });
+    const tampered = executeGenerated(undefined, script, tamperedWindow);
+    assert.equal(tampered.root.dataset.myelinHydration, "mismatch");
+    assert.equal(tampered.context.myelin.getRenderCount(), 0);
+    assert.equal(tampered.window.document.querySelector("#generatedText")?.textContent, "tampered");
+    const submit = new tampered.window.Event("submit", { bubbles: true, cancelable: true });
+    tampered.window.document.querySelector("#contact")!.dispatchEvent(submit);
+    assert.equal(submit.defaultPrevented, true);
+    assert.deepEqual(failures, [{
+      code: "MYLR6001",
+      reason: "dom",
+      profile: "myelin-prerender/1",
+      digest: tampered.root.dataset.myelinPrerenderDigest,
+    }]);
+    assert.throws(() => tampered.context.myelin.invoke("showGenerated"), /MYLR6001/);
+    tampered.context.myelin.destroy();
+    tampered.window.close();
+
+    const missingProfileWindow = new Window({ url: "https://myelin.test/" });
+    missingProfileWindow.document.write(html);
+    missingProfileWindow.document.querySelector("[data-myelin-root]")!.removeAttribute("data-myelin-prerender");
+    const profileFailures: Array<Record<string, unknown>> = [];
+    missingProfileWindow.document.querySelector("[data-myelin-root]")!.addEventListener("myelin:hydration-mismatch", (event) => {
+      profileFailures.push({ ...(event as HappyCustomEvent).detail });
+    });
+    const missingProfile = executeGenerated(undefined, script, missingProfileWindow);
+    assert.equal(missingProfile.root.dataset.myelinHydration, "mismatch");
+    assert.equal(profileFailures[0]?.reason, "profile");
+    missingProfile.context.myelin.destroy();
+    missingProfile.window.close();
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("escapes authored executable-looking content and rejects unsafe URLs and duplicate identities", () => {
+  const hostile = source.replace(
+    'codeblock sourceCode "app \\\\"Example\\\\\""',
+    'codeblock sourceCode "</script><script>globalThis.pwned = true</script>&\\\\"quoted\\\\""',
+  );
+  const parsed = parseMyelin(hostile, "app.myl", "0.6");
+  assert.deepEqual(parsed.diagnostics, []);
+
+  const unsafe = parseMyelin(source.replace('href "./docs"', 'href "javascript:alert(1)"'), "app.myl", "0.6").document!;
+  assert.ok(validateDocument(unsafe, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code }) =>
+    code === "MYL2020"));
+
+  const duplicate = parseMyelin(source.replace("footer footer", "footer masthead"), "app.myl", "0.6").document!;
+  assert.ok(validateDocument(duplicate, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code }) =>
+    code === "MYL2001"));
+
+  const clobber = parseMyelin(source.replace("header masthead", "header myelin-app"), "app.myl", "0.6").document!;
+  assert.ok(validateDocument(clobber, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code }) =>
+    code === "MYL2024"));
+});
+
+function executeGenerated(
+  html: string | undefined,
+  script: string,
+  existingWindow?: Window,
+): {
+  window: Window;
+  root: HappyHTMLElement;
+  context: vm.Context & {
+    myelin: {
+      invoke(name: string): void;
+      destroy(): void;
+      getRenderCount(): number;
+      getTrace(): Array<{ type: string }>;
+    };
+  };
+} {
+  const window = existingWindow ?? new Window({ url: "https://myelin.test/" });
+  if (html) window.document.write(html);
+  const root = window.document.querySelector("[data-myelin-root]") as HappyHTMLElement;
+  const context = vm.createContext({
+    document: window.document,
+    navigator: { clipboard: { writeText: async () => undefined } },
+    CustomEvent: window.CustomEvent,
+    IntersectionObserver: undefined,
+    innerHeight: 900,
+    history: window.history,
+    location: window.location,
+    addEventListener() {},
+    Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
+    setTimeout, clearTimeout,
+  }) as vm.Context & {
+    myelin: {
+      invoke(name: string): void;
+      destroy(): void;
+      getRenderCount(): number;
+      getTrace(): Array<{ type: string }>;
+    };
+  };
+  vm.runInContext(script, context);
+  return { window, root, context };
+}

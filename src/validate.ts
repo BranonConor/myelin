@@ -190,6 +190,9 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     const existing = elementIds.get(element.id);
     if (existing) diagnostics.push(errorDiagnostic("MYL2001", `Duplicate element id \`${element.id}\`.`, element.span));
     else elementIds.set(element.id, element);
+    if (element.id === "myelin-app") {
+      diagnostics.push(errorDiagnostic("MYL2024", "Element id `myelin-app` is reserved for the generated application root.", element.span));
+    }
     const action = element.properties.find((property) => property.name === "action");
     if (action && (typeof action.value !== "string" || !actions.has(action.value))) {
       diagnostics.push(errorDiagnostic("MYL2002", `Element \`${element.id}\` references unknown action \`${String(action.value)}\`.`, action.span));

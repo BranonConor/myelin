@@ -57,8 +57,8 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/parser.ts": "sha256:77f20a20a52a3e1e509fdee9df687bd2ca145710ffa6d0e51de5b2cce935cc86",
         "src/resolution/acceptance.ts": "sha256:6c300865a537ef85077bf7d84b0b83b8ae9d17d6e1781f5f473f9ab18a9f4daa",
         "src/resolved.ts": "sha256:920b7f6f6f61341af0ac9561f2dc7b151b0b3577c9ef4b87909addfd1451068b",
-        "src/source-map.ts": "sha256:b8992ff9e3e079edbb0fd8f3417bb9c6fb1561e907383b7a0fb92740e08299eb",
-        "src/trace-equivalence.ts": "sha256:0009f794a861a85aa1cd1b31ddd23c596e067da91f96e7b3bb08881278a039e4",
+        "src/source-map.ts": "sha256:03d1bd9856fc4f30a3737b3eb0eafa75fff8caefec86b8cc2eae02687a61c4c6",
+        "src/trace-equivalence.ts": "sha256:ed71537a32eeca7f4896d48bd21d32a24aec3686ef04638d33874226a98430e6",
         "src/types.ts": "sha256:08bb40ef7e9e944228d503ab3b473b6f2a589f0acc9519f148abedc89f08e9ff",
       },
     },
@@ -78,7 +78,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:6668c4681e37e3f638357d08c351228c25c414fdb27d9f61af8f24ef25a68b66",
         "src/review/web.ts": "sha256:6aa647c8c5560227e73de91e29c8b3c7363705d3758f2bb0c952d812e1b51ab0",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:0a44ab91f552eb2730d358f42f6d0f3b10a2ec3dc82cbadf9e5ee03c5ab16507",
+        "src/validate.ts": "sha256:e6b8a5adc1edb5e3d40cc4094676388a640fff70dcfaa6331c077d72f29f9550",
       },
     },
     materializer: {
@@ -99,14 +99,15 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/targets/vanilla-component-runtime.ts": "sha256:74285360c599088e29600bba9621a22bb60c43b49d2ff204532e6707993b784b",
+        "src/targets/vanilla-component-runtime.ts": "sha256:b60e6d5759e53248b743a6417ea6a72a963c64fda3349fa563a4f1a9c7e2405a",
       },
     },
     targetBackend: {
       id: "myelin-vanilla",
       artifacts: {
         "src/targets/types.ts": "sha256:a6d80dbb910f19012a40228327831bc6c2924a9a9f6d8549460a03c239e77e1b",
-        "src/targets/vanilla.ts": "sha256:1aa41952d4d81fcd49dd0c35df4afb34243263367fb886e9584683ff5e03582d",
+        "src/targets/vanilla-prerender.ts": "sha256:9b847c341a6e709a25364ae3852d768ebe7f90e1a564851020da656d1d5cde9b",
+        "src/targets/vanilla.ts": "sha256:6050b259fefd588743dfa8b95b216c34a7b6053f6463ad6469ff10e4af91998c",
       },
     },
   },

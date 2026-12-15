@@ -61,24 +61,23 @@
     {
       "id": "renderer-build",
       "items": [
-        { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete page", "status": "substantial" },
+        { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete build-time semantic page with all tab panels and selectable code visible without JavaScript", "status": "exact" },
         { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "deferred pending typed hostile-host attachment", "status": "gap" },
         { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
-        { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "runtime-generated semantic content; build-time prerender is not implemented", "status": "gap" },
+        { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "complete compiler-owned semantic prerender with source/instance ownership and fail-closed hydration validation", "status": "exact" },
         { "id": "pages-subpath", "oracle": "/myelin/", "candidate": "/myelin/myelin-compiled/", "status": "exact" }
       ]
     }
   ],
   "summary": {
-    "exact": 16,
-    "substantial": 10,
-    "gap": 4,
+    "exact": 18,
+    "substantial": 9,
+    "gap": 3,
     "total": 30,
     "replacementReady": false
   },
   "orderedGaps": [
-    "Generate the semantic component tree into initial HTML so meaningful content survives unavailable JavaScript.",
     "Match the oracle motion override, visibility/offscreen scheduling, and pagehide lifecycle without generic host authority.",
     "Define and independently review a typed presentation attachment before binding WebGPU/WebGL.",
     "Add stable browser screenshot thresholds across the full viewport matrix after the preceding visual and lifecycle gaps are implemented."

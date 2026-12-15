@@ -82,6 +82,7 @@ function runRuntime(script: string): RuntimeHarness {
   const root = window.document.createElement("div");
   root.id = "myelin-app";
   root.dataset.myelinRoot = "";
+  root.dataset.myelinUnprerendered = "";
   root.tabIndex = -1;
   window.document.body.append(root);
   const failures: Array<Record<string, unknown>> = [];
@@ -142,7 +143,7 @@ test("builds byte-identical async artifacts with runtime and capability metadata
     assert.equal(manifest.capabilityManifest.capabilities[0].adapter.id, "test.service");
     assert.match(script, /function networkAdapter/u);
     assert.match(script, /function storageAdapter/u);
-    assert.match(script, /"phaseEntityIds":\{"start":.*"next":/u);
+    assert.match(script, /\\"phaseEntityIds\\":\{\\"start\\":.*\\"next\\":/u);
     assert.doesNotMatch(script, /\bindexedDB\b/u);
     const sourceMap = JSON.parse(await readFile(path.join(first.root, "dist/myelin.sources.json"), "utf8"));
     const app = sourceMap.modules.find((module: { path: string }) => module.path === "app.myl");

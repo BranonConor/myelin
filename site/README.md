@@ -32,6 +32,10 @@ generate the production site. A substantial first candidate generated from
 [ARCHITECTURE.md](ARCHITECTURE.md) and the machine-readable
 [parity inventory](parity/inventory.json) for the enforced source boundary,
 achieved coverage, remaining gaps, lifecycle budget, and replacement criteria.
+The candidate's complete semantic content is emitted at build time, remains
+readable with JavaScript disabled, and is retained only when the generated
+runtime validates its compiler-owned source/instance identities. It is not yet
+replacement-ready.
 
 ## Visual regression references
 

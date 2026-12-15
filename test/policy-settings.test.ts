@@ -28,6 +28,7 @@ test("policy review reports the actual guard and control change and previews bot
     const window = new Window({ url: "https://myelin.test/" });
     const rootElement = window.document.createElement("div");
     rootElement.dataset.myelinRoot = "";
+    rootElement.dataset.myelinUnprerendered = "";
     window.document.body.append(rootElement);
     const context = vm.createContext({ document: window.document, CustomEvent: window.CustomEvent,
       Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,

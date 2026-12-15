@@ -14,7 +14,7 @@ import { createSourceGraphV2 } from "./resolution/identity.js";
 import { resolutionDigest } from "./resolution/canonical.js";
 
 export interface ProjectSourceMap {
-  version: 3 | 4 | 5 | 6;
+  version: 3 | 4 | 5 | 6 | 7;
   languageVersion: "0.3" | "0.4" | "0.5" | "0.6";
   project: ProjectSourceIdentity;
   resolution?: { artifactVersion: 2; sourceGraphProfile: "myelin-source-graph/2"; sourceGraphDigest: string };
