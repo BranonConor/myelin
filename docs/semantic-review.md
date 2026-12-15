@@ -93,6 +93,10 @@ When a lock hash does not match the parsed source, it is labeled stale.
   invariants/guards, browser capability support, and effective authority.
 - Selecting a semantic structure change uses generated source-map spans to
   highlight the corresponding `.myl` lines and preview element.
+- Language version 0.6 source-map schema 7 records the prerender ownership
+  profile and exact DOM source/instance attributes. Preview startup validates
+  those identities and initial state before behavior attaches; divergence is
+  shown as a hydration failure rather than silently rebuilding a different DOM.
 
 For language version 0.6, review compares product information/status,
 integrations and exact authority, operations/outcomes/concurrency/retry/timeout,

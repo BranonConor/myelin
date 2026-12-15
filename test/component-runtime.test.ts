@@ -61,6 +61,30 @@ test("builds deterministic graph-aware static component artifacts", async () => 
   }
 });
 
+test("prerenders imported components, conditional state, and keyed lists in 0.6 output", async () => {
+  const sourceRoot = path.resolve("test/fixtures/keyed-runtime");
+  const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-keyed-prerender-"));
+  try {
+    const project = await loadProject("app.myl", sourceRoot, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    assert.deepEqual(validateProject(project).diagnostics, []);
+    await buildDocument(project.entry, undefined, { ...config, languageVersion: "0.6" }, outputRoot, true, project);
+    const [html, manifest] = await Promise.all([
+      readFile(path.join(outputRoot, "dist/index.html"), "utf8"),
+      readFile(path.join(outputRoot, "dist/myelin.manifest.json"), "utf8").then(JSON.parse),
+    ]);
+    assert.match(html, />Alpha</);
+    assert.match(html, />Beta</);
+    assert.match(html, />one</);
+    assert.match(html, /<ul [^>]*><li data-myelin-list-item data-myelin-list-identity="k-/);
+    assert.equal((html.match(/data-myelin-list-item/g) ?? []).length, 5);
+    assert.doesNotMatch(html, /string:&quot;[ab]&quot;/);
+    assert.equal(manifest.semantics.prerender.profile, "myelin-prerender/1");
+  } finally {
+    await rm(outputRoot, { recursive: true, force: true });
+  }
+});
+
 test("isolates local state, projects caller-owned slots, delivers events after child commits, and recreates conditional instances", async () => {
   const project = await loadProject("app.myl", fixtureRoot, "0.3");
   const outputRoot = await mkdtemp(path.join(os.tmpdir(), "myelin-components-runtime-"));
@@ -215,6 +239,7 @@ test("preserves keyed component, DOM, focus, form, local-state, and nested-list 
     const root = window.document.createElement("div");
     root.id = "myelin-app";
     root.dataset.myelinRoot = "";
+    root.dataset.myelinUnprerendered = "";
     root.tabIndex = -1;
     window.document.body.append(root);
     const failures: Array<Record<string, unknown>> = [];

@@ -11,11 +11,13 @@ import type {
   RuntimeValue,
   StructuralNode,
 } from "../types.js";
+import type { VanillaPrerender } from "./vanilla-prerender.js";
 
 export function renderComponentRuntime(
   program: ResolvedMyelin,
   initialState: Record<string, RuntimeValue>,
   capabilityManifest?: CapabilityManifest,
+  prerender?: VanillaPrerender,
 ): string {
   const documents = program.project
     ? [...program.project.documents.entries()]
@@ -61,9 +63,19 @@ export function renderComponentRuntime(
       invariants: stripSpans(program.document.invariants.filter((invariant) => invariant.class !== "static")),
     },
   };
+  const prerenderContract = prerender
+    ? {
+        profile: prerender.profile,
+        digest: prerender.digest,
+        interactiveHtml: prerender.interactiveHtml,
+        staticHtml: prerender.staticHtml,
+        state: prerender.state,
+      }
+    : null;
 
   return `  const program = ${JSON.stringify(runtimeProgram)};
   const capabilityManifest = ${JSON.stringify(capabilityManifest ?? null)};
+  const prerenderContract = ${JSON.stringify(prerenderContract)};
   const initialAppState = ${JSON.stringify(initialState, null, 2)};
   const root = document.querySelector?.("[data-myelin-root]") ?? document.documentElement;
   const externalQueue = [];
@@ -84,6 +96,7 @@ export function renderComponentRuntime(
   let scheduleSequence = 0;
   let traceSequence = 0;
   let logicalTurn = 0;
+  let startupReady = false;
   const trace = [];
 
 class EvaluationFailure extends Error {
@@ -94,6 +107,9 @@ class InvariantFailure extends Error {
 }
 class CapabilityFailure extends Error {
   constructor(code, reason, metadata = {}) { super(code); this.code = code; this.reason = reason; this.metadata = metadata; }
+}
+class HydrationFailure extends Error {
+  constructor(reason) { super("MYLR6001"); this.code = "MYLR6001"; this.reason = reason; }
 }
 const clone = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const recordTrace = (entry) => trace.push({ order: ++traceSequence, turn: logicalTurn, ...entry });
@@ -252,7 +268,7 @@ function keyedIdentity(loopIdentity, canonical) {
   return "k-" + hashOpaque(loopIdentity + "\\u0000" + canonical);
 }
 function initializeInstance(runtime, identity, key, component, inputs, parentOwner, handlers, capabilities, sourceId) {
-  const state = {};
+  const state = Object.create(null);
   const temporary = {
     key,
     inputs: clone(inputs),
@@ -300,8 +316,9 @@ function renderElement(node, scope, runtime, context) {
   if (properties.reveal === true) attributes.push("data-reveal");
   if (properties.live) attributes.push('aria-live="' + escapeHtml(properties.live) + '"');
   if (properties.labelledBy) attributes.push('aria-labelledby="' + escapeHtml(domReference(properties.labelledBy)) + '"');
-  if (properties.hidden === true) attributes.push("hidden");
-  const children = renderNodes(node.children, scope, runtime, context);
+  if (node.kind === "panel" && context.panelLabels.has(domId)) attributes.push('aria-labelledby="' + escapeHtml(context.panelLabels.get(domId)) + '"');
+  if (properties.hidden === true) attributes.push('data-myelin-hidden="true"', "hidden");
+  const children = node.kind === "list" ? "" : renderNodes(node.children, scope, runtime, context);
   const content = escapeHtml(properties.content ?? node.content ?? "");
   if (node.kind === "screen") return '<main ' + attributes.join(" ") + '>' + children + '</main>';
   if (node.kind === "header") return '<header ' + attributes.join(" ") + '>' + content + children + '</header>';
@@ -340,7 +357,7 @@ function renderElement(node, scope, runtime, context) {
   if (node.kind === "tabs") return '<div role="tablist" ' + attributes.join(" ") + '>' + children + '</div>';
   if (node.kind === "tab") return '<button type="button" role="tab" aria-selected="' + String(properties.selected === true) + '" aria-controls="' + escapeHtml(domReference(properties.controls)) + '" tabindex="' + (properties.selected === true ? "0" : "-1") + '" ' + attributes.join(" ") + '>' + content + '</button>';
   if (node.kind === "panel") return '<div role="tabpanel" ' + attributes.join(" ") + '>' + content + children + '</div>';
-  return '<ul ' + attributes.join(" ") + '>' + children + '</ul>';
+  return '<ul ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ul>';
 }
 function renderUse(node, callerScope, runtime, context) {
   const resolved = resolveComponent(callerScope.module, node.component);
@@ -377,7 +394,7 @@ function renderUse(node, callerScope, runtime, context) {
   ]));
   return renderNodes(resolved.component.structure, scope, runtime, { ...context, slots });
 }
-function renderFor(node, scope, runtime, context) {
+function renderFor(node, scope, runtime, context, listItems = false) {
   const source = evaluate(node.source, environmentFor(scope, runtime));
   if (!Array.isArray(source)) throw new EvaluationFailure("MYLR4003");
   const loopIdentity = "l-" + node.sourceId + "-" + hashOpaque(scope.identityParent);
@@ -396,7 +413,10 @@ function renderFor(node, scope, runtime, context) {
     next.push(canonical);
     const identity = keyedIdentity(loopIdentity, canonical);
     itemScope.identityParent = identity;
-    html += renderNodes(node.children, itemScope, runtime, context);
+    const rendered = renderNodes(node.children, itemScope, runtime, context);
+    html += listItems
+      ? '<li data-myelin-list-item data-myelin-list-identity="' + identity + '">' + rendered + '</li>'
+      : rendered;
   }
   for (let index = 0; index < next.length; index += 1) {
     const canonical = next[index];
@@ -420,7 +440,26 @@ function renderFor(node, scope, runtime, context) {
   context.seenLoops.add(loopIdentity);
   return html;
 }
+function renderListItems(nodes, scope, runtime, context) {
+  let html = "";
+  for (const node of nodes) {
+    if (node.nodeKind === "condition") {
+      const visible = Boolean(evaluate(node.expression, environmentFor(scope, runtime)));
+      if (visible === (node.mode === "when")) html += renderListItems(node.children, scope, runtime, context);
+    } else if (node.nodeKind === "for") {
+      html += renderFor(node, scope, runtime, context, true);
+    } else {
+      const rendered = renderNodes([node], scope, runtime, context);
+      if (rendered) {
+        const identity = "s-" + node.sourceId + "-" + hashOpaque(scope.identityParent);
+        html += '<li data-myelin-list-item data-myelin-list-identity="' + identity + '">' + rendered + '</li>';
+      }
+    }
+  }
+  return html;
+}
 function renderNodes(nodes, scope, runtime, context) {
+  registerTabLabels(nodes, scope, runtime, context.panelLabels);
   let html = "";
   for (const node of nodes) {
     if (node.nodeKind === "condition") {
@@ -442,6 +481,28 @@ function renderNodes(nodes, scope, runtime, context) {
     throw new EvaluationFailure("MYLR4003");
   }
   return html;
+}
+function registerTabLabels(nodes, scope, runtime, labels) {
+  for (const node of nodes) {
+    if (node.nodeKind === "element") {
+      if (node.kind === "tab") {
+        const environment = environmentFor(scope, runtime);
+        const properties = Object.fromEntries(node.properties.map((property) => [
+          property.name,
+          property.expression ? evaluate(property.expression, environment) : property.value,
+        ]));
+        if (properties.controls) {
+          const panel = scope.identityParent === "$app" ? String(properties.controls) : scope.identityParent + "-" + String(properties.controls);
+          const tab = scope.identityParent === "$app" ? node.id : scope.identityParent + "-" + node.id;
+          labels.set(panel, tab);
+        }
+      }
+      registerTabLabels(node.children, scope, runtime, labels);
+    } else if (node.nodeKind === "condition") {
+      const visible = Boolean(evaluate(node.expression, environmentFor(scope, runtime)));
+      if (visible === (node.mode === "when")) registerTabLabels(node.children, scope, runtime, labels);
+    }
+  }
 }
 function allScopes(runtime) {
   const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
@@ -469,6 +530,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     removedOwners: [],
     beforeRuntime,
     slots: undefined,
+    panelLabels: new Map(),
   };
   const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
   const appScope = createScope("$app", program.entryModule, program.app, "$app", appCapabilities);
@@ -515,10 +577,16 @@ function reconcileChildren(currentParent, desiredParent) {
   const desiredChildren = [...desiredParent.childNodes];
   for (let index = 0; index < desiredChildren.length; index += 1) {
     const desired = desiredChildren[index];
-    const desiredId = desired.nodeType === 1 ? desired.id : "";
+    const desiredId = desired.nodeType === 1
+      ? desired.id || desired.getAttribute("data-myelin-list-identity") || ""
+      : "";
     let current = currentParent.childNodes[index];
-    if (desiredId && current?.id !== desiredId) {
-      const retained = [...currentParent.children].find((candidate) => candidate.id === desiredId);
+    const currentId = current?.nodeType === 1
+      ? current.id || current.getAttribute("data-myelin-list-identity") || ""
+      : "";
+    if (desiredId && currentId !== desiredId) {
+      const retained = [...currentParent.children].find((candidate) =>
+        (candidate.id || candidate.getAttribute("data-myelin-list-identity")) === desiredId);
       if (retained) {
         currentParent.insertBefore(retained, current ?? null);
         current = retained;
@@ -585,6 +653,53 @@ function applyRender(html) {
       }
     }
   }
+}
+function validatePrerender() {
+  if (!prerenderContract) return false;
+  const profile = root.getAttribute?.("data-myelin-prerender");
+  if (profile !== prerenderContract.profile && root.hasAttribute?.("data-myelin-unprerendered")) return false;
+  const reason = profile !== prerenderContract.profile
+    ? "profile"
+    : root.getAttribute("data-myelin-prerender-digest") !== prerenderContract.digest
+    ? "digest"
+    : !prerenderDomMatches()
+      ? "dom"
+      : !equal(JSON.parse(JSON.stringify(initialAppState)), prerenderContract.state)
+        ? "state"
+        : undefined;
+  if (!reason) {
+    root.dataset.myelinHydration = "validated";
+    recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
+    return true;
+  }
+  root.dataset.myelinHydration = "mismatch";
+  dispatch("myelin:hydration-mismatch", {
+    code: "MYLR6001",
+    reason,
+    profile: prerenderContract.profile,
+    digest: prerenderContract.digest,
+  });
+  throw new HydrationFailure(reason);
+}
+function prerenderDomMatches() {
+  if (typeof document.createElement !== "function" || !root.childNodes) return root.innerHTML === prerenderContract.staticHtml;
+  const template = document.createElement("template");
+  template.innerHTML = prerenderContract.staticHtml;
+  return sameDomChildren(root, template.content);
+}
+function sameDomChildren(current, expected) {
+  const currentChildren = [...current.childNodes];
+  const expectedChildren = [...expected.childNodes];
+  return currentChildren.length === expectedChildren.length
+    && currentChildren.every((node, index) => sameDomNode(node, expectedChildren[index]));
+}
+function sameDomNode(current, expected) {
+  if (!expected || current.nodeType !== expected.nodeType) return false;
+  if (current.nodeType === 3) return current.nodeValue === expected.nodeValue;
+  if (current.nodeType !== 1 || current.tagName !== expected.tagName) return false;
+  const currentAttributes = [...current.attributes].map((attribute) => [attribute.name, attribute.value]).sort();
+  const expectedAttributes = [...expected.attributes].map((attribute) => [attribute.name, attribute.value]).sort();
+  return equal(currentAttributes, expectedAttributes) && sameDomChildren(current, expected);
 }
 let revealObserver;
 let revealFallback;
@@ -1324,6 +1439,7 @@ function pump() {
   }
 }
 function invoke(name, ownerId = "$app", payload, userInitiated = false) {
+  if (!startupReady) throw new HydrationFailure("startup");
   enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated });
   pump();
 }
@@ -2042,10 +2158,12 @@ function advanceMockScheduler(turns = 1) {
 }
 installBuiltInAdapters();
 document.addEventListener("click", (event) => {
+  if (!startupReady) return;
   const trigger = event.target.closest?.("[data-action]");
   if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined, event.isTrusted === true);
 });
 document.addEventListener("keydown", (event) => {
+  if (!startupReady) return;
   const tab = event.target?.closest?.('[role="tab"]');
   if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
@@ -2058,6 +2176,7 @@ document.addEventListener("keydown", (event) => {
   tabs[next]?.click();
 });
 document.addEventListener("submit", (event) => {
+  if (!startupReady) return;
   const form = event.target?.closest?.("[data-myelin-form][data-action]");
   if (!form) return;
   event.preventDefault?.();
@@ -2078,13 +2197,27 @@ globalThis.addEventListener?.("popstate", () => {
 try {
   const initial = clone(committed);
   const rendered = renderRuntime(initial, committed, "initialize");
+  const hydrated = validatePrerender();
+  if (hydrated && rendered.html !== prerenderContract.interactiveHtml) throw new HydrationFailure("compiler-runtime");
   committed = initial;
   applyRender(rendered.html);
+  startupReady = true;
   for (const operation of rendered.keyedOps) recordTrace(operation);
 } catch (error) {
   if (error instanceof InvariantFailure) dispatch("myelin:invariant-violation", { code: error.code, invariant: error.invariant, action: "initialize" });
   else if (error instanceof EvaluationFailure) dispatch("myelin:evaluation-failure", { code: error.code, action: "initialize" });
   else if (error instanceof CapabilityFailure) reportCapabilityFailure(error, "initialize", "initialize");
+  else if (error instanceof HydrationFailure) {
+    if (root.dataset.myelinHydration !== "mismatch") {
+      root.dataset.myelinHydration = "mismatch";
+      dispatch("myelin:hydration-mismatch", {
+        code: error.code,
+        reason: error.reason,
+        profile: prerenderContract?.profile,
+        digest: prerenderContract?.digest,
+      });
+    }
+  }
   else throw error;
 }
 globalThis.myelin = {

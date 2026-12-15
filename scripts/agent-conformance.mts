@@ -415,6 +415,7 @@ async function verifyRuntime(
   try {
     const rootElement = window.document.createElement("div");
     rootElement.dataset.myelinRoot = "";
+    rootElement.dataset.myelinUnprerendered = "";
     window.document.body.append(rootElement);
     const context = vm.createContext({
       document: window.document,

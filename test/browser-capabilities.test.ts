@@ -288,6 +288,7 @@ function runBrowser(
   const window = new Window({ url: "https://myelin.test/" });
   const root = window.document.createElement("div");
   root.dataset.myelinRoot = "";
+  root.dataset.myelinUnprerendered = "";
   root.tabIndex = -1;
   window.document.body.append(root);
   const operations: Array<Record<string, unknown>> = [];

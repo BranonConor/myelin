@@ -328,6 +328,7 @@ test("phase-specific product rules roll back only the failing continuation", asy
     const window = new Window({ url: "https://myelin.test/" });
     const rootElement = window.document.createElement("div");
     rootElement.dataset.myelinRoot = "";
+    rootElement.dataset.myelinUnprerendered = "";
     window.document.body.append(rootElement);
     const context = vm.createContext({
       document: window.document,
@@ -447,6 +448,7 @@ test("product latest, retry, timeout cancellation, and stale suppression use the
     const window = new Window({ url: "https://myelin.test/" });
     const rootElement = window.document.createElement("div");
     rootElement.dataset.myelinRoot = "";
+    rootElement.dataset.myelinUnprerendered = "";
     window.document.body.append(rootElement);
     const context = vm.createContext({
       document: window.document,

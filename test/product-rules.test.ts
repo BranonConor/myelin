@@ -104,6 +104,7 @@ test("product guards skip all work and invariant failures roll back atomically",
     const window = new Window({ url: "https://myelin.test/" });
     const rootElement = window.document.createElement("div");
     rootElement.dataset.myelinRoot = "";
+    rootElement.dataset.myelinUnprerendered = "";
     window.document.body.append(rootElement);
     const context = vm.createContext({
       document: window.document,

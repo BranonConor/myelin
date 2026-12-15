@@ -240,7 +240,12 @@ The 0.6 document kinds map to their corresponding semantic HTML elements;
 `tabs`, `tab`, and `panel` lower to the ARIA tab pattern with roving keyboard
 focus. `codeblock` lowers to escaped `pre > code`. Editorial roles lower only
 to `data-role` and compiler-owned CSS; they cannot inject selectors or
-declarations.
+declarations. In 0.6 vanilla output, the complete initial component tree is
+emitted into HTML under the versioned `myelin-prerender/1` contract. Static
+output exposes content that would otherwise be hidden by interactive tab state;
+successful runtime validation then applies the authored state. Every authored
+node has one deterministic source identity and runtime owner. A mismatch fails
+closed without replacing the existing document from a serialized model.
 
 ### 5.3 State
 
