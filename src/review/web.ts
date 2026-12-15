@@ -29,7 +29,7 @@ export const appHtml = `<!doctype html>
       <section id="change-list" class="change-list"></section>
       <section class="inspector">
         <div class="preview-toolbar">
-          <strong>Proposed preview</strong>
+          <strong>Deterministic before / after previews</strong>
           <select id="action-select" aria-label="Inspect an action"><option value="">Run an interaction…</option></select>
         </div>
         <div class="task-controls">
@@ -44,7 +44,10 @@ export const appHtml = `<!doctype html>
           </div>
           <p id="mock-status" role="status">No mock script installed.</p>
         </div>
-        <iframe id="preview" title="Sandboxed proposed Myelin preview" sandbox="allow-scripts" src="/preview/proposed/index.html"></iframe>
+        <div class="preview-grid">
+          <section><h3>Before</h3><p id="base-preview-status"></p><iframe id="base-preview" title="Sandboxed base Myelin preview" sandbox="allow-scripts"></iframe></section>
+          <section><h3>After</h3><p id="proposed-preview-status"></p><iframe id="preview" title="Sandboxed proposed Myelin preview" sandbox="allow-scripts"></iframe></section>
+        </div>
         <pre id="runtime-state" class="runtime-state">Runtime state: waiting for preview…</pre>
         <div id="source-focus" class="source-focus"><p>Select a semantic change to inspect its mapped source.</p></div>
       </section>
@@ -95,6 +98,7 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
 .panel h2, .panel h3 { margin-top: 0; font-family: Georgia, serif; }
 .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
 .summary-grid button { text-align: left; border: 1px solid var(--line); background: #faf8f2; padding: .65rem; border-radius: .55rem; cursor: pointer; }
+.summary-grid button { min-width: 0; overflow-wrap: anywhere; }
 .summary-grid strong { display: block; font-size: 1.35rem; }
 .change-list { display: grid; gap: .65rem; max-height: calc(100vh - 9rem); overflow: auto; padding-right: .25rem; }
 .category-heading { margin: .65rem 0 0; font: 600 1rem Georgia, serif; text-transform: capitalize; }
@@ -117,7 +121,10 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
 .task-controls textarea { width: 100%; resize: vertical; font: .72rem/1.45 ui-monospace, monospace; }
 .task-controls button { border: 1px solid var(--line); border-radius: .4rem; background: white; padding: .4rem .55rem; cursor: pointer; }
 .task-controls p { margin: 0; color: var(--muted); font-size: .72rem; }
-#preview { width: 100%; height: 45vh; border: 0; background: white; }
+.preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+.preview-grid section { min-width: 0; background: var(--surface); }
+.preview-grid h3, .preview-grid p { margin: .45rem .7rem; }
+.preview-grid iframe { width: 100%; height: 45vh; border: 0; background: white; }
 .runtime-state { margin: 0; padding: .65rem .8rem; background: #17211d; color: #dce9e3; font-size: .72rem; overflow: auto; }
 .source-focus { border-top: 1px solid var(--line); padding: .8rem; max-height: 28vh; overflow: auto; }
 .source-line { display: grid; grid-template-columns: 2.5rem 1fr; gap: .6rem; font: .75rem/1.55 ui-monospace, monospace; white-space: pre-wrap; }
@@ -140,8 +147,15 @@ aside, .change-list, .inspector, #relationships-view, #conformance-view, #source
   .inspector { grid-column: 1 / -1; position: static; }
 }
 @media (max-width: 720px) {
-  .topbar { align-items: start; flex-direction: column; }
-  #changes-view, .conformance-grid, .source-grid, .graph { grid-template-columns: 1fr; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .topbar { align-items: start; flex-direction: column; min-width: 0; overflow: hidden; }
+  .topbar > * { min-width: 0; max-width: 100%; }
+  .topbar h1 { width: 100%; max-width: calc(100vw - 4rem); font-size: clamp(1.1rem, 6vw, 1.5rem); overflow-wrap: anywhere; white-space: normal; }
+  .legend { display: grid; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; }
+  .legend span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  main { padding: .5rem; }
+  #changes-view, .conformance-grid, .source-grid, .graph, .preview-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: 1fr; }
   .change-list { max-height: none; }
 }
 `;
@@ -152,6 +166,10 @@ title.textContent = review.title;
 
 const labels = {
   modules: "Modules / imports",
+  "product-information": "Product information / status",
+  integrations: "Integrations / authority",
+  "product-operations": "Product operations / outcomes",
+  "product-rules": "Product rules / phase assertions",
   capabilities: "Capability contracts / requirements",
   "async-effects": "Await sites / policies / outcomes",
   components: "Component contracts",
@@ -170,9 +188,16 @@ const strictnessLabels = {
   soft: "soft intent",
   resolved: "resolution artifact"
 };
-
 const escapeHtml = (value) => String(value)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+for (const side of ["base", "proposed"]) {
+  const preview = review[side].preview;
+  document.querySelector("#" + side + "-preview-status").innerHTML =
+    '<span class="status ' + (preview.status === "ready" ? "pass" : "fail") + '">' + escapeHtml(preview.status) + '</span> ' + escapeHtml(preview.reason);
+  if (preview.status === "ready") {
+    document.querySelector(side === "base" ? "#base-preview" : "#preview").src = "/preview/" + side + "/index.html";
+  }
+}
 
 document.querySelector("#summary").innerHTML = \`
   <div class="panel">
@@ -255,6 +280,10 @@ function selectChange(change) {
     <strong>\${escapeHtml(mapping.file)} · lines \${mapping.startLine}–\${mapping.endLine}</strong>
     \${renderSource(side.source, mapping.startLine, mapping.endLine, true)}\`;
   document.querySelector("#preview").contentWindow.postMessage({
+    type: "myelin-highlight",
+    elementId: mapping.previewElementId
+  }, "*");
+  document.querySelector("#base-preview").contentWindow.postMessage({
     type: "myelin-highlight",
     elementId: mapping.previewElementId
   }, "*");

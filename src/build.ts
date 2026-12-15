@@ -12,6 +12,7 @@ import { VanillaBackend } from "./targets/vanilla.js";
 import type { MyelinDocument, MyelinProject, ResolutionLock } from "./types.js";
 import { validateDocument } from "./validate.js";
 import { refuseV2, validateResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
+import { validateTraceEquivalence } from "./trace-equivalence.js";
 
 export interface BuildOutput {
   targetId: string;
@@ -97,9 +98,26 @@ export async function buildDocument(
   const loweredDocument = loweredProject?.entry ?? document;
   const program = materializeResolvedDocument(loweredDocument, legacy, loweredProject);
   const outputs: BuildOutput[] = [];
+  const prepared = getTargetConfigs(config).map((target) => ({
+    target,
+    files: generateTarget(program, target, capabilityManifests.get(target.id)),
+  }));
 
-  for (const target of getTargetConfigs(config)) {
-    const files = generateTarget(program, target, capabilityManifests.get(target.id));
+  for (const { target, files } of prepared) {
+    if (project && loweredProject && document.languageVersion === "0.6") {
+      const sourceMapFile = files.find((file) => file.path === "myelin.sources.json");
+      let generated: unknown;
+      try {
+        generated = sourceMapFile ? JSON.parse(sourceMapFile.content) : undefined;
+      } catch {
+        generated = undefined;
+      }
+      const trace = validateTraceEquivalence(project, loweredProject, generated);
+      if (!trace.valid) throw new MyelinError("Myelin trace equivalence failed.", trace.diagnostics);
+    }
+  }
+
+  for (const { target, files } of prepared) {
     const outDir = path.resolve(root, target.outDir);
     await mkdir(outDir, { recursive: true });
     for (const file of files) {

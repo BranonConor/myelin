@@ -30,7 +30,7 @@ app "Myelin — The programming language for agent-built UIs"
 
       section security
         heading securityTitle "Name the access. Deny everything else." level 2
-        text capabilities "Current source requests nominal typed capabilities; RFC 0005 proposes product-facing verbs. Network, storage, navigation, analytics, sign-in, payments, and files remain blocked by default and granted one exact operation at a time."
+        text capabilities "Current 0.6 source supports bounded product-facing verbs with exact capability lowering. Network, storage, navigation, analytics, sign-in, payments, and files remain blocked by default and granted one exact operation at a time. Layer-6 review withholds stale or trace-mismatched previews."
 
       section dogfood
         heading dogfoodTitle "This website explains itself in Myelin." level 2

@@ -31,9 +31,14 @@ import {
 import { resolutionDigest } from "../resolution/canonical.js";
 import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 import { inspectResolution } from "../resolution/inspect.js";
+import { validateTraceEquivalence } from "../trace-equivalence.js";
 
 export type ReviewCategory =
   | "modules"
+  | "product-information"
+  | "integrations"
+  | "product-operations"
+  | "product-rules"
   | "capabilities"
   | "async-effects"
   | "components"
@@ -106,6 +111,10 @@ export interface ReviewSide {
     manifest: GeneratedManifest;
     sourceMap: GeneratedSourceMap;
   };
+  preview: {
+    status: "ready" | "unavailable" | "stale" | "invalid";
+    reason: string;
+  };
   previewFiles: Record<string, string>;
 }
 
@@ -120,9 +129,9 @@ export interface ConfigReview {
     contract: string;
     digest: string;
     adapter: string;
-    adapterSource?: string;
     operations: string[];
     permissions: Record<string, unknown>;
+    permissionDigest: string;
   }>;
   integrations: Array<{
     name: string;
@@ -132,6 +141,8 @@ export interface ConfigReview {
     authorityProfile: string;
     requestedPermissions: Record<string, unknown>;
     effectivePermissions: Record<string, unknown>;
+    requestedPermissionDigest: string;
+    effectivePermissionDigest: string;
     adapter: string;
     implementation: string;
     credentialSource: string;
@@ -270,6 +281,10 @@ interface GeneratedSourceMap {
 
 const categories: ReviewCategory[] = [
   "modules",
+  "product-information",
+  "integrations",
+  "product-operations",
+  "product-rules",
   "capabilities",
   "async-effects",
   "components",
@@ -422,6 +437,12 @@ function createSide(
       },
       diagnostics: [...(input.project?.diagnostics ?? []), ...validation.diagnostics, v2Unavailable("preview")],
       config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+      preview: {
+        status: proposalSourceCurrent ? "unavailable" : "stale",
+        reason: proposalSourceCurrent
+          ? "Resolution v2 preview materialization is unavailable and remains unapproved."
+          : "The resolution proposal is stale or unverified; preview is withheld.",
+      },
       previewFiles: {},
     };
   }
@@ -478,6 +499,10 @@ function createSide(
       lockReview: reviewLock(document, lock),
       diagnostics,
       config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+      preview: {
+        status: "invalid",
+        reason: "Strict checking or trusted binding validation failed; preview is withheld.",
+      },
       previewFiles: {},
     };
   }
@@ -490,6 +515,28 @@ function createSide(
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
+  if (languageVersion === "0.6") {
+    const trace = validateTraceEquivalence(project, lowered.project, sourceMap);
+    diagnostics.push(...trace.diagnostics);
+    if (!trace.valid) {
+      return {
+        label,
+        sourceFile: portableSourceName(input.sourceFile),
+        source: input.source,
+        document,
+        documents,
+        lock,
+        lockReview: reviewLock(document, lock),
+        diagnostics,
+        config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
+        preview: {
+          status: "invalid",
+          reason: "Source/lowering/generated trace equivalence failed; a potentially misleading preview was withheld.",
+        },
+        previewFiles: {},
+      };
+    }
+  }
 
   return {
     label,
@@ -502,6 +549,10 @@ function createSide(
     diagnostics,
     config: input.config ? reviewConfig(input.config, input.configFile ?? "myelin.config") : undefined,
     artifacts: { manifest, sourceMap },
+    preview: {
+      status: "ready",
+      reason: "Deterministic checked output is available; review does not imply approval.",
+    },
     previewFiles,
   };
 }
@@ -621,6 +672,76 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           span: declaration.span,
           document: module,
         }))));
+    case "product-information":
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => {
+        const owner = module === document ? "$entry" : modulePath;
+        return [
+        ...module.information.map((information) => ({
+          key: `${owner}:$app:${information.name}`,
+          title: `${information.kind === "status" ? "status" : information.category} ${information.name}`,
+          value: information,
+          span: information.span,
+          document: module,
+        })),
+        ...module.components.flatMap((component) => component.information.map((information) => ({
+          key: `${owner}:${component.name}:${information.name}`,
+          title: `${component.name} ${information.kind === "status" ? "status" : information.category} ${information.name}`,
+          value: information,
+          span: information.span,
+          document: module,
+        }))),
+      ];
+      }));
+    case "integrations":
+      return mapEntities([
+        ...projectDocuments.flatMap(([modulePath, module]) => module.integrations.map((integration) => ({
+          key: `${module === document ? "$entry" : modulePath}:${integration.name}`,
+          title: `integration ${integration.name}`,
+          value: {
+            effectClass: integration.effectClass,
+            authorityProfile: integration.authorityProfile,
+            operations: integration.operations,
+            trusted: side.config?.integrations.find((candidate) => candidate.name === integration.name),
+          },
+          span: integration.span,
+          document: module,
+        }))),
+        ...(side.config?.integrations ?? []).filter((integration) =>
+          !projectDocuments.some(([, module]) => module.integrations.some((candidate) => candidate.name === integration.name)))
+          .map((integration) => ({
+            key: `trusted:${integration.name}`,
+            title: `trusted integration binding ${integration.name}`,
+            value: integration,
+          })),
+      ]);
+    case "product-operations":
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...module.actions.flatMap((action) => reviewActionSteps(module === document ? "$entry" : modulePath, "$app", action)
+          .filter((entity) => entity.title !== undefined && String(entity.title).includes(" via "))),
+        ...module.components.flatMap((component) => component.actions.flatMap((action) =>
+          reviewActionSteps(module === document ? "$entry" : modulePath, component.name, action)
+            .filter((entity) => entity.title !== undefined && String(entity.title).includes(" via ")))),
+      ]));
+    case "product-rules":
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => {
+        const owner = module === document ? "$entry" : modulePath;
+        return [
+        ...module.rules.map((rule) => ({
+          key: `${owner}:$app:${rule.id}`,
+          title: productRuleTitle(rule),
+          value: productRuleReviewValue(rule),
+          span: rule.span,
+          document: module,
+        })),
+        ...module.components.flatMap((component) => component.rules.map((rule) => ({
+          key: `${owner}:${component.name}:${rule.id}`,
+          title: `${component.name}: ${productRuleTitle(rule)}`,
+          value: productRuleReviewValue(rule),
+          span: rule.span,
+          document: module,
+        }))),
+      ];
+      }));
     case "capabilities":
       return mapEntities([
         ...document.capabilities.map((capability) => ({
@@ -1006,12 +1127,10 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         alias,
         contract: `${binding.contract.module}#${binding.contract.name}`,
         digest: binding.contract.digest,
-        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
-        adapterSource: binding.source
-          ? `${binding.source.module}${binding.source.export ? `#${binding.source.export}` : ""}${binding.source.integrity ? ` (${binding.source.integrity})` : ""}`
-          : undefined,
+        adapter: `${binding.adapter.id}@${binding.adapter.version}`,
         operations: [...(grant?.operations ?? [])].sort(),
-        permissions: sortValue(grant?.permissions ?? {}) as Record<string, unknown>,
+        permissions: redactPermissionShape(grant?.permissions ?? {}),
+        permissionDigest: hashValue(sortValue(grant?.permissions ?? {})),
       };
     }),
     integrations: Object.keys(config.integrations?.bindings ?? {}).sort().map((name) => {
@@ -1023,11 +1142,13 @@ function reviewConfig(config: MyelinConfig, sourceFile: string): ConfigReview {
         digest: binding.contract.digest,
         effectClass: profile?.effectClass ?? "missing",
         authorityProfile: binding.authorityProfile,
-        requestedPermissions: sortValue(profile?.permissions ?? {}) as Record<string, unknown>,
-        effectivePermissions: sortValue(binding.grant.permissions) as Record<string, unknown>,
-        adapter: `${binding.adapter.id}@${binding.adapter.version} (${binding.adapter.integrity})`,
-        implementation: `${binding.implementation.module}${binding.implementation.export ? `#${binding.implementation.export}` : ""} (${binding.implementation.integrity})`,
-        credentialSource: binding.credentialSource.id,
+        requestedPermissions: redactPermissionShape(profile?.permissions ?? {}),
+        effectivePermissions: redactPermissionShape(binding.grant.permissions),
+        requestedPermissionDigest: hashValue(sortValue(profile?.permissions ?? {})),
+        effectivePermissionDigest: hashValue(sortValue(binding.grant.permissions)),
+        adapter: `${binding.adapter.id}@${binding.adapter.version}`,
+        implementation: "configured trusted implementation",
+        credentialSource: "configured credential reference",
         operations: [...binding.grant.operations].sort(),
       };
     }),
@@ -1118,8 +1239,12 @@ function authorityStrings(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(authorityStrings);
   if (typeof value !== "object" || value === null) return [stableJson(value)];
   return Object.entries(value as Record<string, unknown>)
-    .filter(([name]) => !["span", "digest"].includes(name))
+    .filter(([name]) => name !== "span")
     .flatMap(([name, child]) => authorityStrings(child).map((entry) => `${name}:${entry}`));
+}
+
+function redactPermissionShape(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(value).sort().map((name) => [name, "configured"]));
 }
 
 function mapEntities(entities: Entity[]): Map<string, Entity> {

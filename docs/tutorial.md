@@ -246,6 +246,19 @@ nominal contract, requested/effective authority, adapter and implementation
 identities, authority-profile name, timeout/retry policies, and complete
 product-to-task source mapping in the capability and source manifests.
 
+Review a 0.4 migration without changing source:
+
+```bash
+node dist/cli.js migrate path/to/app.myl --output migration-report.json
+```
+
+The report lists exact derived candidates, state declarations that require an
+explicit `information`/`temporary`/`remembered` decision, and capability/task
+constructs that cannot be converted without authored integration, authority,
+outcome, and phase choices. `--apply` fails when no semantics-preserving edit
+can avoid those inferences. Author the 0.6 candidate separately, then run
+`myelin review` against the preserved 0.4 source before replacing anything.
+
 ```bash
 npm run example:resolve
 npm run example:build

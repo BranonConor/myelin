@@ -26,6 +26,7 @@ import { validateDocument } from "./validate.js";
 import { ArtifactError, canonicalJson, resolutionDigest } from "./resolution/canonical.js";
 import { artifactDiagnostic, readResolutionArtifact, type ResolutionArtifact } from "./resolution/artifact.js";
 import { inspectResolution } from "./resolution/inspect.js";
+import { analyzeProductMigration } from "./migration.js";
 import {
   generateResolutionProposalV2,
   loadConfiguredResolutionResolver,
@@ -144,6 +145,9 @@ async function main(): Promise<void> {
     case "review":
       await reviewCommand(args, cwd);
       break;
+    case "migrate":
+      await migrationCommand(args, cwd);
+      break;
     default:
       throw new MyelinError(`Unknown command: ${args.command}`, [
         errorDiagnostic("MYL0001", `Unknown command \`${args.command}\`.`),
@@ -177,6 +181,47 @@ async function main(): Promise<void> {
     console.log(`Myelin semantic review: ${server.url}`);
     console.log(`Comparing ${baseSource} → ${proposedSource}`);
     console.log("Press Ctrl+C to stop.");
+  }
+
+  async function migrationCommand(args: Arguments, cwd: string): Promise<void> {
+    const file = requiredFile(args);
+    const project = await loadProject(file, cwd, "0.4");
+    const report = analyzeProductMigration(project);
+    if (args.flags.has("apply")) {
+      throw new MyelinError("Automatic product migration refused.", [
+        errorDiagnostic(
+          "MYL6061",
+          "No migration was applied: product intent, integration identity, authority profiles, outcome language, and phase targets require explicit author decisions.",
+          project.entry.span,
+          "Write the reviewed 0.6 source to a separate path, then use semantic review and trace-equivalence checks before replacing 0.4 source.",
+        ),
+      ]);
+    }
+    const output = flagString(args, "output");
+    if (output) {
+      const destination = path.resolve(cwd, output);
+      const sourceFiles = new Set(project.graph.modules.map((module) =>
+        path.resolve(cwd, module.path)));
+      if (sourceFiles.has(destination)) {
+        throw new MyelinError("Migration report would overwrite source.", [
+          errorDiagnostic(
+            "MYL6063",
+            "`--output` must name a separate report file and cannot replace any loaded Myelin source module.",
+            project.entry.span,
+          ),
+        ]);
+      }
+      await mkdir(path.dirname(destination), { recursive: true });
+      await writeFile(destination, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+      console.log(`Wrote migration analysis ${path.relative(cwd, destination)}`);
+      return;
+    }
+    if (!args.flags.has("json")) {
+      throw new MyelinError("Migration analysis output must be explicit.", [
+        errorDiagnostic("MYL6062", "Use `--output <report.json>` or `--json`; source is never mutated implicitly.", project.entry.span),
+      ]);
+    }
+    console.log(JSON.stringify(report, null, 2));
   }
 }
 
@@ -443,6 +488,7 @@ Usage:
   myelin build [file] [--config <file>] [--lock <file>] [--allow-unresolved]
   myelin review <base.myl> <proposed.myl> [--base-lock <file>] [--proposed-lock <file>]
     [--base-config <file>] [--proposed-config <file>] [--port <number>]
+  myelin migrate <0.4-entry.myl> (--output <report.json> | --json) [--apply]
   myelin resolution status <file> [--proposal <file>] [--json]
   myelin check <file> --artifact-version 2 [--proposal <file>] [--json]
 

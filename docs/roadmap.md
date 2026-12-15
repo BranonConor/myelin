@@ -181,15 +181,19 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
 
-**Status:** Implementation layers 1-5 are Current for explicit language version
+**Status:** Implementation layers 1-6 are Current for explicit language version
 0.6: information/status declarations and runtime lowering, trusted integration
 declarations and nominal 0.4 lowering, bounded product calls, exhaustive typed
 outcomes, latest/keyed ownership, retry, unified timeout cancellation,
 source-map/review/tooling correspondence, ordinary generated JavaScript,
 executable synchronous and named-phase product rules, exact action guards, and
 closed typed outcome bindings. Version 0.5 remains allocated to RFC 0004
-authored intent identities. Automated migration, broad before/after review UX,
-and migration trace equivalence remain deferred to layer 6.
+authored intent identities. Layer 6 adds project-aware product intelligence,
+product-specific before/after semantic comparison with dual deterministic
+preview states, fail-closed trace equivalence across source/lowering/generated
+artifacts, and an explicit analysis-first 0.4 migration report. The analyzer
+refuses ambiguous rewrites and never infers authority, integrations, phase
+targets, or product intent.
 
 The 0.4 capability and structured-concurrency machinery remains the semantic
 foundation. The next public language milestone should make that power read like

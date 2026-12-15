@@ -406,10 +406,13 @@ exactly one element of that ID with exactly one boolean `disabled` expression
 binding.
 
 Whole-task async postconditions, implicit eventual assertions, `whenever
-changed`, temporal logic, hidden observers, target hooks, inferred phase
-boundaries, automated migration, broad visual before/after review, and
-migration trace-equivalence tooling remain Proposed and MUST fail closed rather
-than being approximated.
+changed`, temporal logic, hidden observers, target hooks, and inferred phase
+boundaries remain Proposed and MUST fail closed rather than being approximated.
+Current layer-6 tooling compares product meaning before/after, withholds invalid
+or stale previews, validates exact source/lowering/generated trace
+correspondence, and analyzes 0.4 migration candidates. The analyzer does not
+automatically rewrite constructs whose product intent or authority mapping is
+ambiguous.
 
 ### 5.4 Behavior and action ordering
 

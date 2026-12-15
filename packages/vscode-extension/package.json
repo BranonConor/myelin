@@ -71,7 +71,7 @@
             "0.6"
           ],
           "default": "0.1",
-          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and the fail-closed resolution-v2 foundation. 0.6 adds RFC 0005 product information, integrations, bounded operations, executable rules, and deterministic lowering to the 0.4 semantic/runtime core."
+          "description": "Language version used for Myelin diagnostics. Match project configuration. 0.5 enables authored intent IDs and the fail-closed resolution-v2 foundation. 0.6 adds RFC 0005 product information, integrations, bounded operations, executable rules, deterministic 0.4 lowering, project-aware product intelligence, and trace-safe semantic review tooling."
         },
         "myelin.trace.server": {
           "type": "string",

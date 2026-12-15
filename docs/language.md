@@ -247,7 +247,7 @@ and CSP reports, safe all-class examples, and final packaging/conformance.
 
 ## Current 0.6 product vocabulary
 
-[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-5 are Current in explicit
+[RFC 0005](rfcs/0005-product-vocabulary.md) layers 1-6 are Current in explicit
 language version 0.6. Product information and closed statuses lower to existing
 state/derived semantics. Exact integration declarations lower through trusted
 authority profiles and pinned declaration digests to nominal 0.4 capability
@@ -271,8 +271,13 @@ one boolean `disabled` binding in the same scope. Whole-task async
 postconditions, temporal prose, inferred phases, and hidden observers are
 rejected.
 
-Automated migration, broad before/after review UX, and migration
-trace-equivalence tooling remain Proposed.
+Layer-6 tooling adds product-specific before/after comparison, separate
+deterministic base/proposed previews with unavailable/stale/fail-closed states,
+exact trace-equivalence checks across imported modules and generated source
+maps, and project-aware editor navigation/rename. `myelin migrate` is an
+explicit analysis-first workflow: it writes a reviewable report or JSON,
+preserves 0.4 source, and refuses `--apply` when a rewrite would infer product
+intent, integrations, authority profiles, outcomes, or phase targets.
 
 ## Precedence
 
