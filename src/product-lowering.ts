@@ -20,12 +20,12 @@ import type {
   TypeNode,
 } from "./types.js";
 
-interface IntegrationSymbol {
+export interface IntegrationSymbol {
   modulePath: string;
   declaration: IntegrationDeclaration;
 }
 
-interface ResolvedProductOperation {
+export interface ResolvedProductOperation {
   symbol: IntegrationSymbol;
   operation: IntegrationOperationDeclaration;
 }
@@ -817,7 +817,7 @@ function wireUses(
   }
 }
 
-function resolveProductOperation(
+export function resolveProductOperation(
   project: MyelinProject,
   modulePath: string,
   document: MyelinDocument,

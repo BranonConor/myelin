@@ -2,6 +2,7 @@
   "supportDirectory": [
     {
       "operation": "people",
+      "input": { "query": "billing" },
       "afterTurns": 1,
       "outcome": {
         "kind": "success",
@@ -13,6 +14,7 @@
     },
     {
       "operation": "detail",
+      "input": { "personId": "person-1" },
       "outcome": {
         "kind": "success",
         "value": { "summary": "Billing escalation and refunds specialist." }
@@ -20,10 +22,12 @@
     },
     {
       "operation": "people",
+      "input": { "query": "billing" },
       "outcome": { "kind": "failure", "failure": "offline" }
     },
     {
       "operation": "detail",
+      "input": { "personId": "person-1" },
       "outcome": { "kind": "cancelled", "reason": "adapter" }
     }
   ]

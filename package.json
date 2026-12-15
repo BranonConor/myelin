@@ -26,6 +26,10 @@
     "brand",
     "dist",
     "schemas",
+    "scripts/agent-conformance.mts",
+    "examples/agent-authoring-conformance",
+    "examples/product-dogfood",
+    "test/agent-conformance/ground-truth.json",
     "README.md",
     "docs"
   ],

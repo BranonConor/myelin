@@ -2,6 +2,7 @@
   "approvalService": [
     {
       "operation": "requests",
+      "input": {},
       "afterTurns": 1,
       "outcome": {
         "kind": "success",
@@ -12,12 +13,14 @@
     },
     {
       "operation": "decision",
+      "input": { "id": "req-201", "decision": "approve" },
       "outcome": { "kind": "failure", "failure": "conflict" }
     }
   ],
   "approvalPreferences": [
     {
       "operation": "density",
+      "input": "compact",
       "outcome": { "kind": "success", "value": {} }
     }
   ]

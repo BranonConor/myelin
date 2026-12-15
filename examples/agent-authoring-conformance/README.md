@@ -39,9 +39,15 @@ npm run conformance:agent -- \
   --output /absolute/path/to/results.json
 ```
 
-The adapter reads files only. It supplies test-owned deterministic trusted
-bindings after parsing and never gives candidate source build-time authority,
-provider installation, credentials, network access, or secrets. Keep model
-name, version, prompt provenance, sampling settings, and run time in a separate
-run record if publishing measurements; do not overwrite the checked-in fixture
-result with an unattributed live run.
+The output must be outside the candidate directory and cannot overwrite a
+candidate, manifest, ground-truth, or harness source file. Candidate files must
+be regular files and may not import ambient project files. The adapter supplies
+only task-owned contract digests and deterministic trusted bindings; candidate
+source cannot broaden a contract and receive authority for the broadened shape.
+It never gives candidate source provider installation, credentials, network
+access, or secrets.
+
+The report records stable candidate-set, task-manifest, ground-truth, and
+harness digests. Keep model name, version, prompt provenance, sampling settings,
+and run time in a separate run record if publishing measurements; do not
+overwrite the checked-in fixture result with an unattributed live run.

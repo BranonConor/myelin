@@ -168,11 +168,93 @@ test("booking checkout deterministic mocks cover catalog loading, payment succes
   }
 });
 
+test("dogfood runtime exercises latest ownership, bounded retry, timeout, and late-result suppression", async () => {
+  const support = await runApp("support-directory");
+  try {
+    assert.equal(support.api.installMockAdapter("supportDirectory", [
+      {
+        operation: "people",
+        input: { query: "billing" },
+        afterTurns: 3,
+        outcome: { kind: "success", value: [{ id: "stale", name: "Stale", team: "Old" }] },
+      },
+      {
+        operation: "people",
+        input: { query: "billing" },
+        afterTurns: 1,
+        outcome: { kind: "success", value: [{ id: "current", name: "Current", team: "New" }] },
+      },
+    ]), true);
+    support.api.invoke("search");
+    support.api.invoke("search");
+    support.api.advanceMockScheduler();
+    assert.deepEqual(support.api.getState().people, [{ id: "current", name: "Current", team: "New" }]);
+    support.api.advanceMockScheduler(2);
+    assert.deepEqual(support.api.getState().people, [{ id: "current", name: "Current", team: "New" }]);
+    assert.ok(support.api.getTrace().some((entry) =>
+      entry.type === "task-suppress" && entry.reason === "superseded"));
+  } finally {
+    support.close();
+  }
+
+  const approval = await runApp("approval-workflow");
+  try {
+    assert.equal(approval.api.installMockAdapter("approvalService", [
+      {
+        operation: "requests",
+        input: {},
+        attempt: 1,
+        outcome: { kind: "failure", failure: "unavailable" },
+      },
+      {
+        operation: "requests",
+        input: {},
+        attempt: 2,
+        outcome: {
+          kind: "success",
+          value: [{ id: "req-retried", title: "Retried", requester: "Rae", amount: 900 }],
+        },
+      },
+    ]), true);
+    approval.api.invoke("refreshQueue");
+    approval.api.advanceMockScheduler(52);
+    assert.equal(approval.api.getState().queueStatus, "loaded");
+    assert.equal(approval.api.getTasks().at(-1)?.attempt, 2);
+  } finally {
+    approval.close();
+  }
+
+  const timeout = await runApp("approval-workflow");
+  try {
+    assert.equal(timeout.api.installMockAdapter("approvalService", [{
+      operation: "requests",
+      input: {},
+      afterTurns: 3000,
+      outcome: {
+        kind: "success",
+        value: [{ id: "late", title: "Late", requester: "Lee", amount: 1 }],
+      },
+    }]), true);
+    timeout.api.invoke("refreshQueue");
+    timeout.api.advanceMockScheduler(2000);
+    assert.equal(timeout.api.getState().queueStatus, "ready");
+    assert.equal(timeout.api.getTasks().at(-1)?.cancellationReason, "timeout");
+    timeout.api.advanceMockScheduler(1000);
+    assert.equal(timeout.api.getState().queueStatus, "ready");
+    assert.ok(timeout.api.getTrace().some((entry) =>
+      entry.type === "task-suppress" && entry.reason === "timeout"));
+  } finally {
+    timeout.close();
+  }
+});
+
 interface RuntimeApi {
   invoke(name: string, payload?: unknown): void;
   installMockAdapter(alias: string, script: unknown[]): boolean;
   advanceMockScheduler(turns?: number): void;
   getState(): Record<string, unknown>;
+  getTasks(): Array<Record<string, unknown>>;
+  getTrace(): Array<Record<string, unknown>>;
 }
 
 async function runApp(app: typeof apps[number]): Promise<{ api: RuntimeApi; close(): void }> {

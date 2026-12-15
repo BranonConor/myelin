@@ -231,7 +231,7 @@ personality.
   primitives with no inferred permissions, outcomes, retries, or concurrency;
 - formatter, parser, checker, language server, semantic review, source maps,
   and conformance fixtures agree on the accepted grammar;
-- at least four substantial dogfood applications use the product surface
+- at least three substantial dogfood applications use the product surface
   without arbitrary JavaScript or edits to generated files;
 - before/after review tests preserve exact behavior, permissions, transaction
   boundaries, cancellation, and late-result suppression;

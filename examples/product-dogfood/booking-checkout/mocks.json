@@ -2,6 +2,7 @@
   "workshopCatalog": [
     {
       "operation": "workshops",
+      "input": {},
       "outcome": {
         "kind": "success",
         "value": [
@@ -11,12 +12,14 @@
     },
     {
       "operation": "workshops",
+      "input": {},
       "outcome": { "kind": "failure", "failure": "unavailable" }
     }
   ],
   "workshopCheckout": [
     {
       "operation": "confirm",
+      "input": 150,
       "outcome": {
         "kind": "success",
         "value": { "receipt": "receipt-dogfood-001" }
@@ -24,6 +27,7 @@
     },
     {
       "operation": "confirm",
+      "input": 150,
       "outcome": { "kind": "cancelled", "reason": "adapter" }
     }
   ]

@@ -76,7 +76,7 @@ test("trace equivalence preserves product verbs whose operation is resolved from
   integration preferences
     class storage
     requires authority preferencesWrite
-    remember density
+    remember preference
       accepts string
       returns record {}
       may be unavailable
@@ -128,11 +128,18 @@ test("trace equivalence preserves product verbs whose operation is resolved from
         integrity: "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=",
       },
       credentialSource: { id: "test-preferences" },
-      grant: { operations: ["density"], permissions },
+      grant: { operations: ["preference"], permissions },
     };
+    const authoredMap = createProjectSourceMap(project);
     const lowered = lowerProductProject(project, config).project;
+    const loweredMap = createProjectSourceMap(lowered);
+    assert.equal(authoredMap.modules[0]!.actions[0]!.awaits[0]!.operation, "preference");
+    assert.equal(
+      authoredMap.modules[0]!.actions[0]!.awaits[0]!.operationEntityId,
+      loweredMap.modules[0]!.actions[0]!.awaits[0]!.operationEntityId,
+    );
     assert.deepEqual(
-      validateTraceEquivalence(project, lowered, createProjectSourceMap(lowered)).diagnostics,
+      validateTraceEquivalence(project, lowered, loweredMap).diagnostics,
       [],
     );
   } finally {
