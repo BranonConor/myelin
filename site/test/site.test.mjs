@@ -117,7 +117,7 @@ test("plain-language architecture and truthful approval status are visible", asy
     "Integration definition",
     "Trusted project setup",
     "one-time boundary work",
-    "V2 can verify signed approvals, but exact preview and build acceptance remain unfinished",
+    "V2 supports signed approval and exact build binding",
     "no React or framework runtime required",
   ]) {
     assert.ok(html.includes(phrase), `site is missing ${phrase}`);

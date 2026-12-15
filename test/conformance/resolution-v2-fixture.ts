@@ -5,7 +5,7 @@ import {
   attestationBytes, canonicalJson, rawDigest, resolutionDigest,
 } from "../../src/resolution/canonical.js";
 import {
-  CATALOG_DIGEST, type Attestation, type BuildInputV2, type PreviewV1,
+  CATALOG_DIGEST, type Attestation, type BuildInputV2, type PreviewV1, type StageReceiptV1,
   type ResolutionDecisionV2, type ResolutionProposalV2, type TrustPolicy, type VerificationReceipt,
 } from "../../src/resolution/contracts.js";
 import { createIntentInventory, createSourceGraphV2 } from "../../src/resolution/identity.js";
@@ -124,7 +124,10 @@ export function resolutionFixtures() {
     policyDigests, capabilityManifestDigest: hash("capability-manifest"), authorityDigest: hash("authority"), assets: [], environment: [],
   };
   const inputDigest = resolutionDigest("build-input", input);
-  const output = [{ path: "index.html", executable: false, encoding: "raw" as const, digest: hash("synthetic-output-not-a-build") }];
+  const output = [{
+    path: "index.html", mediaType: "text/html", mode: 0o644,
+    executable: false, encoding: "raw" as const, digest: hash("synthetic-output-not-a-build"),
+  }];
   const outputDigest = resolutionDigest("output", output);
   const preview: PreviewV1 = {
     profile: "myelin-preview/1", harness: impl("preview-harness"), inputDigest, outputDigest,
@@ -175,10 +178,35 @@ export function resolutionFixtures() {
     verifier: impl("verifier"), verifiedAt: "2026-01-01T00:02:00Z", authorityDigest: input.authorityDigest,
     result: "verified", baselineReceiptDigest: null, quorumClassification: "bootstrap",
   };
+  const stageReceipt: StageReceiptV1 = {
+    kind: "myelin-stage-receipt",
+    version: 1,
+    profile: "myelin-exact-stage-acceptance/1",
+    stage: "build",
+    status: "accepted",
+    repositoryId: input.repositoryId,
+    projectId: input.projectId,
+    entry: input.entry,
+    target: input.target,
+    inputDigest,
+    proposalDigest,
+    decisionSetDigest: input.decisionSetDigest,
+    approvalEnvelopeDigests: [resolutionDigest("attestation", approval)],
+    trustSnapshotDigest: resolutionDigest("trust", trust),
+    trustEpoch: trust.epoch,
+    verificationContextDigest: resolutionDigest("verification-context", verificationContext),
+    policyDigests,
+    toolchainDigest: input.toolchainDigest,
+    runtime: toolchain.runtime,
+    backend: toolchain.targetBackend,
+    materializationDigest: hash("materialization"),
+    outputInventoryDigest: outputDigest,
+    previewDigest,
+  };
   return {
     proposal, producer, approval, trust, trustAttestation: fixtureAttestation({ type: "trust/1", policy: trust }),
     input, output, preview, receipt, receiptAttestation: fixtureAttestation({ type: "receipt/1", receipt }),
-    verificationContext,
+    verificationContext, stageReceipt,
   };
 }
 
@@ -186,6 +214,7 @@ export function fixtureVectorValues() {
   const fixtures = resolutionFixtures();
   return Object.fromEntries(Object.entries(fixtures).map(([name, value]) => {
     const domain = name === "input" ? "build-input" : name === "verificationContext" ? "verification-context"
+      : name === "stageReceipt" ? "receipt"
       : ["producer", "approval", "trustAttestation", "receiptAttestation"].includes(name) ? "attestation" : name;
     return [name, { domain, canonical: canonicalJson(value),
       digest: resolutionDigest(domain as Parameters<typeof resolutionDigest>[0], value) }];

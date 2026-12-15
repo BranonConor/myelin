@@ -255,14 +255,15 @@ approval.
 [RFC 0004: Resolution artifact v2, provenance, and approval](rfcs/0004-resolution-artifact-v2.md).
 
 **Status:** Accepted design for [issue #9](https://github.com/BranonConor/myelin/issues/9);
-[layers through 8a implemented](resolution-v2-foundation.md). Explicit 0.5 authored
+[layers through 8b implemented](resolution-v2-foundation.md). Explicit 0.5 authored
 IDs/registry, closed schemas, JCS/domain hashes, conservative context and
 dependency graphs, typed proposal generation, selective retention, golden
 vectors, producer trust, revocation, independently reconstructed BuildInput
-approval, quorum and shared inspection are available. Deployable workflows
-remain v1; v2 preview/output receipts, materialization and build acceptance
-remain fail-closed for layer 8b. Migration and production CI remain deferred.
-M4 is not Current.
+approval, quorum, shared inspection, exact per-target BuildInput reconstruction,
+closed materialization, deterministic preview/output identities, complete
+inventories, atomic multi-target publication and stage receipts are available.
+Legacy migration and protected-policy CI enforcement remain deferred to layer
+8c. M4 is not Current.
 
 **Scope**
 

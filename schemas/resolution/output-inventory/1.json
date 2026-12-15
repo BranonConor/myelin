@@ -11,6 +11,16 @@
         "maxLength": 4096,
         "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
       },
+      "mediaType": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+      },
+      "mode": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 511
+      },
       "executable": {
         "type": "boolean"
       },
@@ -25,6 +35,8 @@
     },
     "required": [
       "path",
+      "mediaType",
+      "mode",
       "executable",
       "encoding",
       "digest"

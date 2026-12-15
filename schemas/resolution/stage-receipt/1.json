@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myelin.dev/schemas/resolution/stage-receipt/1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "myelin-stage-receipt"
+    },
+    "version": {
+      "const": 1
+    },
+    "profile": {
+      "const": "myelin-exact-stage-acceptance/1"
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "const": "preview"
+        },
+        {
+          "const": "materialization"
+        },
+        {
+          "const": "build"
+        }
+      ]
+    },
+    "status": {
+      "anyOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "const": "rejected"
+        }
+      ]
+    },
+    "repositoryId": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "projectId": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "entry": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "type": {
+          "const": "vanilla"
+        },
+        "contractVersion": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^.+$"
+        },
+        "implementationDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "optionsDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "contractVersion",
+        "implementationDigest",
+        "optionsDigest"
+      ]
+    },
+    "inputDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "proposalDigest": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "decisionSetDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "approvalEnvelopeDigests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 71,
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "x-myelin-sort": []
+    },
+    "trustSnapshotDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "trustEpoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "verificationContextDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "policyDigests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resolution": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "approval": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "capability": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "redaction": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "accessibility": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "resolution",
+        "context",
+        "approval",
+        "capability",
+        "redaction",
+        "accessibility",
+        "target"
+      ]
+    },
+    "toolchainDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^.+$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "contentDigest"
+      ]
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^.+$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "contentDigest"
+      ]
+    },
+    "materializationDigest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "outputInventoryDigest": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "previewDigest": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "string",
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "profile",
+    "stage",
+    "status",
+    "repositoryId",
+    "projectId",
+    "entry",
+    "target",
+    "inputDigest",
+    "proposalDigest",
+    "decisionSetDigest",
+    "approvalEnvelopeDigests",
+    "trustSnapshotDigest",
+    "trustEpoch",
+    "verificationContextDigest",
+    "policyDigests",
+    "toolchainDigest",
+    "runtime",
+    "backend",
+    "materializationDigest",
+    "outputInventoryDigest",
+    "previewDigest"
+  ]
+}

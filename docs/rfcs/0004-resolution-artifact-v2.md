@@ -1,14 +1,15 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slices 1-3 implemented, M4 incomplete
+**Status:** Accepted; slices 1-4 implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
 **Implementation:** [Slice 1 contract and limitations](../resolution-v2-foundation.md).
-Closed wire schemas, canonical hashes/vectors, source graph profile and
-authored-ID authoring/indexing are implemented. Context retention, trust,
-approval, exact preview/build, full migration and production CI remain
-unimplemented. V2 generation and acceptance fail closed.
+Closed wire schemas, canonical hashes/vectors, source graph profile,
+authored-ID authoring/indexing, context retention, trust, exact-input approval,
+preview/materialization/build acceptance, output inventories, atomic
+publication and stage receipts are implemented. Legacy migration and protected
+policy CI/conformance closure remain deferred to layer 8c.
 
 **Issue:** [#9](https://github.com/BranonConor/myelin/issues/9)
 
@@ -877,7 +878,7 @@ capability binding/authority diagnostic and may accompany `MYL2212`.
 | `MYL2223` | `approval-untrusted` | Wrong proposal/decision/policy/role/scope/lifetime, replay, revocation or self-approval |
 | `MYL2224` | `quorum-insufficient` | Required distinct human role/principal seats are missing |
 | `MYL2225` | `trust-transition-invalid` | Prior administrator quorum, parent digest, epoch or monotonic revocation failed |
-| `MYL2229` | `slice-4-required` | Trust is authorized, but exact BuildInput/output/preview/receipt acceptance is unavailable |
+| `MYL2229` | `slice-4-required` | Reserved compatibility diagnostic for pre-layer-8b tooling; current tooling performs exact stage acceptance |
 
 Machine results include `code`, `reason`, `severity`, `phase`, `intentKey`
 (nullable), source span (nullable), artifact JSON pointer (nullable),

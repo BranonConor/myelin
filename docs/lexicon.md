@@ -63,6 +63,15 @@ feel "calm, trustworthy, and editorial"
 
 Expresses holistic experiential intent. v0.1 resolvers return concrete literal decision values, currently used as design-token-like inputs.
 
+Under explicit language version 0.5, the declaration requires an authored ID:
+
+```myelin
+feel "calm, trustworthy, and editorial" id journal-palette
+```
+
+The ID participates in resolution-v2 identity, context, approval,
+materialization, preview and build receipts. It does not itself imply approval.
+
 ### `prefer`
 
 **Soft / agent-resolved**
@@ -78,6 +87,13 @@ prefer <subject-identifier> "<preference>"
 ```
 
 The deterministic mock has specific behavior for the `typography` subject. Other subjects are accepted by the parser but resolver behavior depends on the configured provider.
+
+Under explicit language version 0.5, `prefer` also requires an authored ID and
+the initial closed catalog accepts only `typography`:
+
+```myelin
+prefer typography "serif-forward and readable" id journal-type
+```
 
 ## Strict declarations
 

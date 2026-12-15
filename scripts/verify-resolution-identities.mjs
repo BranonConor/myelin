@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { build } from "esbuild";
 import yauzl from "yauzl";
+import {
+  assertExactBytes,
+  verifyCompiledExecutables,
+} from "./verify-compiled-executables.mjs";
 import {
   getResolutionToolchainImplementationIdentities,
   TOOLCHAIN_IMPLEMENTATION_MANIFEST,
@@ -13,6 +18,7 @@ import {
 const execFileAsync = promisify(execFile);
 const root = path.resolve(import.meta.dirname, "..");
 const vsix = path.join(root, "packages/vscode-extension/dist/myelin-vscode.vsix");
+await verifyCompiledExecutables(root);
 const sourceProbe = [
   'import { getResolutionToolchainImplementationIdentities } from "./src/index.ts";',
   "process.stdout.write(JSON.stringify(getResolutionToolchainImplementationIdentities()));",
@@ -22,8 +28,9 @@ const { stdout: sourceOutput } = await execFileAsync(process.execPath,
 const npmIdentities = getResolutionToolchainImplementationIdentities();
 assert.deepEqual(JSON.parse(sourceOutput), npmIdentities);
 
-const bytes = await readZipEntry(vsix, "extension/dist/server.cjs");
-const text = bytes.toString("utf8");
+const serverBytes = await readZipEntry(vsix, "extension/dist/server.cjs");
+const extensionBytes = await readZipEntry(vsix, "extension/dist/extension.cjs");
+const text = serverBytes.toString("utf8");
 assert.ok(text.includes(TOOLCHAIN_IMPLEMENTATION_MANIFEST.profile), "VSIX server omits implementation profile");
 assert.ok(text.includes(TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.profile), "VSIX server omits build profile");
 assert.ok(text.includes(TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.inputs["package-lock.json"]),
@@ -32,7 +39,30 @@ assert.ok(text.includes(TOOLCHAIN_IMPLEMENTATION_MANIFEST.build.inputs["package-
 const temporary = await mkdtemp(path.join(os.tmpdir(), "myelin-vsix-identity-"));
 try {
   const server = path.join(temporary, "server.cjs");
-  await writeFile(server, bytes);
+  const extension = path.join(temporary, "extension.cjs");
+  await Promise.all([
+    build({
+      entryPoints: [path.join(root, "packages/language-server/src/server.ts")],
+      bundle: true,
+      platform: "node",
+      format: "cjs",
+      outfile: server,
+    }),
+    build({
+      entryPoints: [path.join(root, "packages/vscode-extension/src/extension.ts")],
+      bundle: true,
+      platform: "node",
+      format: "cjs",
+      external: ["vscode"],
+      outfile: extension,
+    }),
+  ]);
+  const canonicalServer = await readFile(server);
+  assertExactBytes(canonicalServer, serverBytes, "VSIX language server");
+  assertExactBytes(await readFile(extension), extensionBytes, "VSIX extension host");
+  const tamperedServer = Buffer.from(serverBytes);
+  tamperedServer[tamperedServer.length - 1] ^= 1;
+  assert.throws(() => assertExactBytes(canonicalServer, tamperedServer, "tampered VSIX language server"));
   const { stdout } = await execFileAsync(process.execPath, [server, "--resolution-implementation-identities"]);
   assert.deepEqual(JSON.parse(stdout), npmIdentities);
 } finally {

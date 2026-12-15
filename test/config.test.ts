@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -88,6 +88,40 @@ test("accepts explicit language versions 0.2 through 0.6 and rejects unknown ver
     }), "utf8");
     await assert.rejects(() => loadConfig(invalid), (error: unknown) =>
       error instanceof MyelinError && error.diagnostics.some((diagnostic) => diagnostic.code === "MYL3019"));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("TypeScript configuration is statically evaluated and never executed", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-config-static-"));
+  try {
+    const valid = path.join(directory, "myelin.config.ts");
+    await writeFile(valid, `
+import type { MyelinConfig } from "myelin";
+const target = { id: "web", type: "vanilla", outDir: "dist" };
+export default {
+  entries: ["app.myl"],
+  targets: [target],
+  resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+} satisfies MyelinConfig;
+`, "utf8");
+    assert.equal((await loadConfig(valid)).targets?.[0]?.outDir, "dist");
+
+    const marker = path.join(directory, "executed");
+    const malicious = path.join(directory, "malicious.config.mjs");
+    await writeFile(malicious, `
+import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(marker)}, "executed");
+export default {
+  entries: ["app.myl"],
+  resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+};
+`, "utf8");
+    await assert.rejects(loadConfig(malicious), (error: unknown) =>
+      error instanceof MyelinError
+      && error.diagnostics.some((diagnostic) => diagnostic.message.includes("closed declarative data")));
+    await assert.rejects(readFile(marker), { code: "ENOENT" });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

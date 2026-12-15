@@ -6,13 +6,21 @@
 
 The normative proposal for M4 is
 [RFC 0004: Resolution artifact v2](rfcs/0004-resolution-artifact-v2.md).
-It is **accepted, with slices 1-3 implemented**: authored IDs, closed schemas,
+It is **accepted, with slices 1-4 implemented**: authored IDs, closed schemas,
 canonical hashing, exact-byte `whole-source/1` context/dependency digests, bounded typed
 proposal generation, safe selective decision retention, detached producer
-signatures, repository-pinned trust, independent approval/quorum and revocation.
-See the [v2 contract](resolution-v2-foundation.md). Exact build acceptance and
-migration remain deferred. V2 builds fail closed;
+signatures, repository-pinned trust, independent approval/quorum and revocation,
+exact BuildInput reconstruction, output inventories, deterministic stage
+receipts and atomic approved vanilla builds. See the
+[v2 contract](resolution-v2-foundation.md). Migration and protected-policy CI
+closure remain deferred;
 v1 lock presence is not independent approval.
+
+For v2, the approved target identity includes its exact output directory.
+Publication accepts only a direct child of the trusted project root, refuses
+unrelated existing files, reloads source and configuration immediately before
+the atomic rename, and treats deterministic stage receipts as non-authorizing
+audit records.
 
 Resolution is an optional toolchain phase for source that contains soft intent. It is not the Myelin execution model. Myelin source remains a real language parsed, checked, previewed, and built by deterministic tooling; the resolver only proposes concrete data for declarations that intentionally permit judgment.
 

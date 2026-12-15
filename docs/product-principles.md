@@ -12,8 +12,8 @@ write it at build time.
   open for resolution. The current mock resolver produces concrete token values.
 - **Review inputs before compilation.** Source, resolution decisions and
   configuration are inspectable. A current v1 lock is not evidence of independent
-  approval. V2 can verify signed approvals, but its exact preview and build
-  workflow are not yet available.
+  approval. V2 supports signed approval, exact preview and atomic vanilla
+  builds; protected-policy CI enforcement and legacy migration remain deferred.
 - **Determinism has inputs.** Identical source, resolved choices, compiler
   version and build configuration produce the same output. Resolution may vary;
   check and build do not call a model.
@@ -47,5 +47,5 @@ clearer onboarding rather than replacing those features. Next priorities are
 more accessible product-level summaries, durable human decision context and
 review across complete project graphs. Current summaries do not infer intent
 or record acceptance; source-order rule identities can shift when rules are
-inserted. Deployable v2 approval/build, production integrations and broader
+inserted. Protected-policy CI enforcement, production integrations and broader
 ecosystem orchestration remain deferred, not implied by the demo.

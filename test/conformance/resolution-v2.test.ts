@@ -12,7 +12,7 @@ import {
 } from "../../src/resolution/artifact.js";
 import {
   approvalPayloadSchema, attestationSchema, buildInputSchema, outputInventorySchema, previewSchema, proposalSchema,
-  receiptSchema, RESOLUTION_SCHEMAS, trustPolicySchema, verificationContextSchema,
+  receiptSchema, RESOLUTION_SCHEMAS, stageReceiptSchema, trustPolicySchema, verificationContextSchema,
 } from "../../src/resolution/contracts.js";
 import { parseSchema, schemaDocument } from "../../src/resolution/schema.js";
 import { fixturePublicKey, fixtureVectorValues, resolutionFixtures } from "./resolution-v2-fixture.js";
@@ -109,6 +109,7 @@ test("JSON Schema and runtime schemas agree on complete positive and closed nega
   const cases = [
     [proposalSchema, fixtures.proposal], [attestationSchema, fixtures.producer], [attestationSchema, fixtures.approval],
     [trustPolicySchema, fixtures.trust], [previewSchema, fixtures.preview], [receiptSchema, fixtures.receipt],
+    [stageReceiptSchema, fixtures.stageReceipt],
     [buildInputSchema, fixtures.input], [outputInventorySchema, fixtures.output],
     [verificationContextSchema, fixtures.verificationContext], [approvalPayloadSchema, fixtures.approval.payload],
   ] as const;
