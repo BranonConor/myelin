@@ -31,13 +31,31 @@ export interface ValidationOptions {
   languageVersion?: LanguageVersion;
 }
 
-const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | "boolean">>> = {
+const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | "boolean" | "number">>> = {
   heading: { content: "string" },
   text: { content: "string" },
+  link: { content: "string", href: "string" },
   button: { content: "string", disabled: "boolean" },
   input: { disabled: "boolean", label: "string" },
-  image: { alt: "string" },
+  image: { alt: "string", width: "number", height: "number" },
+  code: { content: "string" },
+  codeblock: { content: "string" },
+  tab: { content: "string", selected: "boolean" },
+  panel: { hidden: "boolean" },
 };
+
+const semanticDocumentKinds = new Set<UiElement["kind"]>([
+  "header", "nav", "article", "aside", "footer", "link", "code", "codeblock", "tabs", "tab", "panel",
+]);
+
+const editorialRoles = new Set([
+  "skip-link", "page-header", "brand", "primary-navigation", "hero", "eyebrow", "hero-title", "hero-lede",
+  "actions", "button-primary", "button-secondary", "status-row", "section-grid", "section-heading",
+  "section-index", "lead", "margin-note", "workflow", "workflow-item", "editorial-split", "legend",
+  "card-list", "card", "code-window", "code-chrome", "code-caption", "review-console", "diff",
+  "diff-added", "diff-removed", "verdict", "boundary-visual", "definition-list", "terminal",
+  "link-list", "centered-callout", "site-footer",
+]);
 
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
@@ -188,6 +206,36 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
         diagnostics.push(errorDiagnostic("MYL2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
       }
     }
+    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6") {
+      diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
+    }
+    const role = element.properties.find((property) => property.name === "role");
+    if (role && (typeof role.value !== "string" || !editorialRoles.has(role.value))) {
+      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
+    }
+    if (element.kind === "link") {
+      const href = element.properties.find((property) => property.name === "href");
+      if (!href || (!href.expression && (typeof href.value !== "string" || !isSafeUrl(href.value)))) {
+        diagnostics.push(errorDiagnostic("MYL2020", `Link \`${element.id}\` requires a safe href.`, element.span));
+      }
+    }
+    if (element.kind === "tab") {
+      const controls = element.properties.find((property) => property.name === "controls");
+      if (!controls || typeof controls.value !== "string") {
+        diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` requires a controls property naming its panel.`, element.span));
+      }
+    }
+  });
+  visitStructure(document.structure, (element) => {
+    if (element.kind !== "tab") return;
+    const controls = element.properties.find((property) => property.name === "controls");
+    if (typeof controls?.value !== "string") return;
+    const target = elementIds.get(controls.value);
+    if (!target) {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls unknown panel \`${controls.value}\`.`, controls.span));
+    } else if (target.kind !== "panel") {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls \`${controls.value}\`, which is not a panel.`, controls.span));
+    }
   });
 
   for (const breakpoint of document.responsive) {
@@ -203,6 +251,13 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     const source = element.properties.find((property) => property.name === "src");
     if (source && (typeof source.value !== "string" || !isSafeUrl(source.value))) {
       diagnostics.push(errorDiagnostic("MYL2020", `Image \`${element.id}\` has an unsafe or unsupported URL.`, source.span, "Use an http(s), root-relative, path-relative, or fragment URL."));
+    }
+    for (const name of ["width", "height"]) {
+      const dimension = element.properties.find((property) => property.name === name);
+      if (dimension && !dimension.expression
+        && (typeof dimension.value !== "number" || !Number.isInteger(dimension.value) || dimension.value <= 0)) {
+        diagnostics.push(errorDiagnostic("MYL2023", `Image \`${element.id}\` requires a positive integer ${name}.`, dimension.span));
+      }
     }
   });
 
@@ -464,6 +519,14 @@ function validateTypedLanguage(
       const type = checkExpression(action.guard.expression, actionEnvironment);
       if (!isBoolean(type)) diagnostics.push(errorDiagnostic("MYL3004", "Action guards must be boolean.", action.guard.expression.span));
       checkConstantFinite(action.guard.expression, diagnostics);
+    }
+    for (const step of action.steps) {
+      if (step.kind !== "copy") continue;
+      const actual = checkExpression(step.value, actionEnvironment, scalarType("string", step.span));
+      if (actual && (actual.kind !== "scalar" || actual.name !== "string")) {
+        diagnostics.push(errorDiagnostic("MYL3003", `Clipboard content has type ${typeName(actual)}; expected string.`, step.value.span));
+      }
+      checkConstantFinite(step.value, diagnostics);
     }
     for (const operation of action.operations) {
       const declaration = state.get(operation.state);

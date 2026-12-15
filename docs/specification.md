@@ -208,13 +208,21 @@ The general current form is:
 ```
 
 Current kinds are `screen`, `section`, `group`, `heading`, `text`, `button`,
-`input`, `image`, and `list`. Element IDs MUST be globally unique in the file.
+`input`, `image`, and `list`. Language version 0.6 additionally accepts
+`header`, `nav`, `article`, `aside`, `footer`, `link`, `code`, `codeblock`,
+`tabs`, `tab`, and `panel` as defined by RFC 0006. Element IDs MUST be globally
+unique in the file.
 Current checked properties are:
 
 - `heading level`: required number from 1 through 6;
 - `action`: string naming a declared action;
 - `input label`: required non-empty string;
 - `image src` and `image alt`: consumed by the vanilla target.
+- `link href`: required safe URL;
+- `tab controls` and typed boolean `selected`: required ARIA relationship and state;
+- typed boolean `panel hidden`: panel visibility;
+- `role`: one closed compiler-owned editorial role; and
+- `reveal true`: reduced-motion-aware generated reveal lifecycle.
 
 Image sources MUST use an allowed HTTP(S), root-relative, path-relative,
 fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,
@@ -228,6 +236,11 @@ The reference target maps current elements to semantic browser primitives:
 `screen` to `main`, `section` to `section`, `group` to `div`, headings to their
 declared heading level, `text` to `p`, `button` to a non-submitting button,
 `input` to a labeled input, `image` to `img`, and `list` to `ul`.
+The 0.6 document kinds map to their corresponding semantic HTML elements;
+`tabs`, `tab`, and `panel` lower to the ARIA tab pattern with roving keyboard
+focus. `codeblock` lowers to escaped `pre > code`. Editorial roles lower only
+to `data-role` and compiler-owned CSS; they cannot inject selectors or
+declarations.
 
 ### 5.3 State
 
@@ -437,6 +450,14 @@ Action names MUST be unique. Current operations are `set` and `toggle`.
 Operations execute synchronously and sequentially in source order. Each `set`
 MUST name existing state and provide a literal matching its type. Each `toggle`
 MUST name existing boolean state.
+
+Language version 0.6 also accepts `copy <string-expression>`. The expression is
+evaluated within the atomic action. Clipboard I/O begins only after the state
+transaction and invariants commit and only from a trusted generated-control
+activation. Programmatic invocation dispatches `myelin:clipboard-failure` with
+reason `user-activation-required`; browser rejection uses reason `rejected`.
+The runtime MUST NOT report failed clipboard I/O as success or expose ambient
+document authority.
 
 An element with an `action` property invokes the named action for the reference
 target's click activation. All operations complete before the current runtime's

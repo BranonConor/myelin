@@ -271,6 +271,14 @@ function initializeInstance(runtime, identity, key, component, inputs, parentOwn
   return temporary;
 }
 const escapeHtml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+function safeUrl(value) {
+  const trimmed = String(value).trim();
+  if (!trimmed || trimmed.startsWith("//") || trimmed.includes("\\\\") || /&(?:#\\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(trimmed) || /[\\u0000-\\u001f\\u007f]/.test(trimmed)) {
+    throw new EvaluationFailure("MYLR2020");
+  }
+  if (/^(?:https?:|\\/|\\.{1,2}\\/|#)/i.test(trimmed) || !trimmed.includes(":")) return trimmed;
+  throw new EvaluationFailure("MYLR2020");
+}
 function renderElement(node, scope, runtime, context) {
   const environment = environmentFor(scope, runtime);
   const properties = Object.fromEntries(node.properties.map((property) => [
@@ -278,6 +286,7 @@ function renderElement(node, scope, runtime, context) {
     property.expression ? evaluate(property.expression, environment) : property.value,
   ]));
   const domId = scope.identityParent === "$app" ? node.id : scope.identityParent + "-" + node.id;
+  const domReference = (value) => scope.identityParent === "$app" ? value : scope.identityParent + "-" + value;
   const attributes = [
     'id="' + escapeHtml(domId) + '"',
     'data-myelin-kind="' + node.kind + '"',
@@ -287,14 +296,25 @@ function renderElement(node, scope, runtime, context) {
   if (properties.action) attributes.push('data-action="' + escapeHtml(properties.action) + '"');
   if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && node.kind !== "input") attributes.push('aria-label="' + escapeHtml(properties.label) + '"');
+  if (properties.role) attributes.push('data-role="' + escapeHtml(properties.role) + '"');
+  if (properties.reveal === true) attributes.push("data-reveal");
+  if (properties.live) attributes.push('aria-live="' + escapeHtml(properties.live) + '"');
+  if (properties.labelledBy) attributes.push('aria-labelledby="' + escapeHtml(domReference(properties.labelledBy)) + '"');
+  if (properties.hidden === true) attributes.push("hidden");
   const children = renderNodes(node.children, scope, runtime, context);
   const content = escapeHtml(properties.content ?? node.content ?? "");
   if (node.kind === "screen") return '<main ' + attributes.join(" ") + '>' + children + '</main>';
+  if (node.kind === "header") return '<header ' + attributes.join(" ") + '>' + content + children + '</header>';
+  if (node.kind === "nav") return '<nav ' + attributes.join(" ") + '>' + content + children + '</nav>';
   if (node.kind === "section") return '<section ' + attributes.join(" ") + '>' + content + children + '</section>';
+  if (node.kind === "article") return '<article ' + attributes.join(" ") + '>' + content + children + '</article>';
+  if (node.kind === "aside") return '<aside ' + attributes.join(" ") + '>' + content + children + '</aside>';
   if (node.kind === "group") return '<div ' + attributes.join(" ") + '>' + content + children + '</div>';
+  if (node.kind === "footer") return '<footer ' + attributes.join(" ") + '>' + content + children + '</footer>';
   if (node.kind === "form") return '<form ' + attributes.join(" ") + ' data-myelin-form="' + escapeHtml(properties.form ?? node.id) + '">' + content + children + '</form>';
   if (node.kind === "heading") { const level = Number(properties.level ?? 2); return '<h' + level + ' ' + attributes.join(" ") + '>' + content + '</h' + level + '>'; }
   if (node.kind === "text") return '<p ' + attributes.join(" ") + '>' + content + '</p>';
+  if (node.kind === "link") return '<a ' + attributes.join(" ") + ' href="' + escapeHtml(safeUrl(properties.href)) + '"' + (properties.target ? ' target="' + escapeHtml(properties.target) + '"' : "") + (properties.rel ? ' rel="' + escapeHtml(properties.rel) + '"' : "") + '>' + content + children + '</a>';
   if (node.kind === "button") return '<button type="' + (properties.submit === true ? "submit" : "button") + '" ' + attributes.join(" ") + '>' + content + '</button>';
   if (node.kind === "input") {
     const inputAttributes = [
@@ -308,7 +328,18 @@ function renderElement(node, scope, runtime, context) {
     ].filter(Boolean).join(" ");
     return '<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + " " + inputAttributes + '></label>';
   }
-  if (node.kind === "image") return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '">';
+  if (node.kind === "image") {
+    const dimensions = [
+      Number.isInteger(properties.width) && properties.width > 0 ? 'width="' + properties.width + '"' : "",
+      Number.isInteger(properties.height) && properties.height > 0 ? 'height="' + properties.height + '"' : "",
+    ].filter(Boolean).join(" ");
+    return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + (dimensions ? " " + dimensions : "") + '>';
+  }
+  if (node.kind === "code") return '<code ' + attributes.join(" ") + '>' + content + '</code>';
+  if (node.kind === "codeblock") return '<pre ' + attributes.join(" ") + '><code>' + content + '</code></pre>';
+  if (node.kind === "tabs") return '<div role="tablist" ' + attributes.join(" ") + '>' + children + '</div>';
+  if (node.kind === "tab") return '<button type="button" role="tab" aria-selected="' + String(properties.selected === true) + '" aria-controls="' + escapeHtml(domReference(properties.controls)) + '" tabindex="' + (properties.selected === true ? "0" : "-1") + '" ' + attributes.join(" ") + '>' + content + '</button>';
+  if (node.kind === "panel") return '<div role="tabpanel" ' + attributes.join(" ") + '>' + content + children + '</div>';
   return '<ul ' + attributes.join(" ") + '>' + children + '</ul>';
 }
 function renderUse(node, callerScope, runtime, context) {
@@ -523,6 +554,7 @@ function applyRender(html) {
   document.documentElement.dataset.myelinState = JSON.stringify(publicState);
   document.documentElement.dataset.myelinRenderCount = String(renderCount);
   applyFormErrors();
+  enhanceDocument();
   if (active && !document.contains?.(active)) {
     const replacement = activeId ? document.getElementById?.(activeId) : undefined;
     const ancestor = focusAncestors
@@ -553,6 +585,52 @@ function applyRender(html) {
       }
     }
   }
+}
+let revealObserver;
+let revealFallback;
+const revealVisibilityHandler = () => {
+  if (document.hidden) showAllRevealElements();
+};
+function showRevealElement(element) {
+  element.classList?.add("is-visible");
+  revealObserver?.unobserve?.(element);
+}
+function showAllRevealElements() {
+  for (const element of root.querySelectorAll?.("[data-reveal]") ?? []) showRevealElement(element);
+}
+function enhanceDocument() {
+  for (const tab of root.querySelectorAll?.('[role="tab"][aria-controls]') ?? []) {
+    const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
+    if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
+  }
+  const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
+  if (typeof IntersectionObserver !== "function") {
+    for (const element of revealElements) showRevealElement(element);
+    return;
+  }
+  revealObserver ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) showRevealElement(entry.target);
+  }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
+  for (const element of revealElements) {
+    if (element.classList?.contains("is-visible") || element.getBoundingClientRect?.().top < innerHeight * 1.05) {
+      showRevealElement(element);
+    } else {
+      revealObserver.observe(element);
+    }
+  }
+  clearTimeout(revealFallback);
+  revealFallback = setTimeout(() => {
+    revealFallback = undefined;
+    showAllRevealElements();
+  }, 3000);
+  document.documentElement.classList.add("myelin-reveal-ready");
+}
+function cleanupReveal() {
+  clearTimeout(revealFallback);
+  revealFallback = undefined;
+  revealObserver?.disconnect();
+  revealObserver = undefined;
+  document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
 }
 function actionDefinition(ownerId, runtime, name) {
   if (ownerId === "$app") {
@@ -665,6 +743,7 @@ function execute(request) {
   const phase = request.phase ?? phaseFor(steps, name);
   const buffered = [];
   const cancellations = [];
+  const clipboardWrites = [];
   let launch;
   recordTrace({ type: "transaction-begin", owner: ownerId, action: name, phase });
   if (capabilityManifest) recordTrace({ type: "phase-begin", owner: ownerId, action: name, phase });
@@ -683,6 +762,8 @@ function execute(request) {
           event: step.event,
           payload: step.value ? clone(evaluate(step.value, environmentFor(resolved.scope, working, before, working, parameter))) : undefined,
         });
+      } else if (step.kind === "copy") {
+        clipboardWrites.push(String(evaluate(step.value, environmentFor(resolved.scope, working, before, working, parameter))));
       } else if (step.kind === "set" || step.kind === "toggle") {
         const target = ownerId === "$app" ? working.appState : working.instances[ownerId].state;
         if (step.kind === "toggle") target[step.state] = !target[step.state];
@@ -705,6 +786,17 @@ function execute(request) {
     for (const removedOwner of rendered.removedOwners) revokeOwner(removedOwner, "owner-teardown");
     committed = working;
     applyRender(rendered.html);
+    for (const value of clipboardWrites) {
+      const writeText = navigator.clipboard?.writeText;
+      if (request.userInitiated !== true) {
+        dispatch("myelin:clipboard-failure", { action: name, reason: "user-activation-required" });
+      } else if (typeof writeText !== "function") {
+        dispatch("myelin:clipboard-failure", { action: name, reason: "unavailable" });
+      }
+      else Promise.resolve(writeText.call(navigator.clipboard, value)).catch(() => {
+        dispatch("myelin:clipboard-failure", { action: name, reason: "rejected" });
+      });
+    }
     recordTrace({ type: "transaction-commit", owner: ownerId, action: name, phase });
     if (capabilityManifest) recordTrace({ type: "phase-commit", owner: ownerId, action: name, phase });
     for (const operation of rendered.keyedOps) recordTrace(operation);
@@ -1231,8 +1323,8 @@ function pump() {
     running = false;
   }
 }
-function invoke(name, ownerId = "$app", payload) {
-  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload) });
+function invoke(name, ownerId = "$app", payload, userInitiated = false) {
+  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated });
   pump();
 }
 function installAdapter(alias, adapter) {
@@ -1951,7 +2043,19 @@ function advanceMockScheduler(turns = 1) {
 installBuiltInAdapters();
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest?.("[data-action]");
-  if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app");
+  if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined, event.isTrusted === true);
+});
+document.addEventListener("keydown", (event) => {
+  const tab = event.target?.closest?.('[role="tab"]');
+  if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+  const current = tabs.indexOf(tab);
+  const next = event.key === "Home" ? 0
+    : event.key === "End" ? tabs.length - 1
+    : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+  event.preventDefault();
+  tabs[next]?.focus();
+  tabs[next]?.click();
 });
 document.addEventListener("submit", (event) => {
   const form = event.target?.closest?.("[data-myelin-form][data-action]");
@@ -1959,6 +2063,10 @@ document.addEventListener("submit", (event) => {
   event.preventDefault?.();
   invoke(form.dataset.action, form.dataset.myelinInstance ?? "$app");
 });
+globalThis.addEventListener?.("pagehide", () => {
+  cleanupReveal();
+}, { once: true });
+document.addEventListener?.("visibilitychange", revealVisibilityHandler);
 globalThis.addEventListener?.("popstate", () => {
   cancelForNavigation(null);
   dispatch("myelin:navigation", { kind: "popstate", state: clone(history.state) });
@@ -1987,6 +2095,9 @@ globalThis.myelin = {
       : "target-shutdown";
     enqueueExternal({ kind: "owner-cancel", ownerId, reason: classification });
     pump();
+  },
+  destroy() {
+    cleanupReveal();
   },
   installAdapter,
   installMockAdapter,

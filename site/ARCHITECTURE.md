@@ -11,9 +11,10 @@ that Myelin can already generate this experience.
   requirements, responsive intent, and design tokens. Every production build
   compiles it into `dist/myelin-reference/`, including the manifest and source
   map. That route is not the live site.
-- The current vanilla target does not yet support links, rich code samples, tab
-  semantics, editorial composition, or the complete presentation/lifecycle
-  behavior required to generate the production experience.
+- The current vanilla target supports the first closed semantic-document,
+  code, tab, editorial-presentation, clipboard, and reveal slice used by the
+  generated candidate. Build-time semantic prerendering, exact visual parity,
+  motion override/lifecycle parity, and a typed GPU attachment remain deferred.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -32,10 +33,13 @@ of hand-written-looking or one-to-one translation.
 
 ## Myelin Compiles Myelin
 
-The next milestone adds `/myelin-compiled/` as a generated candidate beside the
-handcrafted `/myelin/` oracle. Its build must not read, copy, transform, or
-package `src/index.html`, `src/styles.css`, or `src/main.js`, and it must not
-duplicate their HTML, CSS, or ordinary interaction JavaScript.
+The first `/myelin-compiled/` candidate now ships beside the handcrafted
+`/myelin/` oracle. Its build worker, TypeScript compiler, and candidate compiler
+run under Node filesystem permissions that allow only their declared inputs and
+outputs, never `site/src`. Adversarial tests mutate every handcrafted production
+artifact and inject their bytes through environment variables while requiring
+identical candidate output. The candidate does not copy, transform, template,
+or package `src/index.html`, `src/styles.css`, or `src/main.js`.
 
 Myelin must own all meaningful content, semantic structure, links, code blocks,
 tabs, reusable editorial components, layout, responsive variants,
@@ -47,6 +51,14 @@ The contour renderer may become one bounded typed presentation attachment. Its
 canvas ownership, inputs, lifecycle, fallback, resources, and authority must be
 explicit and reviewable. Only that declared attachment may import the
 hand-authored WebGPU/WebGL host implementation.
+
+Current evidence and remaining gaps are recorded in
+`site/parity/inventory.json`. The first slice covers all nine editorial themes,
+semantic landmarks, reusable editorial components, links, code/diff surfaces,
+ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
+mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
+source independence. It does not claim initial-HTML semantic parity, pixel
+parity, the oracle's motion override, or GPU lifecycle parity.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,

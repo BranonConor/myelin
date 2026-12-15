@@ -30,6 +30,15 @@ if (compile.status !== 0) {
   process.exit(compile.status ?? 1);
 }
 
+const compiledCandidate = spawnSync(process.execPath, [
+  path.join(site, "scripts/build-compiled.mjs"),
+], { cwd: root, encoding: "utf8" });
+if (compiledCandidate.status !== 0) {
+  process.stderr.write(compiledCandidate.stdout);
+  process.stderr.write(compiledCandidate.stderr);
+  process.exit(compiledCandidate.status ?? 1);
+}
+
 const architecture = await readFile(path.join(site, "ARCHITECTURE.md"), "utf8");
 await writeFile(path.join(out, "architecture.txt"), architecture);
-console.log("Built site/dist with WebGPU, WebGL, static fallback, and Myelin reference output.");
+console.log("Built site/dist with the handcrafted oracle, semantic reference, and Myelin-compiled candidate.");

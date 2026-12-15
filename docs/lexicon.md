@@ -7,6 +7,19 @@ bounded product operations, and `rules`. The older `state`, capability, and
 `await` forms remain current foundations and advanced syntax, not the preferred
 product-facing starting point.
 
+## Semantic document vocabulary (0.6)
+
+- `header`, `nav`, `article`, `aside`, `footer`: semantic document landmarks.
+- `link`: a safe static or typed string destination; script schemes are rejected.
+- `code`, `codeblock`: escaped inline and block code presentation.
+- `tabs`, `tab`, `panel`: generated ARIA tab semantics with keyboard navigation.
+- `role "<closed-role>"`: a compiler-owned editorial role, never a CSS class or raw declaration.
+- `reveal true`: entrance reveal with immediate and reduced-motion fallbacks.
+- `copy <string-expression>`: a bounded post-commit clipboard action.
+
+See [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md)
+for exact lowering and security boundaries.
+
 ## Classification
 
 | Class | Meaning |

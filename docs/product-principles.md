@@ -81,11 +81,14 @@ exact preview and vanilla build inputs. Legacy migration and protected-policy
 CI closure are not on `main`; PR #65 remains separate and must not be implied by
 examples or marketing.
 
-The deployed website at `/myelin/` is hand-authored in `site/src`. The compiled
-`site/app.myl` output is only a semantic companion; it is not the production
-site and must never be presented as one. Production integrations still require
-trusted host implementation and setup. The policy-settings example is
-intentionally local: its guards are product behavior, not authorization.
+The deployed website at `/myelin/` remains the hand-authored oracle in
+`site/src`. The compiled `site/app.myl` output remains only a semantic
+companion. A first generated candidate now ships at `/myelin-compiled/` from
+independent `site/compiled` source under an enforced no-read policy for
+`site/src`; its parity inventory explicitly blocks production replacement.
+Production integrations still require trusted host implementation and setup.
+The policy-settings example is intentionally local: its guards are product
+behavior, not authorization.
 
 ## Bounded next implementation sequence
 

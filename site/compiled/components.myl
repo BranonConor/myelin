@@ -1,0 +1,22 @@
+module
+  export component SectionHeading
+    inputs
+      index: string
+      title: string
+      introduction: string
+    structure
+      group heading role "section-heading"
+        text sectionIndex content = index role "section-index"
+        heading sectionTitle content = title level 2 reveal true
+        text sectionIntroduction content = introduction reveal true
+
+  export component ActionLinks
+    inputs
+      primaryLabel: string
+      primaryHref: string
+      secondaryLabel: string
+      secondaryHref: string
+    structure
+      group links role "actions"
+        link primary content = primaryLabel href = primaryHref role "button-primary"
+        link secondary content = secondaryLabel href = secondaryHref role "button-secondary"

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { access, readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { performanceProfile, selectRendererSupport } from "../src/render/policy.js";
+import { Window } from "happy-dom";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -224,7 +226,7 @@ test("production assets resolve from the repository Pages subpath", async () => 
   assert.equal(result.status, 0, result.stderr || result.stdout);
 
   const out = path.join(root, "site/dist");
-  for (const documentPath of ["index.html", "myelin-reference/index.html"]) {
+  for (const documentPath of ["index.html", "myelin-reference/index.html", "myelin-compiled/index.html"]) {
     const html = await readFile(path.join(out, documentPath), "utf8");
     const documentUrl = new URL(documentPath, "https://branonconor.github.io/myelin/");
     const localReferences = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)]
@@ -245,5 +247,126 @@ test("production assets resolve from the repository Pages subpath", async () => 
     const deployed = new URL(moduleReference, "https://branonconor.github.io/myelin/main.js");
     assert.ok(deployed.pathname.startsWith("/myelin/render/"));
     await access(path.join(out, deployed.pathname.slice("/myelin/".length)));
+  }
+});
+
+test("compiled candidate is built under an enforced no-read policy for handcrafted sources", async () => {
+  const forbidden = ["index.html", "styles.css", "main.js"].map((file) => path.join(root, "site/src", file));
+  const originals = await Promise.all(forbidden.map((file) => readFile(file)));
+  const runBuild = () => spawnSync(process.execPath, [path.join(root, "site/scripts/build-compiled.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      MYELIN_COMPILED_TEMPLATE: originals[0].toString("base64"),
+      MYELIN_COMPILED_STYLES: originals[1].toString("base64"),
+      MYELIN_COMPILED_SCRIPT: originals[2].toString("base64"),
+    },
+  });
+  const baseline = runBuild();
+  assert.equal(baseline.status, 0, baseline.stderr || baseline.stdout);
+  assert.match(baseline.stdout, /cannot read site\/src/);
+  const baselineDigest = await digestDirectory(path.join(root, "site/dist/myelin-compiled"));
+
+  try {
+    await Promise.all(forbidden.map((file, index) =>
+      writeFile(file, `adversarial handcrafted production artifact ${index} ${"x".repeat(4096 + index)}`)));
+    const adversarial = runBuild();
+    assert.equal(adversarial.status, 0, adversarial.stderr || adversarial.stdout);
+    assert.equal(await digestDirectory(path.join(root, "site/dist/myelin-compiled")), baselineDigest);
+  } finally {
+    await Promise.all(forbidden.map((file, index) => writeFile(file, originals[index])));
+  }
+
+  const sourceMap = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8"));
+  assert.deepEqual(sourceMap.modules.map(({ path: modulePath }) => modulePath).sort(), ["app.myl", "components.myl"]);
+});
+
+test("compiled candidate inventory is complete and honestly blocks replacement", async () => {
+  const inventory = JSON.parse(await readFile(path.join(root, "site/parity/inventory.json"), "utf8"));
+  assert.deepEqual(inventory.viewports, [320, 375, 768, 1024, 1440]);
+  const items = inventory.categories.flatMap(({ items }) => items);
+  assert.equal(items.length, inventory.summary.total);
+  for (const status of ["exact", "substantial", "gap"]) {
+    assert.equal(items.filter((item) => item.status === status).length, inventory.summary[status]);
+  }
+  assert.equal(inventory.summary.replacementReady, false);
+  assert.ok(inventory.orderedGaps.length >= 3);
+  const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
+  assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1"><\/div>/);
+  assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "gap"));
+  for (const category of [
+    "content-semantics",
+    "editorial-components",
+    "interactions",
+    "presentation-responsive",
+    "accessibility-lifecycle",
+    "renderer-build",
+  ]) {
+    assert.ok(inventory.categories.some(({ id }) => id === category), `missing ${category}`);
+  }
+});
+
+test("compiled candidate renders semantic content, tabs, clipboard, and accessible states", async () => {
+  const result = spawnSync(process.execPath, [path.join(root, "site/scripts/build.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const script = await readFile(path.join(root, "site/dist/myelin-compiled/app.js"), "utf8");
+  const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
+  const rootElement = window.document.createElement("div");
+  rootElement.id = "myelin-app";
+  rootElement.dataset.myelinRoot = "";
+  rootElement.tabIndex = -1;
+  window.document.body.append(rootElement);
+  const clipboard = [];
+  const clipboardFailures = [];
+  const context = vm.createContext({
+    document: window.document,
+    navigator: { clipboard: { writeText: async (value) => clipboard.push(value) } },
+    CustomEvent: window.CustomEvent,
+    IntersectionObserver: undefined,
+    innerHeight: 900,
+    Error, JSON, Math, Number, Object, Array, String, Boolean, Set, Map, BigInt, Promise,
+    setTimeout, clearTimeout,
+  });
+  vm.runInContext(script, context);
+  try {
+    window.document.addEventListener("myelin:clipboard-failure", (event) => clipboardFailures.push(event.detail));
+    assert.equal(window.document.querySelectorAll("main").length, 1);
+    assert.equal(window.document.querySelectorAll("main > section").length, 10);
+    assert.equal(window.document.querySelectorAll("h1").length, 1);
+    assert.ok(window.document.querySelector("header nav"));
+    assert.ok(window.document.querySelector("footer"));
+    assert.ok(window.document.querySelector('a[href="../"]'));
+    assert.equal(window.document.querySelectorAll('[role="tab"]').length, 2);
+    assert.equal(window.document.querySelector("#semanticPanel").hidden, false);
+    assert.equal(window.document.querySelector("#generatedPanel").hidden, true);
+    assert.equal(window.document.querySelector("#semanticPanel").getAttribute("aria-labelledby"), "semanticTab");
+    assert.equal(window.document.querySelector("#brandIcon").getAttribute("width"), "32");
+    assert.equal(window.document.querySelector("#brandIcon").getAttribute("height"), "32");
+
+    context.myelin.invoke("showGenerated");
+    assert.equal(window.document.querySelector("#semanticPanel").hidden, true);
+    assert.equal(window.document.querySelector("#generatedPanel").hidden, false);
+    assert.equal(window.document.querySelector("#generatedTab").getAttribute("aria-selected"), "true");
+
+    context.myelin.invoke("copyCommands");
+    await Promise.resolve();
+    assert.equal(clipboard.length, 0);
+    assert.equal(clipboardFailures.length, 1);
+    assert.equal(clipboardFailures[0].action, "copyCommands");
+    assert.equal(clipboardFailures[0].reason, "user-activation-required");
+    assert.equal(window.document.querySelector("#copyCommands").textContent, "Copy");
+    assert.equal(window.document.querySelectorAll("[data-reveal]:not(.is-visible)").length, 0);
+
+    for (const image of window.document.querySelectorAll("img")) {
+      const deployed = new URL(image.getAttribute("src"), window.location.href);
+      assert.ok(deployed.pathname.startsWith("/myelin/assets/"));
+    }
+  } finally {
+    context.myelin.destroy();
+    window.close();
   }
 });
