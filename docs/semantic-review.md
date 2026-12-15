@@ -5,6 +5,13 @@ without treating generated JavaScript as the primary artifact. It consumes the
 exported parser, checker, resolution-lock schema, deterministic vanilla backend,
 manifest, and source map. It does not define alternate language semantics.
 
+## Start with a policy change
+
+Run `npm run policy:review` after installation to compare the local
+[policy settings example](../examples/policy-settings/README.md). It shows a
+real guard and disabled-binding change; the review does not infer a rationale
+or record acceptance.
+
 ## Run the seeded scenario
 
 Requires Node.js 20 or newer.

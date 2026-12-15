@@ -76,7 +76,7 @@ test("official wordmark typography and dogfooded site source stay aligned", asyn
   assert.ok(html.includes("09 / TODAY"));
   assert.doesNotMatch(html, /not yet a production 1\.0 release/);
   assert.doesNotMatch(myelin, /not yet a production 1\.0 release/);
-  for (const artifact of ["index.html", "styles.css", "main.js", "manifest.json"]) {
+  for (const artifact of ["index.html", "styles.css", "app.js", "myelin.manifest.json"]) {
     assert.ok(html.includes(`<b>${artifact}</b>`), `compile output is missing ${artifact}`);
   }
   assert.match(css, /\.source-workspace > pre \{[^}]*\/1\.85 var\(--mono\)/);
@@ -117,7 +117,7 @@ test("plain-language architecture and truthful approval status are visible", asy
     "Integration definition",
     "Trusted project setup",
     "one-time boundary work",
-    "Independent cryptographic proposal approval remains planned work",
+    "V2 can verify signed approvals, but exact preview and build acceptance remain unfinished",
     "no React or framework runtime required",
   ]) {
     assert.ok(html.includes(phrase), `site is missing ${phrase}`);

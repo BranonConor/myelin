@@ -611,15 +611,23 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
   for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) {
     const previous = before.get(key);
     const next = after.get(key);
-    if (previous && next && stableJson(previous.value) === stableJson(next.value)) continue;
+    if (previous && next && stableJson(semanticValue(previous.value)) === stableJson(semanticValue(next.value))) continue;
     const kind: ChangeKind = previous && next ? "modified" : previous ? "removed" : "added";
     const entity = next ?? previous!;
+    const beforeLine = sourceLine(base, previous);
+    const afterLine = sourceLine(proposed, next);
+    const useStructureLines = category === "structure" && beforeLine !== afterLine
+      && (!previous || beforeLine !== undefined) && (!next || afterLine !== undefined);
     changes.push({
       id: `${category}:${key}`,
       category,
       kind,
       title: entity.title,
-      summary: describeChange(kind, previous?.value, next?.value),
+      summary: category === "product-rules"
+        ? describeChange(kind, sourceExcerpt(base, previous) ?? semanticValue(previous?.value), sourceExcerpt(proposed, next) ?? semanticValue(next?.value))
+        : useStructureLines
+          ? describeChange(kind, beforeLine, afterLine)
+        : describeChange(kind, semanticValue(previous?.value), semanticValue(next?.value)),
       strictness: category === "intent"
         ? key.startsWith("resolution:") ? "resolved" : "soft"
         : "strict",
@@ -633,6 +641,20 @@ function diffCategory(category: ReviewCategory, base: ReviewSide, proposed: Revi
     });
   }
   return changes;
+}
+
+function sourceLine(side: ReviewSide, entity?: Entity): string | undefined {
+  if (!entity?.span || (entity.document && entity.document !== side.document)) return undefined;
+  return side.source.split("\n")[entity.span.start.line - 1]?.trim();
+}
+
+function sourceExcerpt(side: ReviewSide, entity?: Entity): string | undefined {
+  if (!entity?.span) return undefined;
+  if (entity.document && entity.document !== side.document) return undefined;
+  return side.source.split("\n")
+    .slice(entity.span.start.line - 1, entity.span.end.line)
+    .map((line) => line.trim())
+    .join(" ");
 }
 
 function productRuleTitle(rule: import("../types.js").ProductRuleDeclaration): string {
@@ -875,7 +897,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         value: {
           kind: element.kind,
           content: element.content,
-          properties: Object.fromEntries(element.properties.map((property) => [property.name, property.value])),
+          properties: Object.fromEntries(element.properties.map((property) => [property.name, property.expression ?? property.value])),
           parent: findParentId(document.structure, element.id),
           childOrder: element.children.filter((child): child is UiElement => child.nodeKind === "element").map((child) => child.id),
         },
@@ -898,7 +920,7 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
       return mapEntities(document.actions.map((action) => ({
         key: action.name,
         title: `action ${action.name}`,
-        value: action.steps,
+        value: { guard: action.guard, steps: action.steps },
         span: artifactSpan(side.artifacts?.sourceMap.actions?.[action.name]?.span, action.span),
       })));
     case "invariants":
@@ -915,14 +937,14 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         })),
         ...projectDocuments.flatMap(([modulePath, module]) => [
           ...module.rules.map((rule) => ({
-            key: `product-rule:${modulePath}:$app:${rule.id}`,
+            key: `product-rule:${module === document ? "$entry" : modulePath}:$app:${rule.id}`,
             title: productRuleTitle(rule),
             value: productRuleReviewValue(rule),
             span: rule.span,
             document: module,
           })),
           ...module.components.flatMap((component) => component.rules.map((rule) => ({
-            key: `product-rule:${modulePath}:${component.name}:${rule.id}`,
+            key: `product-rule:${module === document ? "$entry" : modulePath}:${component.name}:${rule.id}`,
             title: productRuleTitle(rule),
             value: productRuleReviewValue(rule),
             span: rule.span,
@@ -1317,6 +1339,14 @@ function describeChange(kind: ChangeKind, before: unknown, after: unknown): stri
   if (kind === "added") return `Added ${formatValue(after)}.`;
   if (kind === "removed") return `Removed ${formatValue(before)}.`;
   return `Changed from ${formatValue(before)} to ${formatValue(after)}.`;
+}
+
+function semanticValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(semanticValue);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter(([key]) => key !== "span" && !key.endsWith("Span"))
+    .map(([key, child]) => [key, semanticValue(child)]));
 }
 
 function formatValue(value: unknown): string {

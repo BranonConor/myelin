@@ -2,6 +2,9 @@
 
 This tutorial starts from a clean checkout and an empty `playground/` directory. It uses the current CLI reference engine, deterministic mock resolver, and vanilla target.
 
+For a shorter product-review first step, run the
+[policy settings example](../examples/policy-settings/README.md).
+
 ## 1. Install and build the CLI
 
 ```bash

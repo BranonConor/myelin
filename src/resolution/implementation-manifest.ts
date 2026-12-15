@@ -5,7 +5,7 @@ export const IMPLEMENTATION_MANIFEST = {
     profile: "myelin-build-inputs/1",
     inputs: {
       "package-lock.json": "sha256:b29b4560a7d50f02514152427a1f11afb59ae3dcc1f9a2d7f2a0e0159a7b9f3e",
-      "package.json": "sha256:9fca861dedb8dfd134fbbe9f6a8e041af460ee5f9ea90e01bbb7db8779413cc7",
+      "package.json": "sha256:12a331edfe8c3b0d37752ab860c96783ff6880dcd3995bbeb803de7d6d56552d",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:464acd91faf74d36bffa0f10d311f5d5fb733e291f19422a3063e808c1e9bae8",
       "packages/language-server/src/runtime-server.ts": "sha256:0b0478240bf4b6820d6a0e3608d36c7b2ff5186ec1619b224d64e092a26efc5d",
@@ -69,7 +69,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/integration-lowering.ts": "sha256:7ecab5e15f9283592bb2f4044449552f163e964c0cb8153d465da0b7ed4a6d7e",
         "src/project.ts": "sha256:9249899325e440367da9d24d5fb18461bd8b2ce929910bb0463366d4488aac37",
         "src/product-lowering.ts": "sha256:0a329e6b196d5493b2db5eeff2c7295b3a3be3bc6c577fdc4ce2b20fb07e8598",
-        "src/review/model.ts": "sha256:594849b51ba5687cbdf3b248f1871672529882c26fb01e03b8981028bded36f4",
+        "src/review/model.ts": "sha256:15a01ab8145fdd8c3c6e8b69fc3dec32da5c9458e1b2cba770912b1108d2af26",
         "src/review/web.ts": "sha256:2bcbba104d80d5c8247564d5218ea48180d93b5c7315a801a112e25eb4b80b74",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
         "src/validate.ts": "sha256:16eda3fbe18c27b46fda75ebff498a886c1add1e9cb94c5fa8c0a1c40b23dc04",

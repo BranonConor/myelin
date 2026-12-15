@@ -59,7 +59,7 @@ function publicReview(review: SemanticReview): SemanticReview {
 }
 
 function injectPreviewBridge(html: string, appScript: string): string {
-  const inlineApp = `<script>${appScript.replaceAll("<", "\\u003c")}</script>`;
+  const inlineApp = `<script>${appScript.replace(/<\/script/gi, "<\\/script")}</script>`;
   const bridge = `<script>
 const postState = () => parent.postMessage({
   type: "myelin-preview-state",

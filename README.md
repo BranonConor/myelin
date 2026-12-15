@@ -5,11 +5,11 @@
 <h1 align="center">Myelin</h1>
 
 <p align="center">
-  <strong>DESCRIBE IT. SHIP IT SAFELY.</strong>
+  <strong>PROGRAM THE INTENT. COMPILE THE IMPLEMENTATION.</strong>
 </p>
 
 <p align="center">
-  A readable programming language for building web interfaces with AI agents.
+  An experimental programming language for executable product intent.
 </p>
 
 <p align="center">
@@ -42,11 +42,16 @@ deliberately leave open. You review those choices before the compiler produces
 ordinary portable HTML, CSS, and JavaScript, including a small generated runtime
 where behavior needs it. No React or framework runtime is required.
 
+Start with the [policy settings example](examples/policy-settings/README.md) to
+compile a local interaction and review a proposed rule change. Read the
+[product principles and boundaries](docs/product-principles.md) for what the
+language can and cannot guarantee.
+
 ## From idea to interface
 
 | 01 · Describe the product | 02 · Review every choice | 03 · Compile with confidence |
 | --- | --- | --- |
-| Write concise `.myl` source for what people see, remember, do, and experience. | See the exact values and reasoning an agent proposes before accepting them into the current prototype lock. | `check` and `build` never call a model. The same source and reviewed lock reproduce the same output. |
+| Write concise `.myl` source for what people see, remember, do, and experience. | See the exact values and reasoning an agent proposes before accepting them into the current prototype lock. | `check` and `build` never call a model. The same source, resolved choices, compiler version, and build configuration reproduce the same output. |
 
 ```mermaid
 flowchart LR
@@ -64,12 +69,12 @@ flowchart LR
 
 ```bash
 npm install
-npm run example:build
-npm run example:test
-npm run example:serve
+npm run policy:check
+npm run policy:build
+npm run policy:review
 ```
 
-Open [localhost:4173](http://localhost:4173), then explore:
+Open [localhost:4174](http://localhost:4174) to compare the policy proposal, then explore:
 
 - the [from-empty-file tutorial](docs/tutorial.md);
 - the Myelin-authored [RSVP tour](examples/myelin-tour/README.md);
@@ -102,8 +107,8 @@ Open [localhost:4173](http://localhost:4173), then explore:
   all lowered to the existing typed 0.4 semantic and runtime core.
 - A typed AST that keeps soft intent separate from strict declarations.
 - An opt-in [0.5 resolution-v2 foundation](docs/resolution-v2-foundation.md):
-  authored stable intent IDs, closed schemas and canonical hash vectors.
-  V2 resolve, approval and build remain fail-closed; M4 is not complete.
+  authored stable intent IDs, proposal generation and independent trust
+  verification. V2 exact preview and build remain fail-closed.
 - A JSON resolution lock that materializes agent choices and binds them to a source hash.
 - `parse`, `check`, `format`, `resolve`, and `build` CLI commands.
 - A deterministic mock resolver requiring no credentials.
@@ -126,10 +131,9 @@ exist today. The intended product progression continues toward a bidirectional
 canvas that edits the same `.myl` source rather than creating a separate design
 format.
 
-Independent cryptographic proposal approval is not shipped. The current lock is
-a reviewable prototype input, not proof that a separate trusted person or system
-approved it. RFC 0004 defines that future boundary, and its deployable
-approval/build workflow remains fail-closed until the unfinished slices land.
+The current v1 lock is a reviewable input, not proof of independent approval.
+V2 can verify signed approvals and trust, but its exact preview and deployable
+approval/build workflow remain fail-closed.
 
 ## Product source and engineering boundaries
 

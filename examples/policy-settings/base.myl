@@ -1,0 +1,26 @@
+app "Policy settings"
+  information
+    manager: information boolean = true
+    verified: information boolean = false
+    saved: information boolean = false
+  structure
+    screen settings
+      section policy
+        heading title "Policy settings" level 1
+        when verified
+          text verification "Verification complete"
+        unless verified
+          text needsVerification "Verification not complete"
+        when saved
+          text result "Settings saved locally"
+        button verify "Complete verification" action verify
+        button save "Save settings" disabled = not manager action save
+  behavior
+    action verify
+      set verified = true
+    action save
+      set saved = true
+  rules
+    cannot save unless manager
+    after save
+      saved = true

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 import { createSemanticReview, loadSemanticReview } from "../src/review/model.js";
 import { startReviewServer } from "../src/review/server.js";
 import { parseMyelin } from "../src/parser.js";
@@ -159,6 +160,9 @@ test("serves a backend-free review app and sandboxed interactive preview", async
   assert.match(previewHtml, /getTrace/);
   assert.match(previewHtml, /const state =/);
   assert.doesNotMatch(previewHtml, /src="\.\/app\.js"/);
+  for (const [, script] of previewHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    assert.doesNotThrow(() => new vm.Script(script!));
+  }
   assert.match(preview.headers.get("content-security-policy") ?? "", /default-src 'none'/);
   const reviewScript = await script.text();
   assert.match(reviewScript, /myelin-highlight/);

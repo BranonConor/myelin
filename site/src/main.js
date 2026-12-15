@@ -135,11 +135,11 @@ document.querySelectorAll("[data-review-tab]").forEach((tab) => tab.addEventList
   document.querySelectorAll("[data-review-tab]").forEach((candidate) => candidate.setAttribute("aria-selected", String(candidate === tab)));
   document.querySelector(".semantic-diff").hidden = mode !== "semantic";
   document.querySelector(".generated-diff").hidden = mode !== "generated";
-  document.querySelector(".review-file").textContent = mode === "semantic" ? "proposed.myl" : "generated/app.js";
+  document.querySelector(".review-file").textContent = mode === "semantic" ? "proposed.myl" : "proposed.myl · control";
 }));
 
 document.querySelector("[data-copy-command]").addEventListener("click", async (event) => {
-  const command = "git clone https://github.com/BranonConor/myelin.git\ncd myelin && npm install\nnpm run example:build";
+  const command = "git clone https://github.com/BranonConor/myelin.git\ncd myelin && npm install\nnpm run policy:review";
   await navigator.clipboard.writeText(command);
   event.currentTarget.textContent = "Copied";
   setTimeout(() => { event.currentTarget.textContent = "Copy"; }, 1600);

@@ -1,9 +1,9 @@
-app "Myelin — The programming language for agent-built UIs"
+app "Myelin — Executable product intent"
   structure
     screen home
       section hero
-        heading title "Build UIs with agents." level 1
-        text introduction "Myelin is a programming language for building user interfaces with AI agents. People write readable product rules, review the choices an agent proposes, and compile source plus reviewed inputs into portable HTML, CSS, and JavaScript without a framework runtime."
+        heading title "Program the intent. Compile the implementation." level 1
+        text introduction "Myelin is an experimental language for executable product intent. People review source and concrete choices before deterministic compilation."
         group heroActions
           button inspect "See how review works" action showReview
           text localTry "npm install · npm run site:dev"
@@ -17,8 +17,8 @@ app "Myelin — The programming language for agent-built UIs"
         text output "Ship standard HTML, CSS, JavaScript, manifests, and source maps."
 
       section language
-        heading languageTitle "Review the product. Skip the generated code." level 2
-        text strictDeclarations "Structure, state, actions, validation, accessibility, responsive behavior, and permissions are rules the compiler enforces."
+        heading languageTitle "Your intent is the source code." level 2
+        text strictDeclarations "Supported strict declarations include enforced checks and recorded requirements; they are not all proofs."
         text softDeclarations "Creative choices are clearly marked so an agent can suggest them and a person can approve them."
         button compare "Compare semantic and generated views" action toggleComparison
 

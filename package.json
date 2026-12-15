@@ -1,7 +1,7 @@
 {
   "name": "myelin",
   "version": "0.1.0",
-  "description": "An agent-oriented language for reviewable, deterministic software generation.",
+  "description": "An experimental language for executable product intent.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BranonConor/myelin.git"
@@ -60,7 +60,10 @@
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",
     "test:tooling": "npm test && npm run build && npm test --workspace @myelin/language-server && npm test --workspace myelin-vscode",
     "package:vscode": "npm run package --workspace myelin-vscode",
-    "test:all": "npm run check && npm run test:tooling && npm run build:tooling"
+    "test:all": "npm run check && npm run test:tooling && npm run build:tooling",
+    "policy:check": "tsx src/cli.ts check examples/policy-settings/base.myl --config examples/policy-settings/myelin.config.ts && tsx src/cli.ts check examples/policy-settings/proposed.myl --config examples/policy-settings/myelin.config.ts",
+    "policy:build": "tsx src/cli.ts build examples/policy-settings/proposed.myl --config examples/policy-settings/myelin.config.ts",
+    "policy:review": "tsx src/cli.ts review examples/policy-settings/base.myl examples/policy-settings/proposed.myl --base-config examples/policy-settings/myelin.config.ts --proposed-config examples/policy-settings/myelin.config.ts"
   },
   "engines": {
     "node": ">=20"
