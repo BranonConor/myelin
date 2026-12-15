@@ -1,0 +1,9 @@
+app "Guard"
+  information
+    allowed: information boolean = true
+    count: information number = 0
+  behavior
+    action increment
+      set count = count + 1
+  rules
+    cannot increment unless allowed

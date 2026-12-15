@@ -1,0 +1,125 @@
+app "Support directory"
+  import { SupportPerson } from "./support-person.myl"
+
+  information
+    query: temporary string = "billing"
+    people: information list< record { id: string, name: string, team: string}> =[]
+    selectedPerson: temporary string? = none
+    detail: information string = ""
+    view: status DirectoryView = ready | loading | results | empty | loadingDetail | detailReady | offline | unauthorized | unavailable
+
+  structure
+    screen directory
+      section searchPanel
+        heading title "Find support expertise" level 1
+        input queryInput label "Search by skill or team"
+        button searchButton "Search directory" disabled = view == loading action search
+        button inspectFirstButton "Inspect first fixture" action inspectFirst
+        text searchStatus content = view
+      section resultsPanel
+        heading resultsTitle "Matching people" level 2
+        list peopleList
+          for person in people key person.id
+            use SupportPerson personRow
+              input person = person
+              on inspect action inspectPerson
+        text detailText content = detail
+
+  integration supportDirectory
+    class network
+    requires authority supportDirectoryRead
+    load people
+      accepts record { query: string}
+      returns list< record { id: string, name: string, team: string}>
+      may be offline
+      may be unauthorized
+      may be unavailable retryable
+      safe to retry
+    load detail
+      accepts record { personId: string}
+      returns record { summary: string}
+      may be offline
+      may be unauthorized
+      may be unavailable retryable
+      safe to retry
+
+  behavior
+    action search
+      load people from supportDirectory using { query: query}
+        keep only newest
+        while waiting
+          set view = loading
+        when loaded matches
+          set people = matches
+          set view = results
+        when offline
+          set view = offline
+        when unauthorized
+          set view = unauthorized
+        when unavailable
+          retry up to 2 times waiting 75ms
+          set view = unavailable
+        stop after 3s
+        when cancelled
+          set view = ready
+    action inspectPerson(payload: record { id: string})
+      set selectedPerson = payload.id
+      load detail from supportDirectory using { personId: payload.id}
+        keep each by payload.id
+        while waiting
+          set view = loadingDetail
+        when loaded result
+          set detail = result.summary
+          set view = detailReady
+        when offline
+          set view = offline
+        when unauthorized
+          set view = unauthorized
+        when unavailable
+          retry up to 1 times waiting 75ms
+          set view = unavailable
+        stop after 2s
+        when cancelled
+          set view = results
+    action inspectFirst
+      set selectedPerson = "person-1"
+      load detail from supportDirectory using { personId: "person-1"}
+        keep each by "person-1"
+        while waiting
+          set view = loadingDetail
+        when loaded result
+          set detail = result.summary
+          set view = detailReady
+        when offline
+          set view = offline
+        when unauthorized
+          set view = unauthorized
+        when unavailable
+          retry up to 1 times waiting 75ms
+          set view = unavailable
+        stop after 2s
+        when cancelled
+          set view = results
+
+  rules
+    cannot search unless query != ""
+    while view = loading
+      searchButton is disabled
+    after search phase people.success
+      view = results
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+
+  responsive
+    breakpoint compact max 680
+      stack searchPanel
+      stack resultsPanel
+
+  design
+    token color.accent = "#315f8a"
+    token color.background = "#f3f6fa"
+    token radius.control = "8px"

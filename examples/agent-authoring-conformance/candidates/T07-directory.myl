@@ -1,0 +1,25 @@
+app "Directory"
+  information
+    query: temporary string = "support"
+    people: information list< string> =[]
+    view: status View = ready | loading | loaded | unavailable
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record { query: string}
+      returns list< string>
+      may be unavailable
+  behavior
+    action search
+      load people from directory using { query: query}
+        keep only newest
+        while waiting
+          set view = loading
+        when loaded matches
+          set people = matches
+          set view = loaded
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready

@@ -24,6 +24,8 @@
   <a href="docs/roadmap.md"><strong>Roadmap</strong></a>
   ·
   <a href="examples/myelin-tour/README.md"><strong>RSVP tour</strong></a>
+  ·
+  <a href="examples/product-dogfood/README.md"><strong>0.6 dogfood</strong></a>
 </p>
 
 <p align="center">
@@ -73,6 +75,8 @@ Open [localhost:4173](http://localhost:4173), then explore:
 - the Myelin-authored [RSVP tour](examples/myelin-tour/README.md);
 - the [0.3 keyed task list](examples/keyed-task-list/README.md);
 - the [0.4 capability workbench](examples/capability-workbench/README.md);
+- the three [0.6 product dogfood applications](examples/product-dogfood/README.md);
+- the deterministic [agent-authoring conformance suite](examples/agent-authoring-conformance/README.md);
 - the exact implemented forms in the [syntax lexicon](docs/lexicon.md).
 
 ## What the MVP includes
@@ -113,6 +117,9 @@ Open [localhost:4173](http://localhost:4173), then explore:
   portable source maps, compiler/backend identity, and byte-identical rebuild
   checks.
 - Focused parser, validation, resolution, generation, and review-workflow tests.
+- Three substantial 0.6 product applications with deterministic trusted mocks,
+  checked-in build/review/migration expectations, and a 20-task agent-authoring
+  conformance suite. The checked-in fixture result is not a live-model score.
 
 The CLI, text-authoring tools, and first local source-and-resolution review UI
 exist today. The intended product progression continues toward a bidirectional
@@ -249,7 +256,7 @@ The included mock resolver is deterministic so examples and tests are reproducib
 - [Normative language specification](docs/specification.md)
 - [RFC 0001: Typed semantic core](docs/rfcs/0001-typed-semantic-core.md)
 - [RFC 0004: Resolution artifact v2 (slices 1-2; trust/build deferred)](docs/rfcs/0004-resolution-artifact-v2.md)
-- [RFC 0005: Product vocabulary surface (0.6 layers 1-6 current)](docs/rfcs/0005-product-vocabulary.md)
+- [RFC 0005: Product vocabulary surface (0.6 layers 1-7 current)](docs/rfcs/0005-product-vocabulary.md)
 - [Governance, compatibility, RFC, and adapter policy](docs/governance.md)
 - [Official roadmap to 1.0](docs/roadmap.md)
 - [Language overview](docs/language.md)

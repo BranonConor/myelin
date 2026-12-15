@@ -1,0 +1,3 @@
+app "Bad indent"
+   information
+    value: information string = "broken"

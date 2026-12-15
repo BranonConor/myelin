@@ -1,0 +1,157 @@
+app "Approval desk"
+  import { ApprovalRow } from "./approval-row.myl"
+
+  information
+    requests: information list< record { id: string, title: string, requester: string, amount: number}> =[ { id: "req-101", title: "Accessibility audit", requester: "Mina", amount: 2400}, { id: "req-102", title: "Support training", requester: "Owen", amount: 1800}]
+    selectedRequest: temporary string = ""
+    density: remembered string = "comfortable"
+    queueStatus: status QueueStatus = ready | loading | loaded | deciding | saved | conflict | offline | unavailable
+
+  structure
+    screen approvals
+      section summary
+        heading title "Approval desk" level 1
+        text statusText content = queueStatus
+        group toolbar
+          button refresh "Refresh requests" disabled = queueStatus == loading action refreshQueue
+          button compact "Use compact rows" action chooseCompact
+          button approveFirst "Approve first fixture" action approveFirstRequest
+      section queue
+        heading queueTitle "Pending requests" level 2
+        list requestList
+          for request in requests key request.id
+            use ApprovalRow requestRow
+              input request = request
+              input compact = density == "compact"
+              on inspect action inspectRequest
+              on approve action approveRequest
+              on reject action rejectRequest
+
+  integration approvalService
+    class network
+    requires authority approvalWorkflow
+    load requests
+      accepts record {}
+      returns list< record { id: string, title: string, requester: string, amount: number}>
+      may be offline
+      may be unavailable retryable
+      safe to retry
+    submit decision
+      accepts record { id: string, decision: string}
+      returns record { id: string, state: string}
+      may be conflict
+      may be unavailable retryable
+      safe to retry
+
+  integration approvalPreferences
+    class storage
+    requires authority approvalPreferenceWrite
+    remember density
+      accepts string
+      returns record {}
+      may be unavailable
+
+  behavior
+    action inspectRequest(payload: record { id: string})
+      set selectedRequest = payload.id
+    action refreshQueue
+      load requests from approvalService using {}
+        keep only newest
+        while waiting
+          set queueStatus = loading
+        when loaded refreshed
+          set requests = refreshed
+          set queueStatus = loaded
+        when offline
+          set queueStatus = offline
+        when unavailable
+          retry up to 2 times waiting 50ms
+          set queueStatus = unavailable
+        stop after 2s
+        when cancelled
+          set queueStatus = ready
+    action approveRequest(payload: record { id: string})
+      submit { id: payload.id, decision: "approve"} through approvalService
+        keep each by payload.id
+        while waiting
+          set queueStatus = deciding
+        when submitted accepted
+          set selectedRequest = accepted.id
+          set queueStatus = saved
+        when conflict
+          set queueStatus = conflict
+        when unavailable
+          retry up to 1 times waiting 50ms
+          set queueStatus = unavailable
+        stop after 2s
+        when cancelled
+          set queueStatus = loaded
+    action approveFirstRequest
+      submit { id: "req-201", decision: "approve"} through approvalService
+        keep each by "req-201"
+        while waiting
+          set queueStatus = deciding
+        when submitted accepted
+          set selectedRequest = accepted.id
+          set queueStatus = saved
+        when conflict
+          set queueStatus = conflict
+        when unavailable
+          retry up to 1 times waiting 50ms
+          set queueStatus = unavailable
+        stop after 2s
+        when cancelled
+          set queueStatus = loaded
+    action rejectRequest(payload: record { id: string})
+      submit { id: payload.id, decision: "reject"} through approvalService
+        keep each by payload.id
+        while waiting
+          set queueStatus = deciding
+        when submitted rejected
+          set selectedRequest = rejected.id
+          set queueStatus = saved
+        when conflict
+          set queueStatus = conflict
+        when unavailable
+          retry up to 1 times waiting 50ms
+          set queueStatus = unavailable
+        stop after 2s
+        when cancelled
+          set queueStatus = loaded
+    action chooseCompact
+      set density = "compact"
+      remember density in approvalPreferences
+        keep only newest
+        while waiting
+          set queueStatus = deciding
+        when remembered
+          set queueStatus = saved
+        when unavailable
+          set queueStatus = unavailable
+        when cancelled
+          set queueStatus = loaded
+
+  rules
+    after inspectRequest
+      selectedRequest != ""
+    cannot refreshQueue unless queueStatus != deciding
+    while queueStatus = loading
+      refresh is disabled
+    after refreshQueue phase requests.success
+      queueStatus = loaded
+
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+
+  responsive
+    breakpoint compact max 720
+      stack toolbar
+      stack queue
+
+  design
+    token color.accent = "#245c4f"
+    token color.background = "#f4f7f5"
+    token radius.control = "10px"

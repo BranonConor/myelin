@@ -1,0 +1,8 @@
+app "Information"
+  information
+    name: information string = "Ada"
+    query: temporary string = ""
+    greeting: derived string = name
+  structure
+    screen home
+      heading title content = greeting level 1

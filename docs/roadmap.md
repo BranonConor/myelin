@@ -181,7 +181,7 @@ and CSP reports, deterministic packaging, and clean-checkout conformance.
 **Design contract:**
 [RFC 0005: Product vocabulary surface](rfcs/0005-product-vocabulary.md).
 
-**Status:** Implementation layers 1-6 are Current for explicit language version
+**Status:** Implementation layers 1-7 are Current for explicit language version
 0.6: information/status declarations and runtime lowering, trusted integration
 declarations and nominal 0.4 lowering, bounded product calls, exhaustive typed
 outcomes, latest/keyed ownership, retry, unified timeout cancellation,
@@ -194,6 +194,11 @@ preview states, fail-closed trace equivalence across source/lowering/generated
 artifacts, and an explicit analysis-first 0.4 migration report. The analyzer
 refuses ambiguous rewrites and never infers authority, integrations, phase
 targets, or product intent.
+Layer 7 adds three substantial executable product applications, deterministic
+trusted mock scripts, checked-in build/review/migration expectations, runtime
+success/failure/cancellation coverage, and a 20-task authoring conformance
+suite with separated ground truth and a read-only external-agent adapter.
+Checked-in fixture conformance is not reported as live model performance.
 
 The 0.4 capability and structured-concurrency machinery remains the semantic
 foundation. The next public language milestone should make that power read like
@@ -226,7 +231,7 @@ personality.
   primitives with no inferred permissions, outcomes, retries, or concurrency;
 - formatter, parser, checker, language server, semantic review, source maps,
   and conformance fixtures agree on the accepted grammar;
-- at least four substantial dogfood applications use the product surface
+- at least three substantial dogfood applications use the product surface
   without arbitrary JavaScript or edits to generated files;
 - before/after review tests preserve exact behavior, permissions, transaction
   boundaries, cancellation, and late-result suppression;

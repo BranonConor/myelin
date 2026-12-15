@@ -1,0 +1,25 @@
+app "Retry"
+  information
+    view: status View = ready | loading | loaded | unavailable
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list< string>
+      may be unavailable retryable
+      safe to retry
+  behavior
+    action search
+      load people from directory using {}
+        keep only newest
+        while waiting
+          set view = loading
+        when loaded matches
+          set view = loaded
+        when unavailable
+          retry up to 2 times waiting 10ms
+          set view = unavailable
+        stop after 1s
+        when cancelled
+          set view = ready

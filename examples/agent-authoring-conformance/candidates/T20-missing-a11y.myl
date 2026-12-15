@@ -1,0 +1,11 @@
+app "Missing accessibility"
+  structure
+    screen home
+      heading title "Settings" level 1
+      input email label "Email address"
+      button save "Save" action saveSettings
+  information
+    saved: information boolean = false
+  behavior
+    action saveSettings
+      set saved = true

@@ -2,12 +2,14 @@ import type {
   ActionDeclaration,
   ActionStep,
   ComponentDeclaration,
+  MyelinDocument,
   MyelinProject,
   ProjectSourceIdentity,
   SourceSpan,
   StructuralNode,
 } from "./types.js";
 import { hashValue } from "./hash.js";
+import { resolveProductOperation } from "./product-lowering.js";
 import { createSourceGraphV2 } from "./resolution/identity.js";
 import { resolutionDigest } from "./resolution/canonical.js";
 
@@ -233,17 +235,24 @@ export function createProjectSourceMap(project: MyelinProject): ProjectSourceMap
         })),
         information: mapInformation(document.information),
         capabilityRequirements: document.capabilityRequirements.map(({ alias, contract, span }) => ({ alias, contract, span })),
-        actions: document.actions.map((action) => mapAction(action, `${record.path}#$app`)),
+        actions: document.actions.map((action) =>
+          mapAction(action, `${record.path}#$app`, project, record.path, document)),
         invariants: document.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
         rules: mapRules(document.rules),
-        components: document.components.map((component) => mapComponent(component, record.path)),
+        components: document.components.map((component) =>
+          mapComponent(component, record.path, project, document)),
         structure: document.structure.map((node) => mapNode(node, record.path, "$app")),
       };
     }),
   };
 }
 
-function mapComponent(component: ComponentDeclaration, modulePath: string): ProjectSourceMapComponent {
+function mapComponent(
+  component: ComponentDeclaration,
+  modulePath: string,
+  project: MyelinProject,
+  document: MyelinDocument,
+): ProjectSourceMapComponent {
   return {
     name: component.name,
     exported: component.exported,
@@ -255,77 +264,91 @@ function mapComponent(component: ComponentDeclaration, modulePath: string): Proj
     information: mapInformation(component.information),
     state: component.state.map(({ name, span }) => ({ name, span })),
     derived: component.derived.map(({ name, span }) => ({ name, span })),
-    actions: component.actions.map((action) => mapAction(action, `${modulePath}#${component.name}`)),
+    actions: component.actions.map((action) =>
+      mapAction(action, `${modulePath}#${component.name}`, project, modulePath, document)),
     invariants: component.invariants.map(({ id, action, phase, span, expressionSpan }) => ({ id, action, phase, span, expressionSpan })),
     rules: mapRules(component.rules),
     structure: component.structure.map((node) => mapNode(node, modulePath, `component:${component.name}`)),
   };
 }
 
-function mapAction(action: ActionDeclaration, owner: string): ProjectSourceMapAction {
+function mapAction(
+  action: ActionDeclaration,
+  owner: string,
+  project: MyelinProject,
+  modulePath: string,
+  document: MyelinDocument,
+): ProjectSourceMapAction {
   const steps = allActionSteps(action.steps);
   return {
     name: action.name,
     span: action.span,
-    awaits: steps.filter((step) => step.kind === "await").map((step) => ({
-      site: step.site,
-      capability: step.capability,
-      operation: step.operation,
-      operationEntityId: hashValue({
-        kind: "effect-operation",
-        owner,
-        action: action.name,
+    awaits: steps.filter((step) => step.kind === "await").map((step) => {
+      const resolved = step.product
+        ? resolveProductOperation(project, modulePath, document, step)
+        : undefined;
+      const capability = resolved?.symbol.declaration.name ?? step.capability;
+      const operation = resolved?.operation.name ?? step.operation;
+      return {
         site: step.site,
-        capability: step.capability,
-        operation: step.operation,
-        offset: step.span.start.offset,
-      }),
-      taskEntityId: hashValue({
-        kind: "runtime-task",
-        owner,
-        action: action.name,
-        site: step.site,
-        offset: step.span.start.offset,
-      }),
-      phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled", "next"].map((phase) => [
-        phase,
-        hashValue({
-          kind: "async-phase",
+        capability,
+        operation,
+        operationEntityId: hashValue({
+          kind: "effect-operation",
           owner,
           action: action.name,
           site: step.site,
-          phase,
+          capability,
+          operation,
           offset: step.span.start.offset,
         }),
-      ])) as ProjectSourceMapAction["awaits"][number]["phaseEntityIds"],
-      span: step.span,
-      inputSpan: step.input.span,
-      policySpan: step.policy?.span,
-      timeoutSpan: step.timeout?.span,
-      retrySpan: step.retry?.span,
-      outcomeSpan: step.outcome?.span,
-      successSpan: step.outcome?.success.span,
-      failureSpan: step.outcome?.failure.span,
-      cancelledSpan: step.outcome?.cancelled.span,
-      product: step.product ? {
-        verb: step.product.verb,
-        integration: step.product.integration,
-        operation: step.product.operation,
-        successWord: step.product.successWord,
-        callSpan: step.product.callSpan,
-        verbSpan: step.product.verbSpan,
-        integrationSpan: step.product.integrationSpan,
-        operationSpan: step.product.operationSpan,
-        inputSpan: step.product.inputSpan,
-        waitingSpan: step.product.waiting?.span,
-        policySpan: step.product.policySpan,
-        timeoutSpan: step.product.timeoutSpan,
-        successSpan: step.product.successSpan,
-        successBindingSpan: step.product.successBindingSpan,
-        failures: step.product.failureSpans.map((failure) => ({ ...failure })),
-        cancelledSpan: step.product.cancelledSpan,
-      } : undefined,
-    })),
+        taskEntityId: hashValue({
+          kind: "runtime-task",
+          owner,
+          action: action.name,
+          site: step.site,
+          offset: step.span.start.offset,
+        }),
+        phaseEntityIds: Object.fromEntries(["start", "success", "failure", "cancelled", "next"].map((phase) => [
+          phase,
+          hashValue({
+            kind: "async-phase",
+            owner,
+            action: action.name,
+            site: step.site,
+            phase,
+            offset: step.span.start.offset,
+          }),
+        ])) as ProjectSourceMapAction["awaits"][number]["phaseEntityIds"],
+        span: step.span,
+        inputSpan: step.input.span,
+        policySpan: step.policy?.span,
+        timeoutSpan: step.timeout?.span,
+        retrySpan: step.retry?.span,
+        outcomeSpan: step.outcome?.span,
+        successSpan: step.outcome?.success.span,
+        failureSpan: step.outcome?.failure.span,
+        cancelledSpan: step.outcome?.cancelled.span,
+        product: step.product ? {
+          verb: step.product.verb,
+          integration: step.product.integration,
+          operation: step.product.operation,
+          successWord: step.product.successWord,
+          callSpan: step.product.callSpan,
+          verbSpan: step.product.verbSpan,
+          integrationSpan: step.product.integrationSpan,
+          operationSpan: step.product.operationSpan,
+          inputSpan: step.product.inputSpan,
+          waitingSpan: step.product.waiting?.span,
+          policySpan: step.product.policySpan,
+          timeoutSpan: step.product.timeoutSpan,
+          successSpan: step.product.successSpan,
+          successBindingSpan: step.product.successBindingSpan,
+          failures: step.product.failureSpans.map((failure) => ({ ...failure })),
+          cancelledSpan: step.product.cancelledSpan,
+        } : undefined,
+      };
+    }),
     cancellations: steps.filter((step) => step.kind === "cancel").map((step) => ({
       action: step.action,
       site: step.site,

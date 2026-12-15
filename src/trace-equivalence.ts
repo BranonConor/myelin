@@ -229,6 +229,7 @@ function productIdentity(entry: ProjectSourceMapAction["awaits"][number]): unkno
     site: entry.site,
     capability: entry.capability,
     operation: entry.operation,
+    operationEntityId: entry.operationEntityId,
     product: entry.product,
   };
 }

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import type { MyelinConfig } from "../src/config.js";
+import { lowerIntegrationDeclaration } from "../src/integration-lowering.js";
 import { lowerProductProject } from "../src/product-lowering.js";
 import { loadProject } from "../src/project.js";
 import { createSemanticReview } from "../src/review/model.js";
@@ -60,6 +61,87 @@ test("trace equivalence rejects stale, duplicate, and wrong-owner product traces
     status.cases.push({ ...structuredClone(status.cases[0]!), name: "offline" });
     assert.ok(validateTraceEquivalence(project, drifted, createProjectSourceMap(drifted)).diagnostics
       .some((entry) => entry.code === "MYL6055"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("trace equivalence preserves product verbs whose operation is resolved from the integration", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-trace-implicit-operation-"));
+  try {
+    const source = `app "Preference"
+  information
+    density: remembered string = "comfortable"
+    view: status View = ready | saved | unavailable
+  integration preferences
+    class storage
+    requires authority preferencesWrite
+    remember preference
+      accepts string
+      returns record {}
+      may be unavailable
+  behavior
+    action compact
+      remember density in preferences
+        keep only newest
+        when remembered
+          set view = saved
+        when unavailable
+          set view = unavailable
+        when cancelled
+          set view = ready
+`;
+    await writeFile(path.join(root, "app.myl"), source);
+    const project = await loadProject("app.myl", root, "0.6");
+    const permissions = {
+      namespace: ["preferences"],
+      key: ["density"],
+      operation: ["write"],
+      persistence: ["local"],
+      sensitivity: ["public"],
+      quota: [1024],
+    };
+    const config: MyelinConfig = {
+      languageVersion: "0.6",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+      integrations: {
+        authorityProfiles: {
+          preferencesWrite: { effectClass: "storage", permissions },
+        },
+        bindings: {},
+      },
+    };
+    const declaration = project.entry.integrations[0]!;
+    const loweredDeclaration = lowerIntegrationDeclaration("app.myl", declaration, config);
+    config.integrations!.bindings.preferences = {
+      contract: { module: "app.myl", name: "preferences", digest: loweredDeclaration.digest! },
+      authorityProfile: "preferencesWrite",
+      adapter: {
+        id: "test.preferences",
+        version: "1.0.0",
+        integrity: "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        targets: ["vanilla"],
+      },
+      implementation: {
+        module: "@test/preferences",
+        integrity: "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=",
+      },
+      credentialSource: { id: "test-preferences" },
+      grant: { operations: ["preference"], permissions },
+    };
+    const authoredMap = createProjectSourceMap(project);
+    const lowered = lowerProductProject(project, config).project;
+    const loweredMap = createProjectSourceMap(lowered);
+    assert.equal(authoredMap.modules[0]!.actions[0]!.awaits[0]!.operation, "preference");
+    assert.equal(
+      authoredMap.modules[0]!.actions[0]!.awaits[0]!.operationEntityId,
+      loweredMap.modules[0]!.actions[0]!.awaits[0]!.operationEntityId,
+    );
+    assert.deepEqual(
+      validateTraceEquivalence(project, lowered, loweredMap).diagnostics,
+      [],
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

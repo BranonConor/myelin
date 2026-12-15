@@ -35,6 +35,7 @@ app "Myelin — The programming language for agent-built UIs"
       section dogfood
         heading dogfoodTitle "This website explains itself in Myelin." level 2
         text dogfoodIntro "Its product intent, behavior, accessibility, responsive rules, and visual tokens live in site/app.myl."
+        text conformanceIntro "Three executable 0.6 applications and a deterministic 20-task authoring suite extend that dogfood without claiming unmeasured model quality."
 
   state
     reviewVisible: boolean = false

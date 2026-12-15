@@ -1,0 +1,27 @@
+module
+  export component ApprovalRow
+    inputs
+      request: record { id: string, title: string, requester: string, amount: number}
+      compact: boolean = false
+    events
+      inspect: record { id: string}
+      approve: record { id: string}
+      reject: record { id: string}
+    information
+      expanded: temporary boolean = false
+      rowLabel: derived string = if compact then request.title else request.requester
+    structure
+      group row
+        heading requestTitle content = rowLabel level 3
+        text amount "Review the requested amount in the approval system."
+        button details "Inspect" action inspect
+        button approveButton "Approve" action approve
+        button rejectButton "Reject" action reject
+    behavior
+      action inspect
+        toggle expanded
+        emit inspect = { id: request.id}
+      action approve
+        emit approve = { id: request.id}
+      action reject
+        emit reject = { id: request.id}

@@ -1,6 +1,6 @@
 # RFC 0005: Product vocabulary surface
 
-**Status:** Accepted design; implementation layers 1-6 are current
+**Status:** Accepted design; implementation layers 1-7 are current
 
 **Target:** Language version 0.6 (0.5 is already allocated to RFC 0004
 authored intent identities)
@@ -26,7 +26,7 @@ and 0.4 capability syntax remains available as explicit advanced syntax in
 identified in the implementation-status paragraph below are current.
 
 **Implementation status.** Explicit language version 0.6 currently implements
-roadmap layers 1-6: the `information` block, its four closed value categories,
+roadmap layers 1-7: the `information` block, its four closed value categories,
 closed `status` metadata, exact `integration` declarations, explicit effect
 classes and authority-profile names, and deterministic lowering of valid
 integrations to nominal 0.4 capability contracts and canonical manifests. It
@@ -45,6 +45,12 @@ source/lowering/generated trace-equivalence validation. Migration never rewrites
 ambiguous constructs or infers product intent, integrations, authority profiles,
 or phase targets; the current analyzer therefore reports candidates and refuses
 automatic apply when no safe edit exists.
+Layer 7 provides three substantial executable product applications with
+deterministic trusted mocks and checked-in build/review/migration expectations,
+plus 20 bounded agent-authoring tasks with separated ground truth, stable
+machine-readable results, and a read-only external candidate adapter. The
+checked-in result proves deterministic fixture evaluation only; it is not a
+claim about any model's quality.
 
 The design has three layers:
 

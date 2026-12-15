@@ -1,0 +1,19 @@
+app "Accessible"
+  structure
+    screen home
+      heading title "Account settings" level 1
+      input email label "Email address"
+      button save "Save settings" action saveSettings
+  behavior
+    action saveSettings
+      set saved = true
+  information
+    saved: information boolean = false
+  accessibility
+    standard "WCAG 2.2 AA"
+    require "keyboard-navigation"
+    require "visible-focus"
+    require "programmatic-input-labels"
+  responsive
+    breakpoint compact max 640
+      stack home

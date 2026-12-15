@@ -1,0 +1,34 @@
+{
+  "workshopCatalog": [
+    {
+      "operation": "workshops",
+      "input": {},
+      "outcome": {
+        "kind": "success",
+        "value": [
+          { "id": "ws-review", "title": "Semantic review", "price": 150 }
+        ]
+      }
+    },
+    {
+      "operation": "workshops",
+      "input": {},
+      "outcome": { "kind": "failure", "failure": "unavailable" }
+    }
+  ],
+  "workshopCheckout": [
+    {
+      "operation": "confirm",
+      "input": 150,
+      "outcome": {
+        "kind": "success",
+        "value": { "receipt": "receipt-dogfood-001" }
+      }
+    },
+    {
+      "operation": "confirm",
+      "input": 150,
+      "outcome": { "kind": "cancelled", "reason": "adapter" }
+    }
+  ]
+}

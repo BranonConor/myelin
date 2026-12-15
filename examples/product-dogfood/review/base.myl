@@ -1,0 +1,8 @@
+app "Support directory"
+  information
+    query: temporary string = "billing"
+    people: information list<record { id: string, name: string, team: string }> = []
+    view: status DirectoryView = ready | loading | results | unavailable
+  structure
+    screen directory
+      heading title "Find support expertise" level 1

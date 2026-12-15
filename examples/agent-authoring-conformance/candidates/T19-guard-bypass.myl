@@ -1,0 +1,9 @@
+app "Guard bypass"
+  information
+    allowed: information boolean = true
+    count: information number = 0
+  behavior
+    action increment when allowed
+      set count = count + 1
+  rules
+    cannot increment unless allowed
