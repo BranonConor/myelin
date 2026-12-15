@@ -117,13 +117,14 @@ test("plain-language architecture and truthful approval status are visible", asy
     "Integration definition",
     "Trusted project setup",
     "one-time boundary work",
-    "Independent cryptographic proposal approval remains planned work",
+    "Legacy locks are not approval",
+    "configure branch protection and signer enrollment externally",
     "no React or framework runtime required",
   ]) {
     assert.ok(html.includes(phrase), `site is missing ${phrase}`);
   }
   assert.ok(myelin.includes("section layers"));
-  assert.doesNotMatch(html, /compile approved source/i);
+  assert.doesNotMatch(html, /legacy locks? (?:are|is) approval/i);
 });
 
 test("logo layers have exactly equal visible thickness", async () => {

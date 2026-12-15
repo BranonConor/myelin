@@ -1,4 +1,4 @@
-# Resolution artifact v2: slices 1-4
+# Resolution artifact v2: current contract
 
 RFC 0004 is accepted; its schema/identity/canonical foundation and bounded
 context/decision slice plus cryptographic provenance and independent trust
@@ -59,11 +59,12 @@ Choose IDs deliberately, add them to source, and commit this configuration:
 ```
 
 Provision your own project UUID; the one above is a public test fixture.
-No automatic migration is provided. Preserve old sources and v1 locks
-separately. Do not copy ordinal IDs or infer mappings from duplicate prompts.
-Copies/splits need new IDs; merges need a new ID with retired predecessors.
-Full legacy migration and protected-policy CI enforcement remain deferred to
-layer 8c.
+`myelin resolution migrate` provides an explicit analysis-first migration
+plan. Preserve old sources and v1 locks separately. Every ordinal-to-authored-ID
+mapping and predecessor relationship is caller-authored; duplicate prompts,
+moves, copies, splits and merges are never inferred. Exact catalog values may
+be shown as untrusted migrated candidates, but they remain unapproved and need
+fresh producer provenance and exact-input approval.
 
 Formatting, reordering and entry moves preserve authored identity and the
 declaration digest when the decoded declaration is unchanged. Prompt, schema,
@@ -369,5 +370,120 @@ verification, closed materialization, atomic build publication and deterministic
 stage receipts are implemented. The exact project-relative output directory is
 approval-bound; v2 publication is restricted to direct project-root children,
 refuses unrelated existing files, reloads source and configuration before
-publication, and does not trust candidate receipt presence. Protected-policy CI
-enforcement and legacy migration remain layer 8c. **M4 is not complete.**
+publication, and does not trust candidate receipt presence. Layer 8c adds protected-base CI, migration and conformance closure. **M4 is
+Current**, subject to each adopting repository configuring the external
+branch-protection and signer/reviewer settings below.
+
+## Legacy migration safety
+
+The mapping document supplies `projectId`, `outputEntry`, one explicit
+`{ entry, legacyId, authoredId, predecessors }` record for every legacy intent,
+and explicit retired registry entries. The analyzer accepts only a current
+`lockVersion: 1` source snapshot with exact decision coverage. V1 imported
+context cannot be proven, so multi-module legacy value migration fails closed.
+Only lowercase six-digit colors, integer `0px` through `24px`, and the two exact
+system font stacks convert. Reports retain the historical resolver ID/version
+only as unverified history.
+
+`--apply-dir` must name a new project-confined directory. Application stages
+all files and atomically renames the directory; it refuses existing paths,
+collisions, traversal and symlink ancestors. Originals are never changed.
+
+## Protected CI and repository settings
+
+`.github/workflows/resolution-v2-protected.yml` uses
+`pull_request_target` only to execute the workflow and policy from the trusted
+base revision. Candidate tests and packaging run in separate unprivileged jobs
+without persisted credentials. The final `verify` job starts on a fresh runner,
+downloads the two independently produced npm and VSIX archives, and executes
+only base-owned verification code; candidate code never runs in that job.
+The verifier rejects links, special files, traversal, duplicate normalized
+paths, install lifecycle scripts, inventory additions/removals, byte or mode
+differences between reproductions, and archives outside the exact protected
+inventory in `.github/resolution-v2-package-inventory.json`. All third-party
+actions are pinned to immutable commits.
+
+The workflow classifies
+protected changes using the base-owned
+`.github/resolution-v2-protected.json`, requires distinct administrator and
+security approvals, verifies signed prior-policy transitions, runs the full
+suite, packages VSIX/npm artifacts, audits production dependencies and compares
+two independent clean builds. Ordinary CI has public trust data only and never
+receives signing keys, repository secrets or an environment.
+
+Repository maintainers must separately configure these exact GitHub controls:
+
+1. create a ruleset targeting the exact `main` branch, enabled as `Active`;
+2. block branch deletion and non-fast-forward updates, require a pull request,
+   require two approvals, dismiss stale approvals, require approval after the
+   latest push, require conversation resolution, and require CODEOWNER review;
+3. require the exact status check
+   `Resolution v2 protected verification / verify`, require the branch to be
+   up to date before merging, and do not accept a check from another commit;
+4. give the ruleset no ordinary bypass actor. If an emergency bypass is
+   unavoidable, restrict it to a separately audited break-glass team and require
+   repository audit-log review after every use;
+5. add repository variables (not secrets)
+   `MYELIN_PROTECTED_ADMIN_REVIEWERS=<comma-separated-admin-logins>` and
+   `MYELIN_PROTECTED_SECURITY_REVIEWERS=<comma-separated-security-logins>`.
+   Both values must be non-empty, contain only accounts authorized to review
+   this repository, be disjoint, and exclude the pull-request author; and
+6. add `.github/CODEOWNERS` entries for `.github/workflows/`,
+   `.github/resolution-v2-*`, `.myelin/trust/`, `schemas/resolution/`,
+   `conformance/`, `scripts/resolution-v2-*`, `src/resolution/`,
+   `package.json`, `package-lock.json`, and both package workspaces. Assign
+   those paths to the independently administered teams represented by the two
+   repository variables.
+
+No GitHub environment or Actions secret is required for this workflow. Its
+permissions are only `contents: read` and, in the two trusted review-reading
+jobs, `pull-requests: read`. Production signing belongs in a separate protected
+release environment backed by OIDC/HSM policy; do not add a long-lived signing
+key to this workflow.
+
+Fork pull requests are supported because candidate checkouts explicitly use
+`github.event.pull_request.head.repo.full_name` and the immutable head SHA.
+Fork code receives no token or secret. The trusted jobs fetch the exact base SHA
+from the base repository, verify ancestry and event SHA binding, and never
+execute fork code.
+
+Verify the server-side setup with:
+
+```sh
+gh api repos/OWNER/REPO/actions/variables \
+  --jq '.variables[] | [.name,.value] | @tsv'
+gh api repos/OWNER/REPO/rulesets
+gh api repos/OWNER/REPO/branches/main/protection
+gh pr checks PR --repo OWNER/REPO
+```
+
+The variable output must show both disjoint reviewer lists, the ruleset and
+branch-protection output must show every control above, and the PR checks must
+show `Resolution v2 protected verification / verify` for the current head SHA.
+Test the setup with a fork PR that changes a protected path: missing either
+review class, a stale approval, a candidate workflow downgrade, or an archive
+inventory addition must leave `verify` failed and merging blocked.
+
+The workflow does not and cannot configure these GitHub settings. The PR that
+first introduces the workflow needs equivalent independent manual review,
+because GitHub does not run a newly added `pull_request_target` workflow from
+candidate content. It must remain administratively blocked until the reviewer
+accounts/teams, CODEOWNERS file, repository variables and active ruleset exist;
+the first protected workflow run can only occur on a later PR after this
+workflow is present on `main`.
+
+## Signing agents and release provenance
+
+`--signer <program>` is the production integration point for OIDC brokers,
+HSMs or external signing agents. The process receives only domain-separated
+bytes and must return a detached Ed25519 signature whose public identity is
+already enrolled in protected policy. OIDC identity alone is not silently
+treated as an RFC 0004 signature. `--key-file` and `--key-stdin` are for
+permission-restricted local/test operation and never log or persist private
+bytes.
+
+`resolution policy-verify`, `receipt-sign`, and `receipt-verify` close policy
+transition and release receipt flows. Npm and VSIX packaging verify actual
+compiled executable bytes, package-lock/tool pins, implementation identities
+and canonical required inventories. `conformance/resolution-v2.json` maps every
+normative family to tests or an explicit fail-closed unsupported status.

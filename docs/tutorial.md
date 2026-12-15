@@ -192,6 +192,25 @@ proposal's `receipts/` directory. `--allow-unresolved` cannot bypass this gate.
 See [Resolution artifact v2](resolution-v2-foundation.md) for protected
 environment variables and the complete trust setup.
 
+### Analyze a legacy v1 migration
+
+Migration never turns a v1 lock into approval. Provide an explicit mapping for
+every legacy ordinal and every predecessor relationship:
+
+```bash
+node dist/cli.js resolution migrate playground/hello.myl \
+  --legacy-lock playground/.myelin/hello.lock.json \
+  --mapping playground/migration-map.json \
+  --output playground/migration-plan.json \
+  --apply-dir playground/v2-candidate
+```
+
+The command preserves the original source and lock, refuses stale locks,
+ambiguous or missing mappings, approximate token conversion, collisions and
+symlink traversal, and writes the candidate atomically to a new directory.
+The result is explicitly unapproved; run a fresh v2 producer, independent
+approval and protected CI flow against the current exact inputs.
+
 ## Run the 0.6 product applications
 
 The RFC 0005 dogfood set uses product-facing information, integrations,

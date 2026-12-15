@@ -549,6 +549,55 @@ export function verifyTrustTransition(
   return next;
 }
 
+export function verifyReceiptAttestation(
+  envelopeInput: Attestation,
+  policyInput: TrustPolicy,
+  contextInput: VerificationContextV1,
+): { receipt: VerificationReceipt; principals: string[]; attestationDigest: string } {
+  const policy = validateTrustPolicy(policyInput);
+  const context = parseSchema(verificationContextSchema, contextInput);
+  const envelope = parseSchema(attestationSchema, envelopeInput);
+  if (envelope.payload.type !== "receipt/1") {
+    throw new ArtifactError("/payload/type", "Expected signed verification receipt.", "MYL2220");
+  }
+  const receipt = parseSchema(receiptSchema, envelope.payload.receipt);
+  if (receipt.repositoryId !== context.repositoryId
+    || receipt.projectId !== policy.projectId
+    || receipt.trustSnapshotDigest !== context.trustSnapshotDigest
+    || receipt.trustEpoch < context.minimumEpoch
+    || receipt.trustEpoch > policy.epoch
+    || receipt.verificationContextDigest !== resolutionDigest("verification-context", context)
+    || receipt.baselineReceiptDigest !== context.baselineReceiptDigest
+    || receipt.result !== "verified") {
+    throw new ArtifactError("/payload/receipt", "Receipt does not match the protected verification context.", "MYL2226");
+  }
+  const diagnostics: TrustDiagnostic[] = [];
+  const principals = new Set<string>();
+  for (const signature of envelope.signatures) {
+    const verified = verifyOneSignature(envelope, signature.keyId, policy, context, diagnostics);
+    if (!verified) continue;
+    const principal = policy.principals.find((entry) => entry.id === verified.principal);
+    if (!principal || (!principal.roles.includes("ci") && !principal.roles.includes("release-reviewer"))
+      || !principal.scopes.repositories.includes(receipt.repositoryId)
+      || !principal.scopes.projects.includes(receipt.projectId)
+      || !principal.scopes.enforcementProfiles.includes(context.enforcementProfile)) {
+      diagnostics.push(diagnostic("MYL2220", "wrong-role",
+        "Receipt signer is not an in-scope trusted CI or release principal.",
+        resolutionDigest("attestation", envelope), verified.principal, signature.keyId));
+      continue;
+    }
+    principals.add(principalIdentity(policy, principal.id));
+  }
+  if (diagnostics.length || principals.size === 0) {
+    throw new ArtifactError("/signatures", "No current trusted CI/release signature verifies this receipt.", "MYL2220");
+  }
+  return {
+    receipt,
+    principals: [...principals].sort(compareUtf8),
+    attestationDigest: resolutionDigest("attestation", envelope),
+  };
+}
+
 export function createApprovalNote(
   approval: Attestation,
   comment: string | null,

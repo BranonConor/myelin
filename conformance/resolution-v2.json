@@ -1,0 +1,175 @@
+{
+  "profile": "myelin-resolution-v2-conformance/1",
+  "rfc": "docs/rfcs/0004-resolution-artifact-v2.md",
+  "status": "current",
+  "clauses": [
+    {
+      "id": "rfc0004-2-bounded-decisions",
+      "section": "2",
+      "requirement": "Resolver output cannot express code, authority, accessibility exceptions, trust, or approval.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2.test.ts", "test/resolution-v2-slice2.test.ts"]
+    },
+    {
+      "id": "rfc0004-3-authored-identity",
+      "section": "3",
+      "requirement": "V2 identities are explicit, project-scoped, unique authored IDs with tombstones and no structural fallback.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2.test.ts", "test/resolution-v2-migration.test.ts"]
+    },
+    {
+      "id": "rfc0004-4-canonical-wire",
+      "section": "4",
+      "requirement": "Strict JSON, JCS, domain separation, closed fields, bounds, and portable paths are enforced.",
+      "status": "supported",
+      "evidence": ["test/conformance/resolution-v2.test.ts", "test/resolution-v2.test.ts"]
+    },
+    {
+      "id": "rfc0004-5-context-closure",
+      "section": "5",
+      "requirement": "Trusted context roots, closures, dependencies, and conservative invalidation are recomputed.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-slice2.test.ts", "test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-6-catalog",
+      "section": "6",
+      "requirement": "Only the closed presentation catalog reaches materialization and strict values retain precedence.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-slice2.test.ts", "test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-7-proposal-provenance",
+      "section": "7",
+      "requirement": "Proposal decisions and complete observed provenance are immutable, bounded, and separately attested.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-slice2.test.ts", "test/resolution-v2-trust.test.ts"]
+    },
+    {
+      "id": "rfc0004-8-producer-attestation",
+      "section": "8",
+      "requirement": "Detached Ed25519 producer attestations bind exact proposals and current allowlisted producer provenance.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-trust.test.ts", "test/conformance/resolution-v2.test.ts"]
+    },
+    {
+      "id": "rfc0004-8-policy-transition",
+      "section": "8",
+      "requirement": "Trust transitions extend a pinned predecessor and require prior-policy administrator quorum.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-trust.test.ts", "myelin resolution policy-verify"]
+    },
+    {
+      "id": "rfc0004-8-approval",
+      "section": "8",
+      "requirement": "Independent approvals bind exact BuildInput, policy, authority, epoch, and baseline receipt.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-trust.test.ts", "test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-8-revocation",
+      "section": "8",
+      "requirement": "Current key, principal, and approval revocation is enforced at trusted evaluation time.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-trust.test.ts"]
+    },
+    {
+      "id": "rfc0004-9-build-input",
+      "section": "9",
+      "requirement": "BuildInput independently reconstructs source, proposal, config, toolchain, target, policy, capability, authority, assets, and environment.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-9-output-inventory",
+      "section": "9",
+      "requirement": "Every output byte, path, mode, media type, preview, and stage receipt is deterministically inventoried.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-9-atomic-publication",
+      "section": "9",
+      "requirement": "Multi-target publication refuses aliases, sources, evidence, symlinks, hardlinks, and partial success.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-acceptance.test.ts"]
+    },
+    {
+      "id": "rfc0004-9-receipt-signing",
+      "section": "9",
+      "requirement": "Receipt attestations require current in-scope CI or release signatures and public protected trust data.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-layer8c.test.ts", "myelin resolution receipt-sign", "myelin resolution receipt-verify"]
+    },
+    {
+      "id": "rfc0004-10-retention",
+      "section": "10",
+      "requirement": "Retention requires trusted producer origin and exact context equality; approvals never transfer.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-slice2.test.ts", "test/resolution-v2-trust.test.ts"]
+    },
+    {
+      "id": "rfc0004-11-shared-verifier",
+      "section": "11",
+      "requirement": "CLI, check, review, IDE status, preview, materialization, and build share fail-closed verification identities.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2.test.ts", "test/resolution-v2-acceptance.test.ts", "packages/language-server/test/features.test.ts"]
+    },
+    {
+      "id": "rfc0004-11-protected-ci",
+      "section": "11",
+      "requirement": "Protected CI executes base-owned policy, review classification, package verification, audit, and clean-checkout reproduction without signing secrets.",
+      "status": "supported",
+      "evidence": [".github/workflows/resolution-v2-protected.yml", "scripts/resolution-v2-protected-ci.mts", "scripts/protected-package-verification.ts", "test/protected-package-verification.test.ts", "test/resolution-v2-layer8c.test.ts"]
+    },
+    {
+      "id": "rfc0004-12-legacy-migration",
+      "section": "12",
+      "requirement": "Legacy migration is explicit, reversible, exact-only, unapproved, collision-safe, and preserves originals.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-migration.test.ts", "myelin resolution migrate"]
+    },
+    {
+      "id": "rfc0004-12-splits-merges",
+      "section": "12",
+      "requirement": "Splits, merges, moves, duplicates, and retired predecessors require explicit authored mapping.",
+      "status": "supported",
+      "evidence": ["test/resolution-v2-migration.test.ts"]
+    },
+    {
+      "id": "rfc0004-12-imported-legacy-context",
+      "section": "12",
+      "requirement": "V1 imported context cannot be proven and is refused for automatic value migration.",
+      "status": "unsupported-fail-closed",
+      "evidence": ["src/resolution/migration.ts", "test/resolution-v2-migration.test.ts"]
+    },
+    {
+      "id": "rfc0004-15-adversarial-vectors",
+      "section": "15",
+      "requirement": "Canonical, graph, context, catalog, provenance, trust, authority, build, migration, and interface adversarial families are checked.",
+      "status": "supported",
+      "evidence": ["test/fixtures/resolution-v2/layer8c-vectors.json", "test/resolution-v2-layer8c.test.ts"]
+    },
+    {
+      "id": "rfc0004-16-package-closure",
+      "section": "16",
+      "requirement": "Npm and VSIX packages carry required contracts and verify executable and implementation identities.",
+      "status": "supported",
+      "evidence": [".github/resolution-v2-package-inventory.json", "scripts/protected-package-verification.ts", "scripts/verify-resolution-identities.mjs", "test/protected-package-verification.test.ts"]
+    },
+    {
+      "id": "rfc0004-18-hosted-keyless-signing",
+      "section": "18",
+      "requirement": "Hosted keyless federation is not inferred as Ed25519 authority; external OIDC/HSM agents must return repository-verifiable detached signatures.",
+      "status": "unsupported-fail-closed",
+      "evidence": ["docs/resolution-v2-foundation.md", "src/resolution/trust.ts"]
+    },
+    {
+      "id": "rfc0004-18-model-reproduction",
+      "section": "18",
+      "requirement": "Model output reproduction is not claimed; only deterministic build reproduction from a frozen proposal is accepted.",
+      "status": "unsupported-fail-closed",
+      "evidence": ["docs/rfcs/0004-resolution-artifact-v2.md", "src/resolution/acceptance.ts"]
+    }
+  ]
+}

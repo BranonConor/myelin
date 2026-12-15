@@ -44,6 +44,7 @@ import {
   signAttestationWithAgent,
   signAttestationWithKey,
   verifyTrustTransition,
+  verifyReceiptAttestation,
 } from "./resolution/trust.js";
 import {
   generateResolutionProposalV2,
@@ -53,6 +54,12 @@ import {
   type ResolutionResolverV2,
 } from "./resolution/generation.js";
 import { acceptResolutionV2 } from "./resolution/acceptance.js";
+import {
+  analyzeLegacyResolutionMigration,
+  applyLegacyResolutionMigrationPlan,
+  readLegacyMigrationMapping,
+  writeLegacyResolutionMigrationPlan,
+} from "./resolution/migration.js";
 
 interface Arguments {
   command?: string;
@@ -85,8 +92,60 @@ async function main(): Promise<void> {
   const v2 = artifactVersion === "2" || config?.resolution.artifactVersion === 2 || args.flags.has("proposal");
   if (args.command === "resolution" || (v2 && ["check", "resolve", "build", "review"].includes(args.command))) {
     const operation = args.command === "resolution" ? args.positional.shift() : args.command;
-    if (!operation || !["status", "attest", "approve", "verify", "migrate", "check", "resolve", "build", "review", "preview", "materialize"].includes(operation)) {
+    if (!operation || !["status", "attest", "approve", "verify", "migrate", "policy-verify", "receipt-sign", "receipt-verify", "check", "resolve", "build", "review", "preview", "materialize"].includes(operation)) {
       throw new MyelinError("Unknown resolution operation.", [errorDiagnostic("MYL0001", "Use `resolution status`, `resolution attest`, `resolution approve`, or `resolution verify`.")]);
+    }
+    if (operation === "policy-verify") {
+      const prior = await readTrustPolicySnapshot(path.resolve(cwd,
+        requiredFlag(args, "prior-policy", "Select the protected predecessor policy.")));
+      const transition = await readAttestation(path.resolve(cwd,
+        requiredFlag(args, "transition", "Select the signed trust transition attestation.")));
+      const evaluationTime = requiredFlag(args, "evaluation-time", "Pin the protected evaluation time.");
+      const next = verifyTrustTransition(prior, transition, evaluationTime);
+      const result = {
+        disposition: "verified",
+        priorPolicyDigest: resolutionDigest("trust", prior),
+        nextPolicyDigest: resolutionDigest("trust", next),
+        epoch: next.epoch,
+      };
+      if (args.flags.has("json")) console.log(JSON.stringify(result, null, 2));
+      else console.log(`Verified trust transition to epoch ${next.epoch}: ${result.nextPolicyDigest}`);
+      return;
+    }
+    if (operation === "receipt-sign") {
+      const protectedVerification = await loadProtectedVerificationInputs(cwd);
+      const receipt = await readVerificationReceipt(path.resolve(cwd,
+        requiredFlag(args, "receipt", "Select the exact verification receipt.")));
+      if (receipt.repositoryId !== protectedVerification.verificationContext.repositoryId
+        || receipt.trustSnapshotDigest !== protectedVerification.verificationContext.trustSnapshotDigest) {
+        throw new MyelinError("Receipt differs from protected verification context.", [
+          errorDiagnostic("MYL2226", "Receipt signing cannot accept caller-selected repository or trust identities."),
+        ]);
+      }
+      const attestation = await signPayload(args, { type: "receipt/1", receipt }, cwd);
+      const verified = verifyReceiptAttestation(
+        attestation,
+        protectedVerification.trustPolicy,
+        protectedVerification.verificationContext,
+      );
+      const output = requiredFlag(args, "output", "Write the detached receipt attestation with --output <file>.");
+      await writeCanonical(path.resolve(cwd, output), attestation);
+      if (args.flags.has("json")) console.log(JSON.stringify(verified, null, 2));
+      else console.log(`Wrote verified receipt attestation: ${output}`);
+      return;
+    }
+    if (operation === "receipt-verify") {
+      const protectedVerification = await loadProtectedVerificationInputs(cwd);
+      const attestation = await readAttestation(path.resolve(cwd,
+        requiredFlag(args, "attestation", "Select the detached receipt attestation.")));
+      const verified = verifyReceiptAttestation(
+        attestation,
+        protectedVerification.trustPolicy,
+        protectedVerification.verificationContext,
+      );
+      if (args.flags.has("json")) console.log(JSON.stringify({ disposition: "verified", ...verified }, null, 2));
+      else console.log(`Verified receipt attestation ${verified.attestationDigest}`);
+      return;
     }
     const file = args.positional[0] ?? config?.entries[0];
     if (!file) throw new MyelinError("Source required.", [errorDiagnostic("MYL0002", "Select a configured application entry.")]);
@@ -138,9 +197,44 @@ async function main(): Promise<void> {
       return;
     }
     if (operation === "migrate") {
-      throw new MyelinError("Legacy approval migration is forbidden.", [
-        errorDiagnostic("MYL2216", "V1 locks contain no independent approval and cannot be migrated into v2 attestations."),
+      const legacyLock = requiredFlag(args, "legacy-lock", "Select the exact v1 lock with `--legacy-lock <file>`.");
+      const mappingFile = requiredFlag(args, "mapping", "Provide explicit authored identity mapping with `--mapping <file>`.");
+      const project = await loadProject(file, cwd, config?.languageVersion ?? "0.4");
+      const artifact = await readResolutionArtifact(path.resolve(cwd, legacyLock));
+      if (!("lockVersion" in artifact)) {
+        throw new MyelinError("Legacy v1 lock required.", [
+          errorDiagnostic("MYL2216", "Migration accepts only explicit lockVersion 1 input; v2 artifacts cannot be remigrated."),
+        ]);
+      }
+      const [mapping, source] = await Promise.all([
+        readLegacyMigrationMapping(path.resolve(cwd, mappingFile)),
+        readFile(path.resolve(cwd, file), "utf8"),
       ]);
+      const plan = analyzeLegacyResolutionMigration(project, artifact, mapping, source);
+      const output = flagString(args, "output");
+      const applyDirectory = flagString(args, "apply-dir");
+      if (!output && !applyDirectory && !args.flags.has("json")) {
+        throw new MyelinError("Migration output must be explicit.", [
+          errorDiagnostic("MYL2216", "Use --json, --output <plan.json>, or --apply-dir <new-directory>; originals are never mutated."),
+        ]);
+      }
+      if (output) await writeLegacyResolutionMigrationPlan(plan, cwd, output, [
+        file,
+        legacyLock,
+        mappingFile,
+        ...(configPath ? [path.relative(cwd, configPath)] : []),
+      ]);
+      const applied = applyDirectory
+        ? await applyLegacyResolutionMigrationPlan(plan, cwd, applyDirectory)
+        : [];
+      const result = { ...plan, applied };
+      if (args.flags.has("json")) console.log(JSON.stringify(result, null, 2));
+      else {
+        if (output) console.log(`Wrote migration plan ${output}`);
+        if (applied.length) console.log(`Wrote isolated migration output:\n${applied.map((item) => `  ${item}`).join("\n")}`);
+        console.log("Migration remains unapproved and requires fresh producer and independent approval attestations.");
+      }
+      return;
     }
     if (operation === "preview" || operation === "materialize" || operation === "build" || operation === "review") {
       if (!config || config.languageVersion !== "0.5" || config.resolution.artifactVersion !== 2) {
@@ -949,6 +1043,14 @@ Usage:
     [--base-config <file>] [--proposed-config <file>] [--port <number>]
   myelin migrate <0.4-entry.myl> (--output <report.json> | --json) [--apply]
   myelin resolution status <file> [--proposal <file>] [--json]
+  myelin resolution migrate <legacy-entry.myl> --legacy-lock <v1-lock.json> --mapping <mapping.json>
+    [--output <plan.json>] [--apply-dir <new-directory>] [--json]
+  myelin resolution policy-verify --prior-policy <file> --transition <attestation.json>
+    --evaluation-time <RFC3339> [--json]
+  myelin resolution receipt-sign --receipt <receipt.json> --output <attestation.json>
+    (--key-file <pkcs8> | --key-stdin | --signer <program>) with protected MYELIN_PROTECTED_* inputs
+  myelin resolution receipt-verify --attestation <attestation.json> [--json]
+    with protected MYELIN_PROTECTED_* inputs
   myelin resolution attest <file> --proposal <file> --principal <id> --actor <id>
     --created-at <RFC3339> --confirm-actor <principal> (--key-file <pkcs8> | --key-stdin | --signer <program>)
     with protected MYELIN_PROTECTED_* runner environment
@@ -964,6 +1066,9 @@ Build rejects unresolved soft intent by default. The --allow-unresolved escape h
 uses backend defaults only in legacy mode and should only be used for exploration.
 V2/0.5 supports deterministic bounded proposal generation, detached producer
 signing, offline trust/quorum verification, and context/status inspection.
+Legacy migration is analysis-first, requires explicit authored identity and
+predecessor mappings, preserves originals, and never translates a v1 lock into
+producer provenance or approval.
 Trust roots and evaluation context must be supplied through protected
 MYELIN_PROTECTED_* runner environment and digest-pinned;
 candidate repository configuration may identify evidence but never establishes trust.

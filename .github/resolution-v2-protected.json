@@ -1,0 +1,36 @@
+{
+  "profile": "myelin-resolution-v2-protected-ci/1",
+  "protectedBranch": "main",
+  "protectedPaths": {
+    "workflow": [".github/workflows/", ".github/resolution-v2-protected.json", ".github/resolution-v2-package-inventory.json"],
+    "trust-policy": [".myelin/trust/", ".myelin/protected-transition.json"],
+    "wire-contract": ["schemas/resolution/", "src/resolution/contracts.ts", "src/resolution/schema.ts"],
+    "conformance": ["test/conformance/", "test/fixtures/resolution-v2/", "test/resolution-v2.test.ts", "test/resolution-v2-acceptance.test.ts", "test/resolution-v2-layer8c.test.ts", "test/resolution-v2-migration.test.ts", "test/resolution-v2-slice2.test.ts", "test/resolution-v2-trust.test.ts", "scripts/resolution-v2-vectors.ts", "conformance/resolution-v2.json"],
+    "implementation": ["src/resolution/", "src/build.ts", "src/cli.ts", "src/config.ts", "src/project.ts", "src/resolved.ts", "src/resolver.ts", "src/validate.ts", "src/targets/", "src/resolution/implementation-manifest.ts"],
+    "packaging": ["package.json", "package-lock.json", "packages/language-server/", "packages/vscode-extension/", "scripts/protected-package-verification.ts", "scripts/verify-compiled-executables.mjs", "scripts/verify-resolution-identities.mjs", "test/protected-package-verification.test.ts"]
+  },
+  "reviewClasses": {
+    "administrator": {
+      "minimum": 1,
+      "logins": [],
+      "environmentVariable": "MYELIN_PROTECTED_ADMIN_REVIEWERS"
+    },
+    "security": {
+      "minimum": 1,
+      "logins": [],
+      "environmentVariable": "MYELIN_PROTECTED_SECURITY_REVIEWERS"
+    }
+  },
+  "requiredManifestEntries": [
+    ".github/resolution-v2-package-inventory.json",
+    ".github/resolution-v2-protected.json",
+    ".github/workflows/resolution-v2-protected.yml",
+    "package-lock.json",
+    "package.json",
+    "scripts/protected-package-verification.ts",
+    "scripts/resolution-v2-protected-ci.mts",
+    "scripts/verify-compiled-executables.mjs",
+    "scripts/verify-resolution-identities.mjs"
+  ],
+  "packageInventory": ".github/resolution-v2-package-inventory.json"
+}
