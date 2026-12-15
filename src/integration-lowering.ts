@@ -199,7 +199,15 @@ export function validateIntegrationBindings(
       ]) {
         for (const step of allActionSteps(action.steps)) {
           if (step.kind !== "await" || !step.product) continue;
-          if (!productCallResolvesTo(project, callerPath, step.product.integration, step.product.operation, modulePath, declaration)) {
+          if (!productCallResolvesTo(
+            project,
+            callerPath,
+            step.product.verb,
+            step.product.integration,
+            step.product.operation,
+            modulePath,
+            declaration,
+          )) {
             continue;
           }
           if (step.timeout) timeouts.add(`${step.timeout.value}${step.timeout.unit}`);
@@ -218,6 +226,7 @@ export function validateIntegrationBindings(
   function productCallResolvesTo(
     project: MyelinProject,
     callerPath: string,
+    verb: import("./types.js").IntegrationDomainVerb,
     localIntegration: string,
     operationName: string,
     declarationPath: string,
@@ -231,7 +240,8 @@ export function validateIntegrationBindings(
     if (localIntegration !== operationName) return false;
     const candidates = [...project.documents].flatMap(([path, document]) =>
       document.integrations.flatMap((integration) =>
-        integration.operations.some((operation) => operation.name === operationName)
+        integration.operations.some((operation) =>
+          operation.verb === verb && operation.name === operationName)
           ? [{ path, integration }]
           : []));
     return candidates.length === 1

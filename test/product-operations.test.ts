@@ -10,7 +10,7 @@ import type { MyelinConfig } from "../src/config.js";
 import { formatMyelin } from "../src/formatter.js";
 import { lowerIntegrationDeclaration } from "../src/integration-lowering.js";
 import { parseMyelin } from "../src/parser.js";
-import { validateProductOperations } from "../src/product-lowering.js";
+import { lowerProductProject, validateProductOperations } from "../src/product-lowering.js";
 import { loadProject } from "../src/project.js";
 import { createSemanticReview } from "../src/review/model.js";
 import { createProjectSourceMap } from "../src/source-map.js";
@@ -79,6 +79,107 @@ test("rejects incomplete, ambiguous, undeclared, unsafe, and authority-bearing p
       const project = await loadProject("app.myl", root, "0.6");
       const diagnostics = validateProductOperations(project);
       assert.ok(diagnostics.length > 0, `invalid case ${index} should fail closed`);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("rejects invalid status assignments and bindings that shadow closed cases", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-status-"));
+  try {
+    const base = await readFile(path.join(fixtures, "directory.myl"), "utf8");
+    for (const [label, source, code] of [
+      ["invalid case", base.replace("set view = loaded", 'set view = "invented"'), "MYL6032"],
+      ["binding collision", base.replace("when loaded matches", "when loaded ready"), "MYL6005"],
+      ["information collision", base.replace("people: information list<string> = []", "ready: information list<string> = []"), "MYL6005"],
+    ] as const) {
+      await writeFile(path.join(root, "app.myl"), source);
+      const project = await loadProject("app.myl", root, "0.6");
+      const diagnostics = [
+        ...project.diagnostics,
+        ...validateProductOperations(project),
+      ];
+      assert.ok(diagnostics.some((diagnostic) => diagnostic.code === code), `${label}: ${code}`);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("validates and lowers product calls nested in advanced failure continuations", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-advanced-nesting-"));
+  try {
+    const source = `app "Nested"
+  information
+    view: status View = ready | loaded | unavailable
+  capability service: network
+    permissions
+      origin "https://api.example.test"
+    effect start(input: record {})
+      success record {}
+      failure unavailable
+  capabilities
+    use service: service
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable retryable
+  behavior
+    action run
+      await request = service.start({})
+        policy latest
+        outcome
+          success value
+            set view = loaded
+          failure
+            otherwise
+              load people from directory using {}
+                keep only newest
+                when loaded people
+                  set view = loaded
+                when unavailable
+                  retry up to 2 times waiting 1ms
+                  set view = unavailable
+                when cancelled
+                  set view = ready
+          cancelled
+            set view = ready
+`;
+    await writeFile(path.join(root, "app.myl"), source);
+    const project = await loadProject("app.myl", root, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    assert.ok(validateProductOperations(project).some((diagnostic) =>
+      diagnostic.code === "MYL6027" && diagnostic.message.includes("safe to retry")));
+
+    const safeSource = source.replace("      may be unavailable retryable", "      may be unavailable retryable\n      safe to retry");
+    await writeFile(path.join(root, "app.myl"), safeSource);
+    const safeProject = await loadProject("app.myl", root, "0.6");
+    const config = productConfig(safeProject, root, "directory", "directoryRead", ["people"]);
+    const lowered = lowerProductProject(safeProject, config);
+    assert.deepEqual(lowered.diagnostics, []);
+    const nested = lowered.project.entry.actions[0]!.steps[0];
+    assert.equal(nested.kind, "await");
+    const nestedProduct = nested.kind === "await"
+      ? nested.outcome?.failure.otherwise?.steps.find((step) => step.kind === "await")
+      : undefined;
+    assert.equal(nestedProduct?.kind, "await");
+    if (nestedProduct?.kind === "await") {
+      assert.equal(nestedProduct.capability, "directory");
+      assert.equal(nestedProduct.operation, "people");
+      const statusSet = nestedProduct.outcome?.success.steps.find((step) =>
+        step.kind === "set" && step.state === "view");
+      assert.equal(statusSet?.kind, "set");
+      if (statusSet?.kind === "set") {
+        assert.deepEqual(statusSet.value, {
+          kind: "literal",
+          value: "loaded",
+          span: statusSet.value?.span,
+        });
+      }
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -226,6 +327,52 @@ test("semantic review preserves product call and policy changes without target l
   assert.equal(productChange.kind, "modified");
   assert.match(productChange.summary, /^Changed from /u);
   assert.doesNotMatch(serialized, /credentialSource|implementation.*module|adapter.*integrity/u);
+});
+
+test("semantic review fails closed for missing or stale trusted integration bindings", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-review-preflight-"));
+  try {
+    const source = await readFile(path.join(fixtures, "directory.myl"), "utf8");
+    await writeFile(path.join(root, "app.myl"), source);
+    const project = await loadProject("app.myl", root, "0.6");
+    const missing = createSemanticReview({
+      base: {
+        source,
+        sourceFile: "app.myl",
+        project,
+        config: {
+          languageVersion: "0.6",
+          entries: ["app.myl"],
+          resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+        },
+      },
+      proposed: {
+        source,
+        sourceFile: "app.myl",
+        project,
+        config: {
+          languageVersion: "0.6",
+          entries: ["app.myl"],
+          resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+        },
+      },
+    });
+    assert.equal(missing.conformance.strictValidation, "fail");
+    assert.ok(missing.conformance.diagnosticCodes.includes("MYL6017"));
+    assert.deepEqual(missing.proposed.previewFiles, {});
+
+    const staleConfig = productConfig(project, root);
+    staleConfig.integrations!.bindings.teamDirectory!.contract.digest = "sha256:stale";
+    const stale = createSemanticReview({
+      base: { source, sourceFile: "app.myl", project, config: staleConfig },
+      proposed: { source, sourceFile: "app.myl", project, config: staleConfig },
+    });
+    assert.equal(stale.conformance.strictValidation, "fail");
+    assert.ok(stale.conformance.diagnosticCodes.includes("MYL5019"));
+    assert.deepEqual(stale.proposed.previewFiles, {});
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("product latest, retry, timeout cancellation, and stale suppression use the existing runtime", async () => {

@@ -33,14 +33,25 @@ export function validateProductOperations(project: MyelinProject): Diagnostic[] 
   if (project.entry.languageVersion !== "0.6") return [];
   const diagnostics: Diagnostic[] = [];
   for (const [modulePath, document] of project.documents) {
-    validateActions(document.actions, modulePath, document, project, scopeTypes(document), diagnostics);
+    validateStatusCaseCollisions(document, diagnostics);
+    validateActions(
+      document.actions,
+      modulePath,
+      document,
+      project,
+      scopeTypes(document),
+      statusCases(document),
+      diagnostics,
+    );
     for (const component of document.components) {
+      validateStatusCaseCollisions(component, diagnostics);
       validateActions(
         component.actions,
         modulePath,
         document,
         project,
         scopeTypes(component),
+        statusCases(component),
         diagnostics,
       );
     }
@@ -161,15 +172,50 @@ function validateActions(
   document: MyelinDocument,
   project: MyelinProject,
   names: Map<string, TypeNode>,
+  statuses: Map<string, Set<string>>,
   diagnostics: Diagnostic[],
 ): void {
+  const allStatusCases = new Set([...statuses.values()].flatMap((cases) => [...cases]));
   for (const action of actions) {
     const actionNames = new Map(names);
-    if (action.parameter) actionNames.set(action.parameter.name, action.parameter.valueType);
+    if (action.parameter) {
+      if (allStatusCases.has(action.parameter.name)) {
+        diagnostics.push(errorDiagnostic(
+          "MYL6005",
+          `Action parameter \`${action.parameter.name}\` collides with a closed status case.`,
+          action.parameter.span,
+        ));
+      }
+      actionNames.set(action.parameter.name, action.parameter.valueType);
+    }
     const stepScopes = new Map<ActionStep, Map<string, TypeNode>>();
     collectActionStepScopes(action.steps, actionNames, modulePath, document, project, stepScopes, diagnostics);
     for (const step of allActionSteps(action.steps)) {
-      if (step.kind !== "await" || !step.product) continue;
+      if (step.kind === "set" && step.value && statuses.has(step.state)) {
+        validateStatusAssignment(
+          step.value,
+          step.state,
+          statuses,
+          stepScopes.get(step) ?? actionNames,
+          diagnostics,
+        );
+      }
+      if (step.kind !== "await") continue;
+      if (step.outcome) {
+        for (const binding of [
+          step.outcome.success.binding,
+          ...step.outcome.failure.cases.map((branch) => branch.binding),
+        ]) {
+          if (binding && allStatusCases.has(binding)) {
+            diagnostics.push(errorDiagnostic(
+              "MYL6005",
+              `Outcome binding \`${binding}\` collides with a closed status case.`,
+              step.span,
+            ));
+          }
+        }
+      }
+      if (!step.product) continue;
       const stepNames = stepScopes.get(step) ?? actionNames;
       const resolved = resolveProductOperation(project, modulePath, document, step);
       if (!resolved) {
@@ -595,13 +641,73 @@ function scopeTypes(scope: MyelinDocument | ComponentDeclaration): Map<string, T
       declaration.kind === "status" ? scalarType("string", declaration.span) : declaration.valueType,
     ]);
     if (declaration.kind === "status") {
-      entries.push(...declaration.cases.map((statusCase) => [
-        statusCase.name,
-        scalarType("string", statusCase.span),
-      ] as [string, TypeNode]));
+      for (const statusCase of declaration.cases) {
+        if (!entries.some(([name]) => name === statusCase.name)) {
+          entries.push([statusCase.name, scalarType("string", statusCase.span)]);
+        }
+      }
     }
   }
   return new Map(entries);
+}
+
+function statusCases(scope: MyelinDocument | ComponentDeclaration): Map<string, Set<string>> {
+  return new Map(scope.information.flatMap((declaration) =>
+    declaration.kind === "status"
+      ? [[declaration.name, new Set(declaration.cases.map((statusCase) => statusCase.name))] as const]
+      : []));
+}
+
+function validateStatusCaseCollisions(
+  scope: MyelinDocument | ComponentDeclaration,
+  diagnostics: Diagnostic[],
+): void {
+  const valueNames = new Set([
+    ...("inputs" in scope ? scope.inputs.map((input) => input.name) : []),
+    ...scope.state.map((declaration) => declaration.name),
+    ...scope.derived.map((declaration) => declaration.name),
+    ...scope.information.map((declaration) => declaration.name),
+  ]);
+  for (const declaration of scope.information) {
+    if (declaration.kind !== "status") continue;
+    for (const statusCase of declaration.cases) {
+      if (valueNames.has(statusCase.name)) {
+        diagnostics.push(errorDiagnostic(
+          "MYL6005",
+          `Status case \`${statusCase.name}\` collides with an input, state, derived, or information value.`,
+          statusCase.span,
+        ));
+      }
+    }
+  }
+}
+
+function validateStatusAssignment(
+  expression: Expression,
+  state: string,
+  statuses: Map<string, Set<string>>,
+  names: Map<string, TypeNode>,
+  diagnostics: Diagnostic[],
+): void {
+  const allowed = statuses.get(state)!;
+  const valid = (candidate: Expression): boolean => {
+    if (candidate.kind === "literal") return typeof candidate.value === "string" && allowed.has(candidate.value);
+    if (candidate.kind === "name") {
+      if (allowed.has(candidate.name)) return true;
+      const sourceCases = statuses.get(candidate.name);
+      return Boolean(sourceCases && [...sourceCases].every((statusCase) => allowed.has(statusCase)));
+    }
+    if (candidate.kind === "conditional") return valid(candidate.then) && valid(candidate.else);
+    return false;
+  };
+  checkExpression(expression, { names, diagnostics }, scalarType("string", expression.span));
+  if (!valid(expression)) {
+    diagnostics.push(errorDiagnostic(
+      "MYL6032",
+      `Status \`${state}\` may only be assigned one of ${[...allowed].map((statusCase) => `\`${statusCase}\``).join(", ")}.`,
+      expression.span,
+    ));
+  }
 }
 
 function replaceActionStatusCases(steps: ActionStep[], cases: Set<string>): ActionStep[] {
@@ -634,6 +740,18 @@ function replaceActionStatusCases(steps: ActionStep[], cases: Set<string>): Acti
             ...branch,
             steps: replaceActionStatusCases(branch.steps, cases),
           })),
+          otherwise: step.outcome.failure.otherwise
+            ? {
+                ...step.outcome.failure.otherwise,
+                steps: replaceActionStatusCases(step.outcome.failure.otherwise.steps, cases),
+              }
+            : undefined,
+          finally: step.outcome.failure.finally
+            ? {
+                ...step.outcome.failure.finally,
+                steps: replaceActionStatusCases(step.outcome.failure.finally.steps, cases),
+              }
+            : undefined,
         },
         cancelled: { ...step.outcome.cancelled, steps: replaceActionStatusCases(step.outcome.cancelled.steps, cases) },
       } : undefined,
@@ -709,6 +827,8 @@ function allActionSteps(steps: ActionStep[]): ActionStep[] {
       ...(step.product?.waiting ? allActionSteps(step.product.waiting.steps) : []),
       ...allActionSteps(step.outcome.success.steps),
       ...step.outcome.failure.cases.flatMap((branch) => allActionSteps(branch.steps)),
+      ...(step.outcome.failure.otherwise ? allActionSteps(step.outcome.failure.otherwise.steps) : []),
+      ...(step.outcome.failure.finally ? allActionSteps(step.outcome.failure.finally.steps) : []),
       ...allActionSteps(step.outcome.cancelled.steps),
     ];
   });
