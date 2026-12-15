@@ -222,6 +222,10 @@ const lockCard = (side) => \`
     <p><strong>Authored IDs:</strong> \${side.lockReview.stableIds.map(escapeHtml).join(", ") || "none (legacy)"}</p>
     \${side.lockReview.proposalDigest ? '<p><strong>Proposal digest:</strong> ' + escapeHtml(side.lockReview.proposalDigest) + '</p>' : ''}
     <p><strong>Provenance:</strong> \${escapeHtml(side.lockReview.provenance)}</p>
+    \${side.lockReview.producerVerification ? '<p><strong>Producer verification:</strong> ' + escapeHtml(side.lockReview.producerVerification) + '</p>' : ''}
+    \${side.lockReview.quorum ? '<p><strong>Approval quorum:</strong> ' + escapeHtml(side.lockReview.quorum.satisfied ? 'satisfied' : 'missing') + ' (' + escapeHtml(side.lockReview.quorum.classification) + ') · ' + escapeHtml(side.lockReview.quorum.principals.join(', ') || 'none') + '</p>' : ''}
+    \${(side.lockReview.trustDiagnostics || []).length ? '<p><strong>Trust diagnostics:</strong> ' + side.lockReview.trustDiagnostics.map(escapeHtml).join(', ') + '</p>' : ''}
+    \${(side.lockReview.missingActions || []).length ? '<p><strong>Required actions:</strong> ' + side.lockReview.missingActions.map(escapeHtml).join(' · ') + '</p>' : ''}
     \${side.lockReview.contextProfile ? '<p><strong>Context profile:</strong> ' + escapeHtml(side.lockReview.contextProfile) + '</p>' : ''}
     \${(side.lockReview.v2Decisions || []).map((decision) => \`
       <article class="card">

@@ -32,6 +32,7 @@ import { resolutionDigest } from "../resolution/canonical.js";
 import type { ResolutionProposalV2 } from "../resolution/contracts.js";
 import { inspectResolution } from "../resolution/inspect.js";
 import { validateTraceEquivalence } from "../trace-equivalence.js";
+import type { ResolutionAuthorization } from "../resolution/trust.js";
 
 export type ReviewCategory =
   | "modules"
@@ -82,6 +83,14 @@ export interface LockReview {
   sourceStatus: "current" | "stale" | "not-required" | "missing";
   approval: string;
   provenance: string;
+  producerVerification?: "verified" | "rejected" | "missing";
+  quorum?: {
+    classification: "design" | "capability-sensitive" | "bootstrap";
+    satisfied: boolean;
+    principals: string[];
+  };
+  trustDiagnostics?: string[];
+  missingActions?: string[];
   unsupportedMetadata: string[];
   decisions: ResolutionDecision[];
   contextProfile?: string;
@@ -227,6 +236,7 @@ export interface ReviewTextInputs {
     configFile?: string;
     proposalContextCurrent?: boolean;
     project?: MyelinProject;
+    resolutionAuthorization?: ResolutionAuthorization;
   };
   proposed: {
     source: string;
@@ -236,6 +246,7 @@ export interface ReviewTextInputs {
     configFile?: string;
     proposalContextCurrent?: boolean;
     project?: MyelinProject;
+    resolutionAuthorization?: ResolutionAuthorization;
   };
 }
 
@@ -308,13 +319,13 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
     inputs.baseConfig ? loadConfig(inputs.baseConfig) : undefined,
     inputs.proposedConfig ? loadConfig(inputs.proposedConfig) : undefined,
   ]);
-  const verifySide = async (
+  const inspectSide = async (
     sourceFile: string,
     lockFile: string | undefined,
     config: MyelinConfig | undefined,
     configFile: string | undefined,
-  ): Promise<boolean> => {
-    if (!lockFile || !config) return false;
+  ) => {
+    if (!lockFile || !config) return undefined;
     const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(sourceFile);
     const entry = path.relative(root, sourceFile);
     const inspection = await inspectResolution(
@@ -323,15 +334,15 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       root,
       path.relative(root, lockFile),
     );
-    return inspection.contextValid === true;
+    return inspection;
   };
   const projectFor = async (sourceFile: string, config: MyelinConfig | undefined, configFile: string | undefined) => {
     const root = configFile ? path.dirname(path.resolve(configFile)) : path.dirname(path.resolve(sourceFile));
     return loadProject(path.relative(root, path.resolve(sourceFile)), root, config?.languageVersion ?? "0.1");
   };
-  const [baseCurrent, proposedCurrent, baseProject, proposedProject] = await Promise.all([
-    verifySide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
-    verifySide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
+  const [baseInspection, proposedInspection, baseProject, proposedProject] = await Promise.all([
+    inspectSide(inputs.baseSource, inputs.baseLock, baseConfig, inputs.baseConfig),
+    inspectSide(inputs.proposedSource, inputs.proposedLock, proposedConfig, inputs.proposedConfig),
     projectFor(inputs.baseSource, baseConfig, inputs.baseConfig),
     projectFor(inputs.proposedSource, proposedConfig, inputs.proposedConfig),
   ]);
@@ -342,8 +353,9 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       lock: baseLock,
       config: baseConfig,
       configFile: inputs.baseConfig,
-      proposalContextCurrent: baseCurrent,
+      proposalContextCurrent: baseInspection?.contextValid === true,
       project: baseProject,
+      resolutionAuthorization: baseInspection?.authorization ?? undefined,
     },
     proposed: {
       source: proposedSource,
@@ -351,8 +363,9 @@ export async function loadSemanticReview(inputs: ReviewFileInputs): Promise<Sema
       lock: proposedLock,
       config: proposedConfig,
       configFile: inputs.proposedConfig,
-      proposalContextCurrent: proposedCurrent,
+      proposalContextCurrent: proposedInspection?.contextValid === true,
       project: proposedProject,
+      resolutionAuthorization: proposedInspection?.authorization ?? undefined,
     },
   });
 }
@@ -402,6 +415,7 @@ function createSide(
     languageVersion,
   });
   if (proposal || languageVersion === "0.5") {
+    const authorization = input.resolutionAuthorization;
     return {
       label, sourceFile: portableSourceName(input.sourceFile), source: input.source, document, documents, proposal,
       lockReview: {
@@ -409,11 +423,29 @@ function createSide(
         stableIds: document.softIntents.flatMap((intent) => intent.authoredId ? [intent.authoredId] : []),
         proposalDigest: proposal ? resolutionDigest("proposal", proposal) : undefined,
         sourceStatus: proposal ? proposalSourceCurrent ? "current" : "stale" : "missing",
-        approval: "Unapproved. V2 context/decision validity is not producer trust or approval.",
+        approval: authorization?.disposition === "authorized"
+          ? "Producer trust and independent approval quorum verified; exact preview/build acceptance remains blocked on slice 4."
+          : authorization
+            ? "Trust authorization rejected; see precise diagnostics and missing actions."
+            : "No repository-pinned trust authorization was verified.",
         provenance: proposal
-          ? `${proposal.provenance.length} observed, unsigned invocation record(s); producer trust is not verified.`
+          ? authorization?.producer.verified
+            ? `${proposal.provenance.length} observed invocation record(s); detached producer provenance verified.`
+            : `${proposal.provenance.length} observed invocation record(s); producer trust is missing or rejected.`
           : "No proposal provenance.",
-        unsupportedMetadata: ["producer trust", "approval", "exact preview/build"], decisions: [],
+        producerVerification: authorization
+          ? authorization.producer.verified ? "verified" : "rejected"
+          : "missing",
+        quorum: authorization ? {
+          classification: authorization.quorum.classification,
+          satisfied: authorization.quorum.satisfied,
+          principals: authorization.quorum.principals,
+        } : undefined,
+        trustDiagnostics: authorization?.diagnostics.map((entry) => `${entry.code}:${entry.reason}`) ?? [],
+        missingActions: authorization?.disposition === "authorized"
+          ? ["Run slice-4 exact input/output verification when implemented."]
+          : ["Add a trusted producer attestation.", "Add independent approvals satisfying current role and quorum policy."],
+        unsupportedMetadata: ["exact preview/build acceptance"], decisions: [],
         contextProfile: proposal?.contextProfile,
         dependencyGraph: proposal?.intents.map((intent) => ({
           intent: intent.intentKey.authoredId,

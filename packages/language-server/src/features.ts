@@ -7,9 +7,11 @@ import {
   loadIntentIndex,
   createIntentDependencyGraph,
   createIntentInventory,
+  inspectResolution,
   MYELIN_CONSTRUCTS,
   parseMyelin,
   sortProjectDiagnostics,
+  resolutionDigest,
   typeName,
   validateDocument,
   validateIntegrationBindings,
@@ -90,6 +92,19 @@ export async function getResolutionCodeLenses(
   const project = await loadProject(entryFile, projectRoot, "0.5");
   const intents = createIntentInventory(project, config.resolution.projectId);
   const graph = createIntentDependencyGraph(intents, config.resolution.dependencies);
+  const directory = config.resolution.lockDirectory ?? ".myelin";
+  const entryKey = resolutionDigest("entry", {
+    projectId: config.resolution.projectId,
+    entry: project.graph.entry,
+  }).slice("sha256:".length);
+  const proposal = path.join(directory, "resolutions", entryKey, "proposal.json");
+  const inspection = await inspectResolution(entryFile, config, projectRoot, proposal);
+  const authorization = inspection.authorization;
+  const trustStatus = authorization
+    ? authorization.disposition === "authorized"
+      ? `producer verified · ${authorization.quorum.classification} quorum satisfied · slice 4 required`
+      : `trust rejected · ${authorization.quorum.classification} quorum ${authorization.quorum.satisfied ? "satisfied" : "missing"}`
+    : "producer/approval trust missing";
   return intents.map((intent) => {
     const source = project.entry.softIntents.find((candidate) =>
       candidate.authoredId === intent.intentKey.authoredId)!;
@@ -97,14 +112,15 @@ export async function getResolutionCodeLenses(
     return {
       range: spanToRange(source.idSpan ?? source.span),
       command: {
-        title: `Resolution v2: ${intent.schema} · ${dependencies.length ? `depends on ${dependencies.join(", ")}` : "independent"} · unapproved`,
+        title: `Resolution v2: ${intent.schema} · ${dependencies.length ? `depends on ${dependencies.join(", ")}` : "independent"} · ${trustStatus}`,
         command: "myelin.showResolutionStatus",
         arguments: [{
           intentKey: intent.intentKey,
           schema: intent.schema,
           intentDigest: intent.intentDigest,
           dependencies,
-          approval: "unavailable-fail-closed",
+          authorization,
+          approval: authorization?.disposition === "authorized" ? "trust-authorized-slice-4-blocked" : "missing-or-rejected",
         }],
       },
     };
@@ -524,7 +540,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     const intent = parsed.document?.softIntents.find((intent) => intent.authoredId === document.getText(range));
     if (intent) return {
       range,
-      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Slice 2 supports bounded proposal generation, direct/transitive context digests, dependency invalidation and selective decision retention. Retained never means approved; approval and build remain fail-closed. Unsaved buffers are candidates only.` },
+      contents: { kind: MarkupKind.Markdown, value: `**Authored intent \`${intent.authoredId}\`**\n\nResolution artifact v2; entry-application scope. Identity survives formatting, ordering and entry moves. Slice 3 verifies detached Ed25519 producer provenance, repository-pinned trust, independent approval roles/quorum, scope and revocation. Retained decisions still require fresh approval. Exact preview/materialize/build acceptance remains fail-closed until slice 4. Unsaved buffers are candidates only.` },
     };
   }
   const construct = findMyelinConstruct(document.getText(range));

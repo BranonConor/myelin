@@ -1,8 +1,10 @@
-# Resolution artifact v2: slices 1-2
+# Resolution artifact v2: slices 1-3
 
 RFC 0004 is accepted; its schema/identity/canonical foundation and bounded
-context/decision slice are implemented. Language 0.5 can generate deterministic,
-unapproved v2 proposals, but it is not a deployable language release. Existing
+context/decision slice plus cryptographic provenance and independent trust
+authorization are implemented. Language 0.5 can generate deterministic v2
+proposals, verify detached producer attestations, and verify independent
+approval quorum, but it is not a deployable language release. Existing
 0.1-0.4 syntax, v1 resolution and generated packages remain supported. A v1
 lock records choices, **not independent approval**.
 
@@ -103,7 +105,9 @@ trust or build protocols. Unsupported future fields require a new profile.
 `parseResolutionArtifact` distinguishes only `lockVersion: 1` from
 `kind: "myelin-resolution-proposal", artifactVersion: 2`. Mixed discriminants,
 unknown versions and bare `lockVersion: 2` fail. `parseWireArtifact` additionally
-reads detached attestations and receipts, **without authenticating them**.
+reads detached attestations and receipts as closed wire records. Cryptographic
+and authorization verification is performed only by the explicit trust API
+with a pinned policy and verification context.
 `serializeWireArtifact` returns canonical bytes without a newline. Source and
 declaration bindings, catalog/schema digests, token/decision coverage, source
 graph reachability/cycles and embedded output-decision references are checked.
@@ -206,16 +210,23 @@ myelin check app.myl --artifact-version 2 --proposal proposal.json --json
 
 `resolve` is the only v2 command that invokes a resolver. It writes canonical
 proposal data under `.myelin/resolutions/<entry-key>/proposal.json` (or an
-explicit `--output`) and labels it unapproved. Status/check/review disclose
-artifact version, authored keys, context/dependency digests, decisions,
-effective strict overrides, retention lineage and observed unsigned provenance.
-`schemaValid` and `contextValid` report deterministic validation, **not approval**.
-A valid proposal remains `unapproved`; acceptance exits nonzero with `MYL2210`.
+explicit `--output`). Status/check/review disclose artifact version, authored
+keys, context/dependency digests, decisions, effective strict overrides,
+retention lineage, observed provenance, producer verification, approvals,
+quorum and trust diagnostics. `schemaValid` and `contextValid` remain distinct
+from trust authorization. Trust-authorized artifacts still exit nonzero at
+preview/materialize/build acceptance with `MYL2210`/`MYL2229`.
 `MYL2211` reports unknown dependencies and `MYL2212` cycles in addition to the
 slice-1 diagnostic codes.
 
-V2 `resolution approve`, migration/verification, preview acceptance and normal
-`build` remain unavailable. `--allow-unresolved`, a v1 file, an inline approval boolean, a
+V2 `resolution attest`, `resolution approve`, and `resolution verify` implement
+detached producer signing, independently reconstructed BuildInput approval, and
+offline trust authorization. Approval reconstructs source/import, declaration,
+catalog, schema, policy, toolchain, target, capability-manifest and authority
+identities from the configured project root; caller-supplied digest payloads
+are rejected. Migration, preview/output acceptance and normal `build` remain
+unavailable until layer 8b.
+`--allow-unresolved`, a v1 file, an inline approval boolean, a
 syntactically valid signature, and strict-only source cannot bypass the gate.
 The same boundary applies to exported build, resolver, materializer and vanilla
 generation APIs. Review shows version/IDs and the unverified state, with **no
@@ -224,9 +235,10 @@ legacy artifact; absence of that flag preserves source-only legacy checking.
 
 The language server and VS Code support explicit 0.5 selection, ID completions,
 hover, definition ranges, diagnostics, formatting and resolution code lenses
-showing schema, dependencies and the unapproved boundary. The configured entry
-index includes unsaved buffers as candidate snapshots. Editor-local state
-cannot approve or publish anything.
+showing schema, dependencies, producer verification, quorum/risk and the
+slice-4 boundary. The configured entry index includes unsaved buffers as
+candidate snapshots. Editor-local state cannot sign, approve, alter trust
+policy or publish anything.
 
 ## Conformance and remaining slices
 
@@ -246,6 +258,96 @@ different-root/locale artifact-byte checks complement the existing clean-build
 conformance suite. Golden regeneration is an explicit maintainer operation:
 `node --import tsx scripts/resolution-v2-vectors.ts`; tests never update goldens.
 
-Producer authentication, protected trust roots, signature authorization,
-independent approval/quorum/revocation, exact build and preview acceptance,
-migration workflows and production CI remain later slices. **M4 is not complete.**
+## Slice 3 trust and independent approval
+
+The mandatory signature profile is detached Ed25519 over
+`UTF8("myelin-attestation-v1\n") || UTF8(JCS(payload))`. Public keys are raw
+32-byte keys encoded as unpadded base64url; `keyId` is the SHA-256 digest of
+those raw bytes. Verification uses Node's audited platform crypto and checks
+the RFC 8032 TEST 1 vector. Signatures never carry public keys or self-asserted
+authorization.
+
+Protected `myelin-trust-policy/1` snapshots bind repository/project
+identity, epoch and parent policy, allowed algorithms and attestation versions,
+key validity, principal roles and repository/project/entry/enforcement scopes,
+producer harness/resolver allowlists, immutable model allowlists, quorum,
+approval lifetime, and effective-time revocations. Trust transitions require
+the prior policy's in-scope independent human administrator quorum while both
+the predecessor and successor are current at the protected evaluation time,
+and cannot remove or postpone a revocation. A protected verification context
+pins trusted evaluation time, trust digest, minimum epoch, repository ID,
+baseline receipt and enforcement profile. Candidate configuration may locate proposal, producer,
+approval and retained-origin evidence, but cannot select repository identity,
+the trust root, minimum epoch, evaluation context or baseline. The CLI requires
+separate out-of-band policy/context digest pins. A bare snapshot is
+bootstrap-only under that explicit pin; later transitions are verified
+sequentially from the pinned predecessor under prior administrator quorum.
+
+Producer attestations bind the exact proposal digest, complete invocation ID
+set, producer principal, initiating actor and resolution-policy digest.
+Verification additionally matches every redacted observed provenance record to
+the current producer harness/resolver and model allowlists. Approval
+attestations remain separate and bind the proposal, complete decision set,
+approval policy, trust epoch, protected baseline, reviewed authority, exact
+BuildInput digest, approver principal, role and lifetime. Layer 8a creates and
+verifies this approval only after independent project-root reconstruction.
+Layer 8b adds output/preview identity, receipts and final acceptance.
+
+Quorum counts independent delegation-root identities, not signatures, keys or
+principal aliases. Normal exact-baseline review requires the configured
+independent human design quorum. Bootstrap, capability-sensitive,
+missing-baseline and changed-authority paths require the design quorum plus
+distinct security and release human identities, with at least two distinct
+sensitive reviewers. Producers, initiating actors, harness or resolver
+services, and delegated identities cannot approve their own proposal. Revoked
+keys, principals or approval digests stop counting immediately at the protected
+evaluation time.
+
+```sh
+export MYELIN_PROTECTED_TRUST_POLICY=/protected/trust.json
+export MYELIN_PROTECTED_TRUST_DIGEST=sha256:<digest>
+export MYELIN_PROTECTED_VERIFICATION_CONTEXT=/protected/context.json
+export MYELIN_PROTECTED_VERIFICATION_CONTEXT_DIGEST=sha256:<digest>
+export MYELIN_PROTECTED_REPOSITORY_ID=repo-7f38c9
+export MYELIN_PROTECTED_MINIMUM_EPOCH=7
+export MYELIN_PROTECTED_BASELINE_RECEIPT=/protected/baseline-receipt.json
+
+myelin resolution attest app.myl --proposal proposal.json \
+  --principal producer-service --actor alice --created-at 2026-01-01T00:00:00Z \
+  --confirm-actor producer-service --key-file /secure/producer.pk8
+
+myelin resolution verify app.myl --proposal proposal.json --json
+
+myelin resolution approve app.myl --proposal .myelin/resolution/app.proposal.json \
+  --principal reviewer-alice --role design-reviewer \
+  --created-at 2026-01-01T00:01:00Z --expires-at 2026-01-02T00:01:00Z \
+  --confirm-actor reviewer-alice --key-file /secure/reviewer-alice.pk8
+```
+
+Producer signing accepts exactly one external key source: a
+permission-restricted PKCS#8
+file, PKCS#8 bytes on standard input, or a no-shell external signer process
+that receives only the domain-separated bytes and returns a base64url
+signature. Private key material is never logged or written. Approval comments
+and reasons remain unsigned `myelin-approval-note/1` sidecars bound to an
+externally produced approval digest; changing notes cannot change signed
+content. Deterministic private keys exist only in tests.
+
+Status, semantic review, CLI, LSP code lenses and VS Code expose producer
+verification, approval principals/roles, quorum classification, trust and
+revocation diagnostics, capability-sensitive risk and missing actions.
+Authorization diagnostics distinguish malformed/unknown/untrusted/revoked/
+expired keys, wrong repository/project/scope/role/policy/epoch, tampering,
+replay, producer self-approval and insufficient quorum. Results are canonical
+and byte-identical for the same proposal, trust snapshot, attestations and
+verification context.
+
+Any proposal content change, including rationale, lineage, retained decisions
+or context/toolchain/policy identity, changes the proposal or decision-set
+digest and requires fresh signatures and approvals. Selective retention never
+retains approval. Legacy locks have no approval to migrate.
+
+Exact BuildInput reconstruction and independent approval are implemented.
+Preview/output verification, materialization, build receipts and final CI
+acceptance remain layer 8b. Even a trust-authorized proposal returns
+`MYL2229`/`MYL2210` at those boundaries. **M4 is not complete.**

@@ -117,16 +117,6 @@
               "maxLength": 71,
               "pattern": "^sha256:[0-9a-f]{64}$"
             },
-            "outputDigest": {
-              "type": "string",
-              "maxLength": 71,
-              "pattern": "^sha256:[0-9a-f]{64}$"
-            },
-            "previewDigest": {
-              "type": "string",
-              "maxLength": 71,
-              "pattern": "^sha256:[0-9a-f]{64}$"
-            },
             "policyDigest": {
               "type": "string",
               "maxLength": 71,
@@ -206,8 +196,6 @@
             "proposalDigest",
             "decisionSetDigest",
             "inputDigest",
-            "outputDigest",
-            "previewDigest",
             "policyDigest",
             "trustEpoch",
             "baselineReceiptDigest",
@@ -268,6 +256,24 @@
                   "type": "string",
                   "maxLength": 24,
                   "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                },
+                "allowedAlgorithms": {
+                  "type": "array",
+                  "items": {
+                    "const": "ed25519"
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
+                },
+                "allowedAttestationVersions": {
+                  "type": "array",
+                  "items": {
+                    "const": 1
+                  },
+                  "maxItems": 10000,
+                  "uniqueItems": true,
+                  "x-myelin-sort": []
                 },
                 "keys": {
                   "type": "array",
@@ -379,13 +385,68 @@
                             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
                           }
                         ]
+                      },
+                      "scopes": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "repositories": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 256,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                            },
+                            "maxItems": 10000,
+                            "uniqueItems": true,
+                            "x-myelin-sort": []
+                          },
+                          "projects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 36,
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "maxItems": 10000,
+                            "uniqueItems": true,
+                            "x-myelin-sort": []
+                          },
+                          "entries": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 4096,
+                              "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\u0000-\\u001f:])[^/]+(?:/[^/]+)*$"
+                            },
+                            "maxItems": 10000,
+                            "uniqueItems": true,
+                            "x-myelin-sort": []
+                          },
+                          "enforcementProfiles": {
+                            "type": "array",
+                            "items": {
+                              "const": "production/1"
+                            },
+                            "maxItems": 10000,
+                            "uniqueItems": true,
+                            "x-myelin-sort": []
+                          }
+                        },
+                        "required": [
+                          "repositories",
+                          "projects",
+                          "entries",
+                          "enforcementProfiles"
+                        ]
                       }
                     },
                     "required": [
                       "id",
                       "kind",
                       "roles",
-                      "delegatedBy"
+                      "delegatedBy",
+                      "scopes"
                     ]
                   },
                   "maxItems": 10000,
@@ -567,35 +628,86 @@
                 "revokedKeys": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "maxLength": 71,
-                    "pattern": "^sha256:[0-9a-f]{64}$"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "keyId": {
+                        "type": "string",
+                        "maxLength": 71,
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      "effectiveAt": {
+                        "type": "string",
+                        "maxLength": 24,
+                        "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                      }
+                    },
+                    "required": [
+                      "keyId",
+                      "effectiveAt"
+                    ]
                   },
                   "maxItems": 10000,
                   "uniqueItems": true,
-                  "x-myelin-sort": []
+                  "x-myelin-sort": [
+                    "keyId"
+                  ]
                 },
                 "revokedPrincipals": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "maxLength": 256,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "principal": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "effectiveAt": {
+                        "type": "string",
+                        "maxLength": 24,
+                        "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                      }
+                    },
+                    "required": [
+                      "principal",
+                      "effectiveAt"
+                    ]
                   },
                   "maxItems": 10000,
                   "uniqueItems": true,
-                  "x-myelin-sort": []
+                  "x-myelin-sort": [
+                    "principal"
+                  ]
                 },
                 "revokedApprovals": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "maxLength": 71,
-                    "pattern": "^sha256:[0-9a-f]{64}$"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "approvalDigest": {
+                        "type": "string",
+                        "maxLength": 71,
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      "effectiveAt": {
+                        "type": "string",
+                        "maxLength": 24,
+                        "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.\\d{1,3})?Z$"
+                      }
+                    },
+                    "required": [
+                      "approvalDigest",
+                      "effectiveAt"
+                    ]
                   },
                   "maxItems": 10000,
                   "uniqueItems": true,
-                  "x-myelin-sort": []
+                  "x-myelin-sort": [
+                    "approvalDigest"
+                  ]
                 }
               },
               "required": [
@@ -606,6 +718,8 @@
                 "parentPolicyDigest",
                 "validFrom",
                 "validUntil",
+                "allowedAlgorithms",
+                "allowedAttestationVersions",
                 "keys",
                 "principals",
                 "producers",

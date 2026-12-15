@@ -277,11 +277,50 @@ identity. The VS Code extension defaults diagnostics to `0.1`; set
 
 Language `0.5` requires `resolution.artifactVersion: 2`, a pinned lowercase
 UUID `resolution.projectId`, and a closed versioned `resolution.identityRegistry`.
-See the [complete v2 slice 1-2 example and migration guidance](resolution-v2-foundation.md).
+See the [complete v2 slices 1-3 example and migration guidance](resolution-v2-foundation.md).
 This opt-in enables authored-ID checking, bounded proposal generation and
-context/dependency inspection, not deployable builds. V2 approval/build fails
-closed even with `--allow-unresolved`;
+context/dependency inspection plus offline producer/approval trust verification,
+not deployable builds. V2 preview/materialize/build acceptance fails closed even
+with `--allow-unresolved`;
 no legacy lock can satisfy it. Omitting these settings preserves 0.1-0.4 behavior.
+
+Repository-verifiable trust is configured only with public repository data and
+protected verification inputs:
+
+```ts
+resolution: {
+  // ...artifactVersion, projectId, identityRegistry, provider, harness...
+  trust: {
+    producerAttestations: [
+      ".myelin/resolutions/<entry-key>/proposal-attestations/<digest>.json",
+    ],
+    approvals: [
+      ".myelin/resolutions/<entry-key>/approvals/<digest>.json",
+    ],
+    retainedOrigins: [{
+      proposal: ".myelin/resolutions/<prior-entry-key>/proposal.json",
+      producerAttestations: [
+        ".myelin/resolutions/<prior-entry-key>/proposal-attestations/<digest>.json",
+      ],
+    }],
+  },
+}
+```
+
+These are candidate evidence locations only. All paths are portable
+project-relative paths. Candidate configuration cannot name the repository
+identity, trust policy, verification context, baseline receipt, trust digest or
+minimum epoch. The CLI/verifier receives those values separately from a
+protected runner or protected base revision through `MYELIN_PROTECTED_*`
+environment and checks explicit policy and verification-context digest pins.
+Command-line flags cannot establish those pins. A bare bootstrap/current policy is accepted
+only when its exact digest is protected. Every later `trust/1` transition is
+verified in order from that pinned predecessor using the predecessor's
+administrator quorum.
+
+Trust policies contain only public keys, principal mappings, scopes, quorum and
+revocation state. Private keys, credentials and signer-agent configuration are
+forbidden from committed configuration.
 
 ## Targets
 

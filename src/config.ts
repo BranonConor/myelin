@@ -128,6 +128,15 @@ export interface ResolutionExternalInput {
   digest: string;
 }
 
+export interface ResolutionTrustConfig {
+  producerAttestations?: string[];
+  approvals?: string[];
+  retainedOrigins?: Array<{
+    proposal: string;
+    producerAttestations: string[];
+  }>;
+}
+
 export interface MyelinConfig {
   languageVersion?: import("./types.js").LanguageVersion;
   entries: string[];
@@ -139,6 +148,7 @@ export interface MyelinConfig {
     dependencies?: Record<string, string[]>;
     externalInputs?: Record<string, ResolutionExternalInput[]>;
     contextPolicy?: PublicConfigValue;
+    trust?: ResolutionTrustConfig;
     lockDirectory?: string;
     provider: AgentProviderConfig;
     harness: AgentHarnessConfig;

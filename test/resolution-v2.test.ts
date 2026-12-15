@@ -160,7 +160,7 @@ test("shared status and review disclose version and IDs without generating a pre
   assert.equal(status.schemaValid, true);
   assert.equal(status.disposition, "unapproved");
   assert.deepEqual(status.diagnostics.map(({ code }) => code), ["MYL2210"]);
-  assert.equal(status.diagnostics[0]!.reason, "approval-missing");
+  assert.equal(status.diagnostics[0]!.reason, "slice-4-required");
   assert.equal(status.diagnostics[0]!.sourceSpan, null);
   assert.equal(status.diagnostics[0]!.artifactPointer, null);
   const side = { source: fixtureSource, sourceFile: "app.myl", config: fixtureConfig, lock: proposal };
@@ -186,7 +186,7 @@ test("packaged CLI generates unapproved v2 proposals while acceptance commands r
   await writeFile(path.join(root, "proposal.json"), canonicalJson(resolutionFixtures().proposal));
   for (const args of [
     ["check", "app.myl"],
-    ["build", "app.myl", "--allow-unresolved"], ["resolution", "approve", "app.myl"],
+    ["build", "app.myl", "--allow-unresolved"],
     ["resolution", "status", "app.myl"], ["review", "app.myl"],
   ]) {
     const result = spawnSync(process.execPath, [cli, ...args, "--proposal", "proposal.json", "--json"], { cwd: root, encoding: "utf8" });

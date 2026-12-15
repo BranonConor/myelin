@@ -105,11 +105,12 @@ The UI does not present resolver output as strict compiler semantics and does no
 claim that resolver identity is reviewer approval.
 
 [RFC 0004](rfcs/0004-resolution-artifact-v2.md#11-cli-review-ide-and-ci-workflows)
-specifies the proposed successor: frozen proposal/input/output/preview
-identities, separate producer and independent approval signatures,
-repository-verifiable trust/revocation/quorum, and strict capability-sensitive
-review. Those approval controls are not implemented in the current review UI.
-Its "current lock" signal must not be interpreted as a v2 approval.
+specifies the successor: frozen proposal/input/output/preview identities,
+separate producer and independent approval signatures, repository-verifiable
+trust/revocation/quorum, and strict capability-sensitive review. Slice 3 review
+shows producer verification, trusted approval principals, quorum
+classification, revocation/expiry/scope diagnostics and missing actions.
+Trust authorization must not be interpreted as slice-4 exact build acceptance.
 
 ## Dogfooding boundary
 
@@ -123,10 +124,10 @@ does not claim full self-hosting.
 ## Current limitations
 
 V2/0.5 review exposes artifact version, authored IDs, proposal digest,
-context/dependency bindings, retention lineage and observed provenance in an
-explicit unapproved state. It produces no preview files. Schema/context
-validity is not producer trust or approval; exact preview and signing remain
-later [RFC 0004 slices](resolution-v2-foundation.md).
+context/dependency bindings, retention lineage, observed provenance, detached
+producer verification, approval roles/principals, quorum and trust diagnostics.
+It produces no preview files. Exact preview/output binding and acceptance
+remain slice 4 of [RFC 0004](resolution-v2-foundation.md).
 
 - Lock v1 contains resolver identity and version but no reviewer identity,
   signature, approval timestamp, approval scope, schema binding, compiler

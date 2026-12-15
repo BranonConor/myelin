@@ -167,6 +167,16 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
     if (value.resolution.contextPolicy !== undefined) {
       assertPublicConfig(value.resolution.contextPolicy, file, "resolution.contextPolicy");
     }
+    if (value.resolution.trust !== undefined) {
+      if (!isRecord(value.resolution.trust)
+        || Object.keys(value.resolution.trust).some((key) =>
+          !["producerAttestations", "approvals", "retainedOrigins"].includes(key))
+        || !isPortableConfigPathArray(value.resolution.trust.producerAttestations)
+        || !isPortableConfigPathArray(value.resolution.trust.approvals)
+        || !isRetainedOriginPaths(value.resolution.trust.retainedOrigins)) {
+        throw configError(file, "`resolution.trust` may contain only candidate evidence paths; trust roots and verification context must be protected caller inputs.");
+      }
+    }
   }
   if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6") {
     throw new MyelinError("Invalid Myelin configuration.", [
@@ -402,6 +412,29 @@ function isTarget(value: unknown): value is TargetConfig {
     && typeof value.id === "string"
     && typeof value.outDir === "string"
     && value.type === "vanilla";
+}
+
+function isPortableConfigPath(value: unknown): value is string {
+  return typeof value === "string"
+    && value.length > 0
+    && !path.isAbsolute(value)
+    && !value.includes("\\")
+    && !value.split("/").includes("..");
+}
+
+function isPortableConfigPathArray(value: unknown): value is string[] | undefined {
+  return value === undefined || (Array.isArray(value) && value.every(isPortableConfigPath)
+    && new Set(value).size === value.length);
+}
+
+function isRetainedOriginPaths(
+  value: unknown,
+): value is Array<{ proposal: string; producerAttestations: string[] }> | undefined {
+  return value === undefined || (Array.isArray(value) && value.every((entry) =>
+    isRecord(entry)
+    && isPortableConfigPath(entry.proposal)
+    && isPortableConfigPathArray(entry.producerAttestations)
+    && Array.isArray(entry.producerAttestations)));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

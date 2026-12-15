@@ -1,6 +1,6 @@
 # RFC 0004: Resolution artifact v2, provenance, and approval
 
-**Status:** Accepted; slices 1-2 implemented, M4 incomplete
+**Status:** Accepted; slices 1-3 implemented, M4 incomplete
 
 **Target:** Roadmap M4; explicit language version 0.5 for authored intent IDs
 
@@ -470,8 +470,8 @@ Repository ID is a pinned stable hosting ID or a provisioned opaque UUID for
 local repositories, not a mutable remote URL.
 
 `approval/1` payload fields are `type`, `projectId`, `repositoryId`,
-`proposalDigest`, `decisionSetDigest`, `inputDigest`, `outputDigest`,
-`previewDigest`, `policyDigest`, `trustEpoch`, `baselineReceiptDigest`,
+`proposalDigest`, `decisionSetDigest`, `inputDigest`, `policyDigest`,
+`trustEpoch`, `baselineReceiptDigest`,
 `reviewedAuthorityDigest`, `approverPrincipal`, `role`, `createdAt`, and
 `expiresAt`. No field is a wildcard. Nullable expiration is permitted only
 when trust policy explicitly allows non-expiring approval. A signed payload's
@@ -507,7 +507,11 @@ revoked keys/principals/approval digests, and signed snapshot validity bounds.
 Policy changes require the previous policy's administrator quorum. A candidate
 cannot add its own key, weaken separation, or roll back revocations and then
 validate itself. Bootstrap enrollment is an explicit out-of-band administrator
-operation; it never comes from legacy lock metadata.
+operation; it never comes from legacy lock metadata. Transition signers must be
+human administrators scoped to the protected repository, project and
+enforcement profile. Delegated principal aliases count as one administrator,
+and both predecessor and successor snapshots must be valid at the protected
+evaluation time.
 
 The verifier takes an explicit `verificationContext` containing a trusted
 evaluation time, current signed trust snapshot, minimum epoch, repository ID,
@@ -538,17 +542,20 @@ revocation alone can reject otherwise byte-identical inputs.
 The production minimum is one independent human `design-reviewer` per exact
 entry/target input. Producer, resolver service, harness service, initiating
 actor, and retained-origin proposal authors cannot approve their own proposal.
-Policy principal mappings include delegated service identities to prevent
-using a bot key to conceal self-approval. Human confirmation and signing keys
-must remain outside the resolver sandbox.
+Policy principal mappings include delegated identities to prevent using service
+or human aliases to conceal self-approval or multiply quorum. Every connected
+delegation chain counts as one independent identity for reviewer and
+administrator thresholds. Human confirmation and signing keys must remain
+outside the resolver sandbox.
 
 Capability-sensitive input requires **two distinct independent human
 principals**, one `security-reviewer` and one `release-reviewer`, in addition
 to satisfying the design-review requirement. Either of those two may also
 hold the design role; one principal cannot fill both distinct-person seats.
 Policies may demand more approvals, never weaken these floors. A set of
-separately signed role payloads counts by principal, not number of keys or
-signatures. Revocation of one required signer drops quorum immediately.
+separately signed role payloads counts by independent delegation-root identity,
+not number of keys, aliases or signatures. Revocation of one required signer
+drops quorum immediately.
 
 The protected baseline receipt supplies the previously accepted authority
 digest. A changed authority digest, missing baseline, or unverified baseline
@@ -760,8 +767,14 @@ myelin resolution verify app.myl --reproduce --offline --json
 shows the permitted context, produces unapproved data, and cannot sign approval.
 `status` reports each decision's bindings, retention reason, trust and approval
 state without a model call. `review` uses candidate generation and returns
-evidence, not permission. `approve` uses the protected signer boundary and
-fails if stale or otherwise invalid; it never fixes or re-resolves input.
+evidence, not permission. `approve` uses the protected signer boundary, reconstructs the proposal,
+source/import graph, declaration/catalog/schema context, toolchain, target,
+capability manifest, authority and complete BuildInput from the configured
+project root, and fails if any identity is stale or invalid. It never accepts
+caller-supplied digest fields, fixes, re-resolves, previews, or materializes
+input. Layer 8a signs proposal/BuildInput approval; layer 8b remains responsible
+for exact output/preview verification, receipts, materialization and build
+acceptance.
 
 `check`, `build`, review and IDE use one verifier API, one schema package and
 one deterministic diagnostic ordering (path bytes, source offset, code,
@@ -833,8 +846,8 @@ v2 rejects legacy artifacts rather than silently falling back.
 
 ## 13. Diagnostics and machine results
 
-Slice 1 implements schema/identity/coverage/digest/legacy diagnostics and the
-fail-closed approval boundary; later context/trust/build codes remain reserved.
+Slices 1-3 implement schema/identity/context/provenance/trust diagnostics and
+the fail-closed exact-build boundary; output/build codes remain reserved.
 Existing
 `MYL2100`-`MYL2106` remain legacy resolution diagnostics; `MYL5019` remains a
 capability binding/authority diagnostic and may accompany `MYL2212`.
@@ -858,6 +871,13 @@ capability binding/authority diagnostic and may accompany `MYL2212`.
 | `MYL2214` | `irreproducible` | Differing output inventory paths/hashes |
 | `MYL2215` | `context-unavailable` | Missing pinned input or forbidden external retrieval |
 | `MYL2216` | `legacy-artifact` | Explicit migration required; no approval inferred |
+| `MYL2220` | `signature-invalid` | Malformed/unknown/untrusted/revoked/expired key or invalid Ed25519 signature |
+| `MYL2221` | `trust-boundary` | Wrong repository/project, stale snapshot, epoch floor or policy digest |
+| `MYL2222` | `producer-untrusted` | Missing invocation coverage, retained origin, producer/model allowlist or scope |
+| `MYL2223` | `approval-untrusted` | Wrong proposal/decision/policy/role/scope/lifetime, replay, revocation or self-approval |
+| `MYL2224` | `quorum-insufficient` | Required distinct human role/principal seats are missing |
+| `MYL2225` | `trust-transition-invalid` | Prior administrator quorum, parent digest, epoch or monotonic revocation failed |
+| `MYL2229` | `slice-4-required` | Trust is authorized, but exact BuildInput/output/preview/receipt acceptance is unavailable |
 
 Machine results include `code`, `reason`, `severity`, `phase`, `intentKey`
 (nullable), source span (nullable), artifact JSON pointer (nullable),
@@ -896,8 +916,9 @@ Typography independently supplies:
 These are value fragments, **not complete or approved proposal files**. The
 writer adds checked source/intent/context/schema bindings and observed
 provenance, then the producer signs a `proposal/1` attestation. Reviewer Alice,
-who is not a producer/initiator, previews input I and output O and signs an
-`approval/1` payload binding I/O/proposal/preview/policy. A protected trust
+who is not a producer/initiator, reviews input I and signs an
+`approval/1` payload binding the proposal, complete decision set, exact
+BuildInput, authority and policy. A protected trust
 snapshot authorizing Alice's role is required; her name in JSON is insufficient.
 
 Changing only the typography prompt invalidates typography and its dependents.
