@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -45,7 +45,8 @@ try {
     installRoot,
     tarball,
   ], checkout, { echo: true });
-  const installedPackage = JSON.parse(await readFile(path.join(installRoot, "node_modules/myelin/package.json"), "utf8"));
+  const installedPackageRoot = await realpath(path.join(installRoot, "node_modules/myelin"));
+  const installedPackage = JSON.parse(await readFile(path.join(installedPackageRoot, "package.json"), "utf8"));
   assert.equal(installedPackage.name, packageResult.name);
   assert.equal(installedPackage.version, packageResult.version);
 
@@ -69,7 +70,7 @@ try {
     echo: true,
     env: {
       ...process.env,
-      MYELIN_COMPILER_PACKAGE_ROOT: path.join(installRoot, "node_modules/myelin"),
+      MYELIN_COMPILER_PACKAGE_ROOT: installedPackageRoot,
     },
   });
   const verification = await run(process.execPath, ["site/scripts/visual-conformance.mjs", "verify"], checkout, {
