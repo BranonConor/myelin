@@ -398,18 +398,23 @@ test("semantic text projection preserves meaningful code whitespace", () => {
   window.document.write(`<main id="subject">
     <p>Ordinary   product
       copy</p>
-    <pre><code>action save
+    <pre id="literal"><code>action save
   set status = "ready"</code></pre>
+    <pre id="breaks"><code>action save<br>  set status = "ready"</code></pre>
   </main>`);
   try {
     assert.equal(projectSemanticText(window.document.querySelector("p")), "Ordinary product copy");
     assert.equal(
-      projectSemanticText(window.document.querySelector("pre")),
+      projectSemanticText(window.document.querySelector("#literal")),
       'action save\n  set status = "ready"',
     );
+    assert.equal(
+      projectSemanticText(window.document.querySelector("#breaks")),
+      projectSemanticText(window.document.querySelector("#literal")),
+    );
     assert.notEqual(
-      projectSemanticText(window.document.querySelector("pre")),
-      projectSemanticText(window.document.querySelector("pre")).replace("  set", " set"),
+      projectSemanticText(window.document.querySelector("#literal")),
+      projectSemanticText(window.document.querySelector("#literal")).replace("  set", " set"),
     );
   } finally {
     window.close();
