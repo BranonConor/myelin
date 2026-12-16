@@ -31,6 +31,9 @@ const reportPath = path.join(root, "site/parity", reportName);
 const semanticDiffName = process.env.MYELIN_SEMANTIC_DIFF ?? "semantic-diff.json";
 assert.match(semanticDiffName, /^semantic-diff(?:-[a-z0-9-]+)?\.json$/u, "Semantic diff name must be a safe parity artifact basename.");
 const semanticDiffPath = path.join(root, "site/parity", semanticDiffName);
+const layoutDiffName = process.env.MYELIN_LAYOUT_DIFF ?? "visual-layout-diff.json";
+assert.match(layoutDiffName, /^visual-layout-diff(?:-[a-z0-9-]+)?\.json$/u, "Visual layout diff name must be a safe parity artifact basename.");
+const layoutDiffPath = path.join(root, "site/parity", layoutDiffName);
 const configBytes = await readFile(configPath);
 const config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
@@ -135,6 +138,12 @@ try {
     }
   }
   if (command === "verify") {
+    const layoutDiff = `${JSON.stringify(createLayoutDiff(evidence, config.thresholds))}\n`;
+    assert.ok(
+      Buffer.byteLength(layoutDiff) <= config.thresholds.maxArtifactBytes,
+      "Visual layout diff exceeds configured artifact size cap.",
+    );
+    await writeFile(layoutDiffPath, layoutDiff);
     const lifecycleMode = config.modes.find(({ attachmentLifecycle }) => attachmentLifecycle);
     if (lifecycleMode) {
       const lifecycleViewport = config.viewports.at(-1);
@@ -491,7 +500,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
       title: document.title,
       text: textValue(target),
       target: elementSnapshot(target),
-      descendants,
+      descendants: descendants.slice(0, 2),
       semantics: descendants.map((entry) => ({
         tag: entry.tag,
         role: entry.role,
@@ -598,6 +607,131 @@ function compareGeometry(oracle, candidate) {
   }
   if (oracle.length !== candidate.length) deltas.push(10_000);
   return { max: Math.max(0, ...deltas), mean: deltas.length ? deltas.reduce((sum, value) => sum + value, 0) / deltas.length : 0 };
+}
+
+function createLayoutDiff(evidence, thresholds) {
+  const cases = evidence.map((item) => {
+    const descendants = item.oracle.snapshot.descendants.map((oracle, index) => {
+      const candidate = item.candidate.snapshot.descendants[index];
+      if (!candidate) {
+        return { index, tag: oracle.tag, text: oracle.text, missingCandidate: true, priority: 10_000 };
+      }
+      const rect = Object.fromEntries(Object.keys(oracle.rect).map((key) => [
+        key,
+        stableMetric(candidate.rect[key] - oracle.rect[key]),
+      ]));
+      const typography = Object.fromEntries(["fontSize", "lineHeight", "letterSpacing"].map((key) => [
+        key,
+        { oracle: oracle.style[key], candidate: candidate.style[key], delta: numericCssDelta(oracle.style[key], candidate.style[key]) },
+      ]));
+      const exactStyle = Object.fromEntries([
+        "display", "position", "fontFamily", "fontWeight", "boxShadow", "opacity", "transform",
+      ].filter((key) => oracle.style[key] !== candidate.style[key]).map((key) => [
+        key,
+        { oracle: oracle.style[key], candidate: candidate.style[key] },
+      ]));
+      const colors = Object.fromEntries([
+        "color", "backgroundColor", "borderTopColor", "outlineColor",
+      ].map((key) => [
+        key,
+        { oracle: oracle.style[key], candidate: candidate.style[key], delta: colorDelta(oracle.style[key], candidate.style[key]) },
+      ]).filter(([, value]) => value.delta > 0));
+      const border = Object.fromEntries(["borderTopWidth", "borderRadius"].map((key) => [
+        key,
+        { oracle: oracle.style[key], candidate: candidate.style[key], delta: numericCssDelta(oracle.style[key], candidate.style[key]) },
+      ]).filter(([, value]) => value.delta !== 0));
+      const priority = Math.max(...Object.values(rect).map(Math.abs), 0)
+        + Math.max(...Object.values(typography).map(({ delta }) => delta ?? 0), 0) * 4
+        + Object.keys(exactStyle).length * 25
+        + Math.max(...Object.values(colors).map(({ delta }) => delta), 0) / 4
+        + Math.max(...Object.values(border).map(({ delta }) => delta ?? 0), 0) * 2;
+      return {
+        index,
+        tag: oracle.tag,
+        text: oracle.text,
+        rect: { oracle: oracle.rect, candidate: candidate.rect, delta: rect },
+        typography,
+        exactStyle,
+        colors,
+        border,
+        priority: stableMetric(priority),
+      };
+    }).sort((left, right) => right.priority - left.priority);
+    return {
+      id: item.id,
+      failures: item.comparison.failures,
+      geometry: item.comparison.geometry,
+      typography: item.comparison.typography,
+      overflow: {
+        oracle: item.oracle.snapshot.overflow,
+        candidate: item.candidate.snapshot.overflow,
+        documentSize: {
+          oracle: item.oracle.snapshot.documentSize,
+          candidate: item.candidate.snapshot.documentSize,
+        },
+      },
+      descendants,
+    };
+  }).sort((left, right) =>
+    right.geometry.max - left.geometry.max
+    || right.geometry.mean - left.geometry.mean
+    || right.typography.maxTypography - left.typography.maxTypography);
+  const observed = [
+    {
+      id: "remaining-geometry-drift",
+      affectedCases: cases.filter(({ geometry }) =>
+        geometry.max > thresholds.geometryMaxPx || geometry.mean > thresholds.geometryMeanPx).length,
+      maximum: stableMetric(Math.max(...cases.map(({ geometry }) => geometry.max))),
+    },
+    {
+      id: "color-style-drift",
+      affectedCases: cases.filter(({ typography }) => typography.maxColor > thresholds.colorChannelMax).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxColor))),
+    },
+    {
+      id: "pixel-paint-drift",
+      affectedCases: cases.filter(({ failures }) => failures.includes("pixels")).length,
+    },
+    {
+      id: "positioning-style-drift",
+      affectedCases: cases.filter(({ descendants }) =>
+        descendants.some(({ exactStyle }) => exactStyle?.position)).length,
+      mismatchedDescendants: cases.reduce((total, { descendants }) =>
+        total + descendants.filter(({ exactStyle }) => exactStyle?.position).length, 0),
+    },
+    {
+      id: "typography-drift",
+      affectedCases: cases.filter(({ typography, descendants }) =>
+        typography.maxTypography > thresholds.typographyMaxPx
+        || descendants.some(({ exactStyle }) => exactStyle?.fontFamily || exactStyle?.fontWeight)).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxTypography))),
+    },
+    {
+      id: "border-geometry-drift",
+      affectedCases: cases.filter(({ typography }) =>
+        typography.maxBorderGeometry > thresholds.borderGeometryMaxPx).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxBorderGeometry))),
+    },
+    {
+      id: "document-flow-drift",
+      affectedCases: cases.filter(({ overflow }) =>
+        overflow.oracle !== overflow.candidate
+        || JSON.stringify(overflow.documentSize.oracle) !== JSON.stringify(overflow.documentSize.candidate)).length,
+    },
+  ].filter(({ affectedCases }) => affectedCases > 0)
+    .sort((left, right) => right.affectedCases - left.affectedCases || left.id.localeCompare(right.id));
+  return {
+    schemaVersion: 1,
+    profile: config.profile,
+    thresholds,
+    summary: {
+      cases: cases.length,
+      failing: cases.filter(({ failures }) => failures.length > 0).length,
+      rootCauseOrder: observed.map(({ id }) => id),
+      rootCauses: observed,
+    },
+    cases,
+  };
 }
 
 function geometryDelta(oracle, candidate) {

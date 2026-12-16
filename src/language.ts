@@ -399,6 +399,18 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     snippet: "staticHidden true",
   },
   {
+    label: "typography",
+    detail: "Closed product typography role (0.7)",
+    documentation: "Selects one compiler-owned product/editorial typography role. The closed display, heading, body, lede, eyebrow, mono, code, label, and button scale controls deterministic family, metrics, wrapping, and fallback behavior without accepting CSS values.",
+    snippet: 'typography "${1|display,heading,body,lede,eyebrow,mono,code,label,button|}"',
+  },
+  {
+    label: "variant",
+    detail: "Closed presentation specialization (0.7)",
+    documentation: "Selects a bounded specialization of an existing editorial role. The initial source-workspace and generated-verdict variants are deterministic, source-mapped, and cannot name selectors, properties, breakpoints, or arbitrary values.",
+    snippet: 'variant "${1|source-workspace,generated-verdict|}"',
+  },
+  {
     label: "reveal",
     detail: "Bounded viewport reveal policy (0.6)",
     documentation: "Declares compatible one-time reveal with `true` or `\"once\"`, or repeatable viewport entry/exit with `\"viewport\"`. The generated runtime owns one observer, a bounded visibility fallback, stale-node guards, visibility pause/resume, and teardown.",

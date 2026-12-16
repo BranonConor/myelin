@@ -92,7 +92,9 @@ evidence size, and records the oracle build digest. Baseline changes therefore
 remain small, source-reviewable, and tied to an intentional oracle/source
 change. Candidate bytes are never baseline inputs.
 
-The current candidate is not replacement-ready. The certified report must
-continue to state 0/288 passing region cases and 0/12 passing focus cases until
-separate implementation work closes those failures without changing this
-profile's acceptance thresholds.
+The current candidate is not replacement-ready. The responsive geometry and
+typography slice passes 36/288 region cases and 0/12 focus cases while keeping
+the fixed profile unchanged. Computed typography and border geometry have zero
+numeric drift across the full matrix, and manifesto/workflow geometry passes
+all viewport/mode cases. Remaining layout, color/style, focus, and pixel work
+must close without changing this profile's acceptance thresholds.

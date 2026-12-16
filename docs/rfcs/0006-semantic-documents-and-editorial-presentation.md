@@ -73,6 +73,25 @@ editorial role catalog. Roles describe product presentation such as `hero`,
 `section-grid`, `workflow`, `code-window`, `review-console`, `terminal`, and
 `site-footer`. Unknown roles are checker errors.
 
+The split and section families expose closed responsive variants rather than
+raw column declarations: `editorial-split`, `balanced-split`,
+`layered-split`, `workspace-split`, `section-grid`, `section-heading`, and
+`section-links`. Each variant has compiler-owned desktop ratios, bounded
+content widths, and mobile stacking behavior.
+
+An element may also declare one `typography` role from the closed
+`display`, `heading`, `body`, `lede`, `eyebrow`, `mono`, `code`, `label`, and
+`button` scale. Typography roles select compiler-owned family, weight, size,
+line-height, letter-spacing, transform, wrapping, and fallback behavior; they
+cannot contain font names or CSS values. Project design tokens bind the trusted
+body, heading, and mono font stacks used by those roles.
+
+The 0.7-only `variant` property selects a closed presentation specialization
+for an existing role. The initial catalog contains `source-workspace` and
+`generated-verdict`; unknown values and use in earlier language versions fail
+checking. Variants remain source-mapped declarations and never accept
+selectors, properties, or values.
+
 Roles lower only to `data-role` plus deterministic target CSS. They are not CSS
 selectors, class names, property bags, or arbitrary styling. Authors cannot
 inject declarations, selectors, URLs, scripts, or target-specific code.

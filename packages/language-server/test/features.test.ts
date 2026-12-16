@@ -147,6 +147,24 @@ test("supports closed 0.7 presentation attachment diagnostics and completion", (
   assert.ok(!getCompletions(document, { line: 2, character: 6 }, "0.6").some((entry) => entry.label === "attachment"));
 });
 
+test("version-gates 0.7 typography and presentation variant completion and hover", () => {
+  const source = `app "Presentation"
+  structure
+    heading title "Title" level 1 role "hero-title" typography "display"
+    group workspace role "code-window" variant "source-workspace"
+`;
+  const document = TextDocument.create("file:///workspace/editorial.myl", "myelin", 1, source);
+  assert.deepEqual(getDiagnostics(document, "0.7"), []);
+  for (const label of ["typography", "variant"]) {
+    assert.ok(getCompletions(document, { line: 2, character: 30 }, "0.7").some((entry) => entry.label === label));
+    assert.ok(!getCompletions(document, { line: 2, character: 30 }, "0.6").some((entry) => entry.label === label));
+    const line = label === "typography" ? 2 : 3;
+    const character = source.split("\n")[line]!.indexOf(label) + 2;
+    assert.ok(getHover(document, { line, character }, "0.7"));
+    assert.equal(getHover(document, { line, character }, "0.6"), null);
+  }
+});
+
 test("supports closed 0.6 experience policy completion and hover", () => {
   const source = `app "Product"
   structure

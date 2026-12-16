@@ -451,6 +451,7 @@ export function getCompletions(
     "presentation", "attachment", "decorative-canvas", "viewport", "pointer", "time", "visibility",
     "data-saving", "initialize", "resize", "render", "pause", "resume",
     "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region",
+    "typography", "variant",
   ]);
   const semanticDocumentConstructs = new Set([
     "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
@@ -564,10 +565,12 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
     "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
+  const presentationConstructs = new Set(["typography", "variant"]);
   if (
     construct
-    && (productConstructs.has(construct.label) || semanticDocumentConstructs.has(construct.label))
-    && languageVersion !== "0.6" && languageVersion !== "0.7"
+    && ((presentationConstructs.has(construct.label) && languageVersion !== "0.7")
+      || ((productConstructs.has(construct.label) || semanticDocumentConstructs.has(construct.label))
+        && languageVersion !== "0.6" && languageVersion !== "0.7"))
   ) return null;
   if (!construct) {
     const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);

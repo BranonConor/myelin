@@ -298,6 +298,16 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.visualConformance.finalFullMatrix.accessibilityPassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.semanticStructurePassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.linksPassed, 288);
+  const layoutDiff = JSON.parse(await readFile(path.join(root, "site/parity/visual-layout-diff.json"), "utf8"));
+  assert.equal(layoutDiff.summary.cases, 288);
+  assert.ok(layoutDiff.summary.rootCauses.length > 0);
+  assert.deepEqual(
+    layoutDiff.summary.rootCauseOrder,
+    layoutDiff.summary.rootCauses.map(({ id }) => id),
+  );
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("font-family-and-metrics"));
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("typography-drift"));
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("border-geometry-drift"));
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
   assert.match(candidateHtml, /connect-src 'none'/);
@@ -501,6 +511,55 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
   } finally {
     context.myelin.destroy();
     window.close();
+  }
+});
+
+test("compiled responsive presentation stays bounded, source-visible, and overflow-safe", async () => {
+  const [source, html, css, sourceMap] = await Promise.all([
+    readFile(path.join(root, "site/compiled/app.myl"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/styles.css"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8").then(JSON.parse),
+  ]);
+
+  for (const declaration of [
+    'typography "display"',
+    'typography "lede"',
+    'role "layered-split"',
+    'role "balanced-split"',
+    'role "workspace-split"',
+    'role "section-links"',
+    'variant "source-workspace"',
+    'variant "generated-verdict"',
+  ]) {
+    assert.ok(source.includes(declaration), `source is missing ${declaration}`);
+  }
+  for (const attribute of [
+    'data-typography="display"',
+    'data-typography="lede"',
+    'data-role="layered-split"',
+    'data-role="balanced-split"',
+    'data-role="workspace-split"',
+    'data-role="section-links"',
+    'data-variant="source-workspace"',
+    'data-variant="generated-verdict"',
+  ]) {
+    assert.ok(html.includes(attribute), `generated HTML is missing ${attribute}`);
+  }
+
+  assert.match(css, /html \{[^}]*overflow-x: hidden/);
+  assert.match(css, /\[data-role="code-window"\] pre[^{]*\{[^}]*overflow: auto/);
+  assert.match(css, /\[data-role="terminal"\] code \{[^}]*overflow-wrap: anywhere/);
+  assert.match(css, /@media \(max-width: 900px\)/);
+  assert.match(css, /@media \(max-width: 560px\)/);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(css, /\/myelin|320px|375px|390px|768px|1024px|1440px/);
+  assert.doesNotMatch(source, /\b(?:style|selector|media|calc)\s+"/u);
+
+  const serializedMap = JSON.stringify(sourceMap);
+  for (const property of ["typography", "variant"]) {
+    assert.ok(serializedMap.includes(property), `source map is missing ${property}`);
   }
 });
 

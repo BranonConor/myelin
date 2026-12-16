@@ -29,9 +29,14 @@
       "accessibilityPassed": 288,
       "semanticStructurePassed": 288,
       "linksPassed": 288,
-      "pixelMismatchRatioMax": 0.23658361,
-      "pixelMeanAbsoluteErrorMax": 0.15218998,
-      "lumaSimilarityMin": 0.31759469
+      "geometryMaxPx": 187.796875,
+      "geometryMeanPx": 23.56054688,
+      "typographyMaxPx": 0,
+      "borderGeometryMaxPx": 0,
+      "colorChannelMax": 126,
+      "pixelMismatchRatioMax": 0.22581503,
+      "pixelMeanAbsoluteErrorMax": 0.13762012,
+      "lumaSimilarityMin": 0.33150853
     }
   },
   "statusScale": {
@@ -113,8 +118,10 @@
   },
   "orderedGaps": [
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
-    "The final full matrix still reaches 23.658361% pixel mismatch, 15.218998% normalized pixel error, and 0.31759469 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
-    "Geometry, typography, border geometry, color, focus geometry, and pixel gates remain outside certification limits.",
+    "The responsive geometry and typography slice reduced worst geometry from 720.65625 px to 187.796875 px and worst mean geometry from 204.51822917 px to 23.56054688 px; computed typography and border geometry now have zero numeric drift across the full matrix.",
+    "Manifesto and workflow geometry/typography pass all 48 viewport/mode cases. Remaining geometry is concentrated in code/review, dogfood, try, and downstream document-flow composition.",
+    "The final full matrix still reaches 22.581503% pixel mismatch, 13.762012% normalized pixel error, and 0.33150853 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
+    "Color/style, remaining geometry, focus geometry, and pixel gates remain outside certification limits.",
     "The complete viewport/motion/renderer matrix passes 36 and fails 264 of 300 region/focus cases, so replacement readiness remains false."
   ]
 }
