@@ -54,11 +54,11 @@ const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | 
   panel: { hidden: "boolean" },
 };
 
-const semanticDocumentKinds = new Set<UiElement["kind"]>([
-  "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
-  "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
-  "code", "codeblock", "tabs", "tab", "panel",
+const additiveSemanticDocumentKinds = new Set<UiElement["kind"]>([
+  "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
+  "strong", "italic", "emphasis", "break", "symbol", "cue",
 ]);
+const additiveSemanticDocumentProperties = new Set(["association", "focus", "staticHidden"]);
 
 const semanticRolePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const editorialRoles = new Set([
@@ -332,8 +332,14 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       && !findParent(document.structure, element.id, (parent) => parent.kind === "list" || parent.kind === "ordered-list")) {
       diagnostics.push(errorDiagnostic("MYL2033", `List item \`${element.id}\` must be a direct child of a list or ordered-list.`, element.span));
     }
-    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
+    }
+    for (const property of element.properties) {
+      if (additiveSemanticDocumentProperties.has(property.name)
+        && languageVersion !== "0.6" && languageVersion !== "0.7") {
+        diagnostics.push(errorDiagnostic("MYL3018", `Property \`${property.name}\` requires languageVersion 0.6.`, property.span));
+      }
     }
     const role = element.properties.find((property) => property.name === "role");
     if (role && (typeof role.value !== "string"
@@ -558,8 +564,14 @@ function validateComponentSemanticStructure(
     } else {
       elementIds.set(element.id, element);
     }
-    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
+    }
+    for (const property of element.properties) {
+      if (additiveSemanticDocumentProperties.has(property.name)
+        && languageVersion !== "0.6" && languageVersion !== "0.7") {
+        diagnostics.push(errorDiagnostic("MYL3018", `Property \`${property.name}\` requires languageVersion 0.6.`, property.span));
+      }
     }
     if ((element.kind === "symbol" || element.kind === "cue") && (!element.content || !symbolNames.has(element.content))) {
       diagnostics.push(errorDiagnostic(

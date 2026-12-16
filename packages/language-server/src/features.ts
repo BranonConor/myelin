@@ -454,9 +454,8 @@ export function getCompletions(
     "typography", "variant",
   ]);
   const semanticDocumentConstructs = new Set([
-    "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
-    "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
-    "code", "codeblock", "tabs", "tab", "panel", "association", "focus", "staticHidden", "copy",
+    "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
+    "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
@@ -563,9 +562,8 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "reveal", "transition", "motion", "motionControl",
   ]);
   const semanticDocumentConstructs = new Set([
-    "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
-    "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
-    "code", "codeblock", "tabs", "tab", "panel", "association", "focus", "staticHidden", "copy",
+    "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
+    "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
   const presentationConstructs = new Set(["typography", "variant"]);
   if (
