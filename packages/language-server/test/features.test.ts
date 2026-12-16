@@ -171,7 +171,11 @@ test("version-gates semantic document completion and hover", () => {
     'app "Document"\n  structure\n    ordered-list steps\n',
   );
   const position = { line: 2, character: 9 };
-  for (const label of ["ordered-list", "tabs", "association", "staticHidden", "copy"]) {
+  for (const label of [
+    "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label",
+    "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
+    "association", "focus", "staticHidden", "copy",
+  ]) {
     assert.ok(getCompletions(document, position, "0.6").some((entry) => entry.label === label), label);
     assert.ok(!getCompletions(document, position, "0.5").some((entry) => entry.label === label), label);
   }

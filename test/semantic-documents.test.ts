@@ -64,14 +64,14 @@ test("parses and formats closed semantic-document and clipboard vocabulary", () 
   assert.equal(formatMyelin(formatted.formatted!, "app.myl", "0.6").changed, false);
 });
 
-test("gates semantic-document elements and clipboard actions before 0.6", () => {
+test("gates additive semantic-document syntax and clipboard actions before 0.6", () => {
   const parsed = parseMyelin(source, "app.myl", "0.5");
   assert.ok(parsed.diagnostics.some(({ code, message }) =>
     code === "MYL3018" && message.includes("Clipboard actions")));
   const document = parseMyelin(source.replace('      copy "app \\"Example\\""\n', ""), "app.myl", "0.5").document!;
   const diagnostics = validateDocument(document, { languageVersion: "0.5", allowUnresolved: true }).diagnostics;
   assert.ok(diagnostics.some(({ code, message }) =>
-    code === "MYL3018" && message.includes("Element kind `header`")));
+    code === "MYL3018" && message.includes("Property `focus`")));
 });
 
 test("rejects tab references that do not name a panel", () => {
@@ -391,8 +391,11 @@ test("applies semantic security and bindings inside reusable components", async 
   }
 });
 
-test("version-gates every additive semantic inline kind", () => {
-  for (const kind of ["label", "bold", "italic", "cue"]) {
+test("version-gates additive semantic kinds and policies without rejecting legacy elements", () => {
+  for (const kind of [
+    "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label",
+    "bold", "italic", "strong", "emphasis", "break", "symbol", "cue",
+  ]) {
     const parsed = parseMyelin(`app "Version"
   structure
     ${kind} inline "brand"
@@ -401,6 +404,38 @@ test("version-gates every additive semantic inline kind", () => {
     assert.ok(validateDocument(parsed.document!, { languageVersion: "0.5", allowUnresolved: true }).diagnostics.some(
       ({ code, message }) => code === "MYL3018" && message.includes(`\`${kind}\``),
     ), kind);
+  }
+
+  const legacy = parseMyelin(`app "Legacy"
+  structure
+    header masthead
+      nav primary label "Primary"
+        link docs "Docs" href "./docs"
+    screen main
+      article story
+        aside note
+          code inline "const safe = true"
+          codeblock block "const safe = true"
+      tabs modes label "Modes"
+        tab one "One" controls "onePanel" selected true
+      panel onePanel
+`, "app.myl", "0.5");
+  assert.deepEqual(legacy.diagnostics, []);
+  assert.ok(validateDocument(legacy.document!, { languageVersion: "0.5", allowUnresolved: true }).diagnostics.every(
+    ({ code }) => code !== "MYL3018",
+  ));
+
+  for (const property of ['association "explicit"', 'focus "roving"', "staticHidden true"]) {
+    const parsed = parseMyelin(`app "Version"
+  structure
+    tabs modes label "Modes"
+      tab one "One" controls "onePanel" selected true ${property}
+    panel onePanel
+`, "app.myl", "0.5");
+    assert.deepEqual(parsed.diagnostics, []);
+    assert.ok(validateDocument(parsed.document!, { languageVersion: "0.5", allowUnresolved: true }).diagnostics.some(
+      ({ code, message }) => code === "MYL3018" && message.includes(`\`${property.split(" ")[0]}\``),
+    ), property);
   }
 });
 

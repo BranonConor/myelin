@@ -324,6 +324,16 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     documentation: "Declares alternating term and description children that lower to a native description list.",
   },
   {
+    label: "term",
+    detail: "Description-list term (0.6)",
+    documentation: "Declares the term half of a term/description pair. It must be a direct child of a description list.",
+  },
+  {
+    label: "description",
+    detail: "Description-list detail (0.6)",
+    documentation: "Declares the description half of a term/description pair. It must be a direct child of a description list.",
+  },
+  {
     label: "phrase",
     detail: "Transparent inline text run (0.6)",
     documentation: "Authors inline visible text without forcing a semantic element into the accessibility tree.",
@@ -342,6 +352,21 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
     label: "italic",
     detail: "Presentational italic text (0.6)",
     documentation: "Authors visually italic inline text without asserting emphasis and without hiding it from accessibility APIs.",
+  },
+  {
+    label: "strong",
+    detail: "Strong importance (0.6)",
+    documentation: "Authors inline text with native strong-importance semantics.",
+  },
+  {
+    label: "emphasis",
+    detail: "Textual emphasis (0.6)",
+    documentation: "Authors inline text with native emphasis semantics.",
+  },
+  {
+    label: "break",
+    detail: "Authored line break (0.6)",
+    documentation: "Authors one native line break without content or children.",
   },
   {
     label: "symbol",
