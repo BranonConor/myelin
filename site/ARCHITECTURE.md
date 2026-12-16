@@ -70,13 +70,9 @@ mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
 source independence, complete no-JavaScript content, fail-closed hydration,
 repeatable viewport reveals, interaction transitions, motion override, and
 single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity.
-The thresholds are now defined and enforced, but the candidate still fails
-them. The responsive geometry and typography slice preserves 288/288 exact
-semantic cases, reaches zero numeric typography and border-geometry drift,
-and brings manifesto/workflow geometry within threshold across all viewports
-and modes. The full matrix currently passes 36 of 288 region cases and 0 of 12
-focus cases. The checked-in report and prioritized layout diff record the exact
-remaining pixel and structural maxima.
+The thresholds are now defined and enforced, but the candidate fails them:
+the final full matrix passes 0 of 288 region cases and 0 of 12 focus cases.
+The checked-in report records the exact pixel and structural maxima.
 Replacement therefore remains blocked rather than being inferred from
 attachment status or semantic coverage.
 
