@@ -4,19 +4,19 @@
   "configDigest": "08f199b62bdccba6b120b7ec0fc24e5f2369a98922842d9e00561ca18210857b",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
-  "candidateBuildDigest": "7d1ba278221db87456ada943c4c0314b0a262f9a3d73a583db1330493cf41d3f",
+  "candidateBuildDigest": "68e3028078d6f027e2dc71f98b329180c642437fe210197b133dbff27436215e",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "working-tree-review",
-    "cleanCheckout": false,
-    "lockfileDigest": "local-review",
+    "commit": "89730c34ec1de37833230e186f63d8387a2b6ee7",
+    "cleanCheckout": true,
+    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
     "package": {
       "name": "myelin",
       "version": "0.1.0",
-      "filename": "local-review",
-      "integrity": "local-review",
-      "shasum": "local-review",
-      "sha256": "local-review"
+      "filename": "myelin-0.1.0.tgz",
+      "integrity": "sha512-JbIPig59zNPH8BcmJ0SsKTTPtcyayBLBAtSS4zEJxmAGJPtyWzEdFKWrlxAqi8nrvhc2oVQQ6cbt6okq+R4C3g==",
+      "shasum": "c6d67b4672029fb306ab169da1163cd268e4bfec",
+      "sha256": "16c78db7d00288ba33aa9673b4879423b1b094491dc0c8bb6c993a0d52eaef66"
     }
   },
   "summary": {
