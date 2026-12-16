@@ -118,6 +118,10 @@ const editorialRoles = new Set([
   "layered-split",
 ]);
 const presentationVariants = new Set(["source-workspace", "generated-verdict"]);
+const presentationVariantRoles = new Map([
+  ["source-workspace", "code-window"],
+  ["generated-verdict", "verdict"],
+]);
 const typographyRoles = new Set([
   "display",
   "heading",
@@ -364,6 +368,12 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
         `Element \`${element.id}\` uses unknown presentation variant \`${String(variant.value)}\`.`,
         variant.span,
       ));
+    } else if (variant && presentationVariantRoles.get(variant.value as string) !== role?.value) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2046",
+        `Presentation variant \`${String(variant.value)}\` on \`${element.id}\` requires role \`${presentationVariantRoles.get(variant.value as string)}\`.`,
+        variant.span,
+      ));
     }
     validateExperienceElement(element, languageVersion, diagnostics);
     if (element.kind === "link") {
@@ -604,6 +614,12 @@ function validateComponentSemanticStructure(
       diagnostics.push(errorDiagnostic(
         "MYL2046",
         `Element \`${element.id}\` uses unknown presentation variant \`${String(variant.value)}\`.`,
+        variant.span,
+      ));
+    } else if (variant && presentationVariantRoles.get(variant.value as string) !== role?.value) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2046",
+        `Presentation variant \`${String(variant.value)}\` on \`${element.id}\` requires role \`${presentationVariantRoles.get(variant.value as string)}\`.`,
         variant.span,
       ));
     }

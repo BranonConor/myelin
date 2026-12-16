@@ -676,6 +676,50 @@ function createLayoutDiff(evidence, thresholds) {
     right.geometry.max - left.geometry.max
     || right.geometry.mean - left.geometry.mean
     || right.typography.maxTypography - left.typography.maxTypography);
+  const observed = [
+    {
+      id: "remaining-geometry-drift",
+      affectedCases: cases.filter(({ geometry }) =>
+        geometry.max > thresholds.geometryMaxPx || geometry.mean > thresholds.geometryMeanPx).length,
+      maximum: stableMetric(Math.max(...cases.map(({ geometry }) => geometry.max))),
+    },
+    {
+      id: "color-style-drift",
+      affectedCases: cases.filter(({ typography }) => typography.maxColor > thresholds.colorChannelMax).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxColor))),
+    },
+    {
+      id: "pixel-paint-drift",
+      affectedCases: cases.filter(({ failures }) => failures.includes("pixels")).length,
+    },
+    {
+      id: "positioning-style-drift",
+      affectedCases: cases.filter(({ descendants }) =>
+        descendants.some(({ exactStyle }) => exactStyle?.position)).length,
+      mismatchedDescendants: cases.reduce((total, { descendants }) =>
+        total + descendants.filter(({ exactStyle }) => exactStyle?.position).length, 0),
+    },
+    {
+      id: "typography-drift",
+      affectedCases: cases.filter(({ typography, descendants }) =>
+        typography.maxTypography > thresholds.typographyMaxPx
+        || descendants.some(({ exactStyle }) => exactStyle?.fontFamily || exactStyle?.fontWeight)).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxTypography))),
+    },
+    {
+      id: "border-geometry-drift",
+      affectedCases: cases.filter(({ typography }) =>
+        typography.maxBorderGeometry > thresholds.borderGeometryMaxPx).length,
+      maximum: stableMetric(Math.max(...cases.map(({ typography }) => typography.maxBorderGeometry))),
+    },
+    {
+      id: "document-flow-drift",
+      affectedCases: cases.filter(({ overflow }) =>
+        overflow.oracle !== overflow.candidate
+        || JSON.stringify(overflow.documentSize.oracle) !== JSON.stringify(overflow.documentSize.candidate)).length,
+    },
+  ].filter(({ affectedCases }) => affectedCases > 0)
+    .sort((left, right) => right.affectedCases - left.affectedCases || left.id.localeCompare(right.id));
   return {
     schemaVersion: 1,
     profile: config.profile,
@@ -683,13 +727,8 @@ function createLayoutDiff(evidence, thresholds) {
     summary: {
       cases: cases.length,
       failing: cases.filter(({ failures }) => failures.length > 0).length,
-      rootCauseOrder: [
-        "font-family-and-metrics",
-        "semantic-role-lowering",
-        "responsive-composition",
-        "component-internal-spacing",
-        "downstream-document-flow",
-      ],
+      rootCauseOrder: observed.map(({ id }) => id),
+      rootCauses: observed,
     },
     cases,
   };

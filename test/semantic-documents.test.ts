@@ -120,11 +120,12 @@ test("checks versioned typography roles and presentation variants", () => {
     screen main
       heading title "Title" level 1 role "route-specific-hero" typography "fluid-css"
       group workspace role "code-window" variant "viewport-390"
+      group misplaced role "card" variant "source-workspace"
 `, "app.myl", "0.7").document!;
   const diagnostics = validateDocument(invalid, { languageVersion: "0.7", allowUnresolved: true }).diagnostics;
   assert.ok(diagnostics.some(({ code }) => code === "MYL2021"));
   assert.ok(diagnostics.some(({ code }) => code === "MYL2045"));
-  assert.ok(diagnostics.some(({ code }) => code === "MYL2046"));
+  assert.equal(diagnostics.filter(({ code }) => code === "MYL2046").length, 2);
 
   const legacy = parseMyelin(`app "Presentation"
   structure
@@ -134,6 +135,17 @@ test("checks versioned typography roles and presentation variants", () => {
 `, "app.myl", "0.6").document!;
   const legacyDiagnostics = validateDocument(legacy, { languageVersion: "0.6", allowUnresolved: true }).diagnostics;
   assert.equal(legacyDiagnostics.filter(({ code }) => code === "MYL3018").length, 2);
+
+  const formatted = formatMyelin(`app "Presentation"
+  structure
+    screen main
+      heading title "Title" level 1 role "hero-title" typography "display"
+      group workspace role "code-window" variant "source-workspace"
+`, "app.myl", "0.7");
+  assert.deepEqual(formatted.diagnostics, []);
+  assert.match(formatted.formatted!, /typography "display"/u);
+  assert.match(formatted.formatted!, /variant "source-workspace"/u);
+  assert.equal(formatMyelin(formatted.formatted!, "app.myl", "0.7").changed, false);
 });
 
 test("requires one document-owned motion policy around its controls", () => {

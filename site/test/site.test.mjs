@@ -298,6 +298,16 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.visualConformance.finalFullMatrix.accessibilityPassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.semanticStructurePassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.linksPassed, 288);
+  const layoutDiff = JSON.parse(await readFile(path.join(root, "site/parity/visual-layout-diff.json"), "utf8"));
+  assert.equal(layoutDiff.summary.cases, 288);
+  assert.ok(layoutDiff.summary.rootCauses.length > 0);
+  assert.deepEqual(
+    layoutDiff.summary.rootCauseOrder,
+    layoutDiff.summary.rootCauses.map(({ id }) => id),
+  );
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("font-family-and-metrics"));
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("typography-drift"));
+  assert.ok(!layoutDiff.summary.rootCauseOrder.includes("border-geometry-drift"));
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
   assert.match(candidateHtml, /connect-src 'none'/);
