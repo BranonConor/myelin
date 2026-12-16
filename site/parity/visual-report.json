@@ -7,7 +7,7 @@
   "candidateBuildDigest": "68e3028078d6f027e2dc71f98b329180c642437fe210197b133dbff27436215e",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "8bb1ae2d1be59a11d7c3728c01b9d5ce98814b00",
+    "commit": "660042011976d424d40fb3420c5a231fddc3c687",
     "cleanCheckout": true,
     "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
     "package": {
