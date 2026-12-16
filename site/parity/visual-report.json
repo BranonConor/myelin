@@ -1,40 +1,65 @@
 {
   "schemaVersion": 1,
   "profile": "myelin-web-visual-conformance/1",
-  "configDigest": "4cf191863aee4a6e189c7d3d23eb0fb3cf19e6a0d174136407d033f2b47b9dd4",
+  "configDigest": "08f199b62bdccba6b120b7ec0fc24e5f2369a98922842d9e00561ca18210857b",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
+  "candidateBuildDigest": "7d1ba278221db87456ada943c4c0314b0a262f9a3d73a583db1330493cf41d3f",
+  "provenance": {
+    "profile": "myelin-visual-build-provenance/1",
+    "commit": "working-tree-review",
+    "cleanCheckout": false,
+    "lockfileDigest": "local-review",
+    "package": {
+      "name": "myelin",
+      "version": "0.1.0",
+      "filename": "local-review",
+      "integrity": "local-review",
+      "shasum": "local-review",
+      "sha256": "local-review"
+    }
+  },
   "summary": {
     "cases": 288,
     "focusCases": 12,
     "passed": 0,
     "failed": 300,
+    "regions": {
+      "passed": 0,
+      "failed": 288
+    },
+    "focus": {
+      "passed": 0,
+      "failed": 12
+    },
     "replacementReady": false
   },
   "maxima": {
     "geometryMaxPx": 10000,
     "geometryMeanPx": 2499.171875,
     "typographyMaxPx": 197.92000000000002,
+    "borderGeometryMaxPx": 999,
     "colorChannelMax": 255,
-    "pixelMismatchRatio": 0.22177787162162163,
-    "pixelMeanAbsoluteError": 0.15705823711320466,
-    "lumaSimilarityMin": 0.23402798870236874
+    "pixelMismatchRatio": 0.22060388513513512,
+    "pixelMeanAbsoluteError": 0.1569933772866243,
+    "lumaSimilarityMin": 0.23355115013124783
   },
   "failures": [
     {
       "id": "320x740/css/hero",
       "failures": [
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22172297297297297,
-        "meanAbsoluteError": 0.1339369148560325,
-        "lumaSimilarity": 0.41041615430084794
+        "mismatchRatio": 0.22057010135135136,
+        "meanAbsoluteError": 0.13372524178590356,
+        "lumaSimilarity": 0.4092229137323409
       }
     },
     {
@@ -42,6 +67,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -53,6 +79,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -68,7 +95,7 @@
       "id": "320x740/css/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -84,7 +111,7 @@
       "id": "320x740/css/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -96,6 +123,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -112,6 +140,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -128,6 +157,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -145,6 +175,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -155,11 +186,13 @@
       "id": "320x740/css/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -171,7 +204,7 @@
       "id": "320x740/css/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -187,6 +220,7 @@
       "id": "320x740/css/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -197,17 +231,18 @@
       "id": "320x740/reduced/hero",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22177787162162163,
-        "meanAbsoluteError": 0.13560782657657658,
-        "lumaSimilarity": 0.40899317123108536
+        "mismatchRatio": 0.22060388513513512,
+        "meanAbsoluteError": 0.13538927530471648,
+        "lumaSimilarity": 0.4078478798490187
       }
     },
     {
@@ -215,6 +250,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -226,6 +262,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -241,7 +278,7 @@
       "id": "320x740/reduced/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -257,7 +294,7 @@
       "id": "320x740/reduced/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -269,6 +306,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -285,6 +323,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -301,6 +340,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -318,6 +358,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -328,11 +369,13 @@
       "id": "320x740/reduced/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -344,7 +387,7 @@
       "id": "320x740/reduced/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -360,6 +403,7 @@
       "id": "320x740/reduced/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -369,17 +413,18 @@
     {
       "id": "320x740/static/hero",
       "failures": [
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22172297297297297,
-        "meanAbsoluteError": 0.13393753864158275,
-        "lumaSimilarity": 0.410420023399809
+        "mismatchRatio": 0.22057010135135136,
+        "meanAbsoluteError": 0.13372773140787847,
+        "lumaSimilarity": 0.4092250966891426
       }
     },
     {
@@ -387,6 +432,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -398,6 +444,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -413,7 +460,7 @@
       "id": "320x740/static/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -429,7 +476,7 @@
       "id": "320x740/static/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -441,6 +488,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -457,6 +505,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -473,6 +522,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -490,6 +540,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -500,11 +551,13 @@
       "id": "320x740/static/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -516,7 +569,7 @@
       "id": "320x740/static/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -532,6 +585,7 @@
       "id": "320x740/static/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -542,11 +596,14 @@
       "id": "320x740/webgl-contract/hero",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -554,10 +611,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -565,32 +625,39 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "320x740/webgl-contract/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "320x740/webgl-contract/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -598,10 +665,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -609,10 +679,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -620,11 +693,14 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "assets"
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -632,58 +708,71 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "320x740/webgl-contract/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "320x740/webgl-contract/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "320x740/webgl-contract/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
-        "assets"
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/css/hero",
       "failures": [
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13244663382594418,
-        "meanAbsoluteError": 0.06670406216126297,
-        "lumaSimilarity": 0.7322342056109503
+        "mismatchRatio": 0.13166502463054186,
+        "meanAbsoluteError": 0.06650430041748501,
+        "lumaSimilarity": 0.7324033859603577
       }
     },
     {
@@ -691,6 +780,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -702,6 +792,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -717,7 +808,7 @@
       "id": "375x812/css/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -733,7 +824,7 @@
       "id": "375x812/css/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -745,6 +836,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -761,6 +853,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -777,6 +870,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -794,6 +888,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -804,11 +899,13 @@
       "id": "375x812/css/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -820,7 +917,7 @@
       "id": "375x812/css/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -836,6 +933,7 @@
       "id": "375x812/css/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -846,17 +944,18 @@
       "id": "375x812/reduced/hero",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13260426929392446,
-        "meanAbsoluteError": 0.06719708082466704,
-        "lumaSimilarity": 0.730745175307398
+        "mismatchRatio": 0.13181937602627258,
+        "meanAbsoluteError": 0.06699073376477027,
+        "lumaSimilarity": 0.7309649414463685
       }
     },
     {
@@ -864,6 +963,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -875,6 +975,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -890,7 +991,7 @@
       "id": "375x812/reduced/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -906,7 +1007,7 @@
       "id": "375x812/reduced/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -918,6 +1019,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -934,6 +1036,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -950,6 +1053,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -967,6 +1071,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -977,11 +1082,13 @@
       "id": "375x812/reduced/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -993,7 +1100,7 @@
       "id": "375x812/reduced/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1009,6 +1116,7 @@
       "id": "375x812/reduced/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -1018,17 +1126,18 @@
     {
       "id": "375x812/static/hero",
       "failures": [
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13244663382594418,
-        "meanAbsoluteError": 0.06670310055056505,
-        "lumaSimilarity": 0.7322349840757452
+        "mismatchRatio": 0.13166502463054186,
+        "meanAbsoluteError": 0.06650333022097728,
+        "lumaSimilarity": 0.7324041781690185
       }
     },
     {
@@ -1036,6 +1145,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1047,6 +1157,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1062,7 +1173,7 @@
       "id": "375x812/static/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1078,7 +1189,7 @@
       "id": "375x812/static/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1090,6 +1201,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1106,6 +1218,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1122,6 +1235,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1139,6 +1253,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1149,11 +1264,13 @@
       "id": "375x812/static/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,
@@ -1165,7 +1282,7 @@
       "id": "375x812/static/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1181,6 +1298,7 @@
       "id": "375x812/static/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
@@ -1191,11 +1309,14 @@
       "id": "375x812/webgl-contract/hero",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1203,10 +1324,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1214,32 +1338,39 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/webgl-contract/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/webgl-contract/layers",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1247,10 +1378,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1258,10 +1392,13 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1269,11 +1406,14 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "assets"
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
@@ -1281,58 +1421,71 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/webgl-contract/try",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
-        "style"
+        "style",
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/webgl-contract/status",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
-        "style"
+        "style",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "375x812/webgl-contract/footer",
       "failures": [
         "accessibility",
+        "semantics",
         "geometry",
         "color",
         "style",
-        "assets"
+        "assets",
+        "attachment",
+        "attachment-lifecycle"
       ]
     },
     {
       "id": "390x844/css/hero",
       "failures": [
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13071454611738972,
-        "meanAbsoluteError": 0.06679107921371652,
-        "lumaSimilarity": 0.7196493653782219
+        "mismatchRatio": 0.1298821241949204,
+        "meanAbsoluteError": 0.06663968175677125,
+        "lumaSimilarity": 0.7194794238284584
       }
     },
     {
@@ -1340,6 +1493,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1351,6 +1505,7 @@
       "failures": [
         "text",
         "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1366,7 +1521,7 @@
       "id": "390x844/css/language",
       "failures": [
         "text",
-        "accessibility",
+        "semantics",
         "geometry",
         "typography",
         "color",

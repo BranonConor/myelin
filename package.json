@@ -66,7 +66,7 @@
     "site:check": "npm run site:test && npm run site:build",
     "site:browser-matrix": "npm run site:build && node site/scripts/browser-matrix.mjs",
     "site:visual:baseline": "MYELIN_APPROVE_VISUAL_BASELINE=1 node site/scripts/visual-conformance.mjs approve",
-    "site:visual:check": "node site/scripts/visual-conformance.mjs verify",
+    "site:visual:check": "node site/scripts/visual-certify.mjs",
     "serve": "node scripts/serve-static.mjs",
     "test": "node --import tsx --test test/*.test.ts test/**/*.test.ts",
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",

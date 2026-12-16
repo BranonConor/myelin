@@ -13,20 +13,21 @@ conformance artifact.
   `en-US`, UTC, disabled background networking, and a fresh temporary profile.
 - Viewports are 320×740, 375×812, 390×844, 768×1024, 1024×768, and
   1440×1000. Mobile widths use device scale factor 3; others use 2.
-- The adapter serves built files from one loopback origin with the same CSP,
-  MIME handling, and path-traversal rejection for both routes. No external
-  network request is permitted.
+- The adapter serves oracle and candidate files from separate ephemeral
+  loopback origins and captures them in separate Chrome processes with separate
+  profiles, history, storage, and CDP targets. Both origins reject framing and
+  being framed, external connections, forms, objects, oversized files, and path
+  traversal. The oracle server does not expose candidate files.
 - Capture waits for `document.fonts.ready`, all images, a 500 ms JavaScript
   initialization window (200 ms without JavaScript), and three consecutive
   50 ms checks that every configured region selector is present. Every CDP
   operation has a 180 second timeout so resource-starved CI fails explicitly
   rather than hanging. Web fonts are forbidden; the effective
   font family and metrics are recorded.
-- CSS animation is sampled at a fixed 1.2 second phase and paused. Transitions
-  and caret rendering are disabled only for capture through a CDP inspector
-  stylesheet, so stabilization does not require weakening either route's CSP.
-  Normal-motion behavior is still inspected before the capture override;
-  reduced-motion is separately emulated.
+- Transitions, caret rendering, and nondeterministic animation are disabled
+  only for capture through a CDP inspector stylesheet, so stabilization does
+  not require weakening either route's CSP. Reduced-motion is separately
+  emulated.
 - Every mode starts from a new document in a fresh browser profile. Capture
   resets pointer-independent animation, caret, transition, and smooth-scroll
   state before each region; region setup may activate only checked-in typed
@@ -40,11 +41,12 @@ conformance artifact.
 
 ## Evidence and thresholds
 
-Each region compares normalized visible text, an accessibility projection,
-element geometry, computed typography, colors, backgrounds, borders, radii,
-shadows, assets, and viewport overflow. Pixel comparison uses per-channel
-tolerance plus normalized mean absolute error and a luma structural-similarity
-measure. The checked-in thresholds are intentionally strict:
+Each region compares normalized visible text, a bounded Chrome accessibility
+subtree, link and ARIA semantics, element geometry, computed typography,
+colors, backgrounds, borders, radii, shadows, assets, attachment state, and
+viewport overflow. Pixel comparison uses per-channel tolerance plus normalized
+mean absolute error and a luma structural-similarity measure. The checked-in
+thresholds are intentionally strict:
 
 | Category | Acceptance |
 |---|---|
@@ -66,12 +68,18 @@ candidate.
 
 ## Baseline integrity
 
-`npm run site:visual:check` is read-only. It verifies live oracle and candidate
-captures against the checked-in oracle baseline, including the configuration
-digest, browser identity, viewport matrix, region inventory, and oracle
-evidence hashes. A stale or modified oracle fails before candidate approval.
-The failure report records per-case pixel metrics while retaining no screenshot
-bytes or volatile encoded-image digests.
+`npm run site:visual:check` refuses dirty or partial runs. It creates a detached
+checkout of the exact commit, installs the lockfile with `npm ci`, packs the
+`myelin` package, installs that exact tarball into an isolated compiler
+workspace, rebuilds both routes, and verifies the full live matrix. The report
+records the commit, lockfile digest, package name and version, tarball
+integrity, tarball SHA-256, oracle build digest, and candidate build digest.
+
+Verification checks the live oracle against the checked-in oracle baseline,
+including the configuration digest, browser identity, complete viewport/mode/
+region inventory, and oracle evidence hashes. A stale, incomplete, or modified
+oracle fails before candidate approval. The failure report records per-case
+metrics while retaining no screenshot bytes or volatile encoded-image digests.
 
 Only `npm run site:visual:baseline` can replace the baseline, and only with the
 explicit `MYELIN_APPROVE_VISUAL_BASELINE=1` environment gate. The command writes
@@ -79,3 +87,8 @@ structured JSON, not screenshots. It rejects paths outside `site/dist`, caps
 evidence size, and records the oracle build digest. Baseline changes therefore
 remain small, source-reviewable, and tied to an intentional oracle/source
 change. Candidate bytes are never baseline inputs.
+
+The current candidate is not replacement-ready. The certified report must
+continue to state 0/288 passing region cases and 0/12 passing focus cases until
+separate implementation work closes those failures without changing this
+profile's acceptance thresholds.

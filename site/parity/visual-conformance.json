@@ -24,7 +24,15 @@
     { "id": "css", "query": "?myelin-presentation=css", "reducedMotion": false, "javaScript": true, "pixelGate": true },
     { "id": "reduced", "query": "?myelin-presentation=css", "reducedMotion": true, "javaScript": true, "pixelGate": true },
     { "id": "static", "query": "", "reducedMotion": false, "javaScript": false, "pixelGate": true },
-    { "id": "webgl-contract", "query": "?myelin-presentation=webgl", "reducedMotion": false, "javaScript": true, "pixelGate": false }
+    {
+      "id": "webgl-contract",
+      "query": "?myelin-presentation=webgl",
+      "reducedMotion": false,
+      "javaScript": true,
+      "pixelGate": false,
+      "attachmentRequired": true,
+      "attachmentLifecycle": true
+    }
   ],
   "regions": [
     { "id": "hero", "oracle": "#top", "candidate": "#hero" },
@@ -58,12 +66,15 @@
     "geometryMaxPx": 2,
     "geometryMeanPx": 0.75,
     "typographyMaxPx": 0.5,
+    "borderGeometryMaxPx": 2,
     "colorChannelMax": 2,
     "pixelChannelTolerance": 12,
     "pixelMismatchRatio": 0.015,
     "pixelMeanAbsoluteError": 0.006,
     "lumaSimilarity": 0.995,
     "focusGeometryMaxPx": 2,
-    "maxArtifactBytes": 1000000
+    "maxArtifactBytes": 1000000,
+    "maxServedFileBytes": 5000000,
+    "maxAccessibilityNodes": 500
   }
 }

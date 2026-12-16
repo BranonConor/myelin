@@ -48,15 +48,7 @@ const semanticDocumentKinds = new Set<UiElement["kind"]>([
   "header", "nav", "article", "aside", "footer", "link", "code", "codeblock", "tabs", "tab", "panel",
 ]);
 
-const editorialRoles = new Set([
-  "skip-link", "page-header", "brand", "primary-navigation", "hero", "eyebrow", "hero-title", "hero-lede",
-  "actions", "button-primary", "button-secondary", "status-row", "section-grid", "section-heading",
-  "section-index", "lead", "margin-note", "workflow", "workflow-item", "editorial-split", "legend",
-  "card-list", "card", "code-window", "code-chrome", "code-caption", "review-console", "diff",
-  "diff-added", "diff-removed", "verdict", "boundary-visual", "definition-list", "terminal",
-  "link-list", "centered-callout", "site-footer", "inverse-band",
-  "scroll-cue", "text-link",
-]);
+const semanticRolePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 
 const revealPolicies = new Set(["once", "viewport"]);
 const transitionPolicies = new Set(["lift", "surface", "selection"]);
@@ -236,8 +228,8 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
     const role = element.properties.find((property) => property.name === "role");
-    if (role && (typeof role.value !== "string" || !editorialRoles.has(role.value))) {
-      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
+    if (role && (typeof role.value !== "string" || !semanticRolePattern.test(role.value))) {
+      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses invalid semantic role \`${String(role.value)}\`.`, role.span));
     }
     validateExperienceElement(element, languageVersion, diagnostics);
     if (element.kind === "link") {

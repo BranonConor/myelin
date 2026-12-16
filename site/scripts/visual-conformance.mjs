@@ -13,6 +13,11 @@ const command = process.argv[2] ?? "verify";
 assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
 if (command === "approve") {
   assert.equal(process.env.MYELIN_APPROVE_VISUAL_BASELINE, "1", "Baseline approval requires MYELIN_APPROVE_VISUAL_BASELINE=1.");
+} else {
+  assert.ok(
+    process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE,
+    "Certifying verification must run through `npm run site:visual:check`.",
+  );
 }
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -26,109 +31,60 @@ const configBytes = await readFile(configPath);
 const config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
 assert.equal(config.profile, "myelin-web-visual-conformance/1");
-if (command === "approve") {
-  assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Baseline approval must cover the full viewport matrix.");
-  assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Baseline approval must cover the full renderer matrix.");
-}
-const selectedViewports = process.env.MYELIN_VISUAL_WIDTH
-  ? config.viewports.filter(({ width }) => width === Number(process.env.MYELIN_VISUAL_WIDTH))
-  : config.viewports;
-const selectedModes = process.env.MYELIN_VISUAL_MODE
-  ? config.modes.filter(({ id }) => id === process.env.MYELIN_VISUAL_MODE)
-  : config.modes;
-assert.ok(selectedViewports.length, "No visual viewport matched MYELIN_VISUAL_WIDTH.");
-assert.ok(selectedModes.length, "No visual mode matched MYELIN_VISUAL_MODE.");
+assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
+assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Certification must cover the full renderer matrix.");
+const selectedViewports = config.viewports;
+const selectedModes = config.modes;
 const configDigest = sha(configBytes);
+const provenance = command === "verify"
+  ? JSON.parse(await readFile(process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE, "utf8"))
+  : null;
 const chrome = process.env.CHROME_BIN
   ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
 const chromeVersion = await processOutput(chrome, ["--version"]);
 assert.match(chromeVersion, new RegExp(`^${escapeRegExp(config.browser.product)} ${config.browser.major}\\.`));
 const oracleBuildDigest = await digestDirectory(output, ["myelin-compiled", "myelin-reference"]);
+const candidateBuildDigest = command === "verify"
+  ? await digestDirectory(path.join(output, "myelin-compiled"))
+  : null;
 
-const server = createServer(async (request, response) => {
-  try {
-    const url = new URL(request.url ?? "/", "http://localhost");
-    const decoded = decodeURIComponent(url.pathname);
-    const relative = decoded.replace(/^\/+/, "") || "index.html";
-    const candidate = path.resolve(output, relative);
-    if (candidate !== output && !candidate.startsWith(`${output}${path.sep}`)) {
-      response.writeHead(403).end("Forbidden");
-      return;
-    }
-    const info = await stat(candidate);
-    const file = info.isDirectory() ? path.join(candidate, "index.html") : candidate;
-    response.writeHead(200, {
-      "content-type": {
-        ".css": "text/css",
-        ".html": "text/html",
-        ".js": "text/javascript",
-        ".mjs": "text/javascript",
-        ".json": "application/json",
-        ".svg": "image/svg+xml",
-      }[path.extname(file)] ?? "application/octet-stream",
-      "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
-      "cache-control": "no-store",
-    });
-    createReadStream(file).pipe(response);
-  } catch {
-    response.writeHead(404).end("Not found");
-  }
-});
-
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const origin = `http://127.0.0.1:${address.port}/`;
-const profile = await mkdtemp(path.join(os.tmpdir(), "myelin-visual-"));
-const browser = spawn(chrome, [
-  "--headless=new",
-  "--remote-debugging-port=0",
-  `--user-data-dir=${profile}`,
-  "--no-first-run",
-  "--no-default-browser-check",
-  "--disable-background-networking",
-  "--disable-component-update",
-  "--disable-sync",
-  "--disable-features=Translate,OptimizationHints,MediaRouter",
-  "--metrics-recording-only",
-  "--force-color-profile=srgb",
-  "--lang=en-US",
-  "--enable-webgl",
-  "--enable-unsafe-webgpu",
-  "--use-angle=swiftshader",
-  "--hide-scrollbars",
-  "about:blank",
-], {
-  env: { ...process.env, TZ: config.browser.timezone, LANG: "en_US.UTF-8" },
-  stdio: "ignore",
-});
+const oracleServer = await startStaticServer(output, config.thresholds.maxServedFileBytes, ["myelin-compiled"]);
+const candidateServer = command === "verify"
+  ? await startStaticServer(path.join(output, "myelin-compiled"), config.thresholds.maxServedFileBytes)
+  : null;
+const oracleOrigin = serverOrigin(oracleServer);
+const candidateOrigin = candidateServer ? serverOrigin(candidateServer) : null;
+const oracleBrowser = await launchBrowser(chrome, config);
+const candidateBrowser = command === "verify" ? await launchBrowser(chrome, config) : null;
 
 try {
-  const cdp = await openCdp(profile);
-  await Promise.all(["Page.enable", "Runtime.enable", "DOM.enable", "CSS.enable", "Accessibility.enable"].map((method) => cdp.send(method)));
+  const oracleCdp = oracleBrowser.cdp;
+  const candidateCdp = candidateBrowser?.cdp;
   const evidence = [];
   for (const viewport of selectedViewports) {
-    await cdp.send("Emulation.setDeviceMetricsOverride", {
-      ...viewport,
-      mobile: viewport.width <= 390,
-      screenWidth: viewport.width,
-      screenHeight: viewport.height,
-    });
+    await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
+      cdp.send("Emulation.setDeviceMetricsOverride", {
+        ...viewport,
+        mobile: viewport.width <= 390,
+        screenWidth: viewport.width,
+        screenHeight: viewport.height,
+      })));
     for (const mode of selectedModes) {
       process.stdout.write(`capture ${viewport.width}x${viewport.height} ${mode.id}\n`);
-      await cdp.send("Emulation.setEmulatedMedia", {
-        media: "screen",
-        features: [
-          { name: "prefers-reduced-motion", value: mode.reducedMotion ? "reduce" : "no-preference" },
-          { name: "prefers-color-scheme", value: "dark" },
-        ],
-      });
-      await preparePage(cdp, origin, config.oracle, mode, config.regions.map(({ oracle }) => oracle));
+      await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
+        cdp.send("Emulation.setEmulatedMedia", {
+          media: "screen",
+          features: [
+            { name: "prefers-reduced-motion", value: mode.reducedMotion ? "reduce" : "no-preference" },
+            { name: "prefers-color-scheme", value: "dark" },
+          ],
+        })));
+      await preparePage(oracleCdp, oracleOrigin, config.oracle, mode, config.regions.map(({ oracle }) => oracle));
       const oracleCaptures = [];
       for (const region of config.regions) {
         process.stdout.write(`  oracle ${region.id}\n`);
         oracleCaptures.push(await captureRegion(
-          cdp,
+          oracleCdp,
           region.oracle,
           region.oracleSetup,
           command === "verify" && mode.pixelGate && region.pixelGate !== false,
@@ -137,10 +93,10 @@ try {
       }
       const candidateCaptures = [];
       if (command === "verify") {
-        await preparePage(cdp, origin, config.candidate, mode, config.regions.map(({ candidate }) => candidate));
+        await preparePage(candidateCdp, candidateOrigin, "", mode, config.regions.map(({ candidate }) => candidate));
         for (const region of config.regions) {
           candidateCaptures.push(await captureRegion(
-            cdp,
+            candidateCdp,
             region.candidate,
             region.candidateSetup,
             mode.pixelGate && region.pixelGate !== false,
@@ -153,7 +109,13 @@ try {
         const oracle = oracleCaptures[regionIndex];
         const candidate = candidateCaptures[regionIndex];
         const comparison = candidate
-          ? compareCaptures(oracle, candidate, config.thresholds, mode.pixelGate && region.pixelGate !== false)
+          ? compareCaptures(
+              oracle,
+              candidate,
+              config.thresholds,
+              mode.pixelGate && region.pixelGate !== false,
+              Boolean(mode.attachmentRequired),
+            )
           : undefined;
         evidence.push({
           id: `${viewport.width}x${viewport.height}/${mode.id}/${region.id}`,
@@ -166,18 +128,39 @@ try {
       }
     }
   }
+  if (command === "verify") {
+    const lifecycleMode = config.modes.find(({ attachmentLifecycle }) => attachmentLifecycle);
+    if (lifecycleMode) {
+      const lifecycleViewport = config.viewports.at(-1);
+      await candidateCdp.send("Emulation.setDeviceMetricsOverride", {
+        ...lifecycleViewport,
+        mobile: false,
+        screenWidth: lifecycleViewport.width,
+        screenHeight: lifecycleViewport.height,
+      });
+      await preparePage(candidateCdp, candidateOrigin, "", lifecycleMode, config.regions.map(({ candidate }) => candidate));
+      const lifecyclePass = await captureAttachmentTeardown(candidateCdp);
+      if (!lifecyclePass) {
+        for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
+          item.comparison.failures.push("attachment-lifecycle");
+          item.comparison.pass = false;
+        }
+      }
+    }
+  }
   const focusEvidence = [];
   if (command === "verify") {
     for (const viewport of selectedViewports.filter(({ width }) => [390, 1024, 1440].includes(width))) {
-      await cdp.send("Emulation.setDeviceMetricsOverride", {
-        ...viewport,
-        mobile: viewport.width <= 390,
-        screenWidth: viewport.width,
-        screenHeight: viewport.height,
-      });
+      await Promise.all([oracleCdp, candidateCdp].map((cdp) =>
+        cdp.send("Emulation.setDeviceMetricsOverride", {
+          ...viewport,
+          mobile: viewport.width <= 390,
+          screenWidth: viewport.width,
+          screenHeight: viewport.height,
+        })));
       for (const focusCase of config.focusCases) {
-        const oracle = await captureFocus(cdp, origin, config.oracle, focusCase.oracle);
-        const candidate = await captureFocus(cdp, origin, config.candidate, focusCase.candidate);
+        const oracle = await captureFocus(oracleCdp, oracleOrigin, config.oracle, focusCase.oracle);
+        const candidate = await captureFocus(candidateCdp, candidateOrigin, "", focusCase.candidate);
         focusEvidence.push({
           id: `${viewport.width}x${viewport.height}/${focusCase.id}`,
           oracle,
@@ -213,6 +196,13 @@ try {
     assert.equal(baseline.chromeVersion, chromeVersion, "Chrome version drifted from the approved baseline.");
     assert.equal(baseline.oracleBuildDigest, oracleBuildDigest, "Oracle build changed without baseline approval.");
     const expected = new Map(baseline.evidence.map((item) => [item.id, item]));
+    assert.equal(expected.size, config.viewports.length * config.modes.length * config.regions.length);
+    assert.deepEqual(
+      [...expected.keys()].sort(),
+      config.viewports.flatMap((viewport) => config.modes.flatMap((mode) =>
+        config.regions.map((region) => `${viewport.width}x${viewport.height}/${mode.id}/${region.id}`))).sort(),
+      "Baseline does not exactly cover the configured matrix.",
+    );
     for (const item of evidence) {
       const projection = baselineProjection(item.oracle.snapshot);
       assert.deepEqual(projection, expected.get(item.id)?.oracle, `Oracle evidence is stale for ${item.id}.`);
@@ -223,21 +213,33 @@ try {
       );
     }
     const failures = evidence.filter((item) => !item.comparison.pass);
-    failures.push(...focusEvidence.filter((item) => !item.pass).map((item) => ({
+    const focusFailures = focusEvidence.filter((item) => !item.pass);
+    failures.push(...focusFailures.map((item) => ({
       id: item.id,
       comparison: { failures: ["focus"] },
     })));
+    const regionFailures = evidence.filter((item) => !item.comparison.pass);
     const report = {
       schemaVersion: 1,
       profile: config.profile,
       configDigest,
       chromeVersion,
       oracleBuildDigest,
+      candidateBuildDigest,
+      provenance,
       summary: {
         cases: evidence.length,
         focusCases: focusEvidence.length,
         passed: evidence.length + focusEvidence.length - failures.length,
         failed: failures.length,
+        regions: {
+          passed: evidence.length - regionFailures.length,
+          failed: regionFailures.length,
+        },
+        focus: {
+          passed: focusEvidence.length - focusFailures.length,
+          failed: focusFailures.length,
+        },
         replacementReady: failures.length === 0,
       },
       maxima: aggregateComparisons(evidence),
@@ -254,15 +256,16 @@ try {
     console.log(JSON.stringify(report.maxima));
     assert.equal(failures.length, 0, `${failures.length} visual conformance cases failed; see ${path.relative(root, reportPath)}.`);
   }
-  cdp.close();
 } finally {
-  browser.kill("SIGTERM");
-  await new Promise((resolve) => browser.once("exit", resolve));
-  await rm(profile, { recursive: true, force: true });
-  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await closeBrowser(oracleBrowser);
+  if (candidateBrowser) await closeBrowser(candidateBrowser);
+  await closeServer(oracleServer);
+  if (candidateServer) await closeServer(candidateServer);
 }
 
 async function preparePage(cdp, origin, route, mode, requiredSelectors) {
+  assert.ok(origin, "Capture origin is required.");
+  await cdp.send("Storage.clearDataForOrigin", { origin: new URL(origin).origin, storageTypes: "all" });
   await cdp.send("Emulation.setScriptExecutionDisabled", { value: !mode.javaScript });
   const url = new URL(`${route}${mode.query}`, origin);
   url.searchParams.set("myelin-conformance-mode", mode.id);
@@ -328,7 +331,22 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
         asset: element instanceof HTMLImageElement ? {
           source: new URL(element.currentSrc || element.src).pathname.split("/").pop(),
           naturalWidth: element.naturalWidth, naturalHeight: element.naturalHeight
-        } : null
+        } : null,
+        semantics: {
+          href: element instanceof HTMLAnchorElement
+            ? (() => {
+                const url = new URL(element.href);
+                return url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+              })()
+            : "",
+          alt: element instanceof HTMLImageElement ? element.alt : "",
+          disabled: "disabled" in element ? Boolean(element.disabled) : false,
+          selected: element.getAttribute("aria-selected") ?? "",
+          controls: element.getAttribute("aria-controls") ?? "",
+          labelledBy: element.getAttribute("aria-labelledby") ?? "",
+          expanded: element.getAttribute("aria-expanded") ?? "",
+          tabIndex: element.tabIndex
+        }
       };
     };
     const descendants = [target, ...target.querySelectorAll("h1,h2,h3,p,a,button,img,[role=tab],[role=tabpanel]")]
@@ -339,8 +357,12 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
       text: normalize(target.innerText || target.textContent || ""),
       target: elementSnapshot(target),
       descendants,
-      accessibility: descendants.map(({ tag, role, text }) => ({ tag, role, text })).filter(({ text, role, tag }) =>
-        text && (role || /^(h[1-6]|a|button|img|header|nav|main|section|footer)$/u.test(tag))),
+      semantics: descendants.map((entry) => ({
+        tag: entry.tag,
+        role: entry.role,
+        text: entry.text,
+        ...entry.semantics
+      })),
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
       documentSize: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
       renderer: document.getElementById("rendererStatus")?.textContent ?? document.querySelector(".renderer-status")?.textContent ?? "",
@@ -352,6 +374,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
       } : null
     };
   })()`);
+  snapshot.accessibility = await captureAccessibility(cdp, selector);
   const screenshot = includePixels
     ? await cdp.send("Page.captureScreenshot", {
         format: "png",
@@ -391,20 +414,37 @@ async function captureFocus(cdp, origin, route, selector) {
   })()`);
 }
 
-function compareCaptures(oracle, candidate, thresholds, pixelGate) {
+async function captureAttachmentTeardown(cdp) {
+  const before = await cdp.evaluate(`(() => {
+    const root = document.querySelector("[data-myelin-root]") || document.documentElement;
+    const attachment = document.querySelector("[data-myelin-attachment]");
+    return Boolean(attachment)
+      && attachment.getAttribute("aria-hidden") === "true"
+      && attachment.getAttribute("role") === "presentation"
+      && root.classList.contains("myelin-attachment-active");
+  })()`);
+  await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'))");
+  const removed = await cdp.evaluate("!document.querySelector('[data-myelin-attachment]')");
+  return before && removed;
+}
+
+function compareCaptures(oracle, candidate, thresholds, pixelGate, attachmentRequired) {
   const failures = [];
   if (thresholds.textExact && oracle.snapshot.text !== candidate.snapshot.text) failures.push("text");
   if (thresholds.accessibilityExact
     && JSON.stringify(oracle.snapshot.accessibility) !== JSON.stringify(candidate.snapshot.accessibility)) failures.push("accessibility");
+  if (thresholds.accessibilityExact
+    && JSON.stringify(oracle.snapshot.semantics) !== JSON.stringify(candidate.snapshot.semantics)) failures.push("semantics");
   if (oracle.snapshot.overflow !== candidate.snapshot.overflow || candidate.snapshot.overflow) failures.push("overflow");
   const geometry = compareGeometry(oracle.snapshot.descendants, candidate.snapshot.descendants);
   if (geometry.max > thresholds.geometryMaxPx || geometry.mean > thresholds.geometryMeanPx) failures.push("geometry");
   const typography = compareStyles(oracle.snapshot.descendants, candidate.snapshot.descendants);
   if (typography.maxTypography > thresholds.typographyMaxPx) failures.push("typography");
+  if (typography.maxBorderGeometry > thresholds.borderGeometryMaxPx) failures.push("border-geometry");
   if (typography.maxColor > thresholds.colorChannelMax) failures.push("color");
   if (typography.exactMismatch) failures.push("style");
   if (!compareAssets(oracle.snapshot.descendants, candidate.snapshot.descendants, thresholds.geometryMaxPx)) failures.push("assets");
-  if (candidate.snapshot.attachment && (!candidate.snapshot.attachment.hidden || candidate.snapshot.attachment.rect.width <= 0)) failures.push("attachment");
+  if (!compareAttachments(oracle.snapshot, candidate.snapshot, thresholds.geometryMaxPx, attachmentRequired)) failures.push("attachment");
   const pixels = pixelGate ? comparePixels(oracle.png, candidate.png, thresholds.pixelChannelTolerance) : null;
   if (pixels && (pixels.mismatchRatio > thresholds.pixelMismatchRatio
     || pixels.meanAbsoluteError > thresholds.pixelMeanAbsoluteError
@@ -429,18 +469,21 @@ function geometryDelta(oracle, candidate) {
 
 function compareStyles(oracle, candidate) {
   let maxTypography = 0;
+  let maxBorderGeometry = 0;
   let maxColor = 0;
   let exactMismatch = oracle.length !== candidate.length;
   for (let index = 0; index < Math.min(oracle.length, candidate.length); index += 1) {
     const a = oracle[index].style;
     const b = candidate[index].style;
-    for (const key of ["fontSize", "lineHeight", "letterSpacing", "borderTopWidth", "borderRadius"]) {
-      const left = parseFloat(a[key]);
-      const right = parseFloat(b[key]);
-      if (Number.isFinite(left) && Number.isFinite(right)) {
-        const delta = Math.abs(left - right);
-        if (["fontSize", "lineHeight", "letterSpacing"].includes(key)) maxTypography = Math.max(maxTypography, delta);
-      } else if (a[key] !== b[key]) exactMismatch = true;
+    for (const key of ["fontSize", "lineHeight", "letterSpacing"]) {
+      const delta = numericCssDelta(a[key], b[key]);
+      if (delta === null) exactMismatch ||= a[key] !== b[key];
+      else maxTypography = Math.max(maxTypography, delta);
+    }
+    for (const key of ["borderTopWidth", "borderRadius"]) {
+      const delta = numericCssDelta(a[key], b[key]);
+      if (delta === null) exactMismatch ||= a[key] !== b[key];
+      else maxBorderGeometry = Math.max(maxBorderGeometry, delta);
     }
     for (const key of ["color", "backgroundColor", "borderTopColor", "outlineColor"]) {
       maxColor = Math.max(maxColor, colorDelta(a[key], b[key]));
@@ -449,7 +492,41 @@ function compareStyles(oracle, candidate) {
       if (a[key] !== b[key]) exactMismatch = true;
     }
   }
-  return { maxTypography, maxColor, exactMismatch };
+  return { maxTypography, maxBorderGeometry, maxColor, exactMismatch };
+}
+
+function numericCssDelta(left, right) {
+  const a = left.match(/-?[\d.]+/gu)?.map(Number) ?? [];
+  const b = right.match(/-?[\d.]+/gu)?.map(Number) ?? [];
+  if (a.length !== b.length || a.some((value) => !Number.isFinite(value)) || b.some((value) => !Number.isFinite(value))) {
+    return null;
+  }
+  return Math.max(0, ...a.map((value, index) => Math.abs(value - b[index])));
+}
+
+function compareAttachments(oracle, candidate, geometryTolerance, required) {
+  const a = oracle.attachment;
+  const b = candidate.attachment;
+  if (!required) {
+    if (!b) return true;
+    return b.hidden && (b.role === "" || b.role === "presentation");
+  }
+  if (required && (!a || !b || !a.active || !b.active)) return false;
+  if (Boolean(a) !== Boolean(b)) return false;
+  if (!a || !b) return true;
+  const oracleRole = a.role || (a.hidden ? "presentation" : "");
+  const candidateRole = b.role || (b.hidden ? "presentation" : "");
+  return a.hidden === b.hidden
+    && a.hidden
+    && oracleRole === candidateRole
+    && candidateRole === "presentation"
+    && a.active === b.active
+    && a.rect.width > 0
+    && a.rect.height > 0
+    && b.rect.width > 0
+    && b.rect.height > 0
+    && geometryDelta(a.rect, b.rect).max <= geometryTolerance
+    && oracle.renderer === candidate.renderer;
 }
 
 function compareAssets(oracle, candidate, tolerance) {
@@ -521,6 +598,7 @@ function baselineProjection(snapshot) {
   return {
     textDigest: sha(snapshot.text),
     accessibilityDigest: sha(JSON.stringify(snapshot.accessibility)),
+    semanticsDigest: sha(JSON.stringify(snapshot.semantics)),
     target: {
       tag: snapshot.target.tag,
       role: snapshot.target.role,
@@ -537,6 +615,7 @@ function baselineProjection(snapshot) {
     attachment: snapshot.attachment ? {
       hidden: snapshot.attachment.hidden,
       role: snapshot.attachment.role,
+      active: snapshot.attachment.active,
       rect: rect(snapshot.attachment.rect),
     } : null,
   };
@@ -548,6 +627,7 @@ function aggregateComparisons(evidence) {
     geometryMaxPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.max)),
     geometryMeanPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.mean)),
     typographyMaxPx: Math.max(0, ...comparisons.map(({ typography }) => typography.maxTypography)),
+    borderGeometryMaxPx: Math.max(0, ...comparisons.map(({ typography }) => typography.maxBorderGeometry)),
     colorChannelMax: Math.max(0, ...comparisons.map(({ typography }) => typography.maxColor)),
     pixelMismatchRatio: Math.max(0, ...comparisons.map(({ pixels }) => pixels?.mismatchRatio ?? 0)),
     pixelMeanAbsoluteError: Math.max(0, ...comparisons.map(({ pixels }) => pixels?.meanAbsoluteError ?? 0)),
@@ -560,6 +640,140 @@ function colorDelta(left, right) {
   const b = right.match(/[\d.]+/gu)?.map(Number) ?? [];
   if (a.length !== b.length) return 255;
   return Math.max(0, ...a.map((value, index) => Math.abs(value - b[index])));
+}
+
+async function captureAccessibility(cdp, selector) {
+  const evaluated = await cdp.send("Runtime.evaluate", {
+    expression: `document.querySelector(${JSON.stringify(selector)})`,
+    returnByValue: false,
+  });
+  if (evaluated.exceptionDetails || !evaluated.result.objectId) {
+    throw new Error(`Could not resolve accessibility target ${selector}.`);
+  }
+  const tree = await cdp.send("Accessibility.getPartialAXTree", {
+    objectId: evaluated.result.objectId,
+    fetchRelatives: false,
+  });
+  assert.ok(
+    tree.nodes.length <= config.thresholds.maxAccessibilityNodes,
+    `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
+  );
+  const propertyNames = new Set([
+    "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
+    "multiselectable", "orientation", "readonly", "required", "selected",
+  ]);
+  return tree.nodes
+    .filter((node) => !node.ignored)
+    .map((node) => ({
+      role: node.role?.value ?? "",
+      name: node.name?.value ?? "",
+      description: node.description?.value ?? "",
+      childCount: node.childIds?.length ?? 0,
+      properties: Object.fromEntries((node.properties ?? [])
+        .filter(({ name }) => propertyNames.has(name))
+        .map(({ name, value }) => [name, value?.value ?? null])
+        .sort(([left], [right]) => left.localeCompare(right))),
+    }));
+}
+
+async function startStaticServer(directory, maxFileBytes, excluded = []) {
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url ?? "/", "http://localhost");
+      const decoded = decodeURIComponent(url.pathname);
+      const relative = decoded.replace(/^\/+/, "") || "index.html";
+      if (excluded.some((prefix) => relative === prefix || relative.startsWith(`${prefix}/`))) {
+        response.writeHead(404).end("Not found");
+        return;
+      }
+      const candidate = path.resolve(directory, relative);
+      if (candidate !== directory && !candidate.startsWith(`${directory}${path.sep}`)) {
+        response.writeHead(403).end("Forbidden");
+        return;
+      }
+      const info = await stat(candidate);
+      const file = info.isDirectory() ? path.join(candidate, "index.html") : candidate;
+      const fileInfo = info.isDirectory() ? await stat(file) : info;
+      if (fileInfo.size > maxFileBytes) {
+        response.writeHead(413).end("Artifact exceeds conformance resource limit");
+        return;
+      }
+      response.writeHead(200, {
+        "content-type": {
+          ".css": "text/css",
+          ".html": "text/html",
+          ".js": "text/javascript",
+          ".mjs": "text/javascript",
+          ".json": "application/json",
+          ".svg": "image/svg+xml",
+        }[path.extname(file)] ?? "application/octet-stream",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      createReadStream(file).pipe(response);
+    } catch (error) {
+      if (error?.code !== "ENOENT" && error?.code !== "ENOTDIR") {
+        process.stderr.write(`visual conformance server error: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+      response.writeHead(404).end("Not found");
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return server;
+}
+
+function serverOrigin(server) {
+  const address = server.address();
+  assert(address && typeof address === "object");
+  return `http://127.0.0.1:${address.port}/`;
+}
+
+async function closeServer(server) {
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+async function launchBrowser(executable, browserConfig) {
+  const profile = await mkdtemp(path.join(os.tmpdir(), "myelin-visual-"));
+  const process = spawn(executable, [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--disable-features=Translate,OptimizationHints,MediaRouter",
+    "--metrics-recording-only",
+    "--force-color-profile=srgb",
+    "--lang=en-US",
+    "--enable-webgl",
+    "--enable-unsafe-webgpu",
+    "--use-angle=swiftshader",
+    "--hide-scrollbars",
+    "about:blank",
+  ], {
+    env: { ...globalThis.process.env, TZ: browserConfig.browser.timezone, LANG: "en_US.UTF-8" },
+    stdio: "ignore",
+  });
+  try {
+    const cdp = await openCdp(profile);
+    await Promise.all(["Page.enable", "Runtime.enable", "DOM.enable", "CSS.enable", "Accessibility.enable"]
+      .map((method) => cdp.send(method)));
+    return { process, profile, cdp };
+  } catch (error) {
+    process.kill("SIGTERM");
+    await rm(profile, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+async function closeBrowser(browser) {
+  browser.cdp.close();
+  browser.process.kill("SIGTERM");
+  await new Promise((resolve) => browser.process.once("exit", resolve));
+  await rm(browser.profile, { recursive: true, force: true });
 }
 
 async function openCdp(profile) {

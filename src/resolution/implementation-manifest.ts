@@ -5,7 +5,7 @@ export const IMPLEMENTATION_MANIFEST = {
     profile: "myelin-build-inputs/1",
     inputs: {
       "package-lock.json": "sha256:1b94c59b498a9eb17ae4cf70112508d7e5c09cab0d09105800cfc4ba6e8d02f8",
-      "package.json": "sha256:93f811c5efcc82a1951162559166567b6496c8b19cfd4d43bf16ab672de2bf69",
+      "package.json": "sha256:22b31f8be4eb8b6c6ed9716624f720f16b1dd1d0c2149ecc477baddeaa593503",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:780054f806a2a0465ad1c25511bb225bcfd87d597833eea2d5fc376cf56cf779",
       "packages/language-server/src/runtime-server.ts": "sha256:31abe1b247ff38a4d3d01a2c1221106c19c70bbc307bca6087b7afc202180f39",
@@ -80,7 +80,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:4254ab12f609b61084c953ea52eaab24a2011c95c79078fd1485719e5a7371b8",
         "src/review/web.ts": "sha256:ec90bf03e5711be38390ec669d7bd6878b7b919cb60454fbad80fa1e463c7075",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:6fe2b043c076e694227e3a70ed7e682d75c89b199e0628fab930505c6cffb038",
+        "src/validate.ts": "sha256:a700bbe34aa8d41809ccd0899160e9f1ecfb3b21f5e1cf90a7f192a56a55d6d7",
       },
     },
     materializer: {

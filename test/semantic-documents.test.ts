@@ -33,7 +33,7 @@ const source = `app "Editorial"
         form contact form "contact" action "showGenerated"
           input email label "Email" field "email" type "email"
           button submitContact "Submit" submit true
-    section contrast role "inverse-band"
+    section contrast role "custom-editorial-band"
     footer footer role "site-footer"
   state
     mode: string = "semantic"
@@ -154,7 +154,7 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.match(html, /type="button"[^>]*id="submitContact"[^>]*disabled/);
     assert.match(html, /id="prototypeValue"[^>]*>safe<\/p>/);
     assert.match(css, /\[data-role="hero"\]/);
-    assert.match(css, /\[data-role="inverse-band"\]/);
+    assert.match(html, /data-role="custom-editorial-band"/);
     assert.match(css, /\[data-role="scroll-cue"\]/);
     assert.match(css, /\[data-role="text-link"\]/);
     assert.match(css, /\[data-transition="lift"\]/);
