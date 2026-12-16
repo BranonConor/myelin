@@ -20,6 +20,7 @@ const buildEnvironment = {
   CI: "1",
   NO_COLOR: "1",
   [policyMarker]: "1",
+  ...(compilerPackageRoot ? { MYELIN_COMPILER_PACKAGE_ROOT: compilerPackageRoot } : {}),
 };
 
 if (process.env[policyMarker] !== "1") {
