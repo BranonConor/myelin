@@ -1,6 +1,6 @@
 # RFC 0006: Semantic documents and editorial presentation
 
-**Status:** Implemented through motion/lifecycle convergence slice
+**Status:** Implemented through deterministic visual-conformance convergence
 **Language version:** 0.6 additive, gated vocabulary  
 **Target:** deterministic vanilla web
 
@@ -53,6 +53,14 @@ editorial role catalog. Roles describe product presentation such as `hero`,
 Roles lower only to `data-role` plus deterministic target CSS. They are not CSS
 selectors, class names, property bags, or arbitrary styling. Authors cannot
 inject declarations, selectors, URLs, scripts, or target-specific code.
+
+The additive `inverse-band`, `scroll-cue`, and `text-link` roles define,
+respectively, a full-width high-contrast editorial surface, a decorative
+orientation cue, and an understated editorial action. Their colors,
+separators, and geometry derive only from design tokens and closed target
+rules. They exist because a bounded semantic document needs these recurring
+product concepts without inheriting generic card presentation or opening a raw
+CSS escape hatch.
 
 The catalog is intentionally small and general. New roles require a language
 change, semantic-review visibility, deterministic lowering, and representative
@@ -190,8 +198,6 @@ the same generated entity IDs without duplicate or missing ownership.
 
 ## 9. Deferred work
 
-This slice deliberately defers typed presentation attachments, GPU contour
-binding, richer inline text runs, ordered/description-list primitives, and
-stable screenshot thresholds. The compiled route uses the generated static/CSS
-contour treatment until a hostile-host attachment contract can be designed and
-independently reviewed.
+Richer inline text runs and ordered/description-list primitives remain
+deferred. Typed presentation attachments and deterministic visual conformance
+are specified separately; GPU raster bytes are not cross-driver evidence.

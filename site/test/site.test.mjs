@@ -18,6 +18,9 @@ test("renderer selection is progressive and motion-aware", () => {
   assert.equal(selectRendererSupport({ hasWebGPU: true, reducedMotion: true }), "static");
   assert.equal(selectRendererSupport({ hasWebGPU: true, saveData: true }), "static");
   assert.equal(selectRendererSupport({ hasWebGPU: true, lowPower: true }), "static");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, hasWebGL: true, forced: "css" }), "static");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, hasWebGL: true, forced: "webgl" }), "webgl");
+  assert.equal(selectRendererSupport({ hasWebGPU: true, hasWebGL: true, forced: "webgpu" }), "webgpu");
 });
 
 test("mobile performance profile caps DPR and frame rate", () => {
@@ -287,7 +290,9 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
     assert.equal(items.filter((item) => item.status === status).length, inventory.summary[status]);
   }
   assert.equal(inventory.summary.replacementReady, false);
-  assert.equal(inventory.orderedGaps.length, 1);
+  assert.ok(inventory.orderedGaps.length >= 1);
+  assert.equal(inventory.visualConformance.profile, "myelin-web-visual-conformance/1");
+  assert.equal(inventory.visualConformance.finalFullMatrix.passed, 0);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
   assert.match(candidateHtml, /connect-src 'none'/);
@@ -334,6 +339,64 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
     "renderer-build",
   ]) {
     assert.ok(inventory.categories.some(({ id }) => id === category), `missing ${category}`);
+  }
+});
+
+test("visual conformance baseline is oracle-only, explicit, and complete", async () => {
+  const [configBytes, baselineBytes, script, certifier] = await Promise.all([
+    readFile(path.join(root, "site/parity/visual-conformance.json")),
+    readFile(path.join(root, "site/parity/visual-baseline.json")),
+    readFile(path.join(root, "site/scripts/visual-conformance.mjs"), "utf8"),
+    readFile(path.join(root, "site/scripts/visual-certify.mjs"), "utf8"),
+  ]);
+  const config = JSON.parse(configBytes);
+  const baseline = JSON.parse(baselineBytes);
+  assert.equal(config.profile, "myelin-web-visual-conformance/1");
+  assert.deepEqual(config.viewports.map(({ width }) => width), [320, 375, 390, 768, 1024, 1440]);
+  assert.deepEqual(config.modes.map(({ id }) => id), ["css", "reduced", "static", "webgl-contract"]);
+  assert.equal(baseline.configDigest, createHash("sha256").update(configBytes).digest("hex"));
+  assert.equal(baseline.evidence.length, config.viewports.length * config.modes.length * config.regions.length);
+  assert.equal(new Set(baseline.evidence.map(({ id }) => id)).size, baseline.evidence.length);
+  assert.ok(baseline.evidence.every(({ oracle, oracleDigest, candidate }) =>
+    oracle && /^[a-f0-9]{64}$/u.test(oracleDigest) && candidate === undefined));
+  assert.ok(baselineBytes.byteLength <= config.thresholds.maxArtifactBytes);
+  assert.equal(config.thresholds.borderGeometryMaxPx, 2);
+  assert.equal(config.modes.find(({ id }) => id === "webgl-contract").attachmentRequired, true);
+  assert.match(script, /MYELIN_APPROVE_VISUAL_BASELINE/);
+  assert.match(script, /Certification must cover the full viewport matrix/);
+  assert.match(script, /frame-src 'none'; frame-ancestors 'none'/);
+  assert.match(script, /const oracleBrowser = await launchBrowser/);
+  assert.match(script, /const candidateBrowser = command === "verify" \? await launchBrowser/);
+  assert.match(script, /Accessibility\.getPartialAXTree/);
+  assert.match(script, /candidateBuildDigest/);
+  assert.match(script, /attachment-lifecycle/);
+  assert.match(certifier, /git", \["worktree", "add", "--detach"/);
+  assert.match(certifier, /npm", \["ci", "--quiet"/);
+  assert.match(certifier, /npm", \["pack", "--json", "--silent"/);
+  assert.match(certifier, /MYELIN_COMPILER_PACKAGE_ROOT/);
+  assert.match(certifier, /Visual certification requires a clean checkout/);
+  assert.match(script, /candidate !== directory && !candidate\.startsWith/);
+  assert.match(script, /Visual report name must be a safe parity artifact basename/);
+  assert.match(script, /Page did not stabilize required selectors/);
+  assert.match(script, /CDP \$\{method\} timed out after 180 seconds/);
+  assert.match(script, /CSS\.createStyleSheet/);
+  assert.doesNotMatch(script, /document\.createElement\("style"\)/);
+  assert.doesNotMatch(script, /site\/src\/(?:index\.html|styles\.css|main\.js)/);
+});
+
+test("visual certification rejects diagnostic viewport and mode subsets", () => {
+  for (const [name, value] of [["MYELIN_VISUAL_WIDTH", "390"], ["MYELIN_VISUAL_MODE", "css"]]) {
+    const result = spawnSync(process.execPath, [path.join(root, "site/scripts/visual-conformance.mjs"), "verify"], {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        MYELIN_VISUAL_CERTIFY_PROVENANCE: path.join(root, "missing-provenance.json"),
+        [name]: value,
+      },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Certification must cover the full (?:viewport|renderer) matrix/);
   }
 });
 

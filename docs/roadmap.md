@@ -74,7 +74,13 @@ owner, stale-node guards, visibility pause/resume, a bounded fallback timer, and
 complete `pagehide`/destroy cleanup. The machine-readable parity inventory
 reports 25 exact, 7 substantial, and 1 gap item. The typed GPU presentation
 attachment is current in 0.7; replacement remains blocked on stable visual
-thresholds and pixel parity.
+conformance. The `myelin-web-visual-conformance/1` methodology now pins Chrome,
+viewports, device scale, fonts, color profile, motion/time/input state,
+renderer modes, stabilization, baseline integrity, geometry/style/accessibility
+projections, and strict pixel thresholds. The final full matrix passes 0 of 288
+regions and 0 of 12 focus cases; worst-case 22.178% pixel mismatch is well above
+the 1.5% limit. The remaining work is therefore concrete bounded language/backend
+convergence, not threshold selection.
 
 Myelin must author or generate all meaningful:
 
@@ -114,9 +120,10 @@ interaction, experiential lifecycle hooks, and typed presentation attachments.
 Do not prescribe all syntax in advance: each addition must remain intent
 oriented, typed, reviewable, and deterministically lowered.
 
-After independent parity verification, `/myelin-compiled/` replaces the
-handcrafted production implementation. The old handcrafted site becomes a
-reference fixture rather than production source.
+After independent parity verification, a separate explicit deployment PR may
+propose that `/myelin-compiled/` replace the handcrafted production
+implementation. The old handcrafted site becomes a reference fixture only
+after user review of that deployment decision.
 
 ### P0 — Make product source the default
 

@@ -4,8 +4,12 @@ export function selectRendererSupport({
   reducedMotion = false,
   saveData = false,
   lowPower = false,
+  forced = "auto",
 } = {}) {
   if (reducedMotion || saveData || lowPower) return "static";
+  if (forced === "css") return "static";
+  if (forced === "webgl" && hasWebGL) return "webgl";
+  if (forced === "webgpu" && hasWebGPU) return "webgpu";
   if (hasWebGPU) return "webgpu";
   if (hasWebGL) return "webgl";
   return "static";
