@@ -9,14 +9,3 @@ module
         text sectionIndex content = index role "section-index"
         heading sectionTitle content = title level 2 reveal "viewport"
         text sectionIntroduction content = introduction reveal "viewport"
-
-  export component ActionLinks
-    inputs
-      primaryLabel: string
-      primaryHref: string
-      secondaryLabel: string
-      secondaryHref: string
-    structure
-      group links role "actions"
-        link primary content = primaryLabel href = primaryHref role "button-primary" transition "lift"
-        link secondary content = secondaryLabel href = secondaryHref role "button-secondary" transition "lift"

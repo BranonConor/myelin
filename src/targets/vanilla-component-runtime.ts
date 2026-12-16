@@ -298,6 +298,11 @@ function safeUrl(value) {
   if (/^(?:https?:|\\/|\\.{1,2}\\/|#)/i.test(trimmed) || !trimmed.includes(":")) return trimmed;
   throw new EvaluationFailure("MYLR2020");
 }
+function symbolGlyph(value) {
+  const symbols = { external: "↗", down: "↓", flow: "→", separator: "/", brand: "M", diamond: "", ellipsis: "⋮" };
+  if (!Object.hasOwn(symbols, value)) throw new EvaluationFailure("MYLR2031");
+  return symbols[value];
+}
 function renderElement(node, scope, runtime, context) {
   const environment = environmentFor(scope, runtime);
   const properties = Object.fromEntries(node.properties.map((property) => [
@@ -322,11 +327,14 @@ function renderElement(node, scope, runtime, context) {
   if (typeof properties.transition === "string") attributes.push('data-transition="' + escapeHtml(properties.transition) + '"');
   if (typeof properties.motion === "string") attributes.push('data-motion-policy="' + escapeHtml(properties.motion) + '"');
   if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
+  if (properties.motionControl === true && typeof properties.enabledLabel === "string") attributes.push('data-motion-enabled-label="' + escapeHtml(properties.enabledLabel) + '"');
+  if (properties.motionControl === true && typeof properties.disabledLabel === "string") attributes.push('data-motion-disabled-label="' + escapeHtml(properties.disabledLabel) + '"');
   if (properties.live) attributes.push('aria-live="' + escapeHtml(properties.live) + '"');
   if (properties.labelledBy) attributes.push('aria-labelledby="' + escapeHtml(domReference(properties.labelledBy)) + '"');
   if (node.kind === "panel" && context.panelLabels.has(domId)) attributes.push('aria-labelledby="' + escapeHtml(context.panelLabels.get(domId)) + '"');
   if (properties.hidden === true) attributes.push('data-myelin-hidden="true"', "hidden");
-  const children = node.kind === "list" ? "" : renderNodes(node.children, scope, runtime, context);
+  const listKind = node.kind === "list" || node.kind === "ordered-list";
+  const children = listKind ? "" : renderNodes(node.children, scope, runtime, context);
   const content = escapeHtml(properties.content ?? node.content ?? "");
   if (node.kind === "screen") return '<main ' + attributes.join(" ") + '>' + children + '</main>';
   if (node.kind === "header") return '<header ' + attributes.join(" ") + '>' + content + children + '</header>';
@@ -337,8 +345,8 @@ function renderElement(node, scope, runtime, context) {
   if (node.kind === "group") return '<div ' + attributes.join(" ") + '>' + content + children + '</div>';
   if (node.kind === "footer") return '<footer ' + attributes.join(" ") + '>' + content + children + '</footer>';
   if (node.kind === "form") return '<form ' + attributes.join(" ") + ' data-myelin-form="' + escapeHtml(properties.form ?? node.id) + '">' + content + children + '</form>';
-  if (node.kind === "heading") { const level = Number(properties.level ?? 2); return '<h' + level + ' ' + attributes.join(" ") + '>' + content + '</h' + level + '>'; }
-  if (node.kind === "text") return '<p ' + attributes.join(" ") + '>' + content + '</p>';
+  if (node.kind === "heading") { const level = Number(properties.level ?? 2); return '<h' + level + ' ' + attributes.join(" ") + '>' + content + children + '</h' + level + '>'; }
+  if (node.kind === "text") return '<p ' + attributes.join(" ") + '>' + content + children + '</p>';
   if (node.kind === "link") return '<a ' + attributes.join(" ") + ' href="' + escapeHtml(safeUrl(properties.href)) + '"' + (properties.target ? ' target="' + escapeHtml(properties.target) + '"' : "") + (properties.rel ? ' rel="' + escapeHtml(properties.rel) + '"' : "") + '>' + content + children + '</a>';
   if (node.kind === "button") return '<button type="' + (properties.submit === true ? "submit" : "button") + '" ' + attributes.join(" ") + '>' + content + '</button>';
   if (node.kind === "input") {
@@ -360,12 +368,31 @@ function renderElement(node, scope, runtime, context) {
     ].filter(Boolean).join(" ");
     return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + (dimensions ? " " + dimensions : "") + '>';
   }
+  if (node.kind === "list") return '<ul ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ul>';
+  if (node.kind === "ordered-list") return '<ol ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ol>';
+  if (node.kind === "list-item") return '<li ' + attributes.join(" ") + '>' + content + children + '</li>';
+  if (node.kind === "description-list") return '<dl ' + attributes.join(" ") + '>' + children + '</dl>';
+  if (node.kind === "term") return '<dt ' + attributes.join(" ") + '>' + content + children + '</dt>';
+  if (node.kind === "description") return '<dd ' + attributes.join(" ") + '>' + content + children + '</dd>';
+  if (node.kind === "phrase") return content + children;
+  if (node.kind === "label") return '<span ' + attributes.join(" ") + '>' + content + children + '</span>';
+  if (node.kind === "bold") return '<b ' + attributes.join(" ") + '>' + content + children + '</b>';
+  if (node.kind === "italic") return '<i ' + attributes.join(" ") + '>' + content + children + '</i>';
+  if (node.kind === "strong") return '<strong ' + attributes.join(" ") + '>' + content + children + '</strong>';
+  if (node.kind === "emphasis") return '<em ' + attributes.join(" ") + '>' + content + children + '</em>';
+  if (node.kind === "break") return '<br ' + attributes.join(" ") + '>';
+  if (node.kind === "symbol") return '<span ' + attributes.join(" ") + ' aria-hidden="true">' + escapeHtml(symbolGlyph(properties.content ?? node.content ?? "")) + '</span>';
+  if (node.kind === "cue") return '<i ' + attributes.join(" ") + ' aria-hidden="true">' + escapeHtml(symbolGlyph(properties.content ?? node.content ?? "")) + '</i>';
   if (node.kind === "code") return '<code ' + attributes.join(" ") + '>' + content + '</code>';
-  if (node.kind === "codeblock") return '<pre ' + attributes.join(" ") + '><code>' + content + '</code></pre>';
+  if (node.kind === "codeblock") return '<pre ' + attributes.join(" ") + '><code>' + content + children + '</code></pre>';
   if (node.kind === "tabs") return '<div role="tablist" ' + attributes.join(" ") + '>' + children + '</div>';
-  if (node.kind === "tab") return '<button type="button" role="tab" aria-selected="' + String(properties.selected === true) + '" aria-controls="' + escapeHtml(domReference(properties.controls)) + '" tabindex="' + (properties.selected === true ? "0" : "-1") + '" ' + attributes.join(" ") + '>' + content + '</button>';
+  if (node.kind === "tab") {
+    const association = properties.association === "positional" ? "" : ' aria-controls="' + escapeHtml(domReference(properties.controls)) + '"';
+    const tabIndex = properties.focus === "sequential" || properties.selected === true ? "0" : "-1";
+    return '<button type="button" role="tab" aria-selected="' + String(properties.selected === true) + '"' + association + ' tabindex="' + tabIndex + '" ' + attributes.join(" ") + '>' + content + '</button>';
+  }
   if (node.kind === "panel") return '<div role="tabpanel" ' + attributes.join(" ") + '>' + content + children + '</div>';
-  return '<ul ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ul>';
+  throw new EvaluationFailure("MYLR2032");
 }
 function renderUse(node, callerScope, runtime, context) {
   const resolved = resolveComponent(callerScope.module, node.component);
@@ -459,8 +486,11 @@ function renderListItems(nodes, scope, runtime, context) {
     } else {
       const rendered = renderNodes([node], scope, runtime, context);
       if (rendered) {
-        const identity = "s-" + node.sourceId + "-" + hashOpaque(scope.identityParent);
-        html += '<li data-myelin-list-item data-myelin-list-identity="' + identity + '">' + rendered + '</li>';
+        if (node.nodeKind === "element" && node.kind === "list-item") html += rendered;
+        else {
+          const identity = "s-" + node.sourceId + "-" + hashOpaque(scope.identityParent);
+          html += '<li data-myelin-list-item data-myelin-list-identity="' + identity + '">' + rendered + '</li>';
+        }
       }
     }
   }
@@ -499,7 +529,7 @@ function registerTabLabels(nodes, scope, runtime, labels) {
           property.name,
           property.expression ? evaluate(property.expression, environment) : property.value,
         ]));
-        if (properties.controls) {
+        if (properties.controls && properties.association !== "positional") {
           const panel = scope.identityParent === "$app" ? String(properties.controls) : scope.identityParent + "-" + String(properties.controls);
           const tab = scope.identityParent === "$app" ? node.id : scope.identityParent + "-" + node.id;
           labels.set(panel, tab);
@@ -757,9 +787,11 @@ function applyMotionPolicy() {
   document.documentElement?.classList?.toggle("myelin-motion-reduced", reducedMotionQuery?.matches === true);
   for (const control of root.querySelectorAll?.("[data-motion-control]") ?? []) {
     control.hidden = reducedMotionQuery?.matches !== true;
-    control.textContent = forced ? "Motion: on" : "Enable motion";
-    control.setAttribute?.("aria-pressed", String(forced));
-    control.setAttribute?.("aria-label", forced ? "Disable decorative motion" : "Enable decorative motion");
+    control.textContent = forced
+      ? control.dataset.motionEnabledLabel ?? "Motion enabled"
+      : control.dataset.motionDisabledLabel ?? "Enable motion";
+    control.removeAttribute?.("aria-pressed");
+    control.removeAttribute?.("aria-label");
   }
   if (!motionTraceRecorded) {
     motionTraceRecorded = true;
@@ -2279,6 +2311,7 @@ const keydownHandler = (event) => {
   const tab = event.target?.closest?.('[role="tab"]');
   if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+  if (tabs.every((candidate) => candidate.tabIndex === 0)) return;
   const current = tabs.indexOf(tab);
   const next = event.key === "Home" ? 0
     : event.key === "End" ? tabs.length - 1

@@ -128,7 +128,10 @@ try {
             overflow: document.documentElement.scrollWidth > innerWidth + 1,
             overflowSize: document.documentElement.scrollWidth + "/" + document.body.scrollWidth + "/" + innerWidth,
             canvasHidden: !canvas || (canvas.getAttribute("aria-hidden") === "true" && canvas.getAttribute("role") === "presentation"),
-            renderer: document.getElementById("rendererStatus")?.textContent ?? document.querySelector(".renderer-status")?.textContent ?? "",
+            renderer: document.getElementById("rendererStatus")?.textContent
+              ?? document.getElementById("renderer-status")?.textContent
+              ?? document.querySelector(".renderer-status")?.textContent
+              ?? "",
             webGpuAvailable: Boolean(navigator.gpu),
             attachmentActive: root.classList.contains("myelin-attachment-active"),
             fallbackReason: root.dataset.myelinPresentationFallback ?? "",
@@ -154,7 +157,7 @@ try {
           if (route) {
             assert.ok(
               result.attachmentActive
-                ? result.renderer === "WebGL contour field (attachment-reported)"
+                ? result.renderer === "WebGL contour field"
                 : result.renderer === "Static contour system" || result.renderer === "CSS contour field",
               `${width} forced WebGL produced misleading status: ${result.renderer} (${result.fallbackReason})`,
             );
@@ -171,10 +174,10 @@ try {
   await cdp.evaluate("new Promise((resolve) => setTimeout(resolve, 600))", true);
   await cdp.evaluate("dispatchEvent(new PointerEvent('pointermove', { clientX: 120, clientY: 240 })); dispatchEvent(new Event('resize'));");
   const beforeHide = await cdp.evaluate(`({
-    renderer: document.getElementById("rendererStatus")?.textContent ?? "",
+    renderer: document.getElementById("renderer-status")?.textContent ?? "",
     canvas: Boolean(document.querySelector("[data-myelin-attachment]"))
   })`);
-  assert.ok(["WebGL contour field (attachment-reported)", "CSS contour field", "Static contour system"].includes(beforeHide.renderer));
+  assert.ok(["WebGL contour field", "CSS contour field", "Static contour system"].includes(beforeHide.renderer));
   await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'));");
   const afterHide = await cdp.evaluate("Boolean(document.querySelector('[data-myelin-attachment]'))");
   assert.equal(afterHide, false, "pagehide did not release the attachment surface");

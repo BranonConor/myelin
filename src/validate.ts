@@ -38,6 +38,16 @@ const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | 
   button: { content: "string", disabled: "boolean" },
   input: { disabled: "boolean", label: "string" },
   image: { alt: "string", width: "number", height: "number" },
+  term: { content: "string" },
+  description: { content: "string" },
+  phrase: { content: "string" },
+  label: { content: "string" },
+  bold: { content: "string" },
+  strong: { content: "string" },
+  italic: { content: "string" },
+  emphasis: { content: "string" },
+  symbol: { content: "string" },
+  cue: { content: "string" },
   code: { content: "string" },
   codeblock: { content: "string" },
   tab: { content: "string", selected: "boolean" },
@@ -45,7 +55,9 @@ const bindingTypes: Partial<Record<UiElement["kind"], Record<string, "string" | 
 };
 
 const semanticDocumentKinds = new Set<UiElement["kind"]>([
-  "header", "nav", "article", "aside", "footer", "link", "code", "codeblock", "tabs", "tab", "panel",
+  "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
+  "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
+  "code", "codeblock", "tabs", "tab", "panel",
 ]);
 
 const semanticRolePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
@@ -53,6 +65,7 @@ const semanticRolePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const revealPolicies = new Set(["once", "viewport"]);
 const transitionPolicies = new Set(["lift", "surface", "selection"]);
 const motionPolicies = new Set(["user-toggle"]);
+const symbolNames = new Set(["external", "down", "flow", "separator", "brand", "diamond", "ellipsis"]);
 
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
   const diagnostics: Diagnostic[] = [];
@@ -73,6 +86,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     diagnostics.push(v2Unavailable("acceptance"));
   }
   const elementIds = new Map<string, UiElement>();
+  const landmarkNames = new Map<string, UiElement>();
   const loweredInformation = informationDeclarations(document.information);
   const state = new Map([...document.state, ...loweredInformation.state].map((declaration) => [declaration.name, declaration]));
   const derived = new Map([...document.derived, ...loweredInformation.derived].map((declaration) => [declaration.name, declaration]));
@@ -224,6 +238,28 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
         diagnostics.push(errorDiagnostic("MYL2004", `Input \`${element.id}\` requires a non-empty label.`, element.span));
       }
     }
+    if ((element.kind === "symbol" || element.kind === "cue") && (!element.content || !symbolNames.has(element.content))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2031",
+        `Symbol \`${element.id}\` requires one of: ${[...symbolNames].join(", ")}.`,
+        element.span,
+      ));
+    }
+    if (element.kind === "break" && (element.content || element.children.length > 0)) {
+      diagnostics.push(errorDiagnostic("MYL2032", `Break \`${element.id}\` cannot have content or children.`, element.span));
+    }
+    if ((element.kind === "list" || element.kind === "ordered-list") && element.children.length === 0) {
+      diagnostics.push(errorDiagnostic("MYL2033", `${element.kind} \`${element.id}\` requires at least one item.`, element.span));
+    }
+    if (element.kind === "description-list") validateDescriptionList(element, diagnostics);
+    if ((element.kind === "term" || element.kind === "description")
+      && !findParent(document.structure, element.id, (parent) => parent.kind === "description-list")) {
+      diagnostics.push(errorDiagnostic("MYL2034", `${element.kind} \`${element.id}\` must be a direct child of a description-list.`, element.span));
+    }
+    if (element.kind === "list-item"
+      && !findParent(document.structure, element.id, (parent) => parent.kind === "list" || parent.kind === "ordered-list")) {
+      diagnostics.push(errorDiagnostic("MYL2033", `List item \`${element.id}\` must be a direct child of a list or ordered-list.`, element.span));
+    }
     if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
@@ -237,16 +273,83 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       if (!href || (!href.expression && (typeof href.value !== "string" || !isSafeUrl(href.value)))) {
         diagnostics.push(errorDiagnostic("MYL2020", `Link \`${element.id}\` requires a safe href.`, element.span));
       }
+      const target = element.properties.find((property) => property.name === "target");
+      const rel = element.properties.find((property) => property.name === "rel");
+      if (target && (typeof target.value !== "string" || !["_self", "_blank"].includes(target.value))) {
+        diagnostics.push(errorDiagnostic("MYL2035", `Link \`${element.id}\` uses unsupported target \`${String(target.value)}\`.`, target.span));
+      }
+      if (target?.value === "_blank") {
+        const tokens = typeof rel?.value === "string" ? new Set(rel.value.split(/\s+/u).filter(Boolean)) : new Set<string>();
+        if (!tokens.has("noopener") || !tokens.has("noreferrer")) {
+          diagnostics.push(errorDiagnostic("MYL2035", `Link \`${element.id}\` with target _blank requires rel "noopener noreferrer".`, target.span));
+        }
+      }
+      const label = element.properties.find((property) => property.name === "label");
+      if (label && (element.content?.trim() || element.children.length > 0)) {
+        diagnostics.push(errorDiagnostic(
+          "MYL2036",
+          `Link \`${element.id}\` cannot replace visible link text with an aria-label.`,
+          label.span,
+        ));
+      }
+    }
+    if (element.kind === "nav" || element.kind === "tabs") {
+      const label = element.properties.find((property) => property.name === "label");
+      if (!label || typeof label.value !== "string" || !label.value.trim()) {
+        diagnostics.push(errorDiagnostic("MYL2037", `${element.kind} \`${element.id}\` requires a non-empty accessible label.`, element.span));
+      } else {
+        const normalized = label.value.trim().toLocaleLowerCase("en-US");
+        const previous = landmarkNames.get(`${element.kind}:${normalized}`);
+        if (previous) {
+          diagnostics.push(errorDiagnostic(
+            "MYL2038",
+            `Duplicate ${element.kind} accessible name \`${label.value.trim()}\`.`,
+            label.span,
+          ));
+        } else {
+          landmarkNames.set(`${element.kind}:${normalized}`, element);
+        }
+      }
+      if (element.kind === "tabs") {
+        const selected = element.children
+          .filter((child): child is UiElement => child.nodeKind === "element" && child.kind === "tab")
+          .map((tab) => tab.properties.find((property) => property.name === "selected"))
+          .filter((property) => property && property.expression === undefined && typeof property.value === "boolean");
+        const tabCount = element.children.filter((child) => child.nodeKind === "element" && child.kind === "tab").length;
+        if (selected.length === tabCount && selected.filter((property) => property!.value === true).length !== 1) {
+          diagnostics.push(errorDiagnostic(
+            "MYL2045",
+            `Tabs \`${element.id}\` requires exactly one statically selected tab.`,
+            element.span,
+          ));
+        }
+      }
+    }
+    const hidden = element.properties.find((property) => property.name === "hidden");
+    if (hidden && element.kind !== "panel") {
+      diagnostics.push(errorDiagnostic("MYL2039", `Only tab panels may bind hidden state; \`${element.id}\` would hide authored content.`, hidden.span));
     }
     if (element.kind === "tab") {
       const controls = element.properties.find((property) => property.name === "controls");
       if (!controls || typeof controls.value !== "string") {
         diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` requires a controls property naming its panel.`, element.span));
       }
+      const association = element.properties.find((property) => property.name === "association");
+      if (association && association.value !== "explicit" && association.value !== "positional") {
+        diagnostics.push(errorDiagnostic("MYL2040", "Tab association must be `explicit` or `positional`.", association.span));
+      }
+      const focus = element.properties.find((property) => property.name === "focus");
+      if (focus && focus.value !== "roving" && focus.value !== "sequential") {
+        diagnostics.push(errorDiagnostic("MYL2041", "Tab focus must be `roving` or `sequential`.", focus.span));
+      }
+    }
+    const staticHidden = element.properties.find((property) => property.name === "staticHidden");
+    if (staticHidden && (element.kind !== "panel" || staticHidden.value !== true)) {
+      diagnostics.push(errorDiagnostic("MYL2042", "Only a panel may declare `staticHidden true`.", staticHidden.span));
     }
   });
   for (const component of document.components) {
-    visitStructure(component.structure, (element) => validateExperienceElement(element, languageVersion, diagnostics));
+    validateComponentSemanticStructure(component.structure, languageVersion, diagnostics);
   }
   for (const attachment of document.presentationAttachments) {
     if (!elementIds.has(attachment.region)) {
@@ -255,10 +358,13 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     if (attachment.status) {
       const status = elementIds.get(attachment.status);
       if (!status) diagnostics.push(errorDiagnostic("MYL7009", `Presentation attachment \`${attachment.name}\` references unknown status element \`${attachment.status}\`.`, attachment.span));
-      else if (status.kind !== "text") diagnostics.push(errorDiagnostic("MYL7009", `Presentation attachment status \`${attachment.status}\` must be a text element.`, status.span));
+      else if (status.kind !== "text" && status.kind !== "label") {
+        diagnostics.push(errorDiagnostic("MYL7009", `Presentation attachment status \`${attachment.status}\` must be text or label content.`, status.span));
+      }
     }
   }
   validateMotionOwnership(document, diagnostics);
+  validateHeadingOrder(document.structure, diagnostics);
   visitStructure(document.structure, (element) => {
     if (element.kind !== "tab") return;
     const controls = element.properties.find((property) => property.name === "controls");
@@ -302,6 +408,176 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     }
   }
   return { diagnostics, valid: !diagnostics.some((diagnostic) => diagnostic.severity === "error") };
+}
+
+function validateDescriptionList(element: UiElement, diagnostics: Diagnostic[]): void {
+  if (element.children.length === 0 || element.children.length % 2 !== 0) {
+    diagnostics.push(errorDiagnostic("MYL2034", `Description list \`${element.id}\` requires term/description pairs.`, element.span));
+    return;
+  }
+  for (let index = 0; index < element.children.length; index += 1) {
+    const child = element.children[index];
+    const expected = index % 2 === 0 ? "term" : "description";
+    if (child.nodeKind !== "element" || child.kind !== expected) {
+      diagnostics.push(errorDiagnostic("MYL2034", `Description list \`${element.id}\` must alternate term and description children.`, child.span));
+    }
+  }
+}
+
+function validateHeadingOrder(nodes: StructuralNode[], diagnostics: Diagnostic[]): void {
+  let previous = 0;
+  visitStructure(nodes, (element) => {
+    if (element.kind !== "heading") return;
+    const level = element.properties.find((property) => property.name === "level")?.value;
+    if (typeof level !== "number") return;
+    if (previous > 0 && level > previous + 1) {
+      diagnostics.push(errorDiagnostic("MYL2044", `Heading \`${element.id}\` skips from level ${previous} to ${level}.`, element.span));
+    }
+    previous = level;
+  });
+}
+
+function validateComponentSemanticStructure(
+  nodes: StructuralNode[],
+  languageVersion: LanguageVersion,
+  diagnostics: Diagnostic[],
+): void {
+  const elementIds = new Map<string, UiElement>();
+  const landmarkNames = new Map<string, UiElement>();
+  visitStructure(nodes, (element) => {
+    if (elementIds.has(element.id)) {
+      diagnostics.push(errorDiagnostic("MYL2001", `Duplicate element id \`${element.id}\`.`, element.span));
+    } else {
+      elementIds.set(element.id, element);
+    }
+    if (semanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
+    }
+    if ((element.kind === "symbol" || element.kind === "cue") && (!element.content || !symbolNames.has(element.content))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2031",
+        `Symbol \`${element.id}\` requires one of: ${[...symbolNames].join(", ")}.`,
+        element.span,
+      ));
+    }
+    if (element.kind === "break" && (element.content || element.children.length > 0)) {
+      diagnostics.push(errorDiagnostic("MYL2032", `Break \`${element.id}\` cannot have content or children.`, element.span));
+    }
+    if ((element.kind === "list" || element.kind === "ordered-list") && element.children.length === 0) {
+      diagnostics.push(errorDiagnostic("MYL2033", `${element.kind} \`${element.id}\` requires at least one item.`, element.span));
+    }
+    if (element.kind === "description-list") validateDescriptionList(element, diagnostics);
+    if ((element.kind === "term" || element.kind === "description")
+      && !findParent(nodes, element.id, (parent) => parent.kind === "description-list")) {
+      diagnostics.push(errorDiagnostic("MYL2034", `${element.kind} \`${element.id}\` must be a direct child of a description-list.`, element.span));
+    }
+    if (element.kind === "list-item"
+      && !findParent(nodes, element.id, (parent) => parent.kind === "list" || parent.kind === "ordered-list")) {
+      diagnostics.push(errorDiagnostic("MYL2033", `List item \`${element.id}\` must be a direct child of a list or ordered-list.`, element.span));
+    }
+    const role = element.properties.find((property) => property.name === "role");
+    if (role && (typeof role.value !== "string" || !semanticRolePattern.test(role.value))) {
+      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses invalid semantic role \`${String(role.value)}\`.`, role.span));
+    }
+    if (element.kind === "link") {
+      const href = element.properties.find((property) => property.name === "href");
+      if (!href || (!href.expression && (typeof href.value !== "string" || !isSafeUrl(href.value)))) {
+        diagnostics.push(errorDiagnostic("MYL2020", `Link \`${element.id}\` requires a safe href.`, element.span));
+      }
+      const target = element.properties.find((property) => property.name === "target");
+      const rel = element.properties.find((property) => property.name === "rel");
+      if (target && (typeof target.value !== "string" || !["_self", "_blank"].includes(target.value))) {
+        diagnostics.push(errorDiagnostic("MYL2035", `Link \`${element.id}\` uses unsupported target \`${String(target.value)}\`.`, target.span));
+      }
+      if (target?.value === "_blank") {
+        const tokens = typeof rel?.value === "string" ? new Set(rel.value.split(/\s+/u).filter(Boolean)) : new Set<string>();
+        if (!tokens.has("noopener") || !tokens.has("noreferrer")) {
+          diagnostics.push(errorDiagnostic("MYL2035", `Link \`${element.id}\` with target _blank requires rel "noopener noreferrer".`, target.span));
+        }
+      }
+      const label = element.properties.find((property) => property.name === "label");
+      if (label && (element.content?.trim() || element.children.length > 0)) {
+        diagnostics.push(errorDiagnostic("MYL2036", `Link \`${element.id}\` cannot replace visible link text with an aria-label.`, label.span));
+      }
+    }
+    if (element.kind === "nav" || element.kind === "tabs") {
+      const label = element.properties.find((property) => property.name === "label");
+      if (!label || typeof label.value !== "string" || !label.value.trim()) {
+        diagnostics.push(errorDiagnostic("MYL2037", `${element.kind} \`${element.id}\` requires a non-empty accessible label.`, element.span));
+      } else {
+        const normalized = label.value.trim().toLocaleLowerCase("en-US");
+        const key = `${element.kind}:${normalized}`;
+        if (landmarkNames.has(key)) {
+          diagnostics.push(errorDiagnostic("MYL2038", `Duplicate ${element.kind} accessible name \`${label.value.trim()}\`.`, label.span));
+        } else {
+          landmarkNames.set(key, element);
+        }
+      }
+    }
+    if (element.kind === "tabs") {
+      const tabs = element.children.filter((child): child is UiElement => child.nodeKind === "element" && child.kind === "tab");
+      const selected = tabs
+        .map((tab) => tab.properties.find((property) => property.name === "selected"))
+        .filter((property) => property && property.expression === undefined && typeof property.value === "boolean");
+      if (selected.length === tabs.length && selected.filter((property) => property!.value === true).length !== 1) {
+        diagnostics.push(errorDiagnostic("MYL2045", `Tabs \`${element.id}\` requires exactly one statically selected tab.`, element.span));
+      }
+    }
+    const hidden = element.properties.find((property) => property.name === "hidden");
+    if (hidden && element.kind !== "panel") {
+      diagnostics.push(errorDiagnostic("MYL2039", `Only tab panels may bind hidden state; \`${element.id}\` would hide authored content.`, hidden.span));
+    }
+    if (element.kind === "tab") {
+      const controls = element.properties.find((property) => property.name === "controls");
+      if (!controls || typeof controls.value !== "string") {
+        diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` requires a controls property naming its panel.`, element.span));
+      }
+      const association = element.properties.find((property) => property.name === "association");
+      if (association && association.value !== "explicit" && association.value !== "positional") {
+        diagnostics.push(errorDiagnostic("MYL2040", "Tab association must be `explicit` or `positional`.", association.span));
+      }
+      const focus = element.properties.find((property) => property.name === "focus");
+      if (focus && focus.value !== "roving" && focus.value !== "sequential") {
+        diagnostics.push(errorDiagnostic("MYL2041", "Tab focus must be `roving` or `sequential`.", focus.span));
+      }
+    }
+    const staticHidden = element.properties.find((property) => property.name === "staticHidden");
+    if (staticHidden && (element.kind !== "panel" || staticHidden.value !== true)) {
+      diagnostics.push(errorDiagnostic("MYL2042", "Only a panel may declare `staticHidden true`.", staticHidden.span));
+    }
+    if (element.kind === "image") {
+      const source = element.properties.find((property) => property.name === "src");
+      if (source && (typeof source.value !== "string" || !isSafeUrl(source.value))) {
+        diagnostics.push(errorDiagnostic("MYL2020", `Image \`${element.id}\` has an unsafe or unsupported URL.`, source.span));
+      }
+    }
+    validateExperienceElement(element, languageVersion, diagnostics);
+  });
+  validateHeadingOrder(nodes, diagnostics);
+  visitStructure(nodes, (element) => {
+    if (element.kind !== "tab") return;
+    const controls = element.properties.find((property) => property.name === "controls");
+    if (typeof controls?.value !== "string") return;
+    const target = elementIds.get(controls.value);
+    if (!target) {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls unknown panel \`${controls.value}\`.`, controls.span));
+    } else if (target.kind !== "panel") {
+      diagnostics.push(errorDiagnostic("MYL2022", `Tab \`${element.id}\` controls \`${controls.value}\`, which is not a panel.`, controls.span));
+    }
+  });
+}
+
+function findParent(
+  nodes: StructuralNode[],
+  target: string,
+  predicate: (element: UiElement) => boolean,
+  parent?: UiElement,
+): boolean {
+  for (const node of nodes) {
+    if (node.nodeKind === "element" && node.id === target) return Boolean(parent && predicate(parent));
+    if (findParent(node.children, target, predicate, node.nodeKind === "element" ? node : parent)) return true;
+  }
+  return false;
 }
 
 function validateCapabilityLanguage(
@@ -895,6 +1171,13 @@ function validateExperienceElement(
   const motionControl = element.properties.find((property) => property.name === "motionControl");
   if (motionControl && (element.kind !== "button" || motionControl.value !== true)) {
     diagnostics.push(errorDiagnostic("MYL2028", `Element \`${element.id}\` must be a button with \`motionControl true\`.`, motionControl.span));
+  }
+  for (const propertyName of ["enabledLabel", "disabledLabel"]) {
+    const property = element.properties.find(({ name }) => name === propertyName);
+    if (property && (element.kind !== "button" || motionControl?.value !== true
+      || typeof property.value !== "string" || property.value.trim().length === 0)) {
+      diagnostics.push(errorDiagnostic("MYL2043", `Property \`${propertyName}\` requires a motion-control button and a non-empty text value.`, property.span));
+    }
   }
   if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6" && languageVersion !== "0.7") {
     diagnostics.push(errorDiagnostic("MYL3018", "Reveal, interaction-transition, and motion lifecycle policies require languageVersion 0.6.", (reveal ?? transition ?? motion ?? motionControl)!.span));

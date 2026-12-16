@@ -27,6 +27,9 @@ const baselinePath = path.join(root, "site/parity/visual-baseline.json");
 const reportName = process.env.MYELIN_VISUAL_REPORT ?? "visual-report.json";
 assert.match(reportName, /^visual-report(?:-[a-z0-9-]+)?\.json$/u, "Visual report name must be a safe parity artifact basename.");
 const reportPath = path.join(root, "site/parity", reportName);
+const semanticDiffName = process.env.MYELIN_SEMANTIC_DIFF ?? "semantic-diff.json";
+assert.match(semanticDiffName, /^semantic-diff(?:-[a-z0-9-]+)?\.json$/u, "Semantic diff name must be a safe parity artifact basename.");
+const semanticDiffPath = path.join(root, "site/parity", semanticDiffName);
 const configBytes = await readFile(configPath);
 const config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
@@ -89,6 +92,7 @@ try {
           region.oracleSetup,
           command === "verify" && mode.pixelGate && region.pixelGate !== false,
           viewport,
+          config.oracle,
         ));
       }
       const candidateCaptures = [];
@@ -101,6 +105,7 @@ try {
             region.candidateSetup,
             mode.pixelGate && region.pixelGate !== false,
             viewport,
+            config.candidate,
           ));
         }
       }
@@ -219,6 +224,13 @@ try {
       comparison: { failures: ["focus"] },
     })));
     const regionFailures = evidence.filter((item) => !item.comparison.pass);
+    const semanticDiff = createSemanticDiff(evidence);
+    const semanticSerialized = `${JSON.stringify(semanticDiff, null, 2)}\n`;
+    assert.ok(
+      Buffer.byteLength(semanticSerialized) <= config.thresholds.maxServedFileBytes,
+      "Semantic diff exceeds configured artifact size cap.",
+    );
+    await writeFile(semanticDiffPath, semanticSerialized);
     const report = {
       schemaVersion: 1,
       profile: config.profile,
@@ -242,6 +254,7 @@ try {
         },
         replacementReady: failures.length === 0,
       },
+      semanticSummary: semanticDiff.summary,
       maxima: aggregateComparisons(evidence),
       failures: failures.slice(0, 100).map(({ id, comparison }) => ({
         id,
@@ -256,11 +269,107 @@ try {
     console.log(JSON.stringify(report.maxima));
     assert.equal(failures.length, 0, `${failures.length} visual conformance cases failed; see ${path.relative(root, reportPath)}.`);
   }
+
+  function createSemanticDiff(evidence) {
+    const expanded = evidence.map((item) => {
+      const oracleLinks = linkProjection(item.oracle.snapshot.semantics);
+      const candidateLinks = linkProjection(item.candidate.snapshot.semantics);
+      const content = diffValues(item.oracle.snapshot.text, item.candidate.snapshot.text);
+      const accessibility = diffValues(item.oracle.snapshot.accessibility, item.candidate.snapshot.accessibility);
+      const semantics = diffValues(item.oracle.snapshot.semantics, item.candidate.snapshot.semantics);
+      const links = diffValues(oracleLinks, candidateLinks);
+      return {
+        id: item.id,
+        viewport: item.viewport,
+        mode: item.mode,
+        region: item.region,
+        pass: {
+          content: content.length === 0,
+          accessibility: accessibility.length === 0,
+          semantics: semantics.length === 0,
+          links: links.length === 0,
+        },
+        mismatches: { content, accessibility, semantics, links },
+      };
+    });
+    const gates = Object.fromEntries(["content", "accessibility", "semantics", "links"].map((gate) => {
+      const passed = expanded.filter((entry) => entry.pass[gate]).length;
+      return [gate, { passed, failed: expanded.length - passed, total: expanded.length }];
+    }));
+    const grouped = new Map();
+    const cases = expanded.map(({ mismatches, ...entry }) => {
+      if (Object.values(entry.pass).every(Boolean)) return entry;
+      const signature = JSON.stringify({ pass: entry.pass, mismatches });
+      let group = grouped.get(signature);
+      if (!group) {
+        group = { id: `mismatch-${grouped.size + 1}`, pass: entry.pass, mismatches };
+        grouped.set(signature, group);
+      }
+      return { ...entry, mismatchGroup: group.id };
+    });
+    return {
+      schemaVersion: 1,
+      profile: "myelin-web-semantic-diff/1",
+      groupedBy: ["viewport", "mode", "region"],
+      summary: { cases: cases.length, mismatchGroups: grouped.size, gates },
+      cases,
+      mismatchGroups: [...grouped.values()],
+    };
+  }
+
+  function linkProjection(semantics) {
+    return semantics
+      .filter(({ tag, role }) => tag === "a" || role === "link")
+      .map(({ text, href, target, rel, tabIndex }) => ({ text, href, target, rel, tabIndex }));
+  }
+
+  function diffValues(oracle, candidate, path = "$") {
+    if (Object.is(oracle, candidate)) return [];
+    if (Array.isArray(oracle) && Array.isArray(candidate)) {
+      const mismatches = [];
+      const length = Math.max(oracle.length, candidate.length);
+      for (let index = 0; index < length; index += 1) {
+        if (index >= oracle.length) {
+          mismatches.push({ path: `${path}[${index}]`, kind: "extra-candidate", candidate: candidate[index] });
+        } else if (index >= candidate.length) {
+          mismatches.push({ path: `${path}[${index}]`, kind: "missing-candidate", oracle: oracle[index] });
+        } else {
+          mismatches.push(...diffValues(oracle[index], candidate[index], `${path}[${index}]`));
+        }
+      }
+      return mismatches;
+    }
+    if (isPlainObject(oracle) && isPlainObject(candidate)) {
+      const mismatches = [];
+      const keys = [...new Set([...Object.keys(oracle), ...Object.keys(candidate)])].sort();
+      for (const key of keys) {
+        if (!(key in candidate)) {
+          mismatches.push({ path: `${path}.${key}`, kind: "missing-candidate", oracle: oracle[key] });
+        } else if (!(key in oracle)) {
+          mismatches.push({ path: `${path}.${key}`, kind: "extra-candidate", candidate: candidate[key] });
+        } else {
+          mismatches.push(...diffValues(oracle[key], candidate[key], `${path}.${key}`));
+        }
+      }
+      return mismatches;
+    }
+    return [{ path, kind: "value", oracle, candidate }];
+  }
+
+  function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
 } finally {
   await closeBrowser(oracleBrowser);
   if (candidateBrowser) await closeBrowser(candidateBrowser);
   await closeServer(oracleServer);
   if (candidateServer) await closeServer(candidateServer);
+}
+
+function linkProjection(semantics) {
+  return semantics
+    .filter(({ tag, role }) => tag === "a" || role === "link")
+    .map(({ text, href, target, rel, tabIndex }) => ({ text, href, target, rel, tabIndex }));
 }
 
 async function preparePage(cdp, origin, route, mode, requiredSelectors) {
@@ -278,6 +387,17 @@ async function preparePage(cdp, origin, route, mode, requiredSelectors) {
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   await new Promise((resolve) => setTimeout(resolve, mode.javaScript ? 500 : 200));
+  if (mode.javaScript && mode.query.includes("myelin-presentation=webgl")) {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const settled = await cdp.evaluate(`(() => {
+        const root = document.querySelector("[data-myelin-root]");
+        return !root || root.classList.contains("myelin-attachment-active")
+          || Boolean(root.dataset.myelinPresentationFallback);
+      })()`);
+      if (settled) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
   let stableChecks = 0;
   for (let attempt = 0; attempt < 100 && stableChecks < 3; attempt += 1) {
     const ready = await cdp.evaluate(`(${JSON.stringify(requiredSelectors)}).every((selector) => document.querySelector(selector))`);
@@ -287,7 +407,9 @@ async function preparePage(cdp, origin, route, mode, requiredSelectors) {
   assert.equal(stableChecks, 3, `Page did not stabilize required selectors for ${route || "/"}.`);
 }
 
-async function captureRegion(cdp, selector, setup, includePixels, viewport) {
+async function captureRegion(cdp, selector, setup, includePixels, viewport, routePrefix) {
+  const normalizedRoutePrefix = String(routePrefix ?? "").replace(/^\/+|\/+$/gu, "");
+  const hrefPrefix = normalizedRoutePrefix ? `${normalizedRoutePrefix}/` : "";
   if (setup) await cdp.evaluate(setup);
   const frameTree = await cdp.send("Page.getFrameTree");
   const captureSheet = await cdp.send("CSS.createStyleSheet", { frameId: frameTree.frameTree.frame.id });
@@ -303,6 +425,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
   })()`);
   await new Promise((resolve) => setTimeout(resolve, 50));
   const snapshot = await cdp.evaluate(`(() => {
+    const routePrefix = ${JSON.stringify(hrefPrefix)};
     const target = document.querySelector(${JSON.stringify(selector)});
     const root = document.querySelector("[data-myelin-root]") || document.documentElement;
     const canvas = document.querySelector("[data-myelin-attachment], #signal-field");
@@ -317,7 +440,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
       const style = getComputedStyle(element);
       return {
         tag: element.tagName.toLowerCase(),
-        role: element.getAttribute("role") || element.dataset.role || "",
+        role: element.getAttribute("role") || "",
         text: normalize(element.innerText || element.textContent || ""),
         rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
         style: {
@@ -335,8 +458,12 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
         semantics: {
           href: element instanceof HTMLAnchorElement
             ? (() => {
-                const url = new URL(element.href);
-                return url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+                const authoredHref = element.getAttribute("href") ?? "";
+                if (authoredHref.startsWith("#")) return authoredHref;
+                const syntheticBase = new URL("/" + routePrefix, location.origin);
+                const url = new URL(authoredHref, syntheticBase);
+                if (url.origin !== location.origin) return url.href;
+                return url.pathname + url.search + url.hash;
               })()
             : "",
           alt: element instanceof HTMLImageElement ? element.alt : "",
@@ -344,13 +471,20 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport) {
           selected: element.getAttribute("aria-selected") ?? "",
           controls: element.getAttribute("aria-controls") ?? "",
           labelledBy: element.getAttribute("aria-labelledby") ?? "",
+          describedBy: element.getAttribute("aria-describedby") ?? "",
           expanded: element.getAttribute("aria-expanded") ?? "",
+          pressed: element.getAttribute("aria-pressed") ?? "",
+          current: element.getAttribute("aria-current") ?? "",
+          target: element instanceof HTMLAnchorElement ? element.target : "",
+          rel: element instanceof HTMLAnchorElement ? element.rel : "",
           tabIndex: element.tabIndex
         }
       };
     };
-    const descendants = [target, ...target.querySelectorAll("h1,h2,h3,p,a,button,img,[role=tab],[role=tabpanel]")]
-      .filter(visible).slice(0, 80).map(elementSnapshot);
+    const descendants = [target, ...target.querySelectorAll(
+      "header,nav,main,section,article,aside,footer,h1,h2,h3,h4,h5,h6,p,ol,ul,li,dl,dt,dd,a,button,input,img,pre,code,b,strong,em,i,br,[role]",
+    )]
+      .filter(visible).map(elementSnapshot);
     return {
       url: location.pathname + location.search,
       title: document.title,
@@ -435,6 +569,9 @@ function compareCaptures(oracle, candidate, thresholds, pixelGate, attachmentReq
     && JSON.stringify(oracle.snapshot.accessibility) !== JSON.stringify(candidate.snapshot.accessibility)) failures.push("accessibility");
   if (thresholds.accessibilityExact
     && JSON.stringify(oracle.snapshot.semantics) !== JSON.stringify(candidate.snapshot.semantics)) failures.push("semantics");
+  if (thresholds.accessibilityExact
+    && JSON.stringify(linkProjection(oracle.snapshot.semantics))
+      !== JSON.stringify(linkProjection(candidate.snapshot.semantics))) failures.push("links");
   if (oracle.snapshot.overflow !== candidate.snapshot.overflow || candidate.snapshot.overflow) failures.push("overflow");
   const geometry = compareGeometry(oracle.snapshot.descendants, candidate.snapshot.descendants);
   if (geometry.max > thresholds.geometryMaxPx || geometry.mean > thresholds.geometryMeanPx) failures.push("geometry");
@@ -654,25 +791,67 @@ async function captureAccessibility(cdp, selector) {
   if (evaluated.exceptionDetails || !evaluated.result.objectId) {
     throw new Error(`Could not resolve accessibility target ${selector}.`);
   }
-  const tree = await cdp.send("Accessibility.getPartialAXTree", {
-    objectId: evaluated.result.objectId,
-    fetchRelatives: false,
-  });
+  const described = await cdp.send("DOM.describeNode", { objectId: evaluated.result.objectId });
+  const tree = await cdp.send("Accessibility.getFullAXTree");
+  const root = tree.nodes.find((node) => node.backendDOMNodeId === described.node.backendNodeId);
+  assert.ok(root, `Could not find accessibility root for ${selector}.`);
+  const byId = new Map(tree.nodes.map((node) => [node.nodeId, node]));
+  const subtree = [];
+  const includeAxNode = (node) => !node.ignored
+    && !["InlineTextBox", "StaticText", "LineBreak", "paragraph"].includes(node.role?.value)
+    && !(node.role?.value === "generic" && !node.name?.value);
+  const accessibleText = (node) => {
+    if (node.role?.value === "StaticText" || node.role?.value === "LineBreak") {
+      return String(node.name?.value ?? "");
+    }
+    return (node.childIds ?? [])
+      .map((childId) => byId.get(childId))
+      .filter(Boolean)
+      .map(accessibleText)
+      .join("");
+  };
+  const visitChildren = (node, parentPath) => {
+    let childIndex = 0;
+    const visit = (child) => {
+      if (includeAxNode(child)) {
+        const path = parentPath === "" ? String(childIndex++) : `${parentPath}.${childIndex++}`;
+        const entry = { node: child, path, childCount: 0 };
+        subtree.push(entry);
+        entry.childCount = visitChildren(child, path);
+        return;
+      }
+      for (const grandchildId of child.childIds ?? []) {
+        const grandchild = byId.get(grandchildId);
+        if (grandchild) visit(grandchild);
+      }
+    };
+    for (const childId of node.childIds ?? []) {
+      const child = byId.get(childId);
+      if (child) visit(child);
+    }
+    return childIndex;
+  };
+  if (includeAxNode(root)) {
+    const entry = { node: root, path: "0", childCount: 0 };
+    subtree.push(entry);
+    entry.childCount = visitChildren(root, "0");
+  } else {
+    visitChildren(root, "");
+  }
   assert.ok(
-    tree.nodes.length <= config.thresholds.maxAccessibilityNodes,
+    subtree.length <= config.thresholds.maxAccessibilityNodes,
     `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
   );
   const propertyNames = new Set([
     "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
-    "multiselectable", "orientation", "readonly", "required", "selected",
+    "multiselectable", "orientation", "pressed", "readonly", "required", "selected",
   ]);
-  return tree.nodes
-    .filter((node) => !node.ignored)
-    .map((node) => ({
+  return subtree.map(({ node, path, childCount }) => ({
+      path,
       role: node.role?.value ?? "",
       name: node.name?.value ?? "",
       description: node.description?.value ?? "",
-      childCount: node.childIds?.length ?? 0,
+      childCount,
       properties: Object.fromEntries((node.properties ?? [])
         .filter(({ name }) => propertyNames.has(name))
         .map(({ name, value }) => [name, value?.value ?? null])
@@ -754,7 +933,9 @@ async function launchBrowser(executable, browserConfig) {
     "--lang=en-US",
     "--enable-webgl",
     "--enable-unsafe-webgpu",
-    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--use-gl=angle",
+    "--use-angle=swiftshader-webgl",
     "--hide-scrollbars",
     "about:blank",
   ], {

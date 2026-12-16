@@ -224,7 +224,9 @@ The general current form is:
 Current kinds are `screen`, `section`, `group`, `heading`, `text`, `button`,
 `input`, `image`, and `list`. Language version 0.6 additionally accepts
 `header`, `nav`, `article`, `aside`, `footer`, `link`, `code`, `codeblock`,
-`tabs`, `tab`, and `panel` as defined by RFC 0006. Element IDs MUST be globally
+`ordered-list`, `list-item`, `description-list`, `term`, `description`,
+`phrase`, `label`, `bold`, `strong`, `italic`, `emphasis`, `break`, `symbol`,
+`cue`, `tabs`, `tab`, and `panel` as defined by RFC 0006. Element IDs MUST be globally
 unique in the file.
 Current checked properties are:
 
@@ -233,8 +235,12 @@ Current checked properties are:
 - `input label`: required non-empty string;
 - `image src` and `image alt`: consumed by the vanilla target.
 - `link href`: required safe URL;
-- `tab controls` and typed boolean `selected`: required ARIA relationship and state;
-- typed boolean `panel hidden`: panel visibility;
+- `tab controls` and typed boolean `selected`: required panel relationship and state;
+- `tab association "explicit" | "positional"`: closed accessible association;
+- `tab focus "roving" | "sequential"`: closed keyboard focus policy;
+- typed boolean `panel hidden`: interactive panel visibility;
+- `panel staticHidden true`: preserve initial hiding without JavaScript;
+- `target "_blank"` on links only with `rel "noopener noreferrer"`;
 - `role`: one closed compiler-owned editorial role;
 - `reveal true` / `reveal "once"`: one-time reduced-motion-aware reveal;
 - `reveal "viewport"`: repeatable generated viewport entry/exit state;
@@ -271,15 +277,22 @@ The reference target maps current elements to semantic browser primitives:
 `screen` to `main`, `section` to `section`, `group` to `div`, headings to their
 declared heading level, `text` to `p`, `button` to a non-submitting button,
 `input` to a labeled input, `image` to `img`, and `list` to `ul`.
-The 0.6 document kinds map to their corresponding semantic HTML elements;
-`tabs`, `tab`, and `panel` lower to the ARIA tab pattern with roving keyboard
-focus. `codeblock` lowers to escaped `pre > code`. Editorial roles lower only
+The 0.6 document kinds map to their corresponding semantic HTML elements.
+Lists require direct items, description lists alternate direct terms and
+descriptions, and headings MUST NOT skip forward. `phrase` lowers to a
+transparent text run; the other inline kinds preserve their native HTML
+semantics. Decorative symbols/cues are selected from a closed glyph catalog
+and hidden from the accessibility tree. `tabs`, `tab`, and `panel` lower using
+their closed association and focus policies. `codeblock` lowers to escaped
+`pre > code` and may preserve structured inline children. Editorial roles lower only
 to `data-role` and compiler-owned CSS; they cannot inject selectors or
 declarations. In 0.6 vanilla output, the complete initial component tree is
 emitted into HTML under the versioned `myelin-prerender/1` contract. Static
-output exposes content that would otherwise be hidden by interactive tab state;
-successful runtime validation then applies the authored state. Every authored
-node has one deterministic source identity and runtime owner. A mismatch fails
+output exposes content that would otherwise be hidden by interactive tab state
+unless the panel declares `staticHidden true`; successful runtime validation
+then applies the authored state. Every addressable authored node has one
+deterministic source identity and runtime owner, while transparent text retains
+source-map ownership without a manufactured wrapper. A mismatch fails
 closed without replacing the existing document from a serialized model.
 
 ### 5.3 State

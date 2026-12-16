@@ -33,6 +33,7 @@ export interface PresentationAttachmentManifestEntry {
     limitsProfile: string;
     accessibility: "hidden";
     resourceProfile: string;
+    statusLabels?: PresentationAttachmentProfileConfig["statusLabels"];
   };
   limits: PresentationAttachmentLimitsConfig;
   resources: string[];
@@ -119,7 +120,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const node = document.getElementById(id);
     if (node) node.textContent = value;
   };
-  const fallback = (entry, runtime, reason = "static") => {
+  const fallback = (entry, runtime, reason = "static", code = "") => {
     if (runtime.failed) return;
     runtime.failed = true;
     runtime.running = false;
@@ -137,7 +138,12 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const root = document.querySelector("[data-myelin-root]");
     root?.classList.remove("myelin-attachment-active");
     if (root?.dataset) root.dataset.myelinPresentationFallback = reason;
-    safeStatus(entry.status, reason === "css" ? "CSS contour field" : "Static contour system");
+    if (root?.dataset && code) root.dataset.myelinPresentationFailureCode = code;
+    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
+      && !document.documentElement.classList.contains("myelin-motion-enabled");
+    const statusKey = reason === "css" ? (reducedMotion ? "reducedMotion" : "css") : "static";
+    const statusLabel = entry.contract.statusLabels?.[statusKey];
+    if (statusLabel) safeStatus(entry.status, statusLabel);
     document.dispatchEvent(new CustomEvent("myelin:presentation-fallback", { detail: { attachment: entry.name, renderer: "css", reason } }));
   };
   const initialize = (entry) => {
@@ -148,6 +154,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       id: entry.name + ":" + manifest.digest.slice(-16),
       sequence: 0,
       acknowledged: true,
+      ready: false,
       running: false,
       visible: true,
       failed: false,
@@ -219,6 +226,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       return { width: Math.max(1, Math.floor(innerWidth * dpr * scale)), height: Math.max(1, Math.floor(innerHeight * dpr * scale)), dpr };
     };
     const resize = () => {
+      if (!runtime.ready) return;
       const viewport = size();
       canvas.width = viewport.width;
       canvas.height = viewport.height;
@@ -246,7 +254,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.frame = requestAnimationFrame(loop);
     };
     const start = () => {
-      if (runtime.failed || runtime.running || document.hidden || !runtime.visible) return;
+      if (!runtime.ready || runtime.failed || runtime.running || document.hidden || !runtime.visible) return;
       runtime.running = true;
       send("resume");
       runtime.frame = requestAnimationFrame(loop);
@@ -283,13 +291,13 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
         clearTimeout(runtime.renderTimeout);
         runtime.acknowledged = true;
       }
-      if (message.type === "failure") return fallback(entry, runtime, "worker-failure");
+      if (message.type === "failure") return fallback(entry, runtime, "worker-failure", message.code);
       if (message.type === "ready") {
         if (!chain.includes(message.renderer) || message.renderer === "css") return fallback(entry, runtime, "protocol");
+        runtime.ready = true;
         root.classList.add("myelin-attachment-active");
-        safeStatus(entry.status, message.renderer === "webgpu"
-          ? "WebGPU contour field (attachment-reported)"
-          : "WebGL contour field (attachment-reported)");
+        const statusLabel = entry.contract.statusLabels?.[message.renderer];
+        if (statusLabel) safeStatus(entry.status, statusLabel);
         resize();
         start();
       }
@@ -449,6 +457,7 @@ export async function preparePresentationAttachments(
         limitsProfile: declaration.limitsProfile,
         accessibility: declaration.accessibility,
         resourceProfile: declaration.resourceProfile,
+        ...(profile.statusLabels ? { statusLabels: { ...profile.statusLabels } } : {}),
       },
       limits,
       resources: [...resources.allowed],

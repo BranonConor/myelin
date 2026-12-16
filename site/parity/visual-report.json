@@ -1,32 +1,19 @@
 {
   "schemaVersion": 1,
   "profile": "myelin-web-visual-conformance/1",
-  "configDigest": "08f199b62bdccba6b120b7ec0fc24e5f2369a98922842d9e00561ca18210857b",
+  "configDigest": "1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
-  "candidateBuildDigest": "68e3028078d6f027e2dc71f98b329180c642437fe210197b133dbff27436215e",
-  "provenance": {
-    "profile": "myelin-visual-build-provenance/1",
-    "commit": "660042011976d424d40fb3420c5a231fddc3c687",
-    "cleanCheckout": true,
-    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
-    "package": {
-      "name": "myelin",
-      "version": "0.1.0",
-      "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-d8BF5r4gIlPv2Mls8cWKH03xdILuGFOD9VH6tNudMyvjlPSQSbgsMvYFZ7KSjUKCG2GhTMpRHmuD25sGoDMsyA==",
-      "shasum": "2680b9c2d147941e45556fff2754e0725662596f",
-      "sha256": "bb13d6e0baa7d3f6b979f89493f743650b14bfce6991c46a527c5f8108a64b00"
-    }
-  },
+  "candidateBuildDigest": "8039963b0db83d5f642389a97ee97130adc1a2281044789f481ce38e177c084b",
+  "provenance": {},
   "summary": {
     "cases": 288,
     "focusCases": 12,
-    "passed": 0,
-    "failed": 300,
+    "passed": 36,
+    "failed": 264,
     "regions": {
-      "passed": 0,
-      "failed": 288
+      "passed": 36,
+      "failed": 252
     },
     "focus": {
       "passed": 0,
@@ -34,70 +21,64 @@
     },
     "replacementReady": false
   },
+  "semanticSummary": {
+    "cases": 288,
+    "mismatchGroups": 0,
+    "gates": {
+      "content": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "accessibility": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "semantics": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "links": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      }
+    }
+  },
   "maxima": {
-    "geometryMaxPx": 10000,
-    "geometryMeanPx": 2499.171875,
-    "typographyMaxPx": 197.92,
-    "borderGeometryMaxPx": 999,
+    "geometryMaxPx": 720.65625,
+    "geometryMeanPx": 204.51822917,
+    "typographyMaxPx": 69.6,
+    "borderGeometryMaxPx": 50,
     "colorChannelMax": 255,
-    "pixelMismatchRatio": 0.22060389,
-    "pixelMeanAbsoluteError": 0.15699338,
-    "lumaSimilarityMin": 0.23355115
+    "pixelMismatchRatio": 0.23658361,
+    "pixelMeanAbsoluteError": 0.15218998,
+    "lumaSimilarityMin": 0.31759469
   },
   "failures": [
     {
       "id": "320x740/css/hero",
       "failures": [
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.2205701,
-        "meanAbsoluteError": 0.13372524,
-        "lumaSimilarity": 0.40922291
-      }
-    },
-    {
-      "id": "320x740/css/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/css/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.23640625,
+        "meanAbsoluteError": 0.14987085,
+        "lumaSimilarity": 0.31800849
       }
     },
     {
       "id": "320x740/css/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -110,8 +91,6 @@
     {
       "id": "320x740/css/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -121,9 +100,6 @@
     {
       "id": "320x740/css/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -138,9 +114,6 @@
     {
       "id": "320x740/css/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -155,9 +128,6 @@
     {
       "id": "320x740/css/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -173,11 +143,9 @@
     {
       "id": "320x740/css/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -185,8 +153,6 @@
     {
       "id": "320x740/css/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -203,8 +169,6 @@
     {
       "id": "320x740/css/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -219,8 +183,6 @@
     {
       "id": "320x740/css/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -230,57 +192,24 @@
     {
       "id": "320x740/reduced/hero",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22060389,
-        "meanAbsoluteError": 0.13538928,
-        "lumaSimilarity": 0.40784788
-      }
-    },
-    {
-      "id": "320x740/reduced/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/reduced/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.23658361,
+        "meanAbsoluteError": 0.15218998,
+        "lumaSimilarity": 0.31759469
       }
     },
     {
       "id": "320x740/reduced/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -293,8 +222,6 @@
     {
       "id": "320x740/reduced/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -304,9 +231,6 @@
     {
       "id": "320x740/reduced/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -321,9 +245,6 @@
     {
       "id": "320x740/reduced/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -338,9 +259,6 @@
     {
       "id": "320x740/reduced/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -356,11 +274,9 @@
     {
       "id": "320x740/reduced/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -368,8 +284,6 @@
     {
       "id": "320x740/reduced/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -386,8 +300,6 @@
     {
       "id": "320x740/reduced/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -402,8 +314,6 @@
     {
       "id": "320x740/reduced/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -413,56 +323,24 @@
     {
       "id": "320x740/static/hero",
       "failures": [
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.2205701,
-        "meanAbsoluteError": 0.13372773,
-        "lumaSimilarity": 0.4092251
-      }
-    },
-    {
-      "id": "320x740/static/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/static/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.23640625,
+        "meanAbsoluteError": 0.14987085,
+        "lumaSimilarity": 0.31800849
       }
     },
     {
       "id": "320x740/static/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -475,8 +353,6 @@
     {
       "id": "320x740/static/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -486,9 +362,6 @@
     {
       "id": "320x740/static/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -503,9 +376,6 @@
     {
       "id": "320x740/static/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -520,9 +390,6 @@
     {
       "id": "320x740/static/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -538,11 +405,9 @@
     {
       "id": "320x740/static/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -550,8 +415,6 @@
     {
       "id": "320x740/static/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -568,8 +431,6 @@
     {
       "id": "320x740/static/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -584,8 +445,6 @@
     {
       "id": "320x740/static/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -595,222 +454,141 @@
     {
       "id": "320x740/webgl-contract/hero",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/manifesto",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/workflow",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/css/hero",
       "failures": [
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13166502,
-        "meanAbsoluteError": 0.0665043,
-        "lumaSimilarity": 0.73240339
-      }
-    },
-    {
-      "id": "375x812/css/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/css/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.22221018,
+        "meanAbsoluteError": 0.1450454,
+        "lumaSimilarity": 0.33987031
       }
     },
     {
       "id": "375x812/css/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -823,8 +601,6 @@
     {
       "id": "375x812/css/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -834,9 +610,6 @@
     {
       "id": "375x812/css/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -851,9 +624,6 @@
     {
       "id": "375x812/css/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -868,9 +638,6 @@
     {
       "id": "375x812/css/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -886,11 +653,9 @@
     {
       "id": "375x812/css/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -898,8 +663,6 @@
     {
       "id": "375x812/css/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -916,8 +679,6 @@
     {
       "id": "375x812/css/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -932,8 +693,6 @@
     {
       "id": "375x812/css/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -943,57 +702,24 @@
     {
       "id": "375x812/reduced/hero",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13181938,
-        "meanAbsoluteError": 0.06699073,
-        "lumaSimilarity": 0.73096494
-      }
-    },
-    {
-      "id": "375x812/reduced/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/reduced/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.22242036,
+        "meanAbsoluteError": 0.14677427,
+        "lumaSimilarity": 0.34060314
       }
     },
     {
       "id": "375x812/reduced/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -1006,8 +732,6 @@
     {
       "id": "375x812/reduced/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1017,9 +741,6 @@
     {
       "id": "375x812/reduced/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1034,9 +755,6 @@
     {
       "id": "375x812/reduced/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1051,9 +769,6 @@
     {
       "id": "375x812/reduced/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1069,11 +784,9 @@
     {
       "id": "375x812/reduced/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -1081,8 +794,6 @@
     {
       "id": "375x812/reduced/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -1099,8 +810,6 @@
     {
       "id": "375x812/reduced/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1115,8 +824,6 @@
     {
       "id": "375x812/reduced/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -1126,56 +833,24 @@
     {
       "id": "375x812/static/hero",
       "failures": [
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13166502,
-        "meanAbsoluteError": 0.06650333,
-        "lumaSimilarity": 0.73240418
-      }
-    },
-    {
-      "id": "375x812/static/manifesto",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/static/workflow",
-      "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.22221018,
+        "meanAbsoluteError": 0.1450454,
+        "lumaSimilarity": 0.33987031
       }
     },
     {
       "id": "375x812/static/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ],
@@ -1188,8 +863,6 @@
     {
       "id": "375x812/static/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1199,9 +872,6 @@
     {
       "id": "375x812/static/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1216,9 +886,6 @@
     {
       "id": "375x812/static/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1233,9 +900,6 @@
     {
       "id": "375x812/static/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1251,11 +915,9 @@
     {
       "id": "375x812/static/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style"
       ]
@@ -1263,8 +925,6 @@
     {
       "id": "375x812/static/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
@@ -1281,8 +941,6 @@
     {
       "id": "375x812/static/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1297,8 +955,6 @@
     {
       "id": "375x812/static/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
@@ -1308,192 +964,153 @@
     {
       "id": "375x812/webgl-contract/hero",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/manifesto",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/workflow",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
-        "geometry",
-        "typography",
-        "color",
-        "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/language",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/layers",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/review-generated",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/boundary",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/dogfood",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
+        "border-geometry",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/try",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "border-geometry",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/status",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/footer",
       "failures": [
-        "accessibility",
-        "semantics",
         "geometry",
         "color",
         "style",
         "assets",
-        "attachment",
-        "attachment-lifecycle"
+        "attachment"
       ]
     },
     {
       "id": "390x844/css/hero",
       "failures": [
-        "semantics",
         "geometry",
         "typography",
-        "border-geometry",
         "color",
         "style",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.12988212,
-        "meanAbsoluteError": 0.06663968,
-        "lumaSimilarity": 0.71947942
+        "mismatchRatio": 0.21297849,
+        "meanAbsoluteError": 0.13985089,
+        "lumaSimilarity": 0.34675383
       }
     },
     {
-      "id": "390x844/css/manifesto",
+      "id": "390x844/css/language",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
+        "geometry",
+        "typography",
+        "border-geometry",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/layers",
+      "failures": [
         "geometry",
         "typography",
         "color",
@@ -1501,11 +1118,8 @@
       ]
     },
     {
-      "id": "390x844/css/workflow",
+      "id": "390x844/css/review-semantic",
       "failures": [
-        "text",
-        "accessibility",
-        "semantics",
         "geometry",
         "typography",
         "color",
@@ -1518,14 +1132,158 @@
       }
     },
     {
-      "id": "390x844/css/language",
+      "id": "390x844/css/review-generated",
       "failures": [
-        "text",
-        "semantics",
         "geometry",
         "typography",
         "color",
         "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/boundary",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/dogfood",
+      "failures": [
+        "geometry",
+        "typography",
+        "border-geometry",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "390x844/css/try",
+      "failures": [
+        "geometry",
+        "typography",
+        "border-geometry",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/status",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/footer",
+      "failures": [
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "390x844/reduced/hero",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.21312432,
+        "meanAbsoluteError": 0.14150384,
+        "lumaSimilarity": 0.34633825
+      }
+    },
+    {
+      "id": "390x844/reduced/language",
+      "failures": [
+        "geometry",
+        "typography",
+        "border-geometry",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/reduced/layers",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "390x844/reduced/review-semantic",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/reduced/review-generated",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/reduced/boundary",
+      "failures": [
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
       ],
       "pixels": {
         "mismatchRatio": 0,

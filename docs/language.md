@@ -34,9 +34,13 @@ CSS, storage keys, callbacks, or JavaScript. A document has at most one motion
 policy, declared on a screen; its controls are ordinary buttons within that
 screen and expose synchronized pressed state and accessible labels.
 
-Language version 0.6 includes the first closed semantic-document slice:
+Language version 0.6 includes closed semantic-document primitives:
 `header`, `nav`, `article`, `aside`, `footer`, safe `link`, `code`,
-`codeblock`, and ARIA `tabs`/`tab`/`panel` elements. Compiler-owned editorial
+structured `codeblock`, unordered and ordered lists, explicit list items,
+description lists, transparent phrases, addressable labels, native
+bold/strong/italic/emphasis runs, breaks, decorative symbols/cues, and
+`tabs`/`tab`/`panel`. Tabs choose explicit or positional association and roving
+or sequential keyboard focus through closed properties. Compiler-owned editorial
 roles provide bounded presentation without CSS selectors or declaration bags.
 `reveal true` lowers to reduced-motion-aware generated lifecycle behavior, and
 the typed `copy <string-expression>` action writes to the clipboard only after
@@ -106,7 +110,9 @@ structure
       button submit "Continue" action submitForm
 ```
 
-Supported element kinds are `screen`, `section`, `group`, `heading`, `text`, `button`, `input`, `image`, and `list`.
+Base element kinds are `screen`, `section`, `group`, `heading`, `text`,
+`button`, `input`, `image`, and `list`. The complete 0.6 semantic-document
+vocabulary is defined above and in RFC 0006.
 
 Each element has an ID, optional string content, optional properties, and optional children. Properties use `name value` pairs. Currently meaningful properties include:
 

@@ -31,7 +31,7 @@
     },
     {
       "name": "entity.name.type.element.myelin",
-      "match": "\\b(screen|header|nav|section|article|aside|group|footer|heading|text|link|button|input|image|list|code|codeblock|tabs|tab|panel)\\b"
+      "match": "\\b(screen|header|nav|section|article|aside|group|footer|heading|text|link|button|input|image|list|ordered-list|list-item|description-list|term|description|phrase|label|bold|italic|strong|emphasis|break|symbol|cue|code|codeblock|tabs|tab|panel)\\b"
     },
     {
       "name": "constant.numeric.myelin",

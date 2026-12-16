@@ -23,8 +23,14 @@ product-facing starting point.
 
 - `header`, `nav`, `article`, `aside`, `footer`: semantic document landmarks.
 - `link`: a safe static or typed string destination; script schemes are rejected.
-- `code`, `codeblock`: escaped inline and block code presentation.
-- `tabs`, `tab`, `panel`: generated ARIA tab semantics with keyboard navigation.
+- `list`, `ordered-list`, `list-item`: exact unordered/ordered list hierarchy.
+- `description-list`, `term`, `description`: alternating definition relationships.
+- `code`, `codeblock`: escaped inline and structured block code presentation.
+- `phrase`, `label`: transparent and addressable inline text.
+- `bold`, `strong`, `italic`, `emphasis`, `break`: native editorial semantics.
+- `symbol`, `cue`: closed decorative glyphs hidden from the accessibility tree.
+- `tabs`, `tab`, `panel`: generated tab semantics with closed association,
+  focus, state, and static visibility policies.
 - `role "<closed-role>"`: a compiler-owned editorial role, never a CSS class or raw declaration.
 - `reveal true` or `reveal "once"`: one-time entrance reveal with immediate,
   failure, and reduced-motion fallbacks.

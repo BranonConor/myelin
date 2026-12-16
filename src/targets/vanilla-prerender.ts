@@ -166,6 +166,12 @@ class PrerenderRenderer {
     if (typeof properties.transition === "string") attributes.push(`data-transition="${escapeHtml(properties.transition)}"`);
     if (typeof properties.motion === "string") attributes.push(`data-motion-policy="${escapeHtml(properties.motion)}"`);
     if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
+    if (properties.motionControl === true && typeof properties.enabledLabel === "string") {
+      attributes.push(`data-motion-enabled-label="${escapeHtml(properties.enabledLabel)}"`);
+    }
+    if (properties.motionControl === true && typeof properties.disabledLabel === "string") {
+      attributes.push(`data-motion-disabled-label="${escapeHtml(properties.disabledLabel)}"`);
+    }
     if (properties.live) attributes.push(`aria-live="${escapeHtml(String(properties.live))}"`);
     if (properties.labelledBy) attributes.push(`aria-labelledby="${escapeHtml(domReference(properties.labelledBy))}"`);
     if (element.kind === "panel" && context.panelLabels.has(domId)) {
@@ -173,12 +179,13 @@ class PrerenderRenderer {
     }
     if (properties.hidden === true) {
       attributes.push('data-myelin-hidden="true"');
-      if (!context.staticFallback) attributes.push("hidden");
+      if (!context.staticFallback || properties.staticHidden === true) attributes.push("hidden");
     }
     const childContext = element.kind === "form" && context.staticFallback
       ? { ...context, inertForm: true }
       : context;
-    const children = element.kind === "list" ? "" : this.renderNodes(element.children, scope, childContext);
+    const listKind = element.kind === "list" || element.kind === "ordered-list";
+    const children = listKind ? "" : this.renderNodes(element.children, scope, childContext);
     const content = escapeHtml(String(properties.content ?? element.content ?? ""));
     switch (element.kind) {
       case "screen": return `<main ${attributes.join(" ")}>${children}</main>`;
@@ -192,9 +199,9 @@ class PrerenderRenderer {
       case "form": return `<form ${attributes.join(" ")} data-myelin-form="${escapeHtml(String(properties.form ?? element.id))}"${context.staticFallback ? ' data-myelin-static-form aria-disabled="true"' : ""}>${content}${children}</form>`;
       case "heading": {
         const level = Number(properties.level ?? 2);
-        return `<h${level} ${attributes.join(" ")}>${content}</h${level}>`;
+        return `<h${level} ${attributes.join(" ")}>${content}${children}</h${level}>`;
       }
-      case "text": return `<p ${attributes.join(" ")}>${content}</p>`;
+      case "text": return `<p ${attributes.join(" ")}>${content}${children}</p>`;
       case "link": return `<a ${attributes.join(" ")} href="${escapeHtml(safeUrl(String(properties.href ?? "")))}"${properties.target ? ` target="${escapeHtml(String(properties.target))}"` : ""}${properties.rel ? ` rel="${escapeHtml(String(properties.rel))}"` : ""}>${content}${children}</a>`;
       case "button": return `<button type="${properties.submit === true && !context.inertForm ? "submit" : "button"}" ${attributes.join(" ")}>${content}</button>`;
       case "input": return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} ${renderInputAttributes(properties, element.id)}></label>`;
@@ -208,10 +215,30 @@ class PrerenderRenderer {
       case "list": {
         return `<ul ${attributes.join(" ")}>${this.renderListItems(element.children, scope, context)}</ul>`;
       }
+      case "ordered-list": return `<ol ${attributes.join(" ")}>${this.renderListItems(element.children, scope, context)}</ol>`;
+      case "list-item": return `<li ${attributes.join(" ")}>${content}${children}</li>`;
+      case "description-list": return `<dl ${attributes.join(" ")}>${children}</dl>`;
+      case "term": return `<dt ${attributes.join(" ")}>${content}${children}</dt>`;
+      case "description": return `<dd ${attributes.join(" ")}>${content}${children}</dd>`;
+      case "phrase": return `${content}${children}`;
+      case "label": return `<span ${attributes.join(" ")}>${content}${children}</span>`;
+      case "bold": return `<b ${attributes.join(" ")}>${content}${children}</b>`;
+      case "italic": return `<i ${attributes.join(" ")}>${content}${children}</i>`;
+      case "strong": return `<strong ${attributes.join(" ")}>${content}${children}</strong>`;
+      case "emphasis": return `<em ${attributes.join(" ")}>${content}${children}</em>`;
+      case "break": return `<br ${attributes.join(" ")}>`;
+      case "symbol": return `<span ${attributes.join(" ")} aria-hidden="true">${escapeHtml(symbolGlyph(String(properties.content ?? element.content ?? "")))}</span>`;
+      case "cue": return `<i ${attributes.join(" ")} aria-hidden="true">${escapeHtml(symbolGlyph(String(properties.content ?? element.content ?? "")))}</i>`;
       case "code": return `<code ${attributes.join(" ")}>${content}</code>`;
-      case "codeblock": return `<pre ${attributes.join(" ")}><code>${content}</code></pre>`;
+      case "codeblock": return `<pre ${attributes.join(" ")}><code>${content}${children}</code></pre>`;
       case "tabs": return `<div role="tablist" ${attributes.join(" ")}>${children}</div>`;
-      case "tab": return `<button type="button" role="tab" aria-selected="${properties.selected === true}" aria-controls="${escapeHtml(domReference(properties.controls))}" tabindex="${properties.selected === true ? "0" : "-1"}" ${attributes.join(" ")}>${content}</button>`;
+      case "tab": {
+        const association = properties.association === "positional"
+          ? ""
+          : ` aria-controls="${escapeHtml(domReference(properties.controls))}"`;
+        const tabIndex = properties.focus === "sequential" || properties.selected === true ? "0" : "-1";
+        return `<button type="button" role="tab" aria-selected="${properties.selected === true}"${association} tabindex="${tabIndex}" ${attributes.join(" ")}>${content}</button>`;
+      }
       case "panel": return `<div role="tabpanel" ${attributes.join(" ")}>${content}${children}</div>`;
     }
   }
@@ -253,8 +280,12 @@ class PrerenderRenderer {
       } else {
         const rendered = this.renderNodes([node], scope, context);
         if (rendered) {
-          const identity = `s-${sourceIdentity(node, scope.module)}-${hashOpaque(scope.identityParent)}`;
-          html += `<li data-myelin-list-item data-myelin-list-identity="${identity}">${rendered}</li>`;
+          if (node.nodeKind === "element" && node.kind === "list-item") {
+            html += rendered;
+          } else {
+            const identity = `s-${sourceIdentity(node, scope.module)}-${hashOpaque(scope.identityParent)}`;
+            html += `<li data-myelin-list-item data-myelin-list-identity="${identity}">${rendered}</li>`;
+          }
         }
       }
     }
@@ -288,7 +319,7 @@ class PrerenderRenderer {
             property.name,
             property.expression ? evaluateExpression(property.expression, this.environment(scope)) : property.value,
           ]));
-          if (properties.controls) {
+          if (properties.controls && properties.association !== "positional") {
             const panel = scope.identityParent === "$app"
               ? String(properties.controls)
               : `${scope.identityParent}-${String(properties.controls)}`;
@@ -387,6 +418,21 @@ function safeUrl(value: string): string {
     || /[\u0000-\u001f\u007f]/u.test(trimmed)) {
     throw new Error("MYLR2020");
   }
+
   if (/^(?:https?:|\/|\.{1,2}\/|#)/iu.test(trimmed) || !trimmed.includes(":")) return trimmed;
   throw new Error("MYLR2020");
+}
+
+function symbolGlyph(value: string): string {
+  const symbols: Record<string, string> = {
+    external: "↗",
+    down: "↓",
+    flow: "→",
+    separator: "/",
+    brand: "M",
+    diamond: "",
+    ellipsis: "⋮",
+  };
+  if (!Object.hasOwn(symbols, value)) throw new Error("MYLR2031");
+  return symbols[value]!;
 }

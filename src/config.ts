@@ -129,6 +129,13 @@ export interface PresentationAttachmentProfileConfig {
   limitsProfile: string;
   accessibility: "hidden";
   resourceProfile: string;
+  statusLabels?: {
+    static: string;
+    css: string;
+    webgl: string;
+    webgpu: string;
+    reducedMotion: string;
+  };
 }
 
 export interface PresentationAttachmentBindingConfig {

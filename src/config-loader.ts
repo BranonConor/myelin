@@ -321,7 +321,12 @@ function validatePresentation(value: unknown, languageVersion: unknown, file: st
       || !Array.isArray(profile.fallback) || profile.fallback.length === 0 || !profile.fallback.every((entry) => fallback.has(String(entry)))
       || typeof profile.limitsProfile !== "string"
       || profile.accessibility !== "hidden"
-      || typeof profile.resourceProfile !== "string") {
+      || typeof profile.resourceProfile !== "string"
+      || (profile.statusLabels !== undefined && (
+        !isRecord(profile.statusLabels)
+        || Object.keys(profile.statusLabels).sort().join(",") !== ["css", "reducedMotion", "static", "webgl", "webgpu"].sort().join(",")
+        || Object.values(profile.statusLabels).some((entry) => typeof entry !== "string" || entry.trim().length === 0)
+      ))) {
       throw configError(file, `Presentation profile \`${name}\` must be a closed decorative-canvas contract.`);
     }
   }
