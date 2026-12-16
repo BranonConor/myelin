@@ -89,6 +89,10 @@ try {
     path.join(checkout, "site/parity/semantic-diff.json"),
     path.join(root, "site/parity/semantic-diff.json"),
   );
+  await cp(
+    path.join(checkout, "site/parity/visual-layout-diff.json"),
+    path.join(root, "site/parity/visual-layout-diff.json"),
+  );
   process.exitCode = verification.code;
 } finally {
   if (worktreeAdded) {

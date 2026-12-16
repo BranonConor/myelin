@@ -321,6 +321,8 @@ function renderElement(node, scope, runtime, context) {
   if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && node.kind !== "input") attributes.push('aria-label="' + escapeHtml(properties.label) + '"');
   if (properties.role) attributes.push('data-role="' + escapeHtml(properties.role) + '"');
+  if (properties.typography) attributes.push('data-typography="' + escapeHtml(properties.typography) + '"');
+  if (properties.variant) attributes.push('data-variant="' + escapeHtml(properties.variant) + '"');
   if (properties.reveal === true || typeof properties.reveal === "string") {
     attributes.push('data-reveal="' + escapeHtml(properties.reveal === true ? "once" : properties.reveal) + '"');
   }
