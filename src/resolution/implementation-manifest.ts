@@ -4,8 +4,8 @@ export const IMPLEMENTATION_MANIFEST = {
   build: {
     profile: "myelin-build-inputs/1",
     inputs: {
-      "package-lock.json": "sha256:f3c254d01111e5364d193b5486c9dcd309bb919c1d9cdd8757f03722ff4d2e9e",
-      "package.json": "sha256:6d38769617b8cda689c8759e70147ac1b76e1cbad9a1e1e3a6a92a1b14bb6893",
+      "package-lock.json": "sha256:1b94c59b498a9eb17ae4cf70112508d7e5c09cab0d09105800cfc4ba6e8d02f8",
+      "package.json": "sha256:93f811c5efcc82a1951162559166567b6496c8b19cfd4d43bf16ab672de2bf69",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
       "packages/language-server/src/features.ts": "sha256:780054f806a2a0465ad1c25511bb225bcfd87d597833eea2d5fc376cf56cf779",
       "packages/language-server/src/runtime-server.ts": "sha256:31abe1b247ff38a4d3d01a2c1221106c19c70bbc307bca6087b7afc202180f39",
@@ -80,7 +80,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:4254ab12f609b61084c953ea52eaab24a2011c95c79078fd1485719e5a7371b8",
         "src/review/web.ts": "sha256:ec90bf03e5711be38390ec669d7bd6878b7b919cb60454fbad80fa1e463c7075",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:55d8fd1797902959bfaee7eb5d043452887c58e25b8b9ed21bb882569c241c26",
+        "src/validate.ts": "sha256:6fe2b043c076e694227e3a70ed7e682d75c89b199e0628fab930505c6cffb038",
       },
     },
     materializer: {
@@ -110,7 +110,7 @@ export const IMPLEMENTATION_MANIFEST = {
       artifacts: {
         "src/targets/types.ts": "sha256:7759f06905a2a16d9ad65977524c5615904cad1646fe36c1d7e4d8d2e962eb9a",
         "src/targets/vanilla-prerender.ts": "sha256:52071d9a68ae02edf19f3715d2f7525e739b2b1c81dfd205591e0799aaa667fb",
-        "src/targets/vanilla.ts": "sha256:d103e909b9a118dd28a248b16d0266b76641ffa6457bbf85e92718479a02fc34",
+        "src/targets/vanilla.ts": "sha256:62bdfd0637de59d471cb780cfcdc328a08176b0f25144b9cfa6a819b10587958",
       },
     },
   },

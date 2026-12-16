@@ -3,6 +3,32 @@
   "oracle": "/myelin/",
   "candidate": "/myelin-compiled/",
   "viewports": [320, 375, 390, 768, 1024, 1440],
+  "visualConformance": {
+    "profile": "myelin-web-visual-conformance/1",
+    "configuration": "site/parity/visual-conformance.json",
+    "baseline": "site/parity/visual-baseline.json",
+    "report": "site/parity/visual-report.json",
+    "browser": "Google Chrome 159.0.8154.59",
+    "initialMeasuredSample": {
+      "matrix": "390x844/css",
+      "cases": 12,
+      "focusCases": 4,
+      "passed": 0,
+      "failed": 16,
+      "pixelMismatchRatio": 0.1344756349495686,
+      "pixelMeanAbsoluteError": 0.08637380791827405,
+      "lumaSimilarityMin": 0.7131130581073831
+    },
+    "finalFullMatrix": {
+      "cases": 288,
+      "focusCases": 12,
+      "passed": 0,
+      "failed": 300,
+      "pixelMismatchRatioMax": 0.22177787162162163,
+      "pixelMeanAbsoluteErrorMax": 0.15705823711320466,
+      "lumaSimilarityMin": 0.23402798870236874
+    }
+  },
   "statusScale": {
     "exact": "Covered by deterministic structural or interaction assertions in this slice.",
     "substantial": "Meaningful candidate exists and is measured, but exact visual or lifecycle parity remains.",
@@ -45,7 +71,7 @@
         { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
         { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
         { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
-        { "id": "pixel-parity", "oracle": "reference screenshots", "candidate": "not threshold-certified", "status": "gap" }
+        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix fails all 288 region and 12 focus cases", "status": "gap" }
       ]
     },
     {
@@ -81,6 +107,10 @@
     "replacementReady": false
   },
   "orderedGaps": [
-    "Add stable browser screenshot thresholds across the full viewport matrix after the preceding visual and lifecycle gaps are implemented."
+    "Content and accessibility projections are not exact: the compiled candidate intentionally carries different candidate-truth copy and lacks several oracle structures.",
+    "Bounded inline-run, editorial chrome, ordered/definition-list, and richer verdict composition capabilities are still required for honest geometry and typography parity.",
+    "The final full matrix reaches 22.178% pixel mismatch, 15.706% normalized pixel error, and 0.2340 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
+    "All sampled focus cases remain outside the 2px geometry threshold even though visible focus behavior exists.",
+    "The complete viewport/motion/renderer matrix passes 0 of 300 region/focus cases, so replacement readiness remains false."
   ]
 }

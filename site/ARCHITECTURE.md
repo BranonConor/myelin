@@ -14,9 +14,10 @@ that Myelin can already generate this experience.
 - The current vanilla target supports the first closed semantic-document,
   code, tab, editorial-presentation, clipboard, and reveal slice used by the
   generated candidate. It emits complete build-time semantic HTML and validates
-  compiler-owned DOM/source identity before behavior attaches. Exact visual
-  parity, motion override/lifecycle parity, and a typed GPU attachment remain
-  deferred.
+  compiler-owned DOM/source identity before behavior attaches. Motion
+  override/lifecycle behavior and the typed GPU attachment are implemented;
+  exact visual parity remains blocked by the measured conformance failures
+  below.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -60,21 +61,28 @@ in a dedicated worker with `OffscreenCanvas` and owns only drawing; the same
 canonical module also backs the handcrafted oracle wrappers.
 
 Current evidence and remaining gaps are recorded in
-`site/parity/inventory.json`. The first slice covers all nine editorial themes,
+`site/parity/inventory.json`. The versioned visual profile, explicit
+oracle-only baseline, and read-only candidate report live beside it; candidate
+validation cannot update its own expected evidence. The first slices cover all nine editorial themes,
 semantic landmarks, reusable editorial components, links, code/diff surfaces,
 ARIA tabs, typed clipboard behavior, generated editorial roles, responsive
 mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
 source independence, complete no-JavaScript content, fail-closed hydration,
 repeatable viewport reveals, interaction transitions, motion override, and
-single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity. It
-does not claim stable screenshot thresholds or pixel parity.
+single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity.
+The thresholds are now defined and enforced, but the candidate fails them:
+the final full matrix passes 0 of 288 region cases and 0 of 12 focus cases.
+The checked-in report records the exact pixel and structural maxima.
+Replacement therefore remains blocked rather than being inferred from
+attachment status or semantic coverage.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,
 reduced-motion and renderer-fallback coverage, deterministic clean builds,
 exact `/myelin-compiled/` Pages-path smoke tests, and an automated no-read/no-copy
-check for the handcrafted source. After independent verification, the compiled
-route replaces production and the handcrafted implementation becomes a fixture.
+check for the handcrafted source. Only after an independent full-matrix reproduction passes may a separate,
+explicit deployment PR propose replacing `/myelin/` with the compiled route.
+This convergence work does not swap routes.
 
 ## Performance and lifecycle budget
 

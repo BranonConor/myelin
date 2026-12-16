@@ -88,7 +88,9 @@ The deployed website at `/myelin/` remains the hand-authored oracle in
 `site/src`. The compiled `site/app.myl` output remains only a semantic
 companion. A first generated candidate now ships at `/myelin-compiled/` from
 independent `site/compiled` source under an enforced no-read policy for
-`site/src`; its parity inventory explicitly blocks production replacement.
+`site/src`; its versioned visual-conformance profile and parity inventory
+explicitly block production replacement. The current strict sample still fails
+content, geometry, focus, and pixel gates.
 Production integrations still require trusted host implementation and setup.
 The policy-settings example is intentionally local: its guards are product
 behavior, not authorization.

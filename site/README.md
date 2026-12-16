@@ -38,9 +38,23 @@ runtime validates its compiler-owned source/instance identities. It is not yet
 replacement-ready. Its motion slice is generated from closed reveal,
 interaction-transition, and motion lifecycle declarations. Its contour field
 is a 0.7 typed presentation attachment with an exact trusted worker binding and
-WebGPU → WebGL → CSS fallback. Stable screenshot thresholds remain deferred.
+WebGPU → WebGL → CSS fallback. The versioned
+`myelin-web-visual-conformance/1` harness now defines stable screenshot
+thresholds and stores a reviewable oracle-only baseline. The final full matrix
+passes 0 of 288 region cases and 0 of 12 focus cases, so the gap is measured
+rather than waived. Run `npm run site:visual:check`; baseline replacement
+requires the separate explicit `npm run site:visual:baseline` command.
 
-## Visual regression references
+## Visual conformance
+
+The normative methodology and thresholds are documented in
+[`docs/visual-conformance.md`](../docs/visual-conformance.md). Configuration,
+oracle baseline, current report, and the 33-item replacement inventory live in
+`site/parity/`. Pixel gating covers deterministic CSS, reduced-motion CSS, and
+static modes; WebGL is contract/geometry evidence because driver raster bytes
+are not a stable cross-run oracle.
+
+## Historical visual references
 
 - [Desktop static fallback, 1440 × 1000](screenshots/desktop.png)
 - [Mobile static fallback, 500 × 844](screenshots/mobile.png)

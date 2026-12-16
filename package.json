@@ -65,6 +65,8 @@
     "site:test": "node --test site/test/*.test.mjs",
     "site:check": "npm run site:test && npm run site:build",
     "site:browser-matrix": "npm run site:build && node site/scripts/browser-matrix.mjs",
+    "site:visual:baseline": "MYELIN_APPROVE_VISUAL_BASELINE=1 node site/scripts/visual-conformance.mjs approve",
+    "site:visual:check": "node site/scripts/visual-conformance.mjs verify",
     "serve": "node scripts/serve-static.mjs",
     "test": "node --import tsx --test test/*.test.ts test/**/*.test.ts",
     "test:conformance": "node --import tsx --test test/conformance/*.test.ts",
@@ -85,6 +87,7 @@
     "ajv": "^8.17.1",
     "canonicalize": "^2.1.0",
     "happy-dom": "^20.14.6",
+    "pngjs": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "yauzl": "^3.4.0"

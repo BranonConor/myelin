@@ -5,6 +5,7 @@ const status = document.querySelector(".renderer-status");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const motionToggle = document.querySelector("[data-motion-toggle]");
 const pointer = { x: .72, y: .24 };
+const forcedPresentation = new URLSearchParams(location.search).get("myelin-presentation") ?? "auto";
 let renderer;
 let frame;
 let lastFrame = 0;
@@ -79,6 +80,7 @@ async function initializeRenderer() {
     reducedMotion: reducedMotion.matches && !forcedMotion,
     saveData: false,
     lowPower: false,
+    forced: forcedPresentation,
   });
   if (selection === "static") {
     canvas.hidden = true;

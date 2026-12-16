@@ -46,12 +46,12 @@ compile a local interaction and review a proposed rule change. Read the
 [product principles and boundaries](docs/product-principles.md) for what the
 language can and cannot guarantee.
 
-The deployed marketing site is currently hand-authored under `site/src`;
-`site/app.myl` compiles only a separate semantic companion. The next central
-milestone, **Myelin Compiles Myelin**, will add a generated
-`/myelin-compiled/` candidate and close measured visual, semantic, interaction,
-responsive, accessibility, and lifecycle gaps before it can replace the
-handcrafted production site.
+The deployed marketing site remains hand-authored under `site/src`;
+`site/app.myl` compiles a separate semantic companion, and `site/compiled`
+produces the isolated `/myelin-compiled/` replacement candidate. The
+**Myelin Compiles Myelin** convergence stage now has a versioned deterministic
+visual-conformance harness and an explicit oracle baseline. Strict comparison
+still fails, so the generated candidate does not replace production.
 
 ## From idea to interface
 

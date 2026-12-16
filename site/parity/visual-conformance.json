@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "profile": "myelin-web-visual-conformance/1",
+  "oracle": "",
+  "candidate": "myelin-compiled/",
+  "browser": {
+    "product": "Google Chrome",
+    "major": 159,
+    "headless": "new",
+    "colorProfile": "srgb",
+    "angle": "swiftshader",
+    "locale": "en-US",
+    "timezone": "UTC"
+  },
+  "viewports": [
+    { "width": 320, "height": 740, "deviceScaleFactor": 3 },
+    { "width": 375, "height": 812, "deviceScaleFactor": 3 },
+    { "width": 390, "height": 844, "deviceScaleFactor": 3 },
+    { "width": 768, "height": 1024, "deviceScaleFactor": 2 },
+    { "width": 1024, "height": 768, "deviceScaleFactor": 2 },
+    { "width": 1440, "height": 1000, "deviceScaleFactor": 2 }
+  ],
+  "modes": [
+    { "id": "css", "query": "?myelin-presentation=css", "reducedMotion": false, "javaScript": true, "pixelGate": true },
+    { "id": "reduced", "query": "?myelin-presentation=css", "reducedMotion": true, "javaScript": true, "pixelGate": true },
+    { "id": "static", "query": "", "reducedMotion": false, "javaScript": false, "pixelGate": true },
+    { "id": "webgl-contract", "query": "?myelin-presentation=webgl", "reducedMotion": false, "javaScript": true, "pixelGate": false }
+  ],
+  "regions": [
+    { "id": "hero", "oracle": "#top", "candidate": "#hero" },
+    { "id": "manifesto", "oracle": "#manifesto-title", "candidate": "#manifesto", "pixelGate": false },
+    { "id": "workflow", "oracle": "#conduction-title", "candidate": "#conduction" },
+    { "id": "language", "oracle": "#language", "candidate": "#language" },
+    { "id": "layers", "oracle": "#layers", "candidate": "#layers", "pixelGate": false },
+    { "id": "review-semantic", "oracle": "#review", "candidate": "#review" },
+    {
+      "id": "review-generated",
+      "oracle": "#review",
+      "candidate": "#review",
+      "oracleSetup": "document.querySelector('[data-review-tab=\"generated\"]')?.click()",
+      "candidateSetup": "document.getElementById('generatedTab')?.click()"
+    },
+    { "id": "boundary", "oracle": "#boundary", "candidate": "#boundary" },
+    { "id": "dogfood", "oracle": ".dogfood-section", "candidate": "#dogfood", "pixelGate": false },
+    { "id": "try", "oracle": ".try-section", "candidate": "#tryLocal" },
+    { "id": "status", "oracle": ".status-section", "candidate": "#status" },
+    { "id": "footer", "oracle": "footer", "candidate": "#siteFooter", "pixelGate": false }
+  ],
+  "focusCases": [
+    { "id": "skip-link", "oracle": ".skip-link", "candidate": "#skip" },
+    { "id": "primary-action", "oracle": ".hero-actions .button-light", "candidate": "[data-role=\"button-primary\"]" },
+    { "id": "review-tab", "oracle": "[data-review-tab=\"semantic\"]", "candidate": "#semanticTab" },
+    { "id": "copy", "oracle": ".terminal-command button", "candidate": "#copyCommands" }
+  ],
+  "thresholds": {
+    "textExact": true,
+    "accessibilityExact": true,
+    "geometryMaxPx": 2,
+    "geometryMeanPx": 0.75,
+    "typographyMaxPx": 0.5,
+    "colorChannelMax": 2,
+    "pixelChannelTolerance": 12,
+    "pixelMismatchRatio": 0.015,
+    "pixelMeanAbsoluteError": 0.006,
+    "lumaSimilarity": 0.995,
+    "focusGeometryMaxPx": 2,
+    "maxArtifactBytes": 1000000
+  }
+}

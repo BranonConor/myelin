@@ -1,0 +1,1382 @@
+{
+  "schemaVersion": 1,
+  "profile": "myelin-web-visual-conformance/1",
+  "configDigest": "4cf191863aee4a6e189c7d3d23eb0fb3cf19e6a0d174136407d033f2b47b9dd4",
+  "chromeVersion": "Google Chrome 159.0.8154.59",
+  "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
+  "summary": {
+    "cases": 288,
+    "focusCases": 12,
+    "passed": 0,
+    "failed": 300,
+    "replacementReady": false
+  },
+  "maxima": {
+    "geometryMaxPx": 10000,
+    "geometryMeanPx": 2499.171875,
+    "typographyMaxPx": 197.92000000000002,
+    "colorChannelMax": 255,
+    "pixelMismatchRatio": 0.22177787162162163,
+    "pixelMeanAbsoluteError": 0.15705823711320466,
+    "lumaSimilarityMin": 0.23402798870236874
+  },
+  "failures": [
+    {
+      "id": "320x740/css/hero",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.22172297297297297,
+        "meanAbsoluteError": 0.1339369148560325,
+        "lumaSimilarity": 0.41041615430084794
+      }
+    },
+    {
+      "id": "320x740/css/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/css/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/css/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/css/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/css/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "320x740/reduced/hero",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.22177787162162163,
+        "meanAbsoluteError": 0.13560782657657658,
+        "lumaSimilarity": 0.40899317123108536
+      }
+    },
+    {
+      "id": "320x740/reduced/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/reduced/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/reduced/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/reduced/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/reduced/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "320x740/static/hero",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.22172297297297297,
+        "meanAbsoluteError": 0.13393753864158275,
+        "lumaSimilarity": 0.410420023399809
+      }
+    },
+    {
+      "id": "320x740/static/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/static/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/static/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/static/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "320x740/static/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/hero",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "320x740/webgl-contract/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "375x812/css/hero",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.13244663382594418,
+        "meanAbsoluteError": 0.06670406216126297,
+        "lumaSimilarity": 0.7322342056109503
+      }
+    },
+    {
+      "id": "375x812/css/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/css/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/css/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/css/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/css/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "375x812/reduced/hero",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.13260426929392446,
+        "meanAbsoluteError": 0.06719708082466704,
+        "lumaSimilarity": 0.730745175307398
+      }
+    },
+    {
+      "id": "375x812/reduced/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/reduced/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/reduced/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/reduced/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/reduced/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "375x812/static/hero",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.13244663382594418,
+        "meanAbsoluteError": 0.06670310055056505,
+        "lumaSimilarity": 0.7322349840757452
+      }
+    },
+    {
+      "id": "375x812/static/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/static/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/static/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/static/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "375x812/static/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/hero",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/layers",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/review-semantic",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/review-generated",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/boundary",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/dogfood",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/try",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/status",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "375x812/webgl-contract/footer",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "color",
+        "style",
+        "assets"
+      ]
+    },
+    {
+      "id": "390x844/css/hero",
+      "failures": [
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style",
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.13071454611738972,
+        "meanAbsoluteError": 0.06679107921371652,
+        "lumaSimilarity": 0.7196493653782219
+      }
+    },
+    {
+      "id": "390x844/css/manifesto",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ]
+    },
+    {
+      "id": "390x844/css/workflow",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/css/language",
+      "failures": [
+        "text",
+        "accessibility",
+        "geometry",
+        "typography",
+        "color",
+        "style"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    }
+  ]
+}

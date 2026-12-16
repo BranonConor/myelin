@@ -33,6 +33,7 @@ const source = `app "Editorial"
         form contact form "contact" action "showGenerated"
           input email label "Email" field "email" type "email"
           button submitContact "Submit" submit true
+    section contrast role "inverse-band"
     footer footer role "site-footer"
   state
     mode: string = "semantic"
@@ -52,7 +53,7 @@ test("parses and formats closed semantic-document and clipboard vocabulary", () 
   const parsed = parseMyelin(source, "app.myl", "0.6");
   assert.deepEqual(parsed.diagnostics, []);
   assert.deepEqual(parsed.document?.structure.map((node) => node.nodeKind === "element" ? node.kind : node.nodeKind), [
-    "header", "screen", "footer",
+    "header", "screen", "section", "footer",
   ]);
   assert.equal(parsed.document?.actions.at(-1)?.steps[0]?.kind, "copy");
   assert.deepEqual(validateDocument(parsed.document!, { languageVersion: "0.6", allowUnresolved: true }).diagnostics, []);
@@ -153,6 +154,9 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.match(html, /type="button"[^>]*id="submitContact"[^>]*disabled/);
     assert.match(html, /id="prototypeValue"[^>]*>safe<\/p>/);
     assert.match(css, /\[data-role="hero"\]/);
+    assert.match(css, /\[data-role="inverse-band"\]/);
+    assert.match(css, /\[data-role="scroll-cue"\]/);
+    assert.match(css, /\[data-role="text-link"\]/);
     assert.match(css, /\[data-transition="lift"\]/);
     assert.match(css, /myelin-contour-drift 4\.8s ease-in-out infinite/);
     assert.match(script, /myelin:clipboard-failure/);
@@ -168,7 +172,7 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(sourceMap.version, 7);
     assert.equal(sourceMap.domOwnership.sourceAttribute, "data-myelin-source");
     const kinds = sourceMap.modules[0].structure.map(({ identity }: { identity: string }) => identity);
-    assert.deepEqual(kinds, ["masthead", "main", "footer"]);
+    assert.deepEqual(kinds, ["masthead", "main", "contrast", "footer"]);
 
     const hydrated = executeGenerated(html, script);
     const masthead = hydrated.window.document.querySelector("#masthead");

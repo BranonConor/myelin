@@ -54,7 +54,8 @@ const editorialRoles = new Set([
   "section-index", "lead", "margin-note", "workflow", "workflow-item", "editorial-split", "legend",
   "card-list", "card", "code-window", "code-chrome", "code-caption", "review-console", "diff",
   "diff-added", "diff-removed", "verdict", "boundary-visual", "definition-list", "terminal",
-  "link-list", "centered-callout", "site-footer",
+  "link-list", "centered-callout", "site-footer", "inverse-band",
+  "scroll-cue", "text-link",
 ]);
 
 const revealPolicies = new Set(["once", "viewport"]);
