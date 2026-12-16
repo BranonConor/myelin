@@ -7,7 +7,7 @@
   "candidateBuildDigest": "68e3028078d6f027e2dc71f98b329180c642437fe210197b133dbff27436215e",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "89730c34ec1de37833230e186f63d8387a2b6ee7",
+    "commit": "2f5a85255c9b8ff173e833da8266850585d8ce6d",
     "cleanCheckout": true,
     "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
     "package": {
@@ -41,8 +41,8 @@
     "borderGeometryMaxPx": 999,
     "colorChannelMax": 255,
     "pixelMismatchRatio": 0.22060388513513512,
-    "pixelMeanAbsoluteError": 0.1569933772866243,
-    "lumaSimilarityMin": 0.23355115013124783
+    "pixelMeanAbsoluteError": 0.1569933806109792,
+    "lumaSimilarityMin": 0.23355115463099152
   },
   "failures": [
     {
@@ -771,8 +771,8 @@
       ],
       "pixels": {
         "mismatchRatio": 0.13166502463054186,
-        "meanAbsoluteError": 0.06650430041748501,
-        "lumaSimilarity": 0.7324033859603577
+        "meanAbsoluteError": 0.0665043261749144,
+        "lumaSimilarity": 0.7324033678956663
       }
     },
     {

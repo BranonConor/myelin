@@ -48,6 +48,10 @@ viewport overflow. Pixel comparison uses per-channel tolerance plus normalized
 mean absolute error and a luma structural-similarity measure. The checked-in
 thresholds are intentionally strict:
 
+Reported floating-point metrics are normalized to eight decimal places to
+remove sub-nanometric browser-process jitter; this precision is orders of
+magnitude tighter than every configured acceptance threshold.
+
 | Category | Acceptance |
 |---|---|
 | Text/content | Exact after whitespace normalization |

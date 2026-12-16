@@ -575,9 +575,9 @@ function comparePixels(oracleBytes, candidateBytes, channelTolerance) {
   const lumaSimilarity = ((2 * meanA * meanB + c1) * (2 * covariance + c2))
     / ((meanA ** 2 + meanB ** 2 + c1) * (varianceA + varianceB + c2));
   return {
-    mismatchRatio: mismatched / pixels,
-    meanAbsoluteError: absolute / (pixels * 3 * 255),
-    lumaSimilarity,
+    mismatchRatio: stableMetric(mismatched / pixels),
+    meanAbsoluteError: stableMetric(absolute / (pixels * 3 * 255)),
+    lumaSimilarity: stableMetric(lumaSimilarity),
   };
 }
 
@@ -623,7 +623,7 @@ function baselineProjection(snapshot) {
 
 function aggregateComparisons(evidence) {
   const comparisons = evidence.map(({ comparison }) => comparison).filter(Boolean);
-  return {
+  return Object.fromEntries(Object.entries({
     geometryMaxPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.max)),
     geometryMeanPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.mean)),
     typographyMaxPx: Math.max(0, ...comparisons.map(({ typography }) => typography.maxTypography)),
@@ -632,7 +632,11 @@ function aggregateComparisons(evidence) {
     pixelMismatchRatio: Math.max(0, ...comparisons.map(({ pixels }) => pixels?.mismatchRatio ?? 0)),
     pixelMeanAbsoluteError: Math.max(0, ...comparisons.map(({ pixels }) => pixels?.meanAbsoluteError ?? 0)),
     lumaSimilarityMin: Math.min(1, ...comparisons.map(({ pixels }) => pixels?.lumaSimilarity ?? 1)),
-  };
+  }).map(([key, value]) => [key, stableMetric(value)]));
+}
+
+function stableMetric(value) {
+  return Math.round(value * 100_000_000) / 100_000_000;
 }
 
 function colorDelta(left, right) {
