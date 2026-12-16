@@ -82,6 +82,9 @@
   "engines": {
     "node": ">=20"
   },
+  "dependencies": {
+    "typescript": "^5.9.3"
+  },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "ajv": "^8.17.1",
@@ -89,7 +92,6 @@
     "happy-dom": "^20.14.6",
     "pngjs": "^7.0.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
     "yauzl": "^3.4.0"
   }
 }
