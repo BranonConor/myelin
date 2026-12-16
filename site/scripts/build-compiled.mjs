@@ -9,6 +9,7 @@ const output = path.join(root, "site/dist/myelin-compiled");
 const compilerPackageRoot = process.env.MYELIN_COMPILER_PACKAGE_ROOT
   ? path.resolve(process.env.MYELIN_COMPILER_PACKAGE_ROOT)
   : null;
+const compilerNodeModules = compilerPackageRoot ? path.dirname(compilerPackageRoot) : null;
 const compilerOutput = compilerPackageRoot ? path.join(compilerPackageRoot, "dist") : path.join(root, "dist");
 const policyMarker = "MYELIN_COMPILED_BUILD_POLICY";
 const inheritedEnvironment = Object.fromEntries(
@@ -34,7 +35,7 @@ if (process.env[policyMarker] !== "1") {
     compiledRoot,
     output,
     ...(compilerPackageRoot
-      ? [compilerPackageRoot]
+      ? [compilerNodeModules]
       : [path.join(root, "src"), path.join(root, "dist")]),
   ];
   const restricted = spawnSync(process.execPath, [
@@ -118,7 +119,7 @@ if (!compilerPackageRoot) {
 }
 
 const readable = [
-  compilerPackageRoot ?? compilerOutput,
+  compilerNodeModules ?? compilerOutput,
   compiledRoot,
   path.join(root, "node_modules/typescript"),
   path.join(root, "package.json"),
