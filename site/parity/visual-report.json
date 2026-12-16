@@ -7,16 +7,16 @@
   "candidateBuildDigest": "68e3028078d6f027e2dc71f98b329180c642437fe210197b133dbff27436215e",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "2f5a85255c9b8ff173e833da8266850585d8ce6d",
+    "commit": "8bb1ae2d1be59a11d7c3728c01b9d5ce98814b00",
     "cleanCheckout": true,
     "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
     "package": {
       "name": "myelin",
       "version": "0.1.0",
       "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-JbIPig59zNPH8BcmJ0SsKTTPtcyayBLBAtSS4zEJxmAGJPtyWzEdFKWrlxAqi8nrvhc2oVQQ6cbt6okq+R4C3g==",
-      "shasum": "c6d67b4672029fb306ab169da1163cd268e4bfec",
-      "sha256": "16c78db7d00288ba33aa9673b4879423b1b094491dc0c8bb6c993a0d52eaef66"
+      "integrity": "sha512-d8BF5r4gIlPv2Mls8cWKH03xdILuGFOD9VH6tNudMyvjlPSQSbgsMvYFZ7KSjUKCG2GhTMpRHmuD25sGoDMsyA==",
+      "shasum": "2680b9c2d147941e45556fff2754e0725662596f",
+      "sha256": "bb13d6e0baa7d3f6b979f89493f743650b14bfce6991c46a527c5f8108a64b00"
     }
   },
   "summary": {
@@ -37,12 +37,12 @@
   "maxima": {
     "geometryMaxPx": 10000,
     "geometryMeanPx": 2499.171875,
-    "typographyMaxPx": 197.92000000000002,
+    "typographyMaxPx": 197.92,
     "borderGeometryMaxPx": 999,
     "colorChannelMax": 255,
-    "pixelMismatchRatio": 0.22060388513513512,
-    "pixelMeanAbsoluteError": 0.1569933806109792,
-    "lumaSimilarityMin": 0.23355115463099152
+    "pixelMismatchRatio": 0.22060389,
+    "pixelMeanAbsoluteError": 0.15699338,
+    "lumaSimilarityMin": 0.23355115
   },
   "failures": [
     {
@@ -57,9 +57,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22057010135135136,
-        "meanAbsoluteError": 0.13372524178590356,
-        "lumaSimilarity": 0.4092229137323409
+        "mismatchRatio": 0.2205701,
+        "meanAbsoluteError": 0.13372524,
+        "lumaSimilarity": 0.40922291
       }
     },
     {
@@ -240,9 +240,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22060388513513512,
-        "meanAbsoluteError": 0.13538927530471648,
-        "lumaSimilarity": 0.4078478798490187
+        "mismatchRatio": 0.22060389,
+        "meanAbsoluteError": 0.13538928,
+        "lumaSimilarity": 0.40784788
       }
     },
     {
@@ -422,9 +422,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22057010135135136,
-        "meanAbsoluteError": 0.13372773140787847,
-        "lumaSimilarity": 0.4092250966891426
+        "mismatchRatio": 0.2205701,
+        "meanAbsoluteError": 0.13372773,
+        "lumaSimilarity": 0.4092251
       }
     },
     {
@@ -770,9 +770,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13166502463054186,
-        "meanAbsoluteError": 0.0665043261749144,
-        "lumaSimilarity": 0.7324033678956663
+        "mismatchRatio": 0.13166502,
+        "meanAbsoluteError": 0.0665043,
+        "lumaSimilarity": 0.73240339
       }
     },
     {
@@ -953,9 +953,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13181937602627258,
-        "meanAbsoluteError": 0.06699073376477027,
-        "lumaSimilarity": 0.7309649414463685
+        "mismatchRatio": 0.13181938,
+        "meanAbsoluteError": 0.06699073,
+        "lumaSimilarity": 0.73096494
       }
     },
     {
@@ -1135,9 +1135,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.13166502463054186,
-        "meanAbsoluteError": 0.06650333022097728,
-        "lumaSimilarity": 0.7324041781690185
+        "mismatchRatio": 0.13166502,
+        "meanAbsoluteError": 0.06650333,
+        "lumaSimilarity": 0.73240418
       }
     },
     {
@@ -1483,9 +1483,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.1298821241949204,
-        "meanAbsoluteError": 0.06663968175677125,
-        "lumaSimilarity": 0.7194794238284584
+        "mismatchRatio": 0.12988212,
+        "meanAbsoluteError": 0.06663968,
+        "lumaSimilarity": 0.71947942
       }
     },
     {
