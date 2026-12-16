@@ -34,7 +34,8 @@ The public `formatMyelin(source, file?)` API returns the formatted text, diagnos
 - whole-document formatting through the shared formatter;
 - completion snippets for implemented declarations, operations, element kinds, and blocks;
 - hover documentation for those shared constructs, including 0.4 capability
-  operations, failures, permissions, policies, and requested authority;
+  operations, failures, permissions, policies, requested authority, and the
+  closed 0.6 semantic-document, inline, list, link, and tab vocabulary;
 - nearest-project-config-aware diagnostics using the configured entry and
   language version, including nested project roots;
 - project-wide component, capability, 0.6 integration, configured authority,
@@ -55,7 +56,11 @@ The compiled standalone entry point is `packages/language-server/dist/server.js`
 
 ## VS Code development host
 
-The extension in `packages/vscode-extension` registers the `myelin` language ID for `.myl`, contributes a TextMate grammar and indentation configuration, and starts the bundled language server.
+The extension in `packages/vscode-extension` registers the `myelin` language
+ID for `.myl`, contributes a TextMate grammar and indentation configuration,
+and starts the bundled language server. Its grammar recognizes the closed
+semantic element kinds and tab policies; validation still comes from the
+shared checker rather than lexical highlighting.
 
 ```bash
 npm install

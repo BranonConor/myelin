@@ -91,12 +91,24 @@ strictly increasing sequence. Cross-attachment messages, stale sequences,
 oversized messages, invalid renderer claims, worker crash/hang, and render
 timeout terminate the worker and reveal the existing CSS fallback.
 
+Lifecycle delivery is readiness-gated. Resize, resume, and render work received
+before asynchronous initialization completes is retained by the generated host
+and delivered only after a valid ready acknowledgement; it is never posted to
+an uninitialized implementation.
+
 The compiler labels the renderer returned by the worker as attachment-reported
 and accepts it only when it is a permitted member of the requested chain. CSS
 remains visible until initialization is acknowledged, preventing a premature
 GPU status from hiding the fallback; the acknowledgment does not prove pixels.
 Reduced motion without the declared user override, save-data, low-capability
 devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
+
+A trusted presentation profile may provide the complete closed `statusLabels`
+object for static, CSS, WebGL, WebGPU, and reduced-motion states.
+The status element is an authored addressable `text` or `label`; runtime code
+selects only among those reviewed strings after a real renderer outcome. Raw
+worker errors, provider messages, and host paths never become visible status
+copy. The generated root may expose only a bounded failure code for diagnosis.
 
 ## Compatibility
 

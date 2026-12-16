@@ -12,36 +12,59 @@ compiler branches. This RFC adds the smallest closed vocabulary required to
 author a substantial editorial product surface while preserving executable
 product intent.
 
-The first implementation is exercised by `/myelin-compiled/`. It does not claim
-complete parity with the handcrafted marketing site.
+The first implementation is exercised by `/myelin-compiled/`. Its semantic
+conformance profile compares visible content, accessibility-tree structure,
+semantic DOM structure, and link behavior independently from geometry, style,
+focus geometry, and pixels.
 
 ## 2. Semantic document elements
 
 Language version 0.6 accepts these additional structure elements:
 
 - `header`, `nav`, `article`, `aside`, and `footer`;
-- `link`, `code`, and `codeblock`; and
+- `link`, `code`, `codeblock`, `ordered-list`, `list-item`,
+  `description-list`, `term`, and `description`;
+- transparent `phrase`, addressable `label`, `bold`, `strong`, `italic`,
+  `emphasis`, and `break`; and
+- decorative closed `symbol` and `cue`; and
 - `tabs`, `tab`, and `panel`.
 
-They lower to the corresponding semantic HTML or ARIA tab pattern. Earlier
+They lower to the corresponding semantic HTML or a closed tab pattern. `phrase`
+is a transparent text run and therefore creates no wrapper; `label` is the
+addressable inline text primitive. `bold` and `strong`, and `italic` and
+`emphasis`, preserve their distinct native semantics. `symbol` and `cue` accept
+only the compiler-owned glyph catalog and are hidden from the accessibility
+tree without hiding adjacent authored text. `codeblock` may contain structured
+inline children and always lowers to escaped `pre > code`. Earlier
 language versions reject the new kinds during checking. Existing element kinds
 and 0.1-0.6 programs keep their prior meaning.
 
-`link` requires a statically safe `href`. `tab` requires `controls`, and its
-typed `selected` binding determines `aria-selected` and roving `tabindex`.
-`panel` accepts a typed `hidden` binding. The generated runtime provides
-Left/Right/Home/End keyboard movement and invokes the tab's declared Myelin
-action on activation. It also derives each panel's `aria-labelledby` from the
-tab that controls it; unknown or non-panel `controls` references are checker
-errors.
+`link` requires a statically safe `href`; protocol-relative, encoded,
+backslash, control-character, and unsafe-scheme forms are rejected. `_blank`
+is allowed only with `rel "noopener noreferrer"`, and visible link text cannot
+be replaced by an `aria-label`. `nav` and `tabs` require non-empty, unique
+accessible names.
+
+`tab` requires `controls`, and its typed `selected` binding determines
+`aria-selected`. Association is closed to `association "explicit"` (generated
+`aria-controls`/`aria-labelledby`) or `"positional"` (source order without
+invented references). Focus is closed to `focus "roving"` or `"sequential"`.
+The generated runtime provides Left/Right/Home/End keyboard movement only for
+roving tabs and invokes the declared action on activation. Unknown or
+non-panel references, invalid static selection sets, and unsupported policies
+are checker errors.
 
 The vanilla target emits the complete initial 0.6 component tree into
 `index.html`. Static/no-JavaScript output preserves all authored content and
-semantic relationships. Panels whose interactive state is hidden remain
-visible in that static projection and carry `data-myelin-hidden="true"`; after
-successful runtime validation, the runtime applies the authored `hidden`
-state. Lists lower to `ul > li` while preserving compiler ownership on the
-authored child node.
+semantic relationships. By default, panels whose interactive state is hidden
+remain visible in the static projection and carry `data-myelin-hidden="true"`;
+`staticHidden true` preserves an authored initially-hidden panel in both static
+and interactive output. After successful runtime validation, the runtime
+applies the authored state. Lists lower to exact `ul` or `ol` plus direct `li`
+children; description lists require alternating direct `dt`/`dd` pairs.
+Heading levels cannot skip forward. Every addressable authored node preserves
+compiler source ownership; transparent phrases retain source-map ownership
+without manufacturing DOM nodes.
 
 ## 3. Closed editorial roles
 
@@ -85,7 +108,8 @@ property bags or animation primitives.
 `motion "user-toggle"` on an owned document surface and `motionControl true`
 on a generated button declare the optional reduced-motion ambient override.
 The compiler owns the source-bound storage key, generated event handling,
-failure event, pressed state, accessible label, and reload. A document permits
+failure event, visible authored enable/disable labels and reload. It does not invent an
+`aria-label` or pressed state absent from the authored product. A document permits
 one screen-level owner, and every control must be its descendant; reusable
 components cannot own the policy or its controls. The override restores only
 the declared decorative contour motion; reveal and interaction transitions
@@ -196,8 +220,19 @@ closed words. Source-map schema 7 continues to bind the
 `myelin-prerender/1` DOM ownership attributes so review and runtime traces use
 the same generated entity IDs without duplicate or missing ownership.
 
-## 9. Deferred work
+## 9. Conformance boundary
 
-Richer inline text runs and ordered/description-list primitives remain
-deferred. Typed presentation attachments and deterministic visual conformance
-are specified separately; GPU raster bytes are not cross-driver evidence.
+The versioned comparator records exact visible-content, normalized
+accessibility-tree, semantic-structure, and link projections for every required
+viewport and mode. Accessibility normalization removes browser-only text/layout
+segmentation while preserving meaningful roles, names, descriptions, states,
+hierarchy, headings, lists, code, tabs, links, images, and controls. Link
+comparison resolves authored destinations against the mounted repository
+subpath and compares label, resolved destination, target, rel, and keyboard
+order. Ordinary rendered prose normalizes layout whitespace, while `pre` and
+`code` preserve exact line breaks and indentation so formatting differences
+cannot pass as content parity. These semantic gates do not imply geometry,
+typography, focus geometry, color, or pixel parity.
+
+Typed presentation attachments and deterministic visual conformance are
+specified separately; GPU raster bytes are not cross-driver evidence.

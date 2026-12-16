@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { performanceProfile, selectRendererSupport } from "../src/render/policy.js";
+import { projectSemanticText } from "../scripts/semantic-text.mjs";
 import { Window } from "happy-dom";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -292,15 +293,19 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.summary.replacementReady, false);
   assert.ok(inventory.orderedGaps.length >= 1);
   assert.equal(inventory.visualConformance.profile, "myelin-web-visual-conformance/1");
-  assert.equal(inventory.visualConformance.finalFullMatrix.passed, 0);
+  assert.equal(inventory.visualConformance.finalFullMatrix.passed, 36);
+  assert.equal(inventory.visualConformance.finalFullMatrix.contentPassed, 288);
+  assert.equal(inventory.visualConformance.finalFullMatrix.accessibilityPassed, 288);
+  assert.equal(inventory.visualConformance.finalFullMatrix.semanticStructurePassed, 288);
+  assert.equal(inventory.visualConformance.finalFullMatrix.linksPassed, 288);
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
   assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
   assert.match(candidateHtml, /connect-src 'none'/);
   assert.match(candidateHtml, /script-src 'self' blob:/);
   assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
   assert.match(candidateHtml, /<main [^>]*id="main"/);
-  assert.match(candidateHtml, /<section [^>]*id="hero"/);
-  assert.match(candidateHtml, /<footer [^>]*id="siteFooter"/);
+  assert.match(candidateHtml, /<section [^>]*id="top"/);
+  assert.match(candidateHtml, /<footer [^>]*id="site-footer"/);
   assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "exact"));
   assert.ok(items.some(({ id, status }) => id === "webgpu-webgl" && status === "exact"));
   const attachments = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.attachments.json"), "utf8"));
@@ -367,13 +372,17 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /frame-src 'none'; frame-ancestors 'none'/);
   assert.match(script, /const oracleBrowser = await launchBrowser/);
   assert.match(script, /const candidateBrowser = command === "verify" \? await launchBrowser/);
-  assert.match(script, /Accessibility\.getPartialAXTree/);
+  assert.match(script, /Accessibility\.getFullAXTree/);
+  assert.match(script, /myelin-web-semantic-diff\/1/);
+  assert.match(script, /groupedBy: \["viewport", "mode", "region"\]/);
+  assert.match(script, /linkProjection/);
   assert.match(script, /candidateBuildDigest/);
   assert.match(script, /attachment-lifecycle/);
   assert.match(certifier, /git", \["worktree", "add", "--detach"/);
   assert.match(certifier, /npm", \["ci", "--quiet"/);
   assert.match(certifier, /npm", \["pack", "--json", "--silent"/);
   assert.match(certifier, /MYELIN_COMPILER_PACKAGE_ROOT/);
+  assert.match(certifier, /semantic-diff\.json/);
   assert.match(certifier, /Visual certification requires a clean checkout/);
   assert.match(script, /candidate !== directory && !candidate\.startsWith/);
   assert.match(script, /Visual report name must be a safe parity artifact basename/);
@@ -382,6 +391,34 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /CSS\.createStyleSheet/);
   assert.doesNotMatch(script, /document\.createElement\("style"\)/);
   assert.doesNotMatch(script, /site\/src\/(?:index\.html|styles\.css|main\.js)/);
+});
+
+test("semantic text projection preserves meaningful code whitespace", () => {
+  const window = new Window();
+  window.document.write(`<main id="subject">
+    <p>Ordinary   product
+      copy</p>
+    <pre id="literal"><code>action save
+  set status = "ready"</code></pre>
+    <pre id="breaks"><code>action save<br>  set status = "ready"</code></pre>
+  </main>`);
+  try {
+    assert.equal(projectSemanticText(window.document.querySelector("p")), "Ordinary product copy");
+    assert.equal(
+      projectSemanticText(window.document.querySelector("#literal")),
+      'action save\n  set status = "ready"',
+    );
+    assert.equal(
+      projectSemanticText(window.document.querySelector("#breaks")),
+      projectSemanticText(window.document.querySelector("#literal")),
+    );
+    assert.notEqual(
+      projectSemanticText(window.document.querySelector("#literal")),
+      projectSemanticText(window.document.querySelector("#literal")).replace("  set", " set"),
+    );
+  } finally {
+    window.close();
+  }
 });
 
 test("visual certification rejects diagnostic viewport and mode subsets", () => {
@@ -411,7 +448,7 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
   const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
   window.document.write(html);
   const rootElement = window.document.querySelector("[data-myelin-root]");
-  const prerenderedHeader = window.document.querySelector("#siteHeader");
+  const prerenderedHeader = window.document.querySelector("#site-header");
   const clipboard = [];
   const clipboardFailures = [];
   const context = vm.createContext({
@@ -431,20 +468,22 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
     assert.equal(window.document.querySelectorAll("h1").length, 1);
     assert.ok(window.document.querySelector("header nav"));
     assert.ok(window.document.querySelector("footer"));
-    assert.ok(window.document.querySelector('a[href="../"]'));
+    assert.ok(window.document.querySelector('a[href="./"]'));
     assert.equal(window.document.querySelectorAll('[role="tab"]').length, 2);
-    assert.equal(window.document.querySelector("#semanticPanel").hidden, false);
-    assert.equal(window.document.querySelector("#generatedPanel").hidden, true);
-    assert.equal(window.document.querySelector("#semanticPanel").getAttribute("aria-labelledby"), "semanticTab");
-    assert.equal(window.document.querySelector("#brandIcon").getAttribute("width"), "32");
-    assert.equal(window.document.querySelector("#brandIcon").getAttribute("height"), "32");
+    assert.equal(window.document.querySelector("#semantic-panel").hidden, false);
+    assert.equal(window.document.querySelector("#generated-panel").hidden, true);
+    assert.equal(window.document.querySelector("#semantic-panel").getAttribute("aria-labelledby"), null);
+    assert.equal(window.document.querySelector("#semantic-tab").getAttribute("tabindex"), "0");
+    assert.equal(window.document.querySelector("#generated-tab").getAttribute("tabindex"), "0");
+    assert.equal(window.document.querySelector("#brand-icon").getAttribute("width"), "32");
+    assert.equal(window.document.querySelector("#brand-icon").getAttribute("height"), "32");
     assert.equal(rootElement.dataset.myelinHydration, "validated");
-    assert.equal(window.document.querySelector("#siteHeader"), prerenderedHeader);
+    assert.equal(window.document.querySelector("#site-header"), prerenderedHeader);
 
     context.myelin.invoke("showGenerated");
-    assert.equal(window.document.querySelector("#semanticPanel").hidden, true);
-    assert.equal(window.document.querySelector("#generatedPanel").hidden, false);
-    assert.equal(window.document.querySelector("#generatedTab").getAttribute("aria-selected"), "true");
+    assert.equal(window.document.querySelector("#semantic-panel").hidden, true);
+    assert.equal(window.document.querySelector("#generated-panel").hidden, false);
+    assert.equal(window.document.querySelector("#generated-tab").getAttribute("aria-selected"), "true");
 
     context.myelin.invoke("copyCommands");
     await Promise.resolve();
@@ -452,7 +491,7 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
     assert.equal(clipboardFailures.length, 1);
     assert.equal(clipboardFailures[0].action, "copyCommands");
     assert.equal(clipboardFailures[0].reason, "user-activation-required");
-    assert.equal(window.document.querySelector("#copyCommands").textContent, "Copy");
+    assert.equal(window.document.querySelector("#copy-commands").textContent, "COPY");
     assert.equal(window.document.querySelectorAll("[data-reveal]:not(.is-visible)").length, 0);
 
     for (const image of window.document.querySelectorAll("img")) {
@@ -575,8 +614,9 @@ test("compiled motion lifecycle has deterministic ownership and reduced-motion b
   assert.equal(observers.length, observerCount);
   assert.equal(reducedWindow.document.querySelectorAll('[data-reveal]:not(.is-visible)').length, 0);
   assert.equal(reducedWindow.document.querySelector("[data-motion-control]").hidden, false);
-  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-pressed"), "true");
-  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-label"), "Disable decorative motion");
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").textContent, "Motion: on");
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-pressed"), null);
+  assert.equal(reducedWindow.document.querySelector("[data-motion-control]").getAttribute("aria-label"), null);
   assert.equal(reducedWindow.document.documentElement.classList.contains("myelin-motion-reduced"), true);
   reducedContext.myelin.destroy();
   assert.equal(reducedMedia.listeners.size, 0);
@@ -590,7 +630,7 @@ test("compiled candidate fails closed when prerendered ownership is tampered", a
   ]);
   const window = new Window({ url: "https://branonconor.github.io/myelin/myelin-compiled/" });
   window.document.write(html);
-  window.document.querySelector("#heroTitle").textContent = "tampered";
+  window.document.querySelector("#hero-title").textContent = "tampered";
   const rootElement = window.document.querySelector("[data-myelin-root]");
   const failures = [];
   const observers = [];
@@ -625,7 +665,7 @@ test("compiled candidate fails closed when prerendered ownership is tampered", a
   try {
     assert.equal(rootElement.dataset.myelinHydration, "mismatch");
     assert.equal(window.document.documentElement.classList.contains("myelin-reveal-ready"), false);
-    assert.equal(window.document.querySelector("#heroTitle").textContent, "tampered");
+    assert.equal(window.document.querySelector("#hero-title").textContent, "tampered");
     assert.equal(context.myelin.getRenderCount(), 0);
     assert.equal(observers.length, 0);
     assert.equal(media.listeners.size, 0);

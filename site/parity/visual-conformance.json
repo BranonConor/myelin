@@ -35,9 +35,9 @@
     }
   ],
   "regions": [
-    { "id": "hero", "oracle": "#top", "candidate": "#hero" },
-    { "id": "manifesto", "oracle": "#manifesto-title", "candidate": "#manifesto", "pixelGate": false },
-    { "id": "workflow", "oracle": "#conduction-title", "candidate": "#conduction" },
+    { "id": "hero", "oracle": "#top", "candidate": "#top" },
+    { "id": "manifesto", "oracle": "#manifesto-title", "candidate": "#manifesto-title", "pixelGate": false },
+    { "id": "workflow", "oracle": "#conduction-title", "candidate": "#conduction-title" },
     { "id": "language", "oracle": "#language", "candidate": "#language" },
     { "id": "layers", "oracle": "#layers", "candidate": "#layers", "pixelGate": false },
     { "id": "review-semantic", "oracle": "#review", "candidate": "#review" },
@@ -46,19 +46,19 @@
       "oracle": "#review",
       "candidate": "#review",
       "oracleSetup": "document.querySelector('[data-review-tab=\"generated\"]')?.click()",
-      "candidateSetup": "document.getElementById('generatedTab')?.click()"
+      "candidateSetup": "document.getElementById('generated-tab')?.click()"
     },
     { "id": "boundary", "oracle": "#boundary", "candidate": "#boundary" },
     { "id": "dogfood", "oracle": ".dogfood-section", "candidate": "#dogfood", "pixelGate": false },
-    { "id": "try", "oracle": ".try-section", "candidate": "#tryLocal" },
+    { "id": "try", "oracle": ".try-section", "candidate": "#try-local" },
     { "id": "status", "oracle": ".status-section", "candidate": "#status" },
-    { "id": "footer", "oracle": "footer", "candidate": "#siteFooter", "pixelGate": false }
+    { "id": "footer", "oracle": "footer", "candidate": "#site-footer", "pixelGate": false }
   ],
   "focusCases": [
     { "id": "skip-link", "oracle": ".skip-link", "candidate": "#skip" },
     { "id": "primary-action", "oracle": ".hero-actions .button-light", "candidate": "[data-role=\"button-primary\"]" },
-    { "id": "review-tab", "oracle": "[data-review-tab=\"semantic\"]", "candidate": "#semanticTab" },
-    { "id": "copy", "oracle": ".terminal-command button", "candidate": "#copyCommands" }
+    { "id": "review-tab", "oracle": "[data-review-tab=\"semantic\"]", "candidate": "#semantic-tab" },
+    { "id": "copy", "oracle": ".terminal-command button", "candidate": "#copy-commands" }
   ],
   "thresholds": {
     "textExact": true,

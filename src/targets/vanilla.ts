@@ -357,6 +357,12 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
   if (typeof properties.transition === "string") attributes.push(`data-transition="${escapeHtml(properties.transition)}"`);
   if (typeof properties.motion === "string") attributes.push(`data-motion-policy="${escapeHtml(properties.motion)}"`);
   if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
+  if (properties.motionControl === true && typeof properties.enabledLabel === "string") {
+    attributes.push(`data-motion-enabled-label="${escapeHtml(properties.enabledLabel)}"`);
+  }
+  if (properties.motionControl === true && typeof properties.disabledLabel === "string") {
+    attributes.push(`data-motion-disabled-label="${escapeHtml(properties.disabledLabel)}"`);
+  }
   if (properties.live) attributes.push(`aria-live="${escapeHtml(String(properties.live))}"`);
   if (properties.labelledBy) attributes.push(`aria-labelledby="${escapeHtml(String(properties.labelledBy))}"`);
   if (properties.hidden === true) attributes.push("hidden");
@@ -374,9 +380,9 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
     case "form": return `<form ${attributes.join(" ")} data-myelin-form="${escapeHtml(String(properties.form ?? element.id))}">\n${content}${content && children ? "\n" : ""}${indent(children, 2)}\n</form>`;
     case "heading": {
       const level = Number(properties.level ?? 2);
-      return `<h${level} ${attributes.join(" ")}>${content}</h${level}>`;
+      return `<h${level} ${attributes.join(" ")}>${content}${children}</h${level}>`;
     }
-    case "text": return `<p ${attributes.join(" ")}>${content}</p>`;
+    case "text": return `<p ${attributes.join(" ")}>${content}${children}</p>`;
     case "link": return `<a ${attributes.join(" ")} href="${escapeHtml(safeUrl(String(properties.href ?? "")))}">${content}${children}</a>`;
     case "button": return `<button type="${properties.submit === true ? "submit" : "button"}" ${attributes.join(" ")}>${content}</button>`;
     case "input": {
@@ -385,11 +391,45 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
     }
     case "image": return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
     case "list": return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
+    case "ordered-list": return `<ol ${attributes.join(" ")}>\n${indent(children, 2)}\n</ol>`;
+    case "list-item": return `<li ${attributes.join(" ")}>${content}${children}</li>`;
+    case "description-list": return `<dl ${attributes.join(" ")}>${children}</dl>`;
+    case "term": return `<dt ${attributes.join(" ")}>${content}${children}</dt>`;
+    case "description": return `<dd ${attributes.join(" ")}>${content}${children}</dd>`;
+    case "phrase": return `${content}${children}`;
+    case "label": return `<span ${attributes.join(" ")}>${content}${children}</span>`;
+    case "bold": return `<b ${attributes.join(" ")}>${content}${children}</b>`;
+    case "italic": return `<i ${attributes.join(" ")}>${content}${children}</i>`;
+    case "strong": return `<strong ${attributes.join(" ")}>${content}${children}</strong>`;
+    case "emphasis": return `<em ${attributes.join(" ")}>${content}${children}</em>`;
+    case "break": return `<br ${attributes.join(" ")}>`;
+    case "symbol": return `<span ${attributes.join(" ")} aria-hidden="true">${escapeHtml(symbolGlyph(String(properties.content ?? element.content ?? "")))}</span>`;
+    case "cue": return `<i ${attributes.join(" ")} aria-hidden="true">${escapeHtml(symbolGlyph(String(properties.content ?? element.content ?? "")))}</i>`;
     case "code": return `<code ${attributes.join(" ")}>${content}</code>`;
-    case "codeblock": return `<pre ${attributes.join(" ")}><code>${content}</code></pre>`;
+    case "codeblock": return `<pre ${attributes.join(" ")}><code>${content}${children}</code></pre>`;
     case "tabs": return `<div role="tablist" ${attributes.join(" ")}>${children}</div>`;
-    case "tab": return `<button type="button" role="tab" aria-selected="${properties.selected === true}" aria-controls="${escapeHtml(String(properties.controls ?? ""))}" ${attributes.join(" ")}>${content}</button>`;
+    case "tab": {
+      const association = properties.association === "positional"
+        ? ""
+        : ` aria-controls="${escapeHtml(String(properties.controls ?? ""))}"`;
+      const tabIndex = properties.focus === "sequential" || properties.selected === true ? "0" : "-1";
+      return `<button type="button" role="tab" aria-selected="${properties.selected === true}"${association} tabindex="${tabIndex}" ${attributes.join(" ")}>${content}</button>`;
+    }
     case "panel": return `<div role="tabpanel" ${attributes.join(" ")}>${content}${children}</div>`;
+  }
+
+  function symbolGlyph(value: string): string {
+    const symbols: Record<string, string> = {
+      external: "↗",
+      down: "↓",
+      flow: "→",
+      separator: "/",
+      brand: "M",
+      diamond: "",
+      ellipsis: "⋮",
+    };
+    if (!Object.hasOwn(symbols, value)) throw new Error("MYLR2031");
+    return symbols[value]!;
   }
 
   function renderInputAttributes(properties: Record<string, RuntimeValue | undefined>, fallbackName: string): string {
@@ -509,6 +549,8 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="card"] p { grid-column: 2; color: var(--editorial-muted); }
 [data-role="code-window"] { max-width: 100%; overflow: hidden; border: 1px solid var(--editorial-line); border-radius: 1.2rem; background: color-mix(in srgb, var(--myelin-color-surface) 88%, transparent); box-shadow: 0 3rem 8rem rgba(0,0,0,.4); }
 [data-role="code-chrome"], [data-role="code-caption"] { display: flex; justify-content: space-between; padding: .9rem 1.2rem; border-bottom: 1px solid var(--editorial-line); color: var(--editorial-muted); font-size: .68rem; text-transform: uppercase; }
+[data-role="code-filename"] { text-transform: none; }
+[data-role="strict-indicator"], [data-role="soft-indicator"] { display: inline-block; width: .55rem; height: .55rem; }
 [data-role="code-caption"] { border-top: 1px solid var(--editorial-line); border-bottom: 0; }
 [data-role="code-window"] pre, [data-role="review-console"] pre { max-width: 100%; overflow: auto; margin: 0; padding: clamp(1.2rem,3vw,2.4rem); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--editorial-muted); font: clamp(.7rem,1vw,.92rem)/1.7 ui-monospace, monospace; }
 [data-role="review-console"] { width: var(--editorial-page); margin: auto; overflow: hidden; border: 1px solid var(--editorial-line); border-radius: 1.2rem; background: var(--myelin-color-surface); }

@@ -10,6 +10,7 @@ import {
   type HTMLElement as HappyHTMLElement,
 } from "happy-dom";
 import { buildDocument } from "../src/build.js";
+import { validateProject } from "../src/component-checker.js";
 import { formatMyelin } from "../src/formatter.js";
 import { parseMyelin } from "../src/parser.js";
 import { loadProject } from "../src/project.js";
@@ -23,8 +24,8 @@ const source = `app "Editorial"
     screen main
       section review
         tabs modes label "Representation"
-          tab semantic "Semantic" controls "semanticPanel" selected = mode == "semantic" action "showSemantic"
-          tab generated "Generated" controls "generatedPanel" selected = mode == "generated" action "showGenerated"
+          tab semantic "Semantic" controls "semanticPanel" selected = mode == "semantic" action "showSemantic" focus "sequential"
+          tab generated "Generated" controls "generatedPanel" selected = mode == "generated" action "showGenerated" focus "sequential"
         panel semanticPanel hidden = mode != "semantic"
           codeblock sourceCode "app \\"Example\\""
         panel generatedPanel hidden = mode != "generated"
@@ -184,6 +185,11 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(hydrated.window.document.querySelector("#submitContact")?.getAttribute("type"), "submit");
     assert.equal(hydrated.window.document.querySelector("#contact")?.hasAttribute("data-myelin-static-form"), false);
     assert.equal(hydrated.context.myelin.getTrace()[0]?.type, "hydrate");
+    hydrated.window.document.querySelector("#semantic")?.dispatchEvent(new hydrated.window.KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+    }));
+    assert.equal((hydrated.window.document.querySelector("#generatedPanel") as HappyHTMLElement | null)?.hidden, true);
     hydrated.context.myelin.destroy();
     hydrated.window.close();
 
@@ -248,6 +254,166 @@ test("escapes authored executable-looking content and rejects unsafe URLs and du
   assert.ok(validateDocument(clobber, { languageVersion: "0.6", allowUnresolved: true }).diagnostics.some(({ code }) =>
     code === "MYL2024"));
 });
+
+test("rejects adversarial semantic, naming, hierarchy, tab, and link declarations", () => {
+  const diagnosticsFor = (input: string) => {
+    const parsed = parseMyelin(input, "app.myl", "0.6");
+    assert.deepEqual(parsed.diagnostics, []);
+    return validateDocument(parsed.document!, { languageVersion: "0.6", allowUnresolved: true }).diagnostics;
+  };
+
+  for (const href of [
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "javascript&#58;alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "//evil.example/path",
+  ]) {
+    assert.ok(diagnosticsFor(`app "Unsafe"
+  structure
+    link unsafe "Unsafe" href "${href}"
+`).some(({ code }) => code === "MYL2020"), href);
+  }
+
+  const insecureExternal = diagnosticsFor(`app "Links"
+  structure
+    link external "External" href "https://example.com" target "_blank"
+    link masked "Visible" href "/safe" label "Different"
+`);
+  assert.ok(insecureExternal.some(({ code }) => code === "MYL2035"));
+  assert.ok(insecureExternal.some(({ code }) => code === "MYL2036"));
+
+  const naming = diagnosticsFor(`app "Names"
+  structure
+    nav first label "Primary"
+    nav second label " primary "
+    tabs unnamed
+`);
+  assert.ok(naming.some(({ code }) => code === "MYL2038"));
+  assert.ok(naming.some(({ code }) => code === "MYL2037"));
+
+  const hierarchy = diagnosticsFor(`app "Hierarchy"
+  structure
+    screen main
+      heading first "First" level 1
+      heading skipped "Skipped" level 3
+      list broken
+        group wrapper
+          list-item nested "Nested"
+      term orphan "Orphan"
+      description-list definitions
+        description wrong "Wrong"
+        term order "Order"
+      text hiddenDuplicate "Duplicated oracle copy" hidden true
+`);
+  assert.ok(hierarchy.some(({ code }) => code === "MYL2044"));
+  assert.ok(hierarchy.some(({ code }) => code === "MYL2033" && messageIncludes(code, hierarchy, "direct child")));
+  assert.ok(hierarchy.filter(({ code }) => code === "MYL2034").length >= 2);
+  assert.ok(hierarchy.some(({ code }) => code === "MYL2039"));
+
+  const tabDrift = diagnosticsFor(`app "Tabs"
+  structure
+    tabs modes label "Modes"
+      tab one "One" controls "onePanel" selected true
+      tab two "Two" controls "twoPanel" selected true
+    panel onePanel
+    panel twoPanel staticHidden true
+`);
+  assert.ok(tabDrift.some(({ code }) => code === "MYL2045"));
+});
+
+test("escapes malicious semantic text and preserves source ownership for structured code", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-semantic-adversarial-"));
+  try {
+    const adversarial = `app "Adversarial"
+  structure
+    screen main
+      heading title "</h1><script>globalThis.pwned=true</script>&\\"quoted\\"" level 1
+      codeblock source label "Source <unsafe>"
+        bold keyword "<script>"
+        phrase spacing " & "
+        italic number "\\"onmouseover=alert(1)\\""
+        break newline
+        strong verdict "safe"
+`;
+    await writeFile(path.join(root, "app.myl"), adversarial);
+    const project = await loadProject("app.myl", root, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    const config = {
+      languageVersion: "0.6" as const,
+      entries: ["app.myl"],
+      targets: [{ id: "web", type: "vanilla" as const, outDir: "dist", styling: "css-files" as const, script: "module" as const }],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
+    };
+    await buildDocument(project.entry, undefined, config, root, true, project);
+    const [html, sourceMap] = await Promise.all([
+      readFile(path.join(root, "dist/index.html"), "utf8"),
+      readFile(path.join(root, "dist/myelin.sources.json"), "utf8").then(JSON.parse),
+    ]);
+    assert.doesNotMatch(html, /<script>globalThis\.pwned/);
+    assert.match(html, /&lt;\/h1&gt;&lt;script&gt;globalThis\.pwned=true&lt;\/script&gt;&amp;&quot;quoted&quot;/);
+    assert.match(html, /<b[^>]*data-myelin-source="[^"]+"[^>]*>&lt;script&gt;<\/b>/);
+    assert.match(html, /<i[^>]*data-myelin-source="[^"]+"[^>]*>&quot;onmouseover=alert\(1\)&quot;<\/i>/);
+    assert.match(html, /<br[^>]*data-myelin-source="[^"]+"/);
+    assert.match(html, /<strong[^>]*data-myelin-source="[^"]+"[^>]*>safe<\/strong>/);
+    const owned = flattenStructure(sourceMap.modules[0].structure).map(({ identity }: { identity: string }) => identity);
+    assert.deepEqual(owned, ["main", "title", "source", "keyword", "spacing", "number", "newline", "verdict"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("applies semantic security and bindings inside reusable components", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-component-semantics-"));
+  try {
+    const componentSource = `app "Components"
+  component Unsafe
+    inputs
+      value: string
+    structure
+      nav unnamed
+        link bad "Bad" href "https://example.com" target "_blank"
+      phrase dynamic content = value
+`;
+    await writeFile(path.join(root, "components.myl"), componentSource);
+    const project = await loadProject("components.myl", root, "0.6");
+    assert.deepEqual(project.diagnostics, []);
+    const documentDiagnostics = validateDocument(project.entry, {
+      languageVersion: "0.6",
+      allowUnresolved: true,
+    }).diagnostics;
+    assert.ok(documentDiagnostics.some(({ code }) => code === "MYL2035"));
+    assert.ok(documentDiagnostics.some(({ code }) => code === "MYL2037"));
+    assert.ok(validateProject(project).diagnostics.every(({ code }) => code !== "MYL3021"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("version-gates every additive semantic inline kind", () => {
+  for (const kind of ["label", "bold", "italic", "cue"]) {
+    const parsed = parseMyelin(`app "Version"
+  structure
+    ${kind} inline "brand"
+`, "app.myl", "0.5");
+    assert.deepEqual(parsed.diagnostics, []);
+    assert.ok(validateDocument(parsed.document!, { languageVersion: "0.5", allowUnresolved: true }).diagnostics.some(
+      ({ code, message }) => code === "MYL3018" && message.includes(`\`${kind}\``),
+    ), kind);
+  }
+});
+
+function messageIncludes(code: string, diagnostics: Array<{ code: string; message: string }>, text: string): boolean {
+  return diagnostics.some((diagnostic) => diagnostic.code === code && diagnostic.message.includes(text));
+}
+
+function flattenStructure(nodes: Array<{ identity: string; children?: unknown[] }>): Array<{ identity: string }> {
+  return nodes.flatMap((node) => [
+    { identity: node.identity },
+    ...flattenStructure((node.children ?? []) as Array<{ identity: string; children?: unknown[] }>),
+  ]);
+}
 
 function executeGenerated(
   html: string | undefined,

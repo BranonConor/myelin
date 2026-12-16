@@ -80,6 +80,13 @@ async function fixture() {
           limitsProfile: "bounded",
           accessibility: "hidden",
           resourceProfile: "decorative",
+          statusLabels: {
+            static: "Static contour.",
+            css: "CSS contour.",
+            webgl: "WebGL contour.",
+            webgpu: "WebGPU contour.",
+            reducedMotion: "Static contour because reduced motion is enabled.",
+          },
         },
       },
       limits: {
@@ -109,6 +116,7 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.deepEqual(prepared.diagnostics, []);
     assert.equal(prepared.manifest?.entries[0]?.contract.accessibility, "hidden");
     assert.deepEqual(prepared.manifest?.entries[0]?.contract.fallback, ["webgpu", "webgl", "css"]);
+    assert.equal(prepared.manifest?.entries[0]?.contract.statusLabels?.webgl, "WebGL contour.");
     assert.ok(prepared.files.some((file) => file.path === "myelin-attachment-worker.js"
       && file.content.includes("dedicated") === false
       && file.content.includes('hardenChain("fetch")') === false
@@ -128,7 +136,9 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.match(runtime, /allowedKeys/u);
     assert.match(runtime, /source: entry\.implementation\.runtimeSource/u);
     assert.match(runtime, /integrity: entry\.implementation\.integrity/u);
-    assert.match(runtime, /attachment-reported/u);
+    assert.match(runtime, /if \(!runtime\.ready\) return/u);
+    assert.match(runtime, /runtime\.ready = true;[\s\S]*resize\(\);[\s\S]*start\(\);/u);
+    assert.match(runtime, /entry\.contract\.statusLabels\?\.\[message\.renderer\]/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

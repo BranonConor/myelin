@@ -1,0 +1,4646 @@
+{
+  "schemaVersion": 1,
+  "profile": "myelin-web-semantic-diff/1",
+  "groupedBy": [
+    "viewport",
+    "mode",
+    "region"
+  ],
+  "summary": {
+    "cases": 288,
+    "mismatchGroups": 0,
+    "gates": {
+      "content": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "accessibility": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "semantics": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      },
+      "links": {
+        "passed": 288,
+        "failed": 0,
+        "total": 288
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "320x740/css/hero",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/manifesto",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/workflow",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/language",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/layers",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/review-semantic",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/review-generated",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/boundary",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/dogfood",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/try",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/status",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/css/footer",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/hero",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/manifesto",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/workflow",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/language",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/layers",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/review-semantic",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/review-generated",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/boundary",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/dogfood",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/try",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/status",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/reduced/footer",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/hero",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/manifesto",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/workflow",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/language",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/layers",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/review-semantic",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/review-generated",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/boundary",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/dogfood",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/try",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/status",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/static/footer",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/hero",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/manifesto",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/workflow",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/language",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/layers",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/review-generated",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/boundary",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/dogfood",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/try",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/status",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "320x740/webgl-contract/footer",
+      "viewport": {
+        "width": 320,
+        "height": 740,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/hero",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/manifesto",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/workflow",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/language",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/layers",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/review-semantic",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/review-generated",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/boundary",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/dogfood",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/try",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/status",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/css/footer",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/hero",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/manifesto",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/workflow",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/language",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/layers",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/review-semantic",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/review-generated",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/boundary",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/dogfood",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/try",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/status",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/reduced/footer",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/hero",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/manifesto",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/workflow",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/language",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/layers",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/review-semantic",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/review-generated",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/boundary",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/dogfood",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/try",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/status",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/static/footer",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/hero",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/manifesto",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/workflow",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/language",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/layers",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/review-generated",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/boundary",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/dogfood",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/try",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/status",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "375x812/webgl-contract/footer",
+      "viewport": {
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/hero",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/manifesto",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/workflow",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/language",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/layers",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/review-semantic",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/review-generated",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/boundary",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/dogfood",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/try",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/status",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/css/footer",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/hero",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/manifesto",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/workflow",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/language",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/layers",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/review-semantic",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/review-generated",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/boundary",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/dogfood",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/try",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/status",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/reduced/footer",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/hero",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/manifesto",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/workflow",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/language",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/layers",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/review-semantic",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/review-generated",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/boundary",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/dogfood",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/try",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/status",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/static/footer",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/hero",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/manifesto",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/workflow",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/language",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/layers",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/review-generated",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/boundary",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/dogfood",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/try",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/status",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/footer",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 3
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/hero",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/manifesto",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/workflow",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/language",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/layers",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/review-semantic",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/review-generated",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/boundary",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/dogfood",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/try",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/status",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/css/footer",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/hero",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/manifesto",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/workflow",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/language",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/layers",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/review-semantic",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/review-generated",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/boundary",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/dogfood",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/try",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/status",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/reduced/footer",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/hero",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/manifesto",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/workflow",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/language",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/layers",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/review-semantic",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/review-generated",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/boundary",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/dogfood",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/try",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/status",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/static/footer",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/hero",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/manifesto",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/workflow",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/language",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/layers",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/review-generated",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/boundary",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/dogfood",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/try",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/status",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/footer",
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/hero",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/manifesto",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/workflow",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/language",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/layers",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/review-semantic",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/review-generated",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/boundary",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/dogfood",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/try",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/status",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/css/footer",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/hero",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/manifesto",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/workflow",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/language",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/layers",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/review-semantic",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/review-generated",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/boundary",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/dogfood",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/try",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/status",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/reduced/footer",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/hero",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/manifesto",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/workflow",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/language",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/layers",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/review-semantic",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/review-generated",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/boundary",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/dogfood",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/try",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/status",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/static/footer",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/hero",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/manifesto",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/workflow",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/language",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/layers",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/review-generated",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/boundary",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/dogfood",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/try",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/status",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/footer",
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/hero",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/manifesto",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/workflow",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/language",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/layers",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/review-semantic",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/review-generated",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/boundary",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/dogfood",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/try",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/status",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/css/footer",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "css",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/hero",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/manifesto",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/workflow",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/language",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/layers",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/review-semantic",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/review-generated",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/boundary",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/dogfood",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/try",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/status",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/reduced/footer",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "reduced",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/hero",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/manifesto",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/workflow",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/language",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/layers",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/review-semantic",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/review-generated",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/boundary",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/dogfood",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/try",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/status",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/static/footer",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "static",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/hero",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "hero",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/manifesto",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "manifesto",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/workflow",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "workflow",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/language",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "language",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/layers",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "layers",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/review-semantic",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-semantic",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/review-generated",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "review-generated",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/boundary",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "boundary",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/dogfood",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "dogfood",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/try",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "try",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/status",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "status",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    },
+    {
+      "id": "1440x1000/webgl-contract/footer",
+      "viewport": {
+        "width": 1440,
+        "height": 1000,
+        "deviceScaleFactor": 2
+      },
+      "mode": "webgl-contract",
+      "region": "footer",
+      "pass": {
+        "content": true,
+        "accessibility": true,
+        "semantics": true,
+        "links": true
+      }
+    }
+  ],
+  "mismatchGroups": []
+}

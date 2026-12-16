@@ -8,6 +8,7 @@
     "configuration": "site/parity/visual-conformance.json",
     "baseline": "site/parity/visual-baseline.json",
     "report": "site/parity/visual-report.json",
+    "semanticDiff": "site/parity/semantic-diff.json",
     "browser": "Google Chrome 159.0.8154.59",
     "initialMeasuredSample": {
       "matrix": "390x844/css",
@@ -22,11 +23,15 @@
     "finalFullMatrix": {
       "cases": 288,
       "focusCases": 12,
-      "passed": 0,
-      "failed": 300,
-      "pixelMismatchRatioMax": 0.22177787162162163,
-      "pixelMeanAbsoluteErrorMax": 0.15705823711320466,
-      "lumaSimilarityMin": 0.23402798870236874
+      "passed": 36,
+      "failed": 264,
+      "contentPassed": 288,
+      "accessibilityPassed": 288,
+      "semanticStructurePassed": 288,
+      "linksPassed": 288,
+      "pixelMismatchRatioMax": 0.23658361,
+      "pixelMeanAbsoluteErrorMax": 0.15218998,
+      "lumaSimilarityMin": 0.31759469
     }
   },
   "statusScale": {
@@ -41,8 +46,8 @@
         { "id": "landmarks", "oracle": "header/nav/main/sections/footer", "candidate": "header/nav/main/sections/footer", "status": "exact" },
         { "id": "section-count", "oracle": 10, "candidate": 10, "status": "exact" },
         { "id": "heading-order", "oracle": "single h1 and ordered h2/h3", "candidate": "single h1 and ordered h2/h3", "status": "exact" },
-        { "id": "meaningful-copy", "oracle": "all nine editorial themes", "candidate": "all nine editorial themes with candidate-truth boundary", "status": "substantial" },
-        { "id": "links", "oracle": "navigation, docs, examples, GitHub", "candidate": "navigation, oracle comparison, docs, examples, GitHub", "status": "substantial" }
+        { "id": "meaningful-copy", "oracle": "all authored visible and accessible text", "candidate": "exact independently authored visible and accessible text", "status": "exact" },
+        { "id": "links", "oracle": "labels, mounted hrefs, targets, rel, and keyboard order", "candidate": "exact labels, mounted hrefs, targets, rel, and keyboard order", "status": "exact" }
       ]
     },
     {
@@ -50,14 +55,14 @@
       "items": [
         { "id": "reusable-headings", "oracle": "repeated section heading composition", "candidate": "SectionHeading component", "status": "exact" },
         { "id": "reusable-actions", "oracle": "repeated paired actions", "candidate": "ActionLinks component", "status": "exact" },
-        { "id": "code-blocks", "oracle": 3, "candidate": 2, "status": "substantial" },
+        { "id": "code-blocks", "oracle": 3, "candidate": 3, "status": "exact" },
         { "id": "diff-lines", "oracle": "added/removed semantic and control excerpts", "candidate": "added/removed semantic and control excerpts", "status": "exact" }
       ]
     },
     {
       "id": "interactions",
       "items": [
-        { "id": "review-tabs", "oracle": "pointer activation", "candidate": "pointer plus Left/Right/Home/End keyboard activation", "status": "exact" },
+        { "id": "review-tabs", "oracle": "positional association, sequential focus, pointer activation, exact selected/hidden state", "candidate": "same positional association, sequential focus, activation, and selected/hidden state", "status": "exact" },
         { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy action with explicit failure event; success label deferred until typed outcomes exist", "status": "substantial" },
         { "id": "navigation", "oracle": "fragment and external links", "candidate": "fragment, comparison, and external links", "status": "exact" },
         { "id": "motion-override", "oracle": "source-bound local reduced-motion ambient override", "candidate": "compiler-owned source-bound local ambient override with visible failure event", "status": "exact" },
@@ -71,7 +76,7 @@
         { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
         { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
         { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
-        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix fails all 288 region and 12 focus cases", "status": "gap" }
+        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix passes 36 and fails 264 of 300 region/focus cases", "status": "gap" }
       ]
     },
     {
@@ -79,8 +84,8 @@
       "items": [
         { "id": "skip-link", "oracle": true, "candidate": true, "status": "exact" },
         { "id": "visible-focus", "oracle": true, "candidate": true, "status": "exact" },
-        { "id": "aria-live", "oracle": "renderer status", "candidate": "static renderer status", "status": "exact" },
-        { "id": "tab-pattern", "oracle": "ARIA selection", "candidate": "ARIA selection, controls, panels, roving tabindex", "status": "exact" },
+        { "id": "aria-live", "oracle": "renderer status after actual renderer outcome", "candidate": "authored renderer status after actual worker-ready outcome", "status": "exact" },
+        { "id": "tab-pattern", "oracle": "selection, positional association, sequential focus, panel state", "candidate": "exact selection, positional association, sequential focus, and panel state", "status": "exact" },
         { "id": "reduced-motion", "oracle": "nonessential animation and transitions disabled; explicit ambient override does not restore reveals", "candidate": "same CSS and JS policy with visible state changes retained", "status": "exact" },
         { "id": "viewport-reveal", "oracle": "8% threshold, -8% bottom root margin, 105% initial viewport allowance, repeated entry/exit", "candidate": "closed viewport policy with identical threshold, root margin, initial allowance, and repeated entry/exit", "status": "exact" },
         { "id": "reveal-cleanup", "oracle": "observer disconnect on pagehide", "candidate": "single observer plus bounded timer disconnected on pagehide and myelin.destroy", "status": "exact" },
@@ -90,7 +95,7 @@
     {
       "id": "renderer-build",
       "items": [
-        { "id": "static-fallback", "oracle": "CSS contour plus complete page", "candidate": "CSS contour treatment plus complete build-time semantic page with all tab panels and selectable code visible without JavaScript", "status": "exact" },
+        { "id": "static-fallback", "oracle": "CSS contour plus complete page and initial panel visibility", "candidate": "CSS contour plus complete compiler-owned page and matching initial panel visibility without JavaScript", "status": "exact" },
         { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with CSP-contained hardened worker, runtime digest verification, attachment-reported WebGPU → WebGL → CSS fallback, bounded typed inputs, visibility pause, and cleanup", "status": "exact" },
         { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
@@ -100,17 +105,16 @@
     }
   ],
   "summary": {
-    "exact": 25,
-    "substantial": 7,
+    "exact": 28,
+    "substantial": 4,
     "gap": 1,
     "total": 33,
     "replacementReady": false
   },
   "orderedGaps": [
-    "Content and accessibility projections are not exact: the compiled candidate intentionally carries different candidate-truth copy and lacks several oracle structures.",
-    "Bounded inline-run, editorial chrome, ordered/definition-list, and richer verdict composition capabilities are still required for honest geometry and typography parity.",
-    "The final full matrix reaches 22.178% pixel mismatch, 15.706% normalized pixel error, and 0.2340 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
-    "All sampled focus cases remain outside the 2px geometry threshold even though visible focus behavior exists.",
-    "The complete viewport/motion/renderer matrix passes 0 of 300 region/focus cases, so replacement readiness remains false."
+    "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
+    "The final full matrix still reaches 23.658361% pixel mismatch, 15.218998% normalized pixel error, and 0.31759469 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
+    "Geometry, typography, border geometry, color, focus geometry, and pixel gates remain outside certification limits.",
+    "The complete viewport/motion/renderer matrix passes 36 and fails 264 of 300 region/focus cases, so replacement readiness remains false."
   ]
 }

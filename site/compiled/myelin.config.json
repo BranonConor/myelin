@@ -23,7 +23,14 @@
         "fallback": ["webgpu", "webgl", "css"],
         "limitsProfile": "contourFieldBudget",
         "accessibility": "hidden",
-        "resourceProfile": "decorativeGpu"
+        "resourceProfile": "decorativeGpu",
+        "statusLabels": {
+          "static": "Static contour system",
+          "css": "CSS contour field",
+          "webgl": "WebGL contour field",
+          "webgpu": "WebGPU contour field",
+          "reducedMotion": "Reduced-motion contour"
+        }
       }
     },
     "limits": {
@@ -50,7 +57,7 @@
         "contract": {
           "module": "app.myl",
           "name": "signalField",
-          "digest": "943a24e37e3bd5c8a28ee8d9292b1869300c89c40a84948ed93370ab3406e107"
+          "digest": "87ea269066dcc714df5e98e362c0e0da25c474a85c0b6b4258233f52f42d6b38"
         },
         "implementation": {
           "module": "presentation/contour.mjs",
@@ -59,7 +66,7 @@
           "toolchain": {
             "id": "myelin-vanilla-presentation-worker",
             "version": "1",
-            "buildDigest": "sha256:3d1cc116837dc67c36814a514f15a6245e39601ef42d8b1f7a0dda60bafe07a8"
+            "buildDigest": "sha256:cd2766437b5fab6a589231f8b99f5af6701171176b5110ef96a63d2c8faf0d6b"
           }
         }
       }
