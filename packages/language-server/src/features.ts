@@ -452,10 +452,16 @@ export function getCompletions(
     "data-saving", "initialize", "resize", "render", "pause", "resume",
     "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region",
   ]);
+  const semanticDocumentConstructs = new Set([
+    "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
+    "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
+    "code", "codeblock", "tabs", "tab", "panel", "association", "focus", "staticHidden", "copy",
+  ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
     if (construct.label === "id") return languageVersion === "0.5";
     if (presentationConstructs.has(construct.label)) return languageVersion === "0.7";
     if (productConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7";
+    if (semanticDocumentConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7";
     return true;
   }).map((construct) => ({
     label: construct.label,
@@ -555,9 +561,14 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "load", "keep", "while", "stop", "retry", "rules", "cannot", "after",
     "reveal", "transition", "motion", "motionControl",
   ]);
+  const semanticDocumentConstructs = new Set([
+    "header", "nav", "article", "aside", "footer", "link", "ordered-list", "list-item", "description-list",
+    "term", "description", "phrase", "label", "bold", "strong", "italic", "emphasis", "break", "symbol", "cue",
+    "code", "codeblock", "tabs", "tab", "panel", "association", "focus", "staticHidden", "copy",
+  ]);
   if (
     construct
-    && productConstructs.has(construct.label)
+    && (productConstructs.has(construct.label) || semanticDocumentConstructs.has(construct.label))
     && languageVersion !== "0.6" && languageVersion !== "0.7"
   ) return null;
   if (!construct) {

@@ -163,6 +163,22 @@ test("supports closed 0.6 experience policy completion and hover", () => {
   assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /repeatable viewport/u);
 });
 
+test("version-gates semantic document completion and hover", () => {
+  const document = TextDocument.create(
+    "file:///workspace/semantic-document.myl",
+    "myelin",
+    1,
+    'app "Document"\n  structure\n    ordered-list steps\n',
+  );
+  const position = { line: 2, character: 9 };
+  for (const label of ["ordered-list", "tabs", "association", "staticHidden", "copy"]) {
+    assert.ok(getCompletions(document, position, "0.6").some((entry) => entry.label === label), label);
+    assert.ok(!getCompletions(document, position, "0.5").some((entry) => entry.label === label), label);
+  }
+  assert.ok(getHover(document, position, "0.6"));
+  assert.equal(getHover(document, position, "0.5"), null);
+});
+
 test("supports 0.6 integration diagnostics, formatting, completion, and hover", () => {
   const source = `app "Product"
   integration teamDirectory

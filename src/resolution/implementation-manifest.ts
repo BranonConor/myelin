@@ -7,7 +7,7 @@ export const IMPLEMENTATION_MANIFEST = {
       "package-lock.json": "sha256:dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
       "package.json": "sha256:214b0377d58e4e4dc67b862b3e90da7f61bc38d875ca0ad9ced5cfc0dfe2a3ce",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
-      "packages/language-server/src/features.ts": "sha256:780054f806a2a0465ad1c25511bb225bcfd87d597833eea2d5fc376cf56cf779",
+      "packages/language-server/src/features.ts": "sha256:0d43249bb540dc6355b588b33d650216cc67c143c1acf742becc89985b73827b",
       "packages/language-server/src/runtime-server.ts": "sha256:31abe1b247ff38a4d3d01a2c1221106c19c70bbc307bca6087b7afc202180f39",
       "packages/language-server/src/server.ts": "sha256:bef5e67b43f9d60db146812a4b9ee736a8b9d29c04f2bca6f245f7a5f56e3143",
       "packages/language-server/tsconfig.json": "sha256:fa433ed6888fe43cfc83dcf2b66322f7d693d4ded9134d48da02b6a0322b00bd",

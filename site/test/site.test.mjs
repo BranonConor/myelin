@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { performanceProfile, selectRendererSupport } from "../src/render/policy.js";
+import { projectSemanticText } from "../scripts/semantic-text.mjs";
 import { Window } from "happy-dom";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -390,6 +391,29 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /CSS\.createStyleSheet/);
   assert.doesNotMatch(script, /document\.createElement\("style"\)/);
   assert.doesNotMatch(script, /site\/src\/(?:index\.html|styles\.css|main\.js)/);
+});
+
+test("semantic text projection preserves meaningful code whitespace", () => {
+  const window = new Window();
+  window.document.write(`<main id="subject">
+    <p>Ordinary   product
+      copy</p>
+    <pre><code>action save
+  set status = "ready"</code></pre>
+  </main>`);
+  try {
+    assert.equal(projectSemanticText(window.document.querySelector("p")), "Ordinary product copy");
+    assert.equal(
+      projectSemanticText(window.document.querySelector("pre")),
+      'action save\n  set status = "ready"',
+    );
+    assert.notEqual(
+      projectSemanticText(window.document.querySelector("pre")),
+      projectSemanticText(window.document.querySelector("pre")).replace("  set", " set"),
+    );
+  } finally {
+    window.close();
+  }
 });
 
 test("visual certification rejects diagnostic viewport and mode subsets", () => {

@@ -229,8 +229,10 @@ segmentation while preserving meaningful roles, names, descriptions, states,
 hierarchy, headings, lists, code, tabs, links, images, and controls. Link
 comparison resolves authored destinations against the mounted repository
 subpath and compares label, resolved destination, target, rel, and keyboard
-order. These semantic gates do not imply geometry, typography, focus geometry,
-color, or pixel parity.
+order. Ordinary rendered prose normalizes layout whitespace, while `pre` and
+`code` preserve exact line breaks and indentation so formatting differences
+cannot pass as content parity. These semantic gates do not imply geometry,
+typography, focus geometry, color, or pixel parity.
 
 Typed presentation attachments and deterministic visual conformance are
 specified separately; GPU raster bytes are not cross-driver evidence.

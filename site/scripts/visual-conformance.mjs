@@ -8,6 +8,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import { projectSemanticTextSource } from "./semantic-text.mjs";
 
 const command = process.argv[2] ?? "verify";
 assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
@@ -434,14 +435,14 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
       const rect = element.getBoundingClientRect();
       return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
     };
-    const normalize = (value) => value.replace(/\\s+/gu, " ").trim();
+    const textValue = ${projectSemanticTextSource};
     const elementSnapshot = (element) => {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       return {
         tag: element.tagName.toLowerCase(),
         role: element.getAttribute("role") || "",
-        text: normalize(element.innerText || element.textContent || ""),
+        text: textValue(element),
         rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
         style: {
           display: style.display, position: style.position, fontFamily: style.fontFamily,
@@ -488,7 +489,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
     return {
       url: location.pathname + location.search,
       title: document.title,
-      text: normalize(target.innerText || target.textContent || ""),
+      text: textValue(target),
       target: elementSnapshot(target),
       descendants,
       semantics: descendants.map((entry) => ({
