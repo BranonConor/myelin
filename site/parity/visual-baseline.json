@@ -433,7 +433,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -473,7 +473,7 @@
           }
         }
       },
-      "oracleDigest": "371afe98cb706e759fe4e474e98cf8d6656858b058b703cd86f89b36c0426b69"
+      "oracleDigest": "a5de12b6fbf23cdf1cad589782cc3cb54aa7f72f6d8c713149a10b0a9ecafcd1"
     },
     {
       "id": "320x740/css/status",
@@ -997,7 +997,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -1037,7 +1037,7 @@
           }
         }
       },
-      "oracleDigest": "cbfc48ae4d7f666d496a76c731041452c89f58a7c467ae0a94a79e08fa9aad75"
+      "oracleDigest": "c4841c48f0b6e913467131db33f77161060df95dd676028633f1a1dc60cc636b"
     },
     {
       "id": "320x740/reduced/status",
@@ -1561,7 +1561,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -1601,7 +1601,7 @@
           }
         }
       },
-      "oracleDigest": "2f45a1d14b69ef7eef593c0bc9eb377aab62b576da07b97784dca6ff5d3a8f6d"
+      "oracleDigest": "2d750e2a94a218fe903ef5f7203451ef60dc1ca3e87c09784b7af5954466cead"
     },
     {
       "id": "320x740/static/status",
@@ -2125,7 +2125,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -2165,7 +2165,7 @@
           }
         }
       },
-      "oracleDigest": "647045cde2d7363b45667fb5dc6f61c54b6519c5134143b925fa5ee82fbd4a05"
+      "oracleDigest": "fb32406bfaa1a03b5d99afe26dc31f43e373f94f06759f9394cbccc5b07e10be"
     },
     {
       "id": "320x740/webgl-contract/status",
@@ -2689,7 +2689,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -2729,7 +2729,7 @@
           }
         }
       },
-      "oracleDigest": "b3cb009239aaaca48f1b4c7eb5291f69993d21d94b9bae4fe480768cc36b17b8"
+      "oracleDigest": "f695b05cde8c9c0a76c10fa347ae3d3ceeadffcd829654d4cfc3c30b080d5ce2"
     },
     {
       "id": "375x812/css/status",
@@ -3253,7 +3253,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -3293,7 +3293,7 @@
           }
         }
       },
-      "oracleDigest": "aed88dfc2b25900abbeb710d84df5cbcb56044d1598966d240e27abc1457738c"
+      "oracleDigest": "7bc98276d04453704ccbd28ad82daba2ac5ed5d520cfdb4c80430ef4e541f8c0"
     },
     {
       "id": "375x812/reduced/status",
@@ -3817,7 +3817,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -3857,7 +3857,7 @@
           }
         }
       },
-      "oracleDigest": "b9da5dbcbe53c1f7c97e1d37f449d856a7339b3f42e72da06eefed5eaa707a38"
+      "oracleDigest": "a514db0181bca74c7cf9988a5afb0ce4b54152605bec9224ef85ea73652855aa"
     },
     {
       "id": "375x812/static/status",
@@ -4381,7 +4381,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -4421,7 +4421,7 @@
           }
         }
       },
-      "oracleDigest": "c94492f9b9f179106bac6ab5f51cb187a0db2babff1f7f8f83d01955cd088e5f"
+      "oracleDigest": "ee74dbe5fd2b53093672ff8d111b41275608536eceb4c09781572667666b4d46"
     },
     {
       "id": "375x812/webgl-contract/status",
@@ -4945,7 +4945,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -4985,7 +4985,7 @@
           }
         }
       },
-      "oracleDigest": "6d93016c69d48d421b941392ae986768cff5d4941671eb42eb4f2420c3ed1f28"
+      "oracleDigest": "e059818b4a52f0c0678032222c043d081c84b53008991f40a03d6ce229e72077"
     },
     {
       "id": "390x844/css/status",
@@ -5509,7 +5509,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -5549,7 +5549,7 @@
           }
         }
       },
-      "oracleDigest": "f98f1018485ab4bb89e22775fa85dcd6a20b7075c9aa8bcdc80cf3349cf668e4"
+      "oracleDigest": "1e1337a899130978fad5dd00b147caaf6b9fb36c49e26e54d0e713362108a4e4"
     },
     {
       "id": "390x844/reduced/status",
@@ -6073,7 +6073,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -6113,7 +6113,7 @@
           }
         }
       },
-      "oracleDigest": "6a330195c4b1ca6b588ec3bc7f1a9a6a19452c4e22d487a81bdece4dcab5abdc"
+      "oracleDigest": "1c2c7357f7a2655bf95f513c62263c7e9315ec1ac9c3f27f19005a96253484f8"
     },
     {
       "id": "390x844/static/status",
@@ -6637,7 +6637,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -6677,7 +6677,7 @@
           }
         }
       },
-      "oracleDigest": "7764b594a6d264d005befca27423b4cdcbd4722805395bfa49169d5794e6082f"
+      "oracleDigest": "e9670d2cd9da0695acd20816b5e528202cb0fc9f31712903570676866d7f5f8d"
     },
     {
       "id": "390x844/webgl-contract/status",
@@ -7201,7 +7201,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -7241,7 +7241,7 @@
           }
         }
       },
-      "oracleDigest": "56605b34d74c327ede8ce80b36ff654d5fd72be540748fc3f1b0f7c2662092c4"
+      "oracleDigest": "233038b01bdaf7fecb67df22c7158a53205282d6d77cf60c08a4f9f1d45c6daa"
     },
     {
       "id": "768x1024/css/status",
@@ -7765,7 +7765,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -7805,7 +7805,7 @@
           }
         }
       },
-      "oracleDigest": "765a55dee7d86208976adbb2eda9f219bce7dbad89e4e4735729486d17706de4"
+      "oracleDigest": "a865194f1fd8f0a23142a1ee1ff0779f5028dcb88e724f04d427573368089b3f"
     },
     {
       "id": "768x1024/reduced/status",
@@ -8329,7 +8329,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -8369,7 +8369,7 @@
           }
         }
       },
-      "oracleDigest": "141d9439439e10ff981d6d309bff1f3ea86e4ad7582b9495d325c1e58a069feb"
+      "oracleDigest": "8798383ec70ade33781d251dc63f596255509877bfa3fd36cf33d45c46b816ff"
     },
     {
       "id": "768x1024/static/status",
@@ -8893,7 +8893,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -8933,7 +8933,7 @@
           }
         }
       },
-      "oracleDigest": "9b18f3da27a108e8cabb26960c181d894d20aeba50c4bde291117a9d58b85336"
+      "oracleDigest": "99bb4fa10cd14402f32f0c14e188d7007deb33be7508b357ee135dc8e2155de8"
     },
     {
       "id": "768x1024/webgl-contract/status",
@@ -9457,7 +9457,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -9497,7 +9497,7 @@
           }
         }
       },
-      "oracleDigest": "d797529a4be4c1cacf9fdd4bcb5150870f4bad891963dd838117adda12a0376f"
+      "oracleDigest": "b7ba53ce04883d2a4ead9eb774d3d382663da856e864a2fa8c1c57c1b635bc68"
     },
     {
       "id": "1024x768/css/status",
@@ -10021,7 +10021,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -10061,7 +10061,7 @@
           }
         }
       },
-      "oracleDigest": "795ae7139f967cade771d231e01417cee127c7e45b5e74dc1630d21e6c1f5767"
+      "oracleDigest": "f6131d51e70ef103217d83d0058d55d6f75369fbaf8bf5be34798fc68a7b5ec6"
     },
     {
       "id": "1024x768/reduced/status",
@@ -10585,7 +10585,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -10625,7 +10625,7 @@
           }
         }
       },
-      "oracleDigest": "d14d66f92fa46edc30027087d6eb3cc7d204ff4901772437921b4ce853cd635a"
+      "oracleDigest": "3479ed51f67c681f6ca36dd45ee0866bd6c1752b457491f35813d65c126b7740"
     },
     {
       "id": "1024x768/static/status",
@@ -11149,7 +11149,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -11189,7 +11189,7 @@
           }
         }
       },
-      "oracleDigest": "739384cca0500c8b9b083551cf2208174e4fe41c87ba7cc766798c8fcd13da0e"
+      "oracleDigest": "840e3cb8553f8258e6799f52c37573af1707b11c232252dedf361bb486301c87"
     },
     {
       "id": "1024x768/webgl-contract/status",
@@ -11713,7 +11713,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -11753,7 +11753,7 @@
           }
         }
       },
-      "oracleDigest": "152c05919676143052e4b5c0cc547d1f5cda8757debe74eaa64c5ba9978cf3dc"
+      "oracleDigest": "c8297b4e1ff1ec9af3fc69d9c02730923447c51cc20c0e0001756a99f2a5fe76"
     },
     {
       "id": "1440x1000/css/status",
@@ -12277,7 +12277,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -12317,7 +12317,7 @@
           }
         }
       },
-      "oracleDigest": "117c0798afb3b41ca307ee541b670578147c0ebadd452177c1ebc9021ca2862b"
+      "oracleDigest": "ec57777e7c8f481d926ab3a291a4c17f29012c6cc4c76d15488b41526e79bf55"
     },
     {
       "id": "1440x1000/reduced/status",
@@ -12841,7 +12841,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -12881,7 +12881,7 @@
           }
         }
       },
-      "oracleDigest": "832c96da41727cdb11b027ec1c78e37b2e6b7520567d39df18da9d2da0005a53"
+      "oracleDigest": "4a66c25ba7ecf69e9951fd8cc1026c27951cd50833debb17bb4361dc03f5e7b8"
     },
     {
       "id": "1440x1000/static/status",
@@ -13405,7 +13405,7 @@
       "oracle": {
         "textDigest": "31354921f0098396b0078db02e59d59534669e50d8290f5150c18c032a4339fb",
         "accessibilityDigest": "711b094ec8bcf3a76f3030702af71207605db92821aa28606a5fe096dab1248f",
-        "semanticsDigest": "2ac25099ff81525b714b6f1ade21043eea5185da2364d9a96ce8293f1a2c74b0",
+        "semanticsDigest": "712a816b625066c273417c72c27b0f6cd4d43c2bb78af95330a1a93e486f53c2",
         "target": {
           "tag": "section",
           "role": "",
@@ -13445,7 +13445,7 @@
           }
         }
       },
-      "oracleDigest": "89bf14ef6dafadb2655845d2fe76416b1d9b5384a06646321f1f824869b8950f"
+      "oracleDigest": "d5f99f0c7cbfdec7d441b49e2795415151e990496b9bbb18268992f4ac60148c"
     },
     {
       "id": "1440x1000/webgl-contract/status",
