@@ -160,6 +160,8 @@ class PrerenderRenderer {
     }
     if (properties.label && element.kind !== "input") attributes.push(`aria-label="${escapeHtml(String(properties.label))}"`);
     if (properties.role) attributes.push(`data-role="${escapeHtml(String(properties.role))}"`);
+    if (properties.typography) attributes.push(`data-typography="${escapeHtml(String(properties.typography))}"`);
+    if (properties.variant) attributes.push(`data-variant="${escapeHtml(String(properties.variant))}"`);
     if (properties.reveal === true || typeof properties.reveal === "string") {
       attributes.push(`data-reveal="${escapeHtml(properties.reveal === true ? "once" : String(properties.reveal))}"`);
     }

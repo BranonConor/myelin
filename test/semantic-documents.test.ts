@@ -106,6 +106,36 @@ test("checks closed reveal, transition, and motion policies", () => {
     code === "MYL3018" && message.includes("motion lifecycle policies")));
 });
 
+test("checks versioned typography roles and presentation variants", () => {
+  const accepted = parseMyelin(`app "Presentation"
+  structure
+    screen main
+      heading title "Title" level 1 role "hero-title" typography "display"
+      group workspace role "code-window" variant "source-workspace"
+`, "app.myl", "0.7").document!;
+  assert.deepEqual(validateDocument(accepted, { languageVersion: "0.7", allowUnresolved: true }).diagnostics, []);
+
+  const invalid = parseMyelin(`app "Presentation"
+  structure
+    screen main
+      heading title "Title" level 1 role "route-specific-hero" typography "fluid-css"
+      group workspace role "code-window" variant "viewport-390"
+`, "app.myl", "0.7").document!;
+  const diagnostics = validateDocument(invalid, { languageVersion: "0.7", allowUnresolved: true }).diagnostics;
+  assert.ok(diagnostics.some(({ code }) => code === "MYL2021"));
+  assert.ok(diagnostics.some(({ code }) => code === "MYL2045"));
+  assert.ok(diagnostics.some(({ code }) => code === "MYL2046"));
+
+  const legacy = parseMyelin(`app "Presentation"
+  structure
+    screen main
+      heading title "Title" level 1 typography "display"
+      group workspace variant "source-workspace"
+`, "app.myl", "0.6").document!;
+  const legacyDiagnostics = validateDocument(legacy, { languageVersion: "0.6", allowUnresolved: true }).diagnostics;
+  assert.equal(legacyDiagnostics.filter(({ code }) => code === "MYL3018").length, 2);
+});
+
 test("requires one document-owned motion policy around its controls", () => {
   const invalid = parseMyelin(`app "Policies"
   structure

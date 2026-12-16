@@ -282,8 +282,8 @@ function compareGenerated(expected: ProjectSourceMap, generated: ProjectSourceMa
 function isProjectSourceMap(value: unknown): value is ProjectSourceMap {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<ProjectSourceMap>;
-  return candidate.languageVersion === "0.6" || candidate.languageVersion === "0.7"
-    && (candidate.version === 6 || candidate.version === 7)
+  return ((candidate.languageVersion === "0.6" && (candidate.version === 6 || candidate.version === 7))
+      || (candidate.languageVersion === "0.7" && candidate.version === 8))
     && Array.isArray(candidate.modules);
 }
 

@@ -504,6 +504,55 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
   }
 });
 
+test("compiled responsive presentation stays bounded, source-visible, and overflow-safe", async () => {
+  const [source, html, css, sourceMap] = await Promise.all([
+    readFile(path.join(root, "site/compiled/app.myl"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/styles.css"), "utf8"),
+    readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8").then(JSON.parse),
+  ]);
+
+  for (const declaration of [
+    'typography "display"',
+    'typography "lede"',
+    'role "layered-split"',
+    'role "balanced-split"',
+    'role "workspace-split"',
+    'role "section-links"',
+    'variant "source-workspace"',
+    'variant "generated-verdict"',
+  ]) {
+    assert.ok(source.includes(declaration), `source is missing ${declaration}`);
+  }
+  for (const attribute of [
+    'data-typography="display"',
+    'data-typography="lede"',
+    'data-role="layered-split"',
+    'data-role="balanced-split"',
+    'data-role="workspace-split"',
+    'data-role="section-links"',
+    'data-variant="source-workspace"',
+    'data-variant="generated-verdict"',
+  ]) {
+    assert.ok(html.includes(attribute), `generated HTML is missing ${attribute}`);
+  }
+
+  assert.match(css, /html \{[^}]*overflow-x: hidden/);
+  assert.match(css, /\[data-role="code-window"\] pre[^{]*\{[^}]*overflow: auto/);
+  assert.match(css, /\[data-role="terminal"\] code \{[^}]*overflow-wrap: anywhere/);
+  assert.match(css, /@media \(max-width: 900px\)/);
+  assert.match(css, /@media \(max-width: 560px\)/);
+  assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(css, /\/myelin|320px|375px|390px|768px|1024px|1440px/);
+  assert.doesNotMatch(source, /\b(?:style|selector|media|calc)\s+"/u);
+
+  const serializedMap = JSON.stringify(sourceMap);
+  for (const property of ["typography", "variant"]) {
+    assert.ok(serializedMap.includes(property), `source map is missing ${property}`);
+  }
+});
+
 test("compiled motion lifecycle has deterministic ownership and reduced-motion behavior", async () => {
   const [html, script] = await Promise.all([
     readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8"),

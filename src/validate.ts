@@ -61,6 +61,74 @@ const semanticDocumentKinds = new Set<UiElement["kind"]>([
 ]);
 
 const semanticRolePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
+const editorialRoles = new Set([
+  "actions",
+  "boundary-visual",
+  "boundary-copy",
+  "balanced-split",
+  "brand",
+  "button-primary",
+  "button-secondary",
+  "card",
+  "card-list",
+  "centered-callout",
+  "code-caption",
+  "code-chrome",
+  "code-filename",
+  "code-window",
+  "compile-arrow",
+  "compile-caption",
+  "compile-output",
+  "compile-stage",
+  "definition-list",
+  "diff",
+  "diff-added",
+  "diff-removed",
+  "editorial-split",
+  "eyebrow",
+  "hero",
+  "hero-lede",
+  "hero-title",
+  "inverse-band",
+  "lead",
+  "legend",
+  "legend-item",
+  "link-list",
+  "margin-note",
+  "page-header",
+  "primary-navigation",
+  "review-console",
+  "review-toolbar",
+  "scroll-cue",
+  "section-grid",
+  "section-heading",
+  "section-links",
+  "section-index",
+  "site-footer",
+  "skip-link",
+  "soft-indicator",
+  "status-row",
+  "strict-indicator",
+  "terminal",
+  "text-link",
+  "verdict",
+  "workflow",
+  "workflow-item",
+  "workspace-split",
+  "layered-split",
+]);
+const presentationVariants = new Set(["source-workspace", "generated-verdict"]);
+const typographyRoles = new Set([
+  "display",
+  "heading",
+  "body",
+  "lede",
+  "eyebrow",
+  "mono",
+  "code",
+  "label",
+  "button",
+]);
 
 const revealPolicies = new Set(["once", "viewport"]);
 const transitionPolicies = new Set(["lift", "surface", "selection"]);
@@ -264,8 +332,38 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
     const role = element.properties.find((property) => property.name === "role");
-    if (role && (typeof role.value !== "string" || !semanticRolePattern.test(role.value))) {
-      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses invalid semantic role \`${String(role.value)}\`.`, role.span));
+    if (role && (typeof role.value !== "string"
+      || !semanticRolePattern.test(role.value)
+      || (languageVersion === "0.7" && !editorialRoles.has(role.value)))) {
+      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
+    }
+    const typography = element.properties.find((property) => property.name === "typography");
+    if (typography && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic(
+        "MYL3018",
+        `Typography role on \`${element.id}\` requires languageVersion 0.7.`,
+        typography.span,
+      ));
+    } else if (typography && (typeof typography.value !== "string" || !typographyRoles.has(typography.value))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2045",
+        `Element \`${element.id}\` uses unknown typography role \`${String(typography.value)}\`.`,
+        typography.span,
+      ));
+    }
+    const variant = element.properties.find((property) => property.name === "variant");
+    if (variant && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic(
+        "MYL3018",
+        `Presentation variant on \`${element.id}\` requires languageVersion 0.7.`,
+        variant.span,
+      ));
+    } else if (variant && (typeof variant.value !== "string" || !presentationVariants.has(variant.value))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2046",
+        `Element \`${element.id}\` uses unknown presentation variant \`${String(variant.value)}\`.`,
+        variant.span,
+      ));
     }
     validateExperienceElement(element, languageVersion, diagnostics);
     if (element.kind === "link") {
@@ -476,8 +574,38 @@ function validateComponentSemanticStructure(
       diagnostics.push(errorDiagnostic("MYL2033", `List item \`${element.id}\` must be a direct child of a list or ordered-list.`, element.span));
     }
     const role = element.properties.find((property) => property.name === "role");
-    if (role && (typeof role.value !== "string" || !semanticRolePattern.test(role.value))) {
-      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses invalid semantic role \`${String(role.value)}\`.`, role.span));
+    if (role && (typeof role.value !== "string"
+      || !semanticRolePattern.test(role.value)
+      || (languageVersion === "0.7" && !editorialRoles.has(role.value)))) {
+      diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
+    }
+    const typography = element.properties.find((property) => property.name === "typography");
+    if (typography && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic(
+        "MYL3018",
+        `Typography role on \`${element.id}\` requires languageVersion 0.7.`,
+        typography.span,
+      ));
+    } else if (typography && (typeof typography.value !== "string" || !typographyRoles.has(typography.value))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2045",
+        `Element \`${element.id}\` uses unknown typography role \`${String(typography.value)}\`.`,
+        typography.span,
+      ));
+    }
+    const variant = element.properties.find((property) => property.name === "variant");
+    if (variant && languageVersion !== "0.7") {
+      diagnostics.push(errorDiagnostic(
+        "MYL3018",
+        `Presentation variant on \`${element.id}\` requires languageVersion 0.7.`,
+        variant.span,
+      ));
+    } else if (variant && (typeof variant.value !== "string" || !presentationVariants.has(variant.value))) {
+      diagnostics.push(errorDiagnostic(
+        "MYL2046",
+        `Element \`${element.id}\` uses unknown presentation variant \`${String(variant.value)}\`.`,
+        variant.span,
+      ));
     }
     if (element.kind === "link") {
       const href = element.properties.find((property) => property.name === "href");
