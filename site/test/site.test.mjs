@@ -388,7 +388,9 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /frame-src 'none'; frame-ancestors 'none'/);
   assert.match(script, /const oracleBrowser = await launchBrowser/);
   assert.match(script, /const candidateBrowser = command === "verify" \? await launchBrowser/);
-  assert.match(script, /Accessibility\.getFullAXTree/);
+  assert.match(script, /Accessibility\.queryAXTree/);
+  assert.match(script, /Runtime\.releaseObject/);
+  assert.doesNotMatch(script, /Accessibility\.getFullAXTree/);
   assert.match(script, /myelin-web-semantic-diff\/1/);
   assert.match(script, /groupedBy: \["viewport", "mode", "region"\]/);
   assert.match(script, /linkProjection/);
