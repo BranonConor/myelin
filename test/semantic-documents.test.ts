@@ -249,6 +249,8 @@ test("lowers closed flow and presentation treatments without authored CSS escape
     assert.match(css, /\[data-role="workflow"\] > \[data-role="workflow-item"\][^{]*\{[^}]*grid-template-columns: 3rem 1fr/);
     assert.match(css, /\[data-role="diff-added"\][^{]*\{[^}]*var\(--myelin-color-diff-added/);
     assert.match(css, /\[data-role="footer-attribution"\][^{]*\{[^}]*var\(--myelin-color-text/);
+    assert.doesNotMatch(css, /\[data-role="verdict-marker"\][^{]*\{[^}]*\btransform\s*:/);
+    assert.match(css, /\[data-role="verdict-marker"\][^{]*\{[^}]*linear-gradient/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
     assert.doesNotMatch(css, /Long deterministic source|viewport-specific authored offset/);
     assert.doesNotMatch(html, /style="/);

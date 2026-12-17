@@ -110,7 +110,7 @@ export const IMPLEMENTATION_MANIFEST = {
       artifacts: {
         "src/targets/types.ts": "sha256:7759f06905a2a16d9ad65977524c5615904cad1646fe36c1d7e4d8d2e962eb9a",
         "src/targets/vanilla-prerender.ts": "sha256:d682baccc79a5db16c0f03f7deb325bea2c5fac02059f263960ec014d3cc2b73",
-        "src/targets/vanilla.ts": "sha256:f5dfa834b54bcf1f578f0ec28ed23d904d630bf57b5297ba7d6bf4966405672c",
+        "src/targets/vanilla.ts": "sha256:bfc00ffdb1a7adb7111d2625902adcf8c561a2badca4d9872a31868da495856a",
       },
     },
   },
