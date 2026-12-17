@@ -80,7 +80,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/review/model.ts": "sha256:4254ab12f609b61084c953ea52eaab24a2011c95c79078fd1485719e5a7371b8",
         "src/review/web.ts": "sha256:ec90bf03e5711be38390ec669d7bd6878b7b919cb60454fbad80fa1e463c7075",
         "src/semantic.ts": "sha256:ee00d543098c3466ea9f7c8e89fbc1e0f5bb1d5682c78d25cd2af02e55487fa0",
-        "src/validate.ts": "sha256:cbeadb866b138b0abaca3b43b2eaf9926e842c7ee20733315954cb089f6fdaaf",
+        "src/validate.ts": "sha256:386f6771e9a2fe2ebfb912f217da3b1c41d5aea409a7444a9de531a0aceee499",
       },
     },
     materializer: {
@@ -110,7 +110,7 @@ export const IMPLEMENTATION_MANIFEST = {
       artifacts: {
         "src/targets/types.ts": "sha256:7759f06905a2a16d9ad65977524c5615904cad1646fe36c1d7e4d8d2e962eb9a",
         "src/targets/vanilla-prerender.ts": "sha256:d682baccc79a5db16c0f03f7deb325bea2c5fac02059f263960ec014d3cc2b73",
-        "src/targets/vanilla.ts": "sha256:985dbf6627c166e21e1e7a5d823224be996865f6f01076651feb0a3b738edeec",
+        "src/targets/vanilla.ts": "sha256:f5dfa834b54bcf1f578f0ec28ed23d904d630bf57b5297ba7d6bf4966405672c",
       },
     },
   },

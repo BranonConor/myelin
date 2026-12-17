@@ -4,29 +4,16 @@
   "configDigest": "1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
-  "candidateBuildDigest": "28cd76066c422eaf97941e04ad4f421616be9726bd5d924eb00110fa23e0a99f",
-  "provenance": {
-    "profile": "myelin-visual-build-provenance/1",
-    "commit": "5fbf67c278659a49e7b4e99224e969676447efd9",
-    "cleanCheckout": true,
-    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
-    "package": {
-      "name": "myelin",
-      "version": "0.1.0",
-      "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-HxkFQeXdvSef/eRk4iFbtl8uGuJC0Jlt+WCeufomHuwUFhbByRkvjWrIQGfNN+KmhrPULVgQKXyfsDDP1oJP7w==",
-      "shasum": "e52f31d82b9b85a6621f69fab1a84706b0e2751a",
-      "sha256": "1ee05cdf7590c0346c04199bab78f263fb29605d2d67fff89945a3ab9b7852aa"
-    }
-  },
+  "candidateBuildDigest": "0fb67dca52f1146b0808e3efb2e006634d9cb0cc094f8e10904fa1dd7c239bef",
+  "provenance": {},
   "summary": {
     "cases": 288,
     "focusCases": 12,
-    "passed": 36,
-    "failed": 264,
+    "passed": 165,
+    "failed": 135,
     "regions": {
-      "passed": 36,
-      "failed": 252
+      "passed": 165,
+      "failed": 123
     },
     "focus": {
       "passed": 0,
@@ -61,79 +48,30 @@
     }
   },
   "maxima": {
-    "geometryMaxPx": 187.796875,
-    "geometryMeanPx": 23.56054688,
+    "geometryMaxPx": 0.8125,
+    "geometryMeanPx": 0.203125,
     "typographyMaxPx": 0,
     "borderGeometryMaxPx": 0,
-    "colorChannelMax": 126,
-    "pixelMismatchRatio": 0.22581503,
-    "pixelMeanAbsoluteError": 0.13762012,
-    "lumaSimilarityMin": 0.33150853
+    "colorChannelMax": 0,
+    "pixelMismatchRatio": 0.01626267,
+    "pixelMeanAbsoluteError": 0.00676068,
+    "lumaSimilarityMin": 0.97539272
   },
   "failures": [
     {
       "id": "320x740/css/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.2255701,
-        "meanAbsoluteError": 0.13562937,
-        "lumaSimilarity": 0.33150853
-      }
-    },
-    {
-      "id": "320x740/css/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/css/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/css/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/css/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.0161951,
+        "meanAbsoluteError": 0.0065027,
+        "lumaSimilarity": 0.97539272
       }
     },
     {
       "id": "320x740/css/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -141,14 +79,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "320x740/css/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "320x740/css/try",
@@ -162,87 +92,19 @@
       }
     },
     {
-      "id": "320x740/css/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/css/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "320x740/reduced/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.22581503,
-        "meanAbsoluteError": 0.13762012,
-        "lumaSimilarity": 0.33255621
-      }
-    },
-    {
-      "id": "320x740/reduced/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/reduced/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/reduced/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/reduced/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01626267,
+        "meanAbsoluteError": 0.00676068,
+        "lumaSimilarity": 0.97542568
       }
     },
     {
       "id": "320x740/reduced/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -250,14 +112,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "320x740/reduced/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "320x740/reduced/try",
@@ -271,87 +125,19 @@
       }
     },
     {
-      "id": "320x740/reduced/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/reduced/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "320x740/static/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.2255701,
-        "meanAbsoluteError": 0.13562937,
-        "lumaSimilarity": 0.33150853
-      }
-    },
-    {
-      "id": "320x740/static/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/static/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "320x740/static/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/static/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.0161951,
+        "meanAbsoluteError": 0.00650234,
+        "lumaSimilarity": 0.97539274
       }
     },
     {
       "id": "320x740/static/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -359,14 +145,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "320x740/static/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "320x740/static/try",
@@ -380,28 +158,8 @@
       }
     },
     {
-      "id": "320x740/static/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/static/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "320x740/webgl-contract/hero",
       "failures": [
-        "geometry",
         "attachment"
       ]
     },
@@ -420,43 +178,30 @@
     {
       "id": "320x740/webgl-contract/language",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/layers",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/review-semantic",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/review-generated",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/boundary",
       "failures": [
-        "geometry",
         "assets",
         "attachment"
       ]
@@ -464,9 +209,6 @@
     {
       "id": "320x740/webgl-contract/dogfood",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
@@ -480,82 +222,29 @@
     {
       "id": "320x740/webgl-contract/status",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "320x740/webgl-contract/footer",
       "failures": [
-        "color",
         "attachment"
       ]
     },
     {
       "id": "375x812/css/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.21003284,
-        "meanAbsoluteError": 0.13004647,
-        "lumaSimilarity": 0.35506054
-      }
-    },
-    {
-      "id": "375x812/css/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/css/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/css/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/css/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01321839,
+        "meanAbsoluteError": 0.00555948,
+        "lumaSimilarity": 0.98301704
       }
     },
     {
       "id": "375x812/css/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -563,14 +252,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "375x812/css/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "375x812/css/try",
@@ -584,87 +265,19 @@
       }
     },
     {
-      "id": "375x812/css/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/css/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "375x812/reduced/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.21023974,
-        "meanAbsoluteError": 0.13130756,
-        "lumaSimilarity": 0.35826716
-      }
-    },
-    {
-      "id": "375x812/reduced/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/reduced/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/reduced/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/reduced/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01320854,
+        "meanAbsoluteError": 0.00559897,
+        "lumaSimilarity": 0.98296365
       }
     },
     {
       "id": "375x812/reduced/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -672,14 +285,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "375x812/reduced/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "375x812/reduced/try",
@@ -693,87 +298,19 @@
       }
     },
     {
-      "id": "375x812/reduced/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/reduced/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "375x812/static/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.21003284,
-        "meanAbsoluteError": 0.13004647,
-        "lumaSimilarity": 0.35506054
-      }
-    },
-    {
-      "id": "375x812/static/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/static/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "375x812/static/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/static/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01321839,
+        "meanAbsoluteError": 0.00555948,
+        "lumaSimilarity": 0.98301704
       }
     },
     {
       "id": "375x812/static/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -781,14 +318,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "375x812/static/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "375x812/static/try",
@@ -802,28 +331,8 @@
       }
     },
     {
-      "id": "375x812/static/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/static/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "375x812/webgl-contract/hero",
       "failures": [
-        "geometry",
         "attachment"
       ]
     },
@@ -842,43 +351,30 @@
     {
       "id": "375x812/webgl-contract/language",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/layers",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/review-semantic",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/review-generated",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/boundary",
       "failures": [
-        "geometry",
         "assets",
         "attachment"
       ]
@@ -886,9 +382,6 @@
     {
       "id": "375x812/webgl-contract/dogfood",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
@@ -902,82 +395,29 @@
     {
       "id": "375x812/webgl-contract/status",
       "failures": [
-        "geometry",
-        "color",
-        "style",
         "attachment"
       ]
     },
     {
       "id": "375x812/webgl-contract/footer",
       "failures": [
-        "color",
         "attachment"
       ]
     },
     {
       "id": "390x844/css/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.20102078,
-        "meanAbsoluteError": 0.12455415,
-        "lumaSimilarity": 0.36416997
-      }
-    },
-    {
-      "id": "390x844/css/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/css/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "390x844/css/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/css/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01211873,
+        "meanAbsoluteError": 0.0053393,
+        "lumaSimilarity": 0.98299559
       }
     },
     {
       "id": "390x844/css/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -985,14 +425,6 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
-    },
-    {
-      "id": "390x844/css/dogfood",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
     },
     {
       "id": "390x844/css/try",
@@ -1006,87 +438,19 @@
       }
     },
     {
-      "id": "390x844/css/status",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/css/footer",
-      "failures": [
-        "color"
-      ]
-    },
-    {
       "id": "390x844/reduced/hero",
       "failures": [
-        "geometry",
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.20120306,
-        "meanAbsoluteError": 0.12576566,
-        "lumaSimilarity": 0.36617316
-      }
-    },
-    {
-      "id": "390x844/reduced/language",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/reduced/layers",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ]
-    },
-    {
-      "id": "390x844/reduced/review-semantic",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/reduced/review-generated",
-      "failures": [
-        "geometry",
-        "color",
-        "style"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.0121248,
+        "meanAbsoluteError": 0.00528715,
+        "lumaSimilarity": 0.98304756
       }
     },
     {
       "id": "390x844/reduced/boundary",
       "failures": [
-        "geometry",
         "assets"
       ],
       "pixels": {
@@ -1094,6 +458,438 @@
         "meanAbsoluteError": 0,
         "lumaSimilarity": 1
       }
+    },
+    {
+      "id": "390x844/reduced/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/static/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.01211873,
+        "meanAbsoluteError": 0.00533928,
+        "lumaSimilarity": 0.9829956
+      }
+    },
+    {
+      "id": "390x844/static/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/static/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "390x844/webgl-contract/hero",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/manifesto",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/workflow",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/language",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/layers",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/review-semantic",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/review-generated",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/boundary",
+      "failures": [
+        "assets",
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/dogfood",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/try",
+      "failures": [
+        "assets",
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/status",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "390x844/webgl-contract/footer",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/css/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00420888,
+        "meanAbsoluteError": 0.00260961,
+        "lumaSimilarity": 0.98934903
+      }
+    },
+    {
+      "id": "768x1024/css/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/css/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/reduced/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.0042394,
+        "meanAbsoluteError": 0.00262893,
+        "lumaSimilarity": 0.98935557
+      }
+    },
+    {
+      "id": "768x1024/reduced/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/reduced/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/static/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00420888,
+        "meanAbsoluteError": 0.00260972,
+        "lumaSimilarity": 0.98935033
+      }
+    },
+    {
+      "id": "768x1024/static/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/static/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "768x1024/webgl-contract/hero",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/manifesto",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/workflow",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/language",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/layers",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/review-semantic",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/review-generated",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/boundary",
+      "failures": [
+        "assets",
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/dogfood",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/try",
+      "failures": [
+        "assets",
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/status",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "768x1024/webgl-contract/footer",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/css/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00416183,
+        "meanAbsoluteError": 0.00255665,
+        "lumaSimilarity": 0.99095607
+      }
+    },
+    {
+      "id": "1024x768/css/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/css/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/reduced/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00416311,
+        "meanAbsoluteError": 0.00260015,
+        "lumaSimilarity": 0.99094681
+      }
+    },
+    {
+      "id": "1024x768/reduced/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/reduced/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/static/hero",
+      "failures": [
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00416183,
+        "meanAbsoluteError": 0.00255665,
+        "lumaSimilarity": 0.99095607
+      }
+    },
+    {
+      "id": "1024x768/static/boundary",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/static/try",
+      "failures": [
+        "assets"
+      ],
+      "pixels": {
+        "mismatchRatio": 0,
+        "meanAbsoluteError": 0,
+        "lumaSimilarity": 1
+      }
+    },
+    {
+      "id": "1024x768/webgl-contract/hero",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/manifesto",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/workflow",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/language",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/layers",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/review-semantic",
+      "failures": [
+        "attachment"
+      ]
+    },
+    {
+      "id": "1024x768/webgl-contract/review-generated",
+      "failures": [
+        "attachment"
+      ]
     }
   ]
 }

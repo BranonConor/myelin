@@ -85,7 +85,7 @@ const browser = spawn(chrome, [
 try {
   const portFile = path.join(profile, "DevToolsActivePort");
   let port;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 400; attempt += 1) {
     try {
       port = Number((await readFile(portFile, "utf8")).split("\n")[0]);
       break;
@@ -186,7 +186,7 @@ try {
 } finally {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 }
 

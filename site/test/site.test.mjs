@@ -524,7 +524,6 @@ test("compiled responsive presentation stays bounded, source-visible, and overfl
 
   for (const declaration of [
     'typography "display"',
-    'typography "lede"',
     'role "layered-split"',
     'role "balanced-split"',
     'role "workspace-split"',
@@ -536,7 +535,6 @@ test("compiled responsive presentation stays bounded, source-visible, and overfl
   }
   for (const attribute of [
     'data-typography="display"',
-    'data-typography="lede"',
     'data-role="layered-split"',
     'data-role="balanced-split"',
     'data-role="workspace-split"',
@@ -546,6 +544,8 @@ test("compiled responsive presentation stays bounded, source-visible, and overfl
   ]) {
     assert.ok(html.includes(attribute), `generated HTML is missing ${attribute}`);
   }
+  assert.ok(!source.includes('typography "lede"'), "hero lede should inherit the exact body rhythm");
+  assert.ok(!html.includes('data-typography="lede"'), "generated hero lede should inherit the exact body rhythm");
 
   assert.match(css, /html \{[^}]*overflow-x: hidden/);
   assert.match(css, /\[data-role="code-window"\] pre[^{]*\{[^}]*overflow: auto/);
