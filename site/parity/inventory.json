@@ -101,11 +101,11 @@
       "id": "renderer-build",
       "items": [
         { "id": "static-fallback", "oracle": "CSS contour plus complete page and initial panel visibility", "candidate": "CSS contour plus complete compiler-owned page and matching initial panel visibility without JavaScript", "status": "exact" },
-        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with CSP-contained hardened worker, runtime digest verification, attachment-reported WebGPU → WebGL → CSS fallback, bounded typed inputs, visibility pause, and cleanup", "status": "exact" },
-        { "id": "determinism", "oracle": "byte-stable build", "candidate": "byte-stable build", "status": "exact" },
+        { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with CSP-contained hardened worker, runtime digest verification, harness-observed WebGPU → WebGL → CSS fallback, bounded typed inputs, acknowledged stable-frame capture, visibility pause, rerender-safe canvas ownership, and cleanup", "status": "exact" },
+        { "id": "determinism", "oracle": "byte-stable build and exact image bytes", "candidate": "byte-stable build with trusted content-addressed asset manifests, exact media metadata, and decoded-asset readiness", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
         { "id": "initial-html-semantics", "oracle": "complete semantic content before JavaScript", "candidate": "complete compiler-owned semantic prerender with source/instance ownership and fail-closed hydration validation", "status": "exact" },
-        { "id": "pages-subpath", "oracle": "/myelin/", "candidate": "/myelin/myelin-compiled/", "status": "exact" }
+        { "id": "pages-subpath", "oracle": "/myelin/", "candidate": "/myelin/myelin-compiled/ with self-contained subpath-safe asset URLs", "status": "exact" }
       ]
     }
   ],
@@ -118,10 +118,10 @@
   },
   "orderedGaps": [
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
-    "The responsive geometry and typography slice reduced worst geometry from 720.65625 px to 187.796875 px and worst mean geometry from 204.51822917 px to 23.56054688 px; computed typography and border geometry now have zero numeric drift across the full matrix.",
-    "Manifesto and workflow geometry/typography pass all 48 viewport/mode cases. Remaining geometry is concentrated in code/review, dogfood, try, and downstream document-flow composition.",
-    "The final full matrix still reaches 22.581503% pixel mismatch, 13.762012% normalized pixel error, and 0.33150853 minimum luma similarity against limits of 1.5%, 0.6%, and 0.995.",
-    "Color/style, remaining geometry, focus geometry, and pixel gates remain outside certification limits.",
-    "The complete viewport/motion/renderer matrix passes 36 and fails 264 of 300 region/focus cases, so replacement readiness remains false."
+    "The responsive geometry and typography slice now reaches 0.8125 px worst geometry and 0.203125 px worst mean geometry; computed typography, border geometry, and color channels have zero drift across the full matrix.",
+    "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",
+    "The untruncated final matrix exposes 18 hero pixel cases, including three 1440x1000 cases hidden by the former 100-failure report cap; peak mismatch is 1.738176%, normalized pixel error is 0.697447%, and minimum luma similarity is 0.97516257.",
+    "The 12 pre-existing focus cases and 18 final-pixel hero cases remain outside this remediation slice.",
+    "The complete viewport/motion/renderer matrix passes 270 and fails 30 of 300 region/focus cases, so replacement readiness remains false."
   ]
 }

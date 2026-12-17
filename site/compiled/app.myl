@@ -22,7 +22,7 @@ app "Myelin — Executable product intent"
 
     header site-header role "page-header"
       link brand "Myelin" href "#top" role "brand"
-        image brand-icon src "../assets/myelin-icon.svg" alt "" width 32 height 32
+        image brand-icon src "asset:myelin-icon" alt "" width 32 height 32
       nav primary label "Primary" role "primary-navigation"
         link language-nav "Language" href "#language"
         link review-nav "Review" href "#review"
@@ -222,7 +222,7 @@ app "Myelin — Executable product intent"
 
       section boundary labelledBy "boundary-title" role "balanced-split"
         group boundary-visual role "boundary-visual"
-          image boundary-logo src "../assets/myelin-icon.svg" alt "" width 240 height 240
+          image boundary-logo src "asset:myelin-icon" alt "" width 240 height 240
         group boundary-copy role "boundary-copy"
           text boundary-index "06 / BOUNDARIES" role "section-index"
           heading boundary-title level 2 reveal "viewport"
@@ -354,7 +354,7 @@ app "Myelin — Executable product intent"
             text compile-caption "Generated automatically as ordinary portable web files. The JavaScript includes compiler-owned runtime support where behavior needs it; it is derived output, not a hand-written-looking or one-to-one translation." role "compile-caption"
 
       section try-local labelledBy "try-title" role "centered-callout"
-        image try-logo src "../assets/myelin-icon.svg" alt "Myelin" width 72 height 72
+        image try-logo src "asset:myelin-icon" alt "Myelin" width 72 height 72
         text try-index "08 / RUN IT" role "section-index"
         heading try-title level 2 reveal "viewport"
           phrase try-line-one "Try Myelin locally."
@@ -391,8 +391,9 @@ app "Myelin — Executable product intent"
             italic specification-external "↗"
 
     footer site-footer role "site-footer"
-      link footer-brand "Myelin" href "#top" role "brand"
-        image footer-icon src "../assets/myelin-icon.svg" alt "" width 32 height 32
+      link footer-brand href "#top" role "brand"
+        image footer-icon src "asset:myelin-icon" alt "" width 32 height 32
+        phrase footer-brand-label "Myelin"
       text footer-text
         phrase footer-description "An experimental language for executable product intent. "
         link footer-attribution "A branon.dev creation " href "https://branon.dev" role "footer-attribution"

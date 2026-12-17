@@ -139,6 +139,16 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.match(runtime, /if \(!runtime\.ready\) return/u);
     assert.match(runtime, /runtime\.ready = true;[\s\S]*resize\(\);[\s\S]*start\(\);/u);
     assert.match(runtime, /entry\.contract\.statusLabels\?\.\[message\.renderer\]/u);
+    assert.match(runtime, /myelin-visual-harness\/1/u);
+    assert.match(runtime, /myelinPresentationState = "stable-frame"/u);
+    assert.match(runtime, /frameDigest/u);
+    assert.match(runtime, /paintedPixels/u);
+    assert.match(runtime, /syncRootState/u);
+    assert.match(runtime, /runtime\.destroyResolve/u);
+    assert.doesNotMatch(runtime, /send\("destroy"\);\s*clearTimeout[\s\S]{0,200}worker\.terminate\(\)/u);
+    assert.match(runtime, /myelinPixelWidth/u);
+    assert.match(runtime, /document\.body\.prepend\(canvas\)/u);
+    assert.match(runtime, /surface\.width = message\.input\.width/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -213,6 +223,18 @@ test("rejects stale bytes, profile broadening, and ambient worker APIs", async (
     await writeFile(path.join(root, "renderer.mjs"), commentObfuscatedImport);
     prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
     assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
+
+    for (const ambient of [
+      `export const value = Date.now();\n`,
+      `export const value = performance.now();\n`,
+      `export const value = Math["random"]();\n`,
+      `export const value = crypto.getRandomValues(new Uint8Array(1));\n`,
+    ]) {
+      binding.implementation.integrity = `sha256-${createHash("sha256").update(ambient).digest("base64")}`;
+      await writeFile(path.join(root, "renderer.mjs"), ambient);
+      prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);
+      assert.ok(prepared.diagnostics.some((diagnostic) => diagnostic.code === "MYL7019"));
+    }
 
     config.presentation!.profiles.contour.inputs = ["viewport"];
     prepared = await preparePresentationAttachments(project, config, { id: "web", type: "vanilla", outDir: "dist" }, root);

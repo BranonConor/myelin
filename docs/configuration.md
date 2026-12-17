@@ -22,6 +22,22 @@ mobile 30 fps, finite initialization/render timeouts, 240 messages/sec, and
 16 KiB messages). Configured bindings not requested by source are rejected as
 ambient authority.
 
+## Trusted asset bindings (0.7)
+
+`assets.bindings` maps a source identity such as `asset:myelin-icon` to exact
+project- or installed-package-owned bytes. Each binding pins a portable path,
+SHA-256 SRI value, `image/svg+xml` or `image/png` media type, intrinsic width
+and height, allowed decorative/content roles, fitting semantics, and optional
+named variants. `assets.favicon` may select one binding for generated document
+metadata.
+
+The compiler rejects traversal, absolute paths, symlink escape, stale bytes,
+dimension spoofing, invalid PNG headers, unsafe SVG content, role broadening,
+mixed variants, missing bindings, and ambient unused bindings. Successful
+builds emit content-addressed asset files and `myelin.assets.json`, then use
+output-relative URLs so package and Pages subpaths do not change asset
+identity.
+
 > **Current configuration reference.** Normative language, determinism, and
 > target-adapter requirements are defined by the
 > [language specification](specification.md) and
@@ -77,7 +93,7 @@ indentation-only `.myl` grammar.
 
 ## Language version
 
-The Current toolchain implements language versions `0.1` through `0.6` as
+The current toolchain implements language versions `0.1` through `0.7` as
 explicit compatibility selections. The 0.4 implementation includes contracts, trusted permission
 binding, queued async phases, structured concurrency, and trusted vanilla
 browser capability adapters.

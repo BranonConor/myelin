@@ -162,6 +162,29 @@ export interface PresentationConfig {
   bindings: Record<string, PresentationAttachmentBindingConfig>;
 }
 
+export interface AssetSourceConfig {
+  authority: "project" | "package";
+  path: string;
+  integrity: string;
+  mediaType: "image/svg+xml" | "image/png";
+  dimensions: {
+    width: number;
+    height: number;
+  };
+}
+
+export interface AssetBindingConfig {
+  source: AssetSourceConfig;
+  roles: Array<"decorative" | "content">;
+  fit: "fill" | "contain" | "cover" | "none" | "scale-down";
+  variants?: Record<string, AssetSourceConfig>;
+}
+
+export interface AssetConfig {
+  bindings: Record<string, AssetBindingConfig>;
+  favicon?: string;
+}
+
 export interface AgentProviderConfig {
   adapter: string;
   module?: string;
@@ -209,6 +232,7 @@ export interface MyelinConfig {
   capabilities?: CapabilityConfig;
   integrations?: IntegrationConfig;
   presentation?: PresentationConfig;
+  assets?: AssetConfig;
 }
 
 export function defineMyelinConfig(config: MyelinConfig): MyelinConfig {

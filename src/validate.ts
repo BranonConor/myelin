@@ -1437,6 +1437,7 @@ function validateCssToken(name: string, value: Literal, span: MyelinDocument["sp
 
 function isSafeUrl(value: string): boolean {
   const trimmed = value.trim();
+  if (/^asset:[A-Za-z][A-Za-z0-9_-]{0,63}(?:@[A-Za-z][A-Za-z0-9_-]{0,31})?$/u.test(trimmed)) return true;
   if (!trimmed || trimmed.startsWith("//") || trimmed.includes("\\") || /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(trimmed) || /[\u0000-\u001f\u007f]/.test(trimmed)) return false;
   if (/^(?:https?:|\/|\.{1,2}\/|#)/i.test(trimmed)) return true;
   return !trimmed.includes(":");

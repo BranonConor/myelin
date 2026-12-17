@@ -27,6 +27,7 @@ import {
   renderPresentationAttachmentRuntime,
   type PresentationAttachmentManifest,
 } from "../presentation-attachments.js";
+import type { AssetManifest } from "../assets.js";
 
 const defaultTokens: Record<string, Literal> = {
   "color.background": "#f7f7f8",
@@ -62,6 +63,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     config: VanillaTargetConfig,
     capabilityManifest?: CapabilityManifest,
     presentationManifest?: PresentationAttachmentManifest,
+    assetManifest?: AssetManifest,
     acceptance?: typeof resolutionV2Acceptance,
   ): GeneratedFile[] {
     if (acceptance !== resolutionV2Acceptance
@@ -87,6 +89,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       '  <meta name="viewport" content="width=device-width, initial-scale=1">',
       `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp.value)}">`,
       `  <title>${escapeHtml(program.document.name)}</title>`,
+      ...(assetManifest?.favicon && assetManifest.entries[assetManifest.favicon]
+        ? [`  <link rel="icon" href="./${escapeHtml(assetManifest.entries[assetManifest.favicon]!.emittedFile)}" type="${assetManifest.entries[assetManifest.favicon]!.mediaType}">`]
+        : []),
       inline ? `  <style>\n${indent(css, 4)}\n  </style>` : '  <link rel="stylesheet" href="./styles.css">',
       "</head>",
       "<body>",
@@ -196,6 +201,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           capabilityManifest: capabilityManifest ?? null,
           presentationAttachmentManifest: publicPresentationAttachmentManifest(presentationManifest) ?? null,
+          assetManifest: assetManifest ?? null,
           semantics: {
             ...semantics,
             ...(prerender ? {
@@ -283,6 +289,7 @@ function createContentSecurityPolicy(
     "script-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
     "worker-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
     "style-src": inlineStyles ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+    "img-src": ["'self'"],
     "connect-src": connectivity.length > 0 ? connectivity : ["'none'"],
     "form-action": formAction,
     "object-src": ["'none'"],
@@ -299,7 +306,7 @@ export function generateAcceptedVanilla(
   config: VanillaTargetConfig,
   capabilityManifest?: CapabilityManifest,
 ): GeneratedFile[] {
-  return new VanillaBackend().generate(program, config, capabilityManifest, undefined, resolutionV2Acceptance);
+  return new VanillaBackend().generate(program, config, capabilityManifest, undefined, undefined, resolutionV2Acceptance);
 }
 
 function componentAccessibility(program: ResolvedMyelin): object | null {
@@ -391,7 +398,18 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
       const inputAttributes = renderInputAttributes(properties, element.id);
       return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} ${inputAttributes}></label>`;
     }
-    case "image": return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
+    case "image": {
+      const width = Number.isInteger(properties.width) && Number(properties.width) > 0
+        ? ` width="${Number(properties.width)}"`
+        : "";
+      const height = Number.isInteger(properties.height) && Number(properties.height) > 0
+        ? ` height="${Number(properties.height)}"`
+        : "";
+      const fit = typeof properties.assetFit === "string"
+        ? ` style="object-fit:${escapeHtml(properties.assetFit)}"`
+        : "";
+      return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}"${width}${height}${fit}>`;
+    }
     case "list": return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
     case "ordered-list": return `<ol ${attributes.join(" ")}>\n${indent(children, 2)}\n</ol>`;
     case "list-item": return `<li ${attributes.join(" ")}>${content}${children}</li>`;
@@ -871,7 +889,12 @@ function renderNodes(nodes, environment) {
     if (node.kind === "text") return ['<p ' + attributes.join(" ") + '>' + content + '</p>'];
     if (node.kind === "button") return ['<button type="button" ' + attributes.join(" ") + '>' + content + '</button>'];
     if (node.kind === "input") return ['<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + ' name="' + escapeHtml(node.id) + '"></label>'];
-    if (node.kind === "image") return ['<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '">'];
+    if (node.kind === "image") {
+      const width = Number.isInteger(properties.width) && Number(properties.width) > 0 ? ' width="' + Number(properties.width) + '"' : "";
+      const height = Number.isInteger(properties.height) && Number(properties.height) > 0 ? ' height="' + Number(properties.height) + '"' : "";
+      const fit = typeof properties.assetFit === "string" ? ' style="object-fit:' + escapeHtml(properties.assetFit) + '"' : "";
+      return ['<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + width + height + fit + '>'];
+    }
     return ['<ul ' + attributes.join(" ") + '>' + children + '</ul>'];
   }).join("");
 }

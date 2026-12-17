@@ -300,7 +300,53 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   validateCapabilities(value.capabilities, file);
   validateIntegrations(value.integrations, file);
   validatePresentation(value.presentation, value.languageVersion, file);
+  validateAssets(value.assets, file);
   return value as unknown as MyelinConfig;
+}
+
+function validateAssets(value: unknown, file: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value) || !isRecord(value.bindings)
+    || Object.keys(value).some((key) => !["bindings", "favicon"].includes(key))
+    || (value.favicon !== undefined && typeof value.favicon !== "string")) {
+    throw configError(file, "`assets` must declare closed bindings and may name one favicon binding.");
+  }
+  for (const [name, binding] of Object.entries(value.bindings)) {
+    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(name)
+      || !isRecord(binding)
+      || Object.keys(binding).some((key) => !["source", "roles", "fit", "variants"].includes(key))
+      || !Array.isArray(binding.roles)
+      || binding.roles.length === 0
+      || new Set(binding.roles).size !== binding.roles.length
+      || binding.roles.some((role) => !["decorative", "content"].includes(String(role)))
+      || !["fill", "contain", "cover", "none", "scale-down"].includes(String(binding.fit))
+      || !isAssetSource(binding.source)
+      || (binding.variants !== undefined && (!isRecord(binding.variants)
+        || Object.entries(binding.variants).some(([variant, source]) =>
+          !/^[A-Za-z][A-Za-z0-9_-]{0,31}$/u.test(variant) || !isAssetSource(source))))) {
+      throw configError(file, `Asset binding \`${name}\` must pin safe bytes, media type, dimensions, roles, fit, and variants.`);
+    }
+  }
+  if (value.favicon !== undefined && !Object.hasOwn(value.bindings, value.favicon)) {
+    throw configError(file, "`assets.favicon` must name a declared asset binding.");
+  }
+}
+
+function isAssetSource(value: unknown): boolean {
+  return isRecord(value)
+    && Object.keys(value).sort().join(",") === ["authority", "dimensions", "integrity", "mediaType", "path"].sort().join(",")
+    && (value.authority === "project" || value.authority === "package")
+    && typeof value.path === "string"
+    && isPortableConfigPath(value.path)
+    && typeof value.integrity === "string"
+    && /^sha256-[A-Za-z0-9+/]{43}=$/u.test(value.integrity)
+    && (value.mediaType === "image/svg+xml" || value.mediaType === "image/png")
+    && isRecord(value.dimensions)
+    && Object.keys(value.dimensions).sort().join(",") === "height,width"
+    && Number.isInteger(value.dimensions.width)
+    && Number(value.dimensions.width) > 0
+    && Number.isInteger(value.dimensions.height)
+    && Number(value.dimensions.height) > 0;
 }
 
 function validatePresentation(value: unknown, languageVersion: unknown, file: string): void {

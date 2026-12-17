@@ -51,19 +51,20 @@ protocol primitives and installs non-configurable masks across the worker and
 navigator prototype chains for direct network, storage, messaging, nested
 worker, and dynamic-code APIs. Build preflight also rejects imports, URLs,
 messaging APIs, DOM/storage/network globals, dynamic code and prototype access,
-path traversal, root escape, symlink escape, stale bytes, profile mismatch,
-unknown resources, oversized modules, and ambient configured bindings.
+ambient clocks and randomness, path traversal, root escape, symlink escape,
+stale bytes, profile mismatch, unknown resources, oversized modules, and
+ambient configured bindings.
 
 This is not a general JavaScript sandbox. The generated document enforces CSP
 with `connect-src 'none'` when no typed capability requires connectivity, and
-the browser matrix exercises the same policy. JavaScript computation, timers,
-cryptography, and the requested GPU APIs remain available; a compromised
-reviewed module can consume CPU or GPU until the host timeout terminates the
-worker, exploit a browser defect, or attempt to use a future worker API that is
-not yet hardened. It may also lie about which renderer its own factory chose,
-so renderer status is explicitly attachment-reported rather than independent
-proof. Exact bytes, hardening, CSP, budgets, timeouts, protocol validation, and
-deterministic CSS fallback are required together.
+the browser matrix exercises the same policy. General JavaScript computation
+and requested GPU APIs remain available, but wall clocks and randomness are
+masked before module import; time is supplied only through the typed render
+input. A compromised reviewed module can consume CPU or GPU until the host
+timeout terminates the worker, exploit a browser defect, or attempt to use a
+future worker API that is not yet hardened. Exact bytes, hardening, CSP,
+budgets, timeouts, protocol validation, deterministic frame evidence, and CSS
+fallback are required together.
 
 ## Trusted binding and identity
 
@@ -90,6 +91,8 @@ are bounded. Messages carry protocol version, attachment identity, and a
 strictly increasing sequence. Cross-attachment messages, stale sequences,
 oversized messages, invalid renderer claims, worker crash/hang, and render
 timeout terminate the worker and reveal the existing CSS fallback.
+Destroy waits for the matching worker acknowledgement and uses bounded forced
+termination only when implementation cleanup does not complete.
 
 Lifecycle delivery is readiness-gated. Resize, resume, and render work received
 before asynchronous initialization completes is retained by the generated host
@@ -99,7 +102,10 @@ an uninitialized implementation.
 The compiler labels the renderer returned by the worker as attachment-reported
 and accepts it only when it is a permitted member of the requested chain. CSS
 remains visible until initialization is acknowledged, preventing a premature
-GPU status from hiding the fallback; the acknowledgment does not prove pixels.
+GPU status from hiding the fallback. In protected conformance mode, the
+generated worker additionally hashes the rendered surface and samples decoded
+pixels through a bounded 256×256 readback, so an acknowledgement without
+painted output cannot satisfy attachment readiness.
 Reduced motion without the declared user override, save-data, low-capability
 devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
 

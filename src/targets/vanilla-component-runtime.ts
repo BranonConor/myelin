@@ -368,7 +368,8 @@ function renderElement(node, scope, runtime, context) {
       Number.isInteger(properties.width) && properties.width > 0 ? 'width="' + properties.width + '"' : "",
       Number.isInteger(properties.height) && properties.height > 0 ? 'height="' + properties.height + '"' : "",
     ].filter(Boolean).join(" ");
-    return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + (dimensions ? " " + dimensions : "") + '>';
+    const fit = typeof properties.assetFit === "string" ? ' style="object-fit:' + escapeHtml(properties.assetFit) + '"' : "";
+    return '<img ' + attributes.join(" ") + ' src="' + escapeHtml(safeUrl(properties.src ?? "")) + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + (dimensions ? " " + dimensions : "") + fit + '>';
   }
   if (node.kind === "list") return '<ul ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ul>';
   if (node.kind === "ordered-list") return '<ol ' + attributes.join(" ") + '>' + renderListItems(node.children, scope, runtime, context) + '</ol>';
