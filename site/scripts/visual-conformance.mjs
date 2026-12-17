@@ -90,15 +90,15 @@ try {
   await configureCandidateBrowser();
   const evidence = [];
   for (const viewport of selectedViewports) {
-    await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
-      cdp.send("Emulation.setDeviceMetricsOverride", {
-        ...viewport,
-        mobile: viewport.width <= 390,
-        screenWidth: viewport.width,
-        screenHeight: viewport.height,
-      })));
     for (const mode of selectedModes) {
       process.stdout.write(`capture ${viewport.width}x${viewport.height} ${mode.id}\n`);
+      await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
+        cdp.send("Emulation.setDeviceMetricsOverride", {
+          ...viewport,
+          mobile: viewport.width <= 390,
+          screenWidth: viewport.width,
+          screenHeight: viewport.height,
+        })));
       await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
         cdp.send("Emulation.setEmulatedMedia", {
           media: "screen",
