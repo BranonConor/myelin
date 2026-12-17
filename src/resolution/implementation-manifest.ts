@@ -56,7 +56,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/language.ts": "sha256:9c347fa8626d34aa53b52f6416840ac23a6451fb6ff74325a69f051fbdb9debd",
         "src/migration.ts": "sha256:2555970baf81c767e365ee1a48eee8e141c094977967f04ad424e18304c5fd8f",
         "src/parser.ts": "sha256:00ded9a8d27167a7750468c76959075efdd0b08b15e733a0cf1b17ed52a1cdc2",
-        "src/presentation-attachments.ts": "sha256:3841a79cbbf16c8ccf5c4bf7659987cd995b74224e5b1984d023da48b4372689",
+        "src/presentation-attachments.ts": "sha256:5b96c2803c2c014d10f8effd8b9b64d30e3bf6d898af6e9d9bf1a98848059255",
         "src/resolution/acceptance.ts": "sha256:0814ce7c59c10d6b02fd597666020f5d759d7b9a7cfb5227c2694108c59a3d1c",
         "src/resolved.ts": "sha256:920b7f6f6f61341af0ac9561f2dc7b151b0b3577c9ef4b87909addfd1451068b",
         "src/source-map.ts": "sha256:9f5c209d8104b2c974366b4093ee6f4653aefe6ea2a5fd36726139856769841d",
@@ -103,7 +103,7 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/presentation-attachments.ts": "sha256:3841a79cbbf16c8ccf5c4bf7659987cd995b74224e5b1984d023da48b4372689",
+        "src/presentation-attachments.ts": "sha256:5b96c2803c2c014d10f8effd8b9b64d30e3bf6d898af6e9d9bf1a98848059255",
         "src/targets/vanilla-component-runtime.ts": "sha256:85b7f7d3f6a3c6d36cdb112a06cbe127d17e26043b0767222a98ad8029a82363",
       },
     },

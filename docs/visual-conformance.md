@@ -41,8 +41,8 @@ conformance artifact.
   fallback selection, lifecycle, canvas geometry, accessibility hiding, and a
   renderer-acknowledged stable frame. The protected harness installs a
   per-run conformance handshake before product code and requests a fixed
-  pointer/time frame; the generated worker returns a SHA-256 frame digest and
-  bounded decoded-pixel evidence before readiness can pass. Production behavior
+  pointer/time frame; the generated worker returns a SHA-256 digest of a bounded
+  256×256 decoded-pixel readback before readiness can pass. Production behavior
   is unchanged when that handshake is absent. Attachment-reported renderer
   identity is not treated as independent proof that pixels exist.
 

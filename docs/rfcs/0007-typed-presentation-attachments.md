@@ -104,8 +104,8 @@ and accepts it only when it is a permitted member of the requested chain. CSS
 remains visible until initialization is acknowledged, preventing a premature
 GPU status from hiding the fallback. In protected conformance mode, the
 generated worker additionally hashes the rendered surface and samples decoded
-pixels, so an acknowledgement without painted output cannot satisfy attachment
-readiness.
+pixels through a bounded 256×256 readback, so an acknowledgement without
+painted output cannot satisfy attachment readiness.
 Reduced motion without the declared user override, save-data, low-capability
 devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
 

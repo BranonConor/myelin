@@ -883,11 +883,8 @@ addWorkerListener("message", async (event) => {
     if (message.type === "render") {
       await host.render(message.input);
       let frameEvidence = {};
-      if (conformance && surface && typeof surface.convertToBlob === "function") {
-        const blob = await surface.convertToBlob({ type: "image/png" });
-        const frameBytes = new Uint8Array(await blob.arrayBuffer());
-        const frameHash = new Uint8Array(await subtleDigest("SHA-256", frameBytes));
-        const bitmap = await createBitmap(blob);
+      if (conformance && surface) {
+        const bitmap = await createBitmap(surface);
         const sampleWidth = Math.max(1, Math.min(256, bitmap.width));
         const sampleHeight = Math.max(1, Math.min(256, bitmap.height));
         const sampleSurface = new OffscreenCanvasConstructor(sampleWidth, sampleHeight);
@@ -896,6 +893,7 @@ addWorkerListener("message", async (event) => {
         context.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
         bitmap.close();
         const pixels = context.getImageData(0, 0, sampleWidth, sampleHeight).data;
+        const frameHash = new Uint8Array(await subtleDigest("SHA-256", pixels));
         let paintedPixels = 0;
         for (let offset = 0; offset < pixels.length; offset += 4) {
           if (pixels[offset + 3] > 0 && (pixels[offset] > 0 || pixels[offset + 1] > 0 || pixels[offset + 2] > 0)) {

@@ -93,7 +93,7 @@
           "toolchain": {
             "id": "myelin-vanilla-presentation-worker",
             "version": "1",
-            "buildDigest": "sha256:323f7c4c40682da4d83d0632fbf2bd9bc6b32d06f1570b96b792e4c742a30954"
+            "buildDigest": "sha256:36f25f228fc733bc78dd369d6d087928deb62e89fbb6c01ec75ae107fad04cad"
           }
         }
       }
