@@ -396,7 +396,13 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /attachment-lifecycle/);
   assert.match(script, /myelin-visual-harness\/1/);
   assert.match(script, /assetEvidence/);
+  assert.match(script, /assets: descendants\.filter/);
+  assert.match(script, /compareAssets\(oracle\.snapshot\.assets, candidate\.snapshot\.assets/);
   assert.match(script, /stable-frame/);
+  assert.match(script, /paintedPixels/);
+  assert.match(script, /frameDigest/);
+  assert.match(script, /failures: failures\.map/);
+  assert.doesNotMatch(script, /failures\.slice\(\s*0\s*,/u);
   assert.match(certifier, /git", \["worktree", "add", "--detach"/);
   assert.match(certifier, /npm", \["ci", "--quiet"/);
   assert.match(certifier, /npm", \["pack", "--json", "--silent"/);

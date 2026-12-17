@@ -41,15 +41,17 @@ conformance artifact.
   fallback selection, lifecycle, canvas geometry, accessibility hiding, and a
   renderer-acknowledged stable frame. The protected harness installs a
   per-run conformance handshake before product code and requests a fixed
-  pointer/time frame; production behavior is unchanged when that handshake is
-  absent. Attachment-reported renderer identity is not treated as independent
-  proof that pixels exist.
+  pointer/time frame; the generated worker returns a SHA-256 frame digest and
+  bounded decoded-pixel evidence before readiness can pass. Production behavior
+  is unchanged when that handshake is absent. Attachment-reported renderer
+  identity is not treated as independent proof that pixels exist.
 
 ## Evidence and thresholds
 
 Each region compares normalized visible text, a bounded Chrome accessibility
 subtree, link and ARIA semantics, element geometry, computed typography,
-colors, backgrounds, borders, radii, shadows, assets, attachment state, and
+colors, backgrounds, borders, radii, shadows, every visible image asset,
+attachment state, and
 viewport overflow. Pixel comparison uses per-channel tolerance plus normalized
 mean absolute error and a luma structural-similarity measure. The checked-in
 thresholds are intentionally strict:

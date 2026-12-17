@@ -584,6 +584,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
       text: textValue(target),
       target: elementSnapshot(target),
       descendants: descendants.slice(0, 2),
+      assets: descendants.filter((entry) => entry.asset),
       semantics: descendants.map((entry) => ({
         tag: entry.tag,
         role: entry.role,
@@ -601,22 +602,24 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
         pixelWidth: Number(canvas.dataset.myelinPixelWidth || canvas.width || 0),
         pixelHeight: Number(canvas.dataset.myelinPixelHeight || canvas.height || 0),
         dpr: Number(canvas.dataset.myelinDpr || devicePixelRatio || 1),
-        state: root.dataset.myelinPresentationState
+        state: canvas.dataset.myelinPresentationState || root.dataset.myelinPresentationState
           || (root.classList.contains("myelin-attachment-active") || document.documentElement.classList.contains("gpu-active")
             ? "active"
             : "fallback"),
-        renderer: root.dataset.myelinPresentationRenderer
+        renderer: canvas.dataset.myelinPresentationRenderer || root.dataset.myelinPresentationRenderer
           || document.getElementById("rendererStatus")?.textContent
           || document.querySelector(".renderer-status")?.textContent
           || "",
-        frame: Number(root.dataset.myelinPresentationFrame || 0),
-        fallback: root.dataset.myelinPresentationFallback || ""
+        frame: Number(canvas.dataset.myelinPresentationFrame || root.dataset.myelinPresentationFrame || 0),
+        frameDigest: canvas.dataset.myelinFrameDigest || "",
+        paintedPixels: Number(canvas.dataset.myelinPaintedPixels || 0),
+        fallback: canvas.dataset.myelinPresentationFallback || root.dataset.myelinPresentationFallback || ""
       } : null
     };
   })()`, true);
-  for (const descendant of snapshot.descendants) {
-    if (!descendant.asset) continue;
+  for (const descendant of snapshot.assets) {
     const response = await fetch(descendant.asset.sourceUrl, { cache: "no-store" });
+    assert.ok(response.ok, `Asset fetch failed for ${descendant.asset.sourceUrl}.`);
     const bytes = Buffer.from(await response.arrayBuffer());
     descendant.asset.source = new URL(descendant.asset.sourceUrl).pathname;
     descendant.asset.mediaType = response.headers.get("content-type")?.split(";")[0] ?? "";
@@ -682,7 +685,11 @@ async function captureAttachmentTeardown(cdp) {
       && root.classList.contains("myelin-attachment-active");
   })()`);
   await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'))");
-  const removed = await cdp.evaluate("!document.querySelector('[data-myelin-attachment]')");
+  let removed = false;
+  for (let attempt = 0; attempt < 30 && !removed; attempt += 1) {
+    removed = await cdp.evaluate("!document.querySelector('[data-myelin-attachment]')");
+    if (!removed) await settleVisualFrame(cdp, true);
+  }
   return before && removed;
 }
 
@@ -704,7 +711,7 @@ function compareCaptures(oracle, candidate, thresholds, pixelGate, attachmentReq
   if (typography.maxBorderGeometry > thresholds.borderGeometryMaxPx) failures.push("border-geometry");
   if (typography.maxColor > thresholds.colorChannelMax) failures.push("color");
   if (typography.exactMismatch) failures.push("style");
-  const assetEvidence = compareAssets(oracle.snapshot.descendants, candidate.snapshot.descendants, thresholds.geometryMaxPx);
+  const assetEvidence = compareAssets(oracle.snapshot.assets, candidate.snapshot.assets, thresholds.geometryMaxPx);
   if (!assetEvidence.pass) failures.push("assets");
   const attachmentEvidence = compareAttachments(oracle.snapshot, candidate.snapshot, thresholds.geometryMaxPx, attachmentRequired);
   if (!attachmentEvidence.pass) failures.push("attachment");
@@ -927,6 +934,12 @@ function compareAttachments(oracle, candidate, geometryTolerance, required) {
   if (geometry.max > geometryTolerance) mismatches.push({ field: "placement", oracle: a.rect, candidate: b.rect, delta: geometry });
   if (b.state !== "stable-frame") mismatches.push({ field: "stableFrame", oracle: "captured", candidate: b.state });
   if (b.frame < 1) mismatches.push({ field: "frameAcknowledgment", oracle: ">=1", candidate: b.frame });
+  if (!/^sha256:[a-f0-9]{64}$/u.test(b.frameDigest)) {
+    mismatches.push({ field: "frameDigest", oracle: "sha256", candidate: b.frameDigest });
+  }
+  if (!Number.isSafeInteger(b.paintedPixels) || b.paintedPixels < 1) {
+    mismatches.push({ field: "paintedPixels", oracle: ">=1", candidate: b.paintedPixels });
+  }
   if (b.fallback) mismatches.push({ field: "fallback", oracle: "", candidate: b.fallback });
   return { pass: mismatches.length === 0, required, oracle: a, candidate: b, mismatches };
 }

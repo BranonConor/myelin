@@ -212,7 +212,10 @@ class PrerenderRenderer {
           Number.isInteger(properties.width) && Number(properties.width) > 0 ? `width="${properties.width}"` : "",
           Number.isInteger(properties.height) && Number(properties.height) > 0 ? `height="${properties.height}"` : "",
         ].filter(Boolean).join(" ");
-        return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}"${dimensions ? ` ${dimensions}` : ""}>`;
+        const fit = typeof properties.assetFit === "string"
+          ? ` style="object-fit:${escapeHtml(properties.assetFit)}"`
+          : "";
+        return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}"${dimensions ? ` ${dimensions}` : ""}${fit}>`;
       }
       case "list": {
         return `<ul ${attributes.join(" ")}>${this.renderListItems(element.children, scope, context)}</ul>`;

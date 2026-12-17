@@ -18,7 +18,8 @@ media type, intrinsic dimensions, allowed decorative/content roles, fitting
 semantics, and optional named variants. A binding may read only a portable path
 under the project root or the installed compiler package root. Absolute paths,
 traversal, symlink escape, stale bytes, dimension spoofing, undecodable PNG
-headers, active SVG content, external SVG references, and ambient unused
+streams or chunk/CRC structure, active SVG/CSS content, external SVG
+references, and ambient unused
 bindings fail the build.
 
 The compiler emits assets under content-addressed names and rewrites authored
@@ -28,6 +29,8 @@ copying or path escape. The generated `myelin.assets.json` records exact bytes,
 media type, dimensions, emitted path, roles, alt/decorative use, authored
 dimensions, fitting, variants, favicon identity, project graph, target, and a
 manifest digest. `myelin.manifest.json` embeds the same public manifest.
+Authored dimensions and trusted fitting are materialized identically in
+prerendered and hydrated image markup.
 
 SVG is treated as code-bearing input. The first slice permits inert local SVG
 and PNG bytes only; scripts, event handlers, external or data URLs,

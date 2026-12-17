@@ -398,7 +398,18 @@ function renderElement(element: UiElement, environment: { read(name: string): Ru
       const inputAttributes = renderInputAttributes(properties, element.id);
       return `<label class="myelin-field">${escapeHtml(String(properties.label ?? ""))}<input ${attributes.join(" ")} ${inputAttributes}></label>`;
     }
-    case "image": return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}">`;
+    case "image": {
+      const width = Number.isInteger(properties.width) && Number(properties.width) > 0
+        ? ` width="${Number(properties.width)}"`
+        : "";
+      const height = Number.isInteger(properties.height) && Number(properties.height) > 0
+        ? ` height="${Number(properties.height)}"`
+        : "";
+      const fit = typeof properties.assetFit === "string"
+        ? ` style="object-fit:${escapeHtml(properties.assetFit)}"`
+        : "";
+      return `<img ${attributes.join(" ")} src="${escapeHtml(safeUrl(String(properties.src ?? "")))}" alt="${escapeHtml(String(properties.alt ?? ""))}"${width}${height}${fit}>`;
+    }
     case "list": return `<ul ${attributes.join(" ")}>\n${indent(children, 2)}\n</ul>`;
     case "ordered-list": return `<ol ${attributes.join(" ")}>\n${indent(children, 2)}\n</ol>`;
     case "list-item": return `<li ${attributes.join(" ")}>${content}${children}</li>`;
@@ -878,7 +889,12 @@ function renderNodes(nodes, environment) {
     if (node.kind === "text") return ['<p ' + attributes.join(" ") + '>' + content + '</p>'];
     if (node.kind === "button") return ['<button type="button" ' + attributes.join(" ") + '>' + content + '</button>'];
     if (node.kind === "input") return ['<label class="myelin-field">' + escapeHtml(properties.label ?? "") + '<input ' + attributes.join(" ") + ' name="' + escapeHtml(node.id) + '"></label>'];
-    if (node.kind === "image") return ['<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '">'];
+    if (node.kind === "image") {
+      const width = Number.isInteger(properties.width) && Number(properties.width) > 0 ? ' width="' + Number(properties.width) + '"' : "";
+      const height = Number.isInteger(properties.height) && Number(properties.height) > 0 ? ' height="' + Number(properties.height) + '"' : "";
+      const fit = typeof properties.assetFit === "string" ? ' style="object-fit:' + escapeHtml(properties.assetFit) + '"' : "";
+      return ['<img ' + attributes.join(" ") + ' src="' + escapeHtml(properties.src ?? "") + '" alt="' + escapeHtml(properties.alt ?? "") + '"' + width + height + fit + '>'];
+    }
     return ['<ul ' + attributes.join(" ") + '>' + children + '</ul>'];
   }).join("");
 }

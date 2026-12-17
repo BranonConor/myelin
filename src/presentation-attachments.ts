@@ -120,9 +120,30 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const node = document.getElementById(id);
     if (node) node.textContent = value;
   };
+  const syncRootState = () => {
+    const root = document.querySelector("[data-myelin-root]");
+    if (!root) return;
+    const states = [...runtimes.values()];
+    const active = states.filter((runtime) => !runtime.failed);
+    root.classList.toggle("myelin-attachment-active", active.some((runtime) => runtime.ready));
+    if (!root.dataset) return;
+    root.dataset.myelinPresentationState = active.length === 0
+      ? "fallback"
+      : active.every((runtime) => (runtime.renderedFrames ?? 0) > 0)
+        ? "stable-frame"
+        : active.every((runtime) => runtime.ready) ? "ready" : "initializing";
+    root.dataset.myelinPresentationFrame = String(active.reduce(
+      (minimum, runtime) => Math.min(minimum, runtime.renderedFrames ?? 0),
+      active.length ? Number.MAX_SAFE_INTEGER : 0,
+    ));
+    const fallbackNames = states.filter((runtime) => runtime.failed).map((runtime) => runtime.name).sort();
+    if (fallbackNames.length) root.dataset.myelinPresentationFallback = fallbackNames.join(",");
+    else delete root.dataset.myelinPresentationFallback;
+  };
   const fallback = (entry, runtime, reason = "static", code = "") => {
     if (runtime.failed) return;
     runtime.failed = true;
+    runtime.fallback = reason;
     runtime.running = false;
     if (runtime.frame) cancelAnimationFrame(runtime.frame);
     runtime.frame = 0;
@@ -134,12 +155,9 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     runtime.resizeObserver?.disconnect();
     runtime.cleanupListeners?.();
     runtime.pending?.clear();
-    runtimes.delete(entry.name);
     const root = document.querySelector("[data-myelin-root]");
-    root?.classList.remove("myelin-attachment-active");
-    if (root?.dataset) root.dataset.myelinPresentationFallback = reason;
     if (root?.dataset && code) root.dataset.myelinPresentationFailureCode = code;
-    if (root?.dataset) root.dataset.myelinPresentationState = "fallback";
+    syncRootState();
     const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
       && !document.documentElement.classList.contains("myelin-motion-enabled");
     const statusKey = reason === "css" ? (reducedMotion ? "reducedMotion" : "css") : "static";
@@ -152,6 +170,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const root = document.querySelector("[data-myelin-root]");
     if (!region || !root) return;
     const runtime = {
+      name: entry.name,
       id: entry.name + ":" + manifest.digest.slice(-16),
       sequence: 0,
       acknowledged: true,
@@ -167,6 +186,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       outboundRate: { started: Date.now(), count: 0 },
     };
     runtimes.set(entry.name, runtime);
+    syncRootState();
     const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
     const saveData = navigator.connection?.saveData === true;
     const lowCapability = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
@@ -305,10 +325,16 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       }
       if (!message || message.protocol !== "myelin-presentation/1" || message.attachmentId !== runtime.id
         || !Number.isSafeInteger(message.sequence) || !withinBudget(runtime.inboundRate, bytes)) return fallback(entry, runtime, "protocol");
-      const allowedKeys = new Set(["protocol", "attachmentId", "sequence", "type", "renderer", "code"]);
+      const allowedKeys = new Set([
+        "protocol", "attachmentId", "sequence", "type", "renderer", "code", "frameDigest", "paintedPixels",
+      ]);
       if (Object.keys(message).some((key) => !allowedKeys.has(key))
         || (message.renderer !== undefined && typeof message.renderer !== "string")
-        || (message.code !== undefined && typeof message.code !== "string")) return fallback(entry, runtime, "protocol");
+        || (message.code !== undefined && typeof message.code !== "string")
+        || (message.frameDigest !== undefined && !/^sha256:[a-f0-9]{64}$/u.test(message.frameDigest))
+        || (message.paintedPixels !== undefined && (!Number.isSafeInteger(message.paintedPixels) || message.paintedPixels < 0))) {
+        return fallback(entry, runtime, "protocol");
+      }
       const pendingType = runtime.pending.get(message.sequence);
       if (!pendingType) return fallback(entry, runtime, "protocol");
       const expected = pendingType === "initialize" ? ["ready", "failure"]
@@ -320,26 +346,39 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
         clearTimeout(runtime.renderTimeout);
         runtime.acknowledged = true;
         runtime.renderedFrames = (runtime.renderedFrames ?? 0) + 1;
-        if (root?.dataset) {
-          root.dataset.myelinPresentationState = "stable-frame";
-          root.dataset.myelinPresentationFrame = String(runtime.renderedFrames);
+        runtime.frameDigest = message.frameDigest;
+        runtime.paintedPixels = message.paintedPixels;
+        if (canvas.dataset) {
+          canvas.dataset.myelinPresentationState = "stable-frame";
+          canvas.dataset.myelinPresentationFrame = String(runtime.renderedFrames);
+          if (message.frameDigest) canvas.dataset.myelinFrameDigest = message.frameDigest;
+          if (message.paintedPixels !== undefined) canvas.dataset.myelinPaintedPixels = String(message.paintedPixels);
         }
+        syncRootState();
         document.dispatchEvent(new CustomEvent("myelin:presentation-frame", {
           detail: { attachment: entry.name, renderer: message.renderer ?? root?.dataset?.myelinPresentationRenderer, frame: runtime.renderedFrames },
         }));
         if (runtime.conformance) stop();
       }
       if (message.type === "failure") return fallback(entry, runtime, "worker-failure", message.code);
+      if (message.type === "destroyed") {
+        runtime.destroyResolve?.();
+        return;
+      }
       if (message.type === "ready") {
         if (!chain.includes(message.renderer) || message.renderer === "css") return fallback(entry, runtime, "protocol");
         runtime.ready = true;
-        root.classList.add("myelin-attachment-active");
         const statusLabel = entry.contract.statusLabels?.[message.renderer];
-        if (root.dataset) {
-          root.dataset.myelinPresentationState = "ready";
+        if (canvas.dataset) {
+          canvas.dataset.myelinPresentationState = "ready";
+          canvas.dataset.myelinPresentationRenderer = statusLabel ?? message.renderer;
+          canvas.dataset.myelinPresentationRendererId = message.renderer;
+        }
+        if (root.dataset && manifest.entries.length === 1) {
           root.dataset.myelinPresentationRenderer = statusLabel ?? message.renderer;
           root.dataset.myelinPresentationRendererId = message.renderer;
         }
+        syncRootState();
         if (statusLabel) safeStatus(entry.status, statusLabel);
         resize();
         start();
@@ -356,6 +395,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       fallback: chain.filter((value) => value !== "css"),
       resources: entry.resources,
       limits: entry.limits,
+      conformance: Boolean(runtime.conformance),
     }, [offscreen]);
     const pointer = (event) => {
       runtime.pointer.x += (clamp(event.clientX / Math.max(1, innerWidth), 0, 1) - runtime.pointer.x) * .28;
@@ -375,21 +415,33 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.visible ? start() : stop();
     }, { threshold: 0 }) : undefined;
     runtime.observer?.observe(region);
-    runtime.destroy = () => {
+    runtime.destroy = () => new Promise((resolve) => {
+      if (runtime.destroying) return resolve();
+      runtime.destroying = true;
       stop();
-      send("destroy");
       clearTimeout(runtime.initializationTimeout);
       clearTimeout(runtime.renderTimeout);
-      worker.terminate();
       runtime.observer?.disconnect();
       runtime.cleanupListeners?.();
-      canvas.remove();
-    };
+      const finalize = () => {
+        if (runtime.destroyed) return;
+        runtime.destroyed = true;
+        clearTimeout(runtime.destroyTimeout);
+        worker.terminate();
+        canvas.remove();
+        runtimes.delete(entry.name);
+        syncRootState();
+        resolve();
+      };
+      runtime.destroyResolve = finalize;
+      const sequence = send("destroy");
+      if (!sequence) return finalize();
+      runtime.destroyTimeout = setTimeout(finalize, Math.max(100, entry.limits.renderTimeoutMs));
+    });
   };
   for (const entry of manifest.entries) initialize(entry);
   globalThis.addEventListener?.("pagehide", () => {
-    for (const runtime of runtimes.values()) runtime.destroy?.();
-    runtimes.clear();
+    for (const runtime of [...runtimes.values()]) runtime.destroy?.();
   }, { once: true });
 })();
 `;
@@ -398,7 +450,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
 const requiredLifecycle = ["initialize", "resize", "render", "pause", "resume", "destroy"];
 const allowedInputs = new Set(["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"]);
 const allowedFallback = new Set(["webgpu", "webgl", "css"]);
-const forbiddenImplementationSource = /\b(?:document|window|globalThis|self|localStorage|sessionStorage|indexedDB|caches|cookieStore|fetch|XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|RTCPeerConnection|EventSource|BroadcastChannel|Worker|SharedWorker|importScripts|postMessage|onmessage|eval|Function|Proxy|Reflect|constructor|__proto__|import)\b|\bObject\s*\.\s*(?:getPrototypeOf|setPrototypeOf|defineProperty|defineProperties)\b|\bnavigator\s*\.\s*(?:storage|locks|serviceWorker|clipboard)\b|(?:\bexport\b[^;]*\bfrom\b)|(?:https?:|data:|blob:)/u;
+const forbiddenImplementationSource = /\b(?:document|window|globalThis|self|Date|performance|crypto|localStorage|sessionStorage|indexedDB|caches|cookieStore|fetch|XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|RTCPeerConnection|EventSource|BroadcastChannel|Worker|SharedWorker|importScripts|postMessage|onmessage|eval|Function|Proxy|Reflect|constructor|__proto__|import)\b|\bMath\s*(?:\.\s*random|\[\s*["']random["']\s*\])|\bObject\s*\.\s*(?:getPrototypeOf|setPrototypeOf|defineProperty|defineProperties)\b|\bnavigator\s*\.\s*(?:storage|locks|serviceWorker|clipboard)\b|(?:\bexport\b[^;]*\bfrom\b)|(?:https?:|data:|blob:)/u;
 
 export function presentationAttachmentDigest(
   modulePath: string,
@@ -722,6 +774,8 @@ const createObjectURL = URL.createObjectURL.bind(URL);
 const revokeObjectURL = URL.revokeObjectURL.bind(URL);
 const BlobConstructor = Blob;
 const TextEncoderConstructor = TextEncoder;
+const OffscreenCanvasConstructor = OffscreenCanvas;
+const createBitmap = createImageBitmap;
 const safeDefine = Object.defineProperty.bind(Object);
 const safeGetPrototypeOf = Object.getPrototypeOf.bind(Object);
 const safeKeys = Object.keys.bind(Object);
@@ -753,6 +807,7 @@ let host;
 let surface;
 let lastSequence = -1;
 let limits;
+let conformance = false;
 let rateStarted = now();
 let messageCount = 0;
 const allowedTypes = new safeSet(["initialize", "resize", "render", "pause", "resume", "destroy"]);
@@ -783,6 +838,8 @@ addWorkerListener("message", async (event) => {
     if (message.type === "initialize") {
       if (host) throw new Error("already-initialized");
       for (const name of blockedGlobals) hardenChain(name);
+      for (const name of ["Date", "performance", "crypto"]) hardenChain(name);
+      hardenProperty(Math, "random");
       for (const name of ["storage", "locks", "serviceWorker", "clipboard"]) {
         let object = workerGlobal.navigator;
         while (object) {
@@ -792,6 +849,7 @@ addWorkerListener("message", async (event) => {
       }
       if (hardeningFailure) throw new safeError("worker-hardening-" + hardeningFailure);
       limits = message.limits;
+      conformance = message.conformance === true;
       surface = message.canvas;
       if (typeof message.source !== "string" || message.source.length > 262144
         || typeof message.integrity !== "string" || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(message.integrity)) {
@@ -822,7 +880,33 @@ addWorkerListener("message", async (event) => {
       return;
     }
     if (!host) throw new Error("not-initialized");
-    if (message.type === "render") await host.render(message.input);
+    if (message.type === "render") {
+      await host.render(message.input);
+      let frameEvidence = {};
+      if (conformance && surface && typeof surface.convertToBlob === "function") {
+        const blob = await surface.convertToBlob({ type: "image/png" });
+        const frameBytes = new Uint8Array(await blob.arrayBuffer());
+        const frameHash = new Uint8Array(await subtleDigest("SHA-256", frameBytes));
+        const bitmap = await createBitmap(blob);
+        const sampleWidth = Math.max(1, Math.min(256, bitmap.width));
+        const sampleHeight = Math.max(1, Math.min(256, bitmap.height));
+        const sampleSurface = new OffscreenCanvasConstructor(sampleWidth, sampleHeight);
+        const context = sampleSurface.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new safeError("frame-evidence-unavailable");
+        context.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
+        bitmap.close();
+        const pixels = context.getImageData(0, 0, sampleWidth, sampleHeight).data;
+        let paintedPixels = 0;
+        for (let offset = 0; offset < pixels.length; offset += 4) {
+          if (pixels[offset + 3] > 0 && (pixels[offset] > 0 || pixels[offset + 1] > 0 || pixels[offset + 2] > 0)) {
+            paintedPixels += 1;
+          }
+        }
+        frameEvidence = { frameDigest: "sha256:" + [...frameHash].map((byte) => byte.toString(16).padStart(2, "0")).join(""), paintedPixels };
+      }
+      reply("ack", message.sequence, frameEvidence);
+      return;
+    }
     else if (message.type === "resize") {
       if (surface && Number.isInteger(message.input?.width) && Number.isInteger(message.input?.height)) {
         surface.width = message.input.width;

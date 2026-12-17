@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { inflateSync } from "node:zlib";
 import type { AssetBindingConfig, AssetSourceConfig, MyelinConfig, TargetConfig } from "./config.js";
 import { errorDiagnostic } from "./diagnostics.js";
 import { hashValue } from "./hash.js";
@@ -31,6 +32,7 @@ export interface AssetManifestVariant {
 
 export interface AssetManifestEntry extends AssetManifestVariant {
   roles: AssetBindingConfig["roles"];
+  fit: AssetBindingConfig["fit"];
   references: AssetManifestReference[];
   variants: AssetManifestVariant[];
 }
@@ -105,6 +107,7 @@ export async function prepareAssets(
       name: request.name,
       ...loaded.public,
       roles: [...binding.roles],
+      fit: binding.fit,
       references: request.references.map((reference) => ({ ...reference, fit: binding.fit })),
       variants,
     };
@@ -146,7 +149,12 @@ function rewriteNodes(nodes: StructuralNode[], manifest: AssetManifest): void {
         const selected = reference?.variant
           ? entry?.variants.find(({ name }) => name === reference.variant)
           : entry;
-        if (selected) source.value = `./${selected.emittedFile}`;
+        if (selected && entry) {
+          source.value = `./${selected.emittedFile}`;
+          const fit = node.properties.find((property) => property.name === "assetFit");
+          if (fit) fit.value = entry.fit;
+          else node.properties.push({ name: "assetFit", value: entry.fit, span: source.span });
+        }
       }
     }
     rewriteNodes(node.children, manifest);
@@ -298,13 +306,7 @@ function isCompilerPackageRoot(root: string): boolean {
 }
 
 function inspectDimensions(bytes: Uint8Array, mediaType: AssetSourceConfig["mediaType"]): { width: number; height: number } | undefined {
-  if (mediaType === "image/png") {
-    if (bytes.length < 24 || Buffer.from(bytes.subarray(0, 8)).toString("hex") !== "89504e470d0a1a0a") return undefined;
-    return {
-      width: Buffer.from(bytes).readUInt32BE(16),
-      height: Buffer.from(bytes).readUInt32BE(20),
-    };
-  }
+  if (mediaType === "image/png") return inspectPngDimensions(bytes);
   const source = Buffer.from(bytes).toString("utf8");
   const root = /^\s*<svg\b([^>]*)>/u.exec(source)?.[1] ?? "";
   const viewBox = /\bviewBox\s*=\s*["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)\s*["']/u.exec(root);
@@ -317,12 +319,109 @@ function inspectDimensions(bytes: Uint8Array, mediaType: AssetSourceConfig["medi
     : undefined;
 }
 
+function inspectPngDimensions(bytes: Uint8Array): { width: number; height: number } | undefined {
+  const buffer = Buffer.from(bytes);
+  if (buffer.length < 45 || buffer.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return undefined;
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let scanlineBytes: number[] = [];
+  let sawHeader = false;
+  let sawData = false;
+  let sawEnd = false;
+  const compressed: Buffer[] = [];
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const typeOffset = offset + 4;
+    const dataOffset = offset + 8;
+    const crcOffset = dataOffset + length;
+    if (length > buffer.length - dataOffset - 4) return undefined;
+    const type = buffer.toString("ascii", typeOffset, dataOffset);
+    const data = buffer.subarray(dataOffset, crcOffset);
+    if (!/^[A-Za-z]{4}$/u.test(type)
+      || crc32(buffer.subarray(typeOffset, crcOffset)) !== buffer.readUInt32BE(crcOffset)) return undefined;
+    offset = crcOffset + 4;
+    if (!sawHeader) {
+      if (type !== "IHDR" || length !== 13) return undefined;
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      const bitDepth = data[8]!;
+      const colorType = data[9]!;
+      const channels = new Map([[0, 1], [2, 3], [3, 1], [4, 2], [6, 4]]).get(colorType);
+      const allowedDepths = new Map<number, number[]>([
+        [0, [1, 2, 4, 8, 16]],
+        [2, [8, 16]],
+        [3, [1, 2, 4, 8]],
+        [4, [8, 16]],
+        [6, [8, 16]],
+      ]).get(colorType);
+      if (!width || !height || !channels || !allowedDepths?.includes(bitDepth)
+        || data[10] !== 0 || data[11] !== 0 || ![0, 1].includes(data[12]!)) return undefined;
+      const interlace = data[12]!;
+      const passes = interlace === 0
+        ? [{ x: 0, y: 0, dx: 1, dy: 1 }]
+        : [
+            { x: 0, y: 0, dx: 8, dy: 8 },
+            { x: 4, y: 0, dx: 8, dy: 8 },
+            { x: 0, y: 4, dx: 4, dy: 8 },
+            { x: 2, y: 0, dx: 4, dy: 4 },
+            { x: 0, y: 2, dx: 2, dy: 4 },
+            { x: 1, y: 0, dx: 2, dy: 2 },
+            { x: 0, y: 1, dx: 1, dy: 2 },
+          ];
+      scanlineBytes = passes.flatMap((pass) => {
+        const passWidth = width > pass.x ? Math.ceil((width - pass.x) / pass.dx) : 0;
+        const passHeight = height > pass.y ? Math.ceil((height - pass.y) / pass.dy) : 0;
+        const bytesPerRow = Math.ceil(passWidth * channels * bitDepth / 8);
+        return passWidth && passHeight ? Array.from({ length: passHeight }, () => bytesPerRow) : [];
+      });
+      const decodedBytes = scanlineBytes.reduce((total, bytesPerRow) => total + bytesPerRow + 1, 0);
+      if (!scanlineBytes.length || !Number.isSafeInteger(decodedBytes) || decodedBytes > 256 * 1024 * 1024) return undefined;
+      sawHeader = true;
+    } else if (type === "IHDR") {
+      return undefined;
+    } else if (type === "IDAT") {
+      if (sawEnd) return undefined;
+      sawData = true;
+      compressed.push(data);
+    } else if (type === "IEND") {
+      if (length !== 0 || !sawData || offset !== buffer.length) return undefined;
+      sawEnd = true;
+      break;
+    }
+  }
+  if (!sawHeader || !sawData || !sawEnd) return undefined;
+  const expectedLength = scanlineBytes.reduce((total, bytesPerRow) => total + bytesPerRow + 1, 0);
+  let decoded: Buffer;
+  try {
+    decoded = inflateSync(Buffer.concat(compressed), { maxOutputLength: expectedLength });
+  } catch {
+    return undefined;
+  }
+  if (decoded.length !== expectedLength) return undefined;
+  let decodedOffset = 0;
+  for (const bytesPerRow of scanlineBytes) {
+    if (decoded[decodedOffset]! > 4) return undefined;
+    decodedOffset += bytesPerRow + 1;
+  }
+  return { width, height };
+}
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function isSafeSvg(source: string): boolean {
   return /^\s*<svg\b/u.test(source)
-    && !/<(?:script|foreignObject|iframe|object|embed|audio|video|image|use)\b/iu.test(source)
-    && !/\bon[a-z]+\s*=/iu.test(source)
-    && !/\b(?:href|src)\s*=\s*["']\s*(?:https?:|data:|javascript:|\/\/)/iu.test(source)
-    && !/<!DOCTYPE|<!ENTITY/iu.test(source);
+    && !/<(?:script|style|link|a|foreignObject|iframe|object|embed|audio|video|image|use)\b/iu.test(source)
+    && !/\b(?:on[a-z]+|style|href|src|xlink:href)\s*=/iu.test(source)
+    && !/@import|url\(\s*["']?(?!#)/iu.test(source)
+    && !/<!DOCTYPE|<!ENTITY|<\?/iu.test(source);
 }
 
 function safeArtifactName(value: string): string {
