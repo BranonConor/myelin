@@ -62,13 +62,14 @@ const candidateServer = command === "verify"
   : null;
 const oracleOrigin = serverOrigin(oracleServer);
 const candidateOrigin = candidateServer ? serverOrigin(candidateServer) : null;
-const oracleBrowser = await launchBrowser(chrome, config);
-const candidateBrowser = command === "verify" ? await launchBrowser(chrome, config) : null;
+let oracleBrowser = await launchBrowser(chrome, config);
+let candidateBrowser = command === "verify" ? await launchBrowser(chrome, config) : null;
 
 try {
-  const oracleCdp = oracleBrowser.cdp;
-  const candidateCdp = candidateBrowser?.cdp;
-  if (candidateCdp && visualHarnessToken) {
+  let oracleCdp = oracleBrowser.cdp;
+  let candidateCdp = candidateBrowser?.cdp;
+  const configureCandidateBrowser = async () => {
+    if (!candidateCdp || !visualHarnessToken) return;
     await candidateCdp.send("Page.addScriptToEvaluateOnNewDocument", {
       source: `Object.defineProperty(globalThis, "__MYELIN_VISUAL_HARNESS__", {
         value: Object.freeze({ protocol: "myelin-visual-harness/1", token: ${JSON.stringify(visualHarnessToken)}, frameTime: 1250 }),
@@ -76,7 +77,17 @@ try {
         configurable: false
       });`,
     });
-  }
+  };
+  const restartBrowsers = async () => {
+    await closeBrowser(oracleBrowser);
+    if (candidateBrowser) await closeBrowser(candidateBrowser);
+    oracleBrowser = await launchBrowser(chrome, config);
+    candidateBrowser = command === "verify" ? await launchBrowser(chrome, config) : null;
+    oracleCdp = oracleBrowser.cdp;
+    candidateCdp = candidateBrowser?.cdp;
+    await configureCandidateBrowser();
+  };
+  await configureCandidateBrowser();
   const evidence = [];
   for (const viewport of selectedViewports) {
     await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
@@ -154,6 +165,7 @@ try {
           ...(candidate ? { candidate: summarizeCapture(candidate), comparison } : {}),
         });
       }
+      await restartBrowsers();
     }
   }
   if (command === "verify") {
@@ -187,6 +199,7 @@ try {
           item.comparison.pass = false;
         }
       }
+      await restartBrowsers();
     }
   }
   const focusEvidence = [];
@@ -210,6 +223,7 @@ try {
             && geometryDelta(oracle.rect, candidate.rect).max <= config.thresholds.focusGeometryMaxPx,
         });
       }
+      await restartBrowsers();
     }
   }
 

@@ -386,8 +386,9 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /MYELIN_APPROVE_VISUAL_BASELINE/);
   assert.match(script, /Certification must cover the full viewport matrix/);
   assert.match(script, /frame-src 'none'; frame-ancestors 'none'/);
-  assert.match(script, /const oracleBrowser = await launchBrowser/);
-  assert.match(script, /const candidateBrowser = command === "verify" \? await launchBrowser/);
+  assert.match(script, /let oracleBrowser = await launchBrowser/);
+  assert.match(script, /let candidateBrowser = command === "verify" \? await launchBrowser/);
+  assert.match(script, /const restartBrowsers = async/);
   assert.match(script, /Accessibility\.queryAXTree/);
   assert.match(script, /Runtime\.releaseObject/);
   assert.doesNotMatch(script, /Accessibility\.getFullAXTree/);
