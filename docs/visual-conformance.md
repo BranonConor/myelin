@@ -18,9 +18,11 @@ conformance artifact.
   profiles, history, storage, and CDP targets. Both origins reject framing and
   being framed, external connections, forms, objects, oversized files, and path
   traversal. The oracle server does not expose candidate files.
-- Capture waits for `document.fonts.ready`, all images, a 500 ms JavaScript
-  initialization window (200 ms without JavaScript), and three consecutive
-  50 ms checks that every configured region selector is present. Every CDP
+- Capture waits for `document.fonts.ready`, successful image decode, validated
+  compiled hydration, attachment readiness plus an acknowledged stable frame
+  or truthful fallback, and three consecutive rendered-frame checks that every
+  configured region selector is present. No arbitrary initialization sleep is
+  part of the capture contract. Every CDP
   operation has a 180 second timeout so resource-starved CI fails explicitly
   rather than hanging. Web fonts are forbidden; the effective
   font family and metrics are recorded.
@@ -35,9 +37,13 @@ conformance artifact.
   presentation and require a visible outline.
 - CSS, reduced-motion CSS, no-JavaScript static fallback, and a forced WebGL
   contract mode are covered. Pixels gate only deterministic CSS/static modes.
-  WebGL certifies attachment placement, fallback selection, lifecycle, canvas
-  geometry, accessibility hiding, and stable surrounding layout. Attachment
-  status is not treated as independent proof that a shader executed.
+  WebGL certifies attachment placement, CSS and pixel dimensions, bounded DPR,
+  fallback selection, lifecycle, canvas geometry, accessibility hiding, and a
+  renderer-acknowledged stable frame. The protected harness installs a
+  per-run conformance handshake before product code and requests a fixed
+  pointer/time frame; production behavior is unchanged when that handshake is
+  absent. Attachment-reported renderer identity is not treated as independent
+  proof that pixels exist.
 
 ## Evidence and thresholds
 
@@ -59,7 +65,7 @@ magnitude tighter than every configured acceptance threshold.
 | Geometry/spacing | ≤2 px worst property and ≤0.75 px mean |
 | Typography | ≤0.5 px size/line-height/letter-spacing; family/weight exact |
 | Color/border/radius/shadow | ≤2 channel values; non-color values exact or ≤2 px |
-| Assets | Intrinsic and rendered dimensions ≤2 px; source basename exact |
+| Assets | Exact SHA-256 bytes/media type; decoded intrinsic dimensions and rendered placement ≤2 px; ratio, fitting, and authored dimensions exact |
 | Breakpoints/overflow | Exact visibility and no horizontal overflow |
 | Focus | Visible outline and ≤2 px geometry drift |
 | Pixels | ≤1.5% pixels beyond 12/255, ≤0.6% normalized MAE, luma similarity ≥0.995 |

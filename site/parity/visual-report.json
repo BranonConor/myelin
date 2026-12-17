@@ -4,35 +4,28 @@
   "configDigest": "1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
-  "candidateBuildDigest": "a034a37542bcf4ab69c63b21b19ca43ce2dfae74894b7901229261173a57f4f4",
+  "candidateBuildDigest": "4012e99a9bcfd4ed2ebeb37a09fd28977fdbea7b09975e8c729ffb72fa20a9eb",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "e51c29250c0eba5327f9fca8eb9eed64fb17d9d2",
-    "cleanCheckout": true,
-    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
-    "package": {
-      "name": "myelin",
-      "version": "0.1.0",
-      "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-AavaXfyCukiG5HMDViPi2ofUlk2NjT4jSgvIXdQ4ri+tVma4A3bB1+DqBsjRaiPtsE7EYfzTlLanLEBPez/bgQ==",
-      "shasum": "1062597ec94d6652644cd23f080aeab33f150eaf",
-      "sha256": "6de276e1a9c326cd5bf4a397eb7e38787e1a2a40915ce512c30f31fdadfd1da3"
-    }
+    "diagnostic": true
   },
   "summary": {
     "cases": 288,
     "focusCases": 12,
-    "passed": 165,
-    "failed": 135,
+    "passed": 270,
+    "failed": 30,
     "regions": {
-      "passed": 165,
-      "failed": 123
+      "passed": 270,
+      "failed": 18
     },
     "focus": {
       "passed": 0,
       "failed": 12
     },
-    "replacementReady": false
+    "replacementReady": false,
+    "failureClasses": {
+      "pixels": 18
+    }
   },
   "semanticSummary": {
     "cases": 288,
@@ -66,9 +59,9 @@
     "typographyMaxPx": 0,
     "borderGeometryMaxPx": 0,
     "colorChannelMax": 0,
-    "pixelMismatchRatio": 0.01626267,
-    "pixelMeanAbsoluteError": 0.00676068,
-    "lumaSimilarityMin": 0.97539274
+    "pixelMismatchRatio": 0.01738176,
+    "pixelMeanAbsoluteError": 0.00697447,
+    "lumaSimilarityMin": 0.97516257
   },
   "failures": [
     {
@@ -77,31 +70,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.0161951,
-        "meanAbsoluteError": 0.00650234,
-        "lumaSimilarity": 0.97539274
-      }
-    },
-    {
-      "id": "320x740/css/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/css/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01730997,
+        "meanAbsoluteError": 0.00671,
+        "lumaSimilarity": 0.97516257
       }
     },
     {
@@ -110,31 +81,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01626267,
-        "meanAbsoluteError": 0.00676068,
-        "lumaSimilarity": 0.97542568
-      }
-    },
-    {
-      "id": "320x740/reduced/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/reduced/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01738176,
+        "meanAbsoluteError": 0.00697447,
+        "lumaSimilarity": 0.97524763
       }
     },
     {
@@ -143,106 +92,10 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.0161951,
-        "meanAbsoluteError": 0.00650234,
-        "lumaSimilarity": 0.97539274
+        "mismatchRatio": 0.01730997,
+        "meanAbsoluteError": 0.00671,
+        "lumaSimilarity": 0.97516257
       }
-    },
-    {
-      "id": "320x740/static/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/static/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "320x740/webgl-contract/hero",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/manifesto",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/workflow",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/language",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/layers",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/review-semantic",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/review-generated",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/boundary",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/dogfood",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/try",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/status",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "320x740/webgl-contract/footer",
-      "failures": [
-        "attachment"
-      ]
     },
     {
       "id": "375x812/css/hero",
@@ -250,31 +103,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01321839,
-        "meanAbsoluteError": 0.00555948,
-        "lumaSimilarity": 0.98301704
-      }
-    },
-    {
-      "id": "375x812/css/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/css/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01396059,
+        "meanAbsoluteError": 0.00574319,
+        "lumaSimilarity": 0.98260366
       }
     },
     {
@@ -283,31 +114,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01320854,
-        "meanAbsoluteError": 0.00559897,
-        "lumaSimilarity": 0.98296365
-      }
-    },
-    {
-      "id": "375x812/reduced/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/reduced/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01396716,
+        "meanAbsoluteError": 0.0057903,
+        "lumaSimilarity": 0.98258026
       }
     },
     {
@@ -316,106 +125,10 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01321839,
-        "meanAbsoluteError": 0.00555948,
-        "lumaSimilarity": 0.98301704
+        "mismatchRatio": 0.01396059,
+        "meanAbsoluteError": 0.00574319,
+        "lumaSimilarity": 0.98260366
       }
-    },
-    {
-      "id": "375x812/static/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/static/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "375x812/webgl-contract/hero",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/manifesto",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/workflow",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/language",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/layers",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/review-semantic",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/review-generated",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/boundary",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/dogfood",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/try",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/status",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "375x812/webgl-contract/footer",
-      "failures": [
-        "attachment"
-      ]
     },
     {
       "id": "390x844/css/hero",
@@ -423,31 +136,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01211873,
-        "meanAbsoluteError": 0.00533928,
-        "lumaSimilarity": 0.9829956
-      }
-    },
-    {
-      "id": "390x844/css/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/css/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01291773,
+        "meanAbsoluteError": 0.00548776,
+        "lumaSimilarity": 0.9828236
       }
     },
     {
@@ -456,31 +147,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.0121248,
-        "meanAbsoluteError": 0.00528715,
-        "lumaSimilarity": 0.98304756
-      }
-    },
-    {
-      "id": "390x844/reduced/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/reduced/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.01292988,
+        "meanAbsoluteError": 0.00544275,
+        "lumaSimilarity": 0.98289495
       }
     },
     {
@@ -489,106 +158,10 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.01211873,
-        "meanAbsoluteError": 0.00533928,
-        "lumaSimilarity": 0.9829956
+        "mismatchRatio": 0.01291773,
+        "meanAbsoluteError": 0.00548776,
+        "lumaSimilarity": 0.9828236
       }
-    },
-    {
-      "id": "390x844/static/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/static/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "390x844/webgl-contract/hero",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/manifesto",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/workflow",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/language",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/layers",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/review-semantic",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/review-generated",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/boundary",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/dogfood",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/try",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/status",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "390x844/webgl-contract/footer",
-      "failures": [
-        "attachment"
-      ]
     },
     {
       "id": "768x1024/css/hero",
@@ -596,31 +169,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.00420888,
-        "meanAbsoluteError": 0.0026096,
-        "lumaSimilarity": 0.98934903
-      }
-    },
-    {
-      "id": "768x1024/css/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "768x1024/css/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.004481,
+        "meanAbsoluteError": 0.00267636,
+        "lumaSimilarity": 0.98909161
       }
     },
     {
@@ -629,31 +180,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.0042394,
-        "meanAbsoluteError": 0.00262893,
-        "lumaSimilarity": 0.98935557
-      }
-    },
-    {
-      "id": "768x1024/reduced/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "768x1024/reduced/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.00451024,
+        "meanAbsoluteError": 0.00269654,
+        "lumaSimilarity": 0.98913359
       }
     },
     {
@@ -662,106 +191,10 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.00420888,
-        "meanAbsoluteError": 0.00260972,
-        "lumaSimilarity": 0.98935033
+        "mismatchRatio": 0.004481,
+        "meanAbsoluteError": 0.00267648,
+        "lumaSimilarity": 0.98909293
       }
-    },
-    {
-      "id": "768x1024/static/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "768x1024/static/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "768x1024/webgl-contract/hero",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/manifesto",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/workflow",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/language",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/layers",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/review-semantic",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/review-generated",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/boundary",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/dogfood",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/try",
-      "failures": [
-        "assets",
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/status",
-      "failures": [
-        "attachment"
-      ]
-    },
-    {
-      "id": "768x1024/webgl-contract/footer",
-      "failures": [
-        "attachment"
-      ]
     },
     {
       "id": "1024x768/css/hero",
@@ -769,31 +202,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.00416183,
-        "meanAbsoluteError": 0.00255665,
-        "lumaSimilarity": 0.99095607
-      }
-    },
-    {
-      "id": "1024x768/css/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "1024x768/css/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.00449498,
+        "meanAbsoluteError": 0.00262445,
+        "lumaSimilarity": 0.9907809
       }
     },
     {
@@ -802,31 +213,9 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.00416311,
-        "meanAbsoluteError": 0.00260015,
-        "lumaSimilarity": 0.99094681
-      }
-    },
-    {
-      "id": "1024x768/reduced/boundary",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
-      }
-    },
-    {
-      "id": "1024x768/reduced/try",
-      "failures": [
-        "assets"
-      ],
-      "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.00449371,
+        "meanAbsoluteError": 0.00266815,
+        "lumaSimilarity": 0.99080796
       }
     },
     {
@@ -835,73 +224,114 @@
         "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0.00416183,
-        "meanAbsoluteError": 0.00255665,
-        "lumaSimilarity": 0.99095607
+        "mismatchRatio": 0.00449498,
+        "meanAbsoluteError": 0.00262445,
+        "lumaSimilarity": 0.9907809
       }
     },
     {
-      "id": "1024x768/static/boundary",
+      "id": "1440x1000/css/hero",
       "failures": [
-        "assets"
+        "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.00243403,
+        "meanAbsoluteError": 0.00188396,
+        "lumaSimilarity": 0.99491881
       }
     },
     {
-      "id": "1024x768/static/try",
+      "id": "1440x1000/reduced/hero",
       "failures": [
-        "assets"
+        "pixels"
       ],
       "pixels": {
-        "mismatchRatio": 0,
-        "meanAbsoluteError": 0,
-        "lumaSimilarity": 1
+        "mismatchRatio": 0.00244792,
+        "meanAbsoluteError": 0.00197909,
+        "lumaSimilarity": 0.99493946
       }
     },
     {
-      "id": "1024x768/webgl-contract/hero",
+      "id": "1440x1000/static/hero",
       "failures": [
-        "attachment"
+        "pixels"
+      ],
+      "pixels": {
+        "mismatchRatio": 0.00243403,
+        "meanAbsoluteError": 0.00189729,
+        "lumaSimilarity": 0.99491816
+      }
+    },
+    {
+      "id": "390x844/skip-link",
+      "failures": [
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/manifesto",
+      "id": "390x844/primary-action",
       "failures": [
-        "attachment"
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/workflow",
+      "id": "390x844/review-tab",
       "failures": [
-        "attachment"
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/language",
+      "id": "390x844/copy",
       "failures": [
-        "attachment"
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/layers",
+      "id": "1024x768/skip-link",
       "failures": [
-        "attachment"
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/review-semantic",
+      "id": "1024x768/primary-action",
       "failures": [
-        "attachment"
+        "focus"
       ]
     },
     {
-      "id": "1024x768/webgl-contract/review-generated",
+      "id": "1024x768/review-tab",
       "failures": [
-        "attachment"
+        "focus"
+      ]
+    },
+    {
+      "id": "1024x768/copy",
+      "failures": [
+        "focus"
+      ]
+    },
+    {
+      "id": "1440x1000/skip-link",
+      "failures": [
+        "focus"
+      ]
+    },
+    {
+      "id": "1440x1000/primary-action",
+      "failures": [
+        "focus"
+      ]
+    },
+    {
+      "id": "1440x1000/review-tab",
+      "failures": [
+        "focus"
+      ]
+    },
+    {
+      "id": "1440x1000/copy",
+      "failures": [
+        "focus"
       ]
     }
   ]

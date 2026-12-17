@@ -139,6 +139,11 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.match(runtime, /if \(!runtime\.ready\) return/u);
     assert.match(runtime, /runtime\.ready = true;[\s\S]*resize\(\);[\s\S]*start\(\);/u);
     assert.match(runtime, /entry\.contract\.statusLabels\?\.\[message\.renderer\]/u);
+    assert.match(runtime, /myelin-visual-harness\/1/u);
+    assert.match(runtime, /myelinPresentationState = "stable-frame"/u);
+    assert.match(runtime, /myelinPixelWidth/u);
+    assert.match(runtime, /document\.body\.prepend\(canvas\)/u);
+    assert.match(runtime, /surface\.width = message\.input\.width/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

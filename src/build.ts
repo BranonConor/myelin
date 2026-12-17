@@ -17,6 +17,7 @@ import {
   preparePresentationAttachments,
   type PreparedPresentationAttachments,
 } from "./presentation-attachments.js";
+import { applyAssetManifest, prepareAssets, type PreparedAssets } from "./assets.js";
 
 export interface BuildOutput {
   targetId: string;
@@ -103,23 +104,32 @@ export async function buildDocument(
   const program = materializeResolvedDocument(loweredDocument, legacy, loweredProject);
   const outputs: BuildOutput[] = [];
   const attachmentPreflights = new Map<string, PreparedPresentationAttachments>();
-  if (project && document.languageVersion === "0.7") {
+  const assetPreflights = new Map<string, PreparedAssets>();
+  if (project) {
     for (const target of getTargetConfigs(config)) {
-      const preflight = await preparePresentationAttachments(project, config, target, root);
-      diagnostics.push(...preflight.diagnostics);
-      attachmentPreflights.set(target.id, preflight);
+      const assets = await prepareAssets(project, config, target, root);
+      diagnostics.push(...assets.diagnostics);
+      assetPreflights.set(target.id, assets);
+      if (document.languageVersion === "0.7") {
+        const preflight = await preparePresentationAttachments(project, config, target, root);
+        diagnostics.push(...preflight.diagnostics);
+        attachmentPreflights.set(target.id, preflight);
+      }
     }
   }
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-    throw new MyelinError("Myelin presentation attachment validation failed.", diagnostics);
+    throw new MyelinError("Myelin presentation and asset validation failed.", diagnostics);
   }
+  applyAssetManifest(program, assetPreflights.values().next().value?.manifest);
   const prepared = getTargetConfigs(config).map((target) => {
     const attachments = attachmentPreflights.get(target.id);
+    const assets = assetPreflights.get(target.id);
     return {
       target,
       files: [
-        ...generateTarget(program, target, capabilityManifests.get(target.id), attachments?.manifest),
+        ...generateTarget(program, target, capabilityManifests.get(target.id), attachments?.manifest, assets?.manifest),
         ...(attachments?.files ?? []),
+        ...(assets?.files ?? []),
       ],
     };
   });
@@ -144,7 +154,7 @@ export async function buildDocument(
     for (const file of files) {
       const destination = path.join(outDir, file.path);
       await mkdir(path.dirname(destination), { recursive: true });
-      await writeFile(destination, file.content, "utf8");
+      await writeFile(destination, file.bytes ?? file.content);
     }
 
     outputs.push({ targetId: target.id, files: files.map((file) => path.join(outDir, file.path)) });
@@ -157,10 +167,11 @@ function generateTarget(
   target: TargetConfig,
   capabilityManifest?: CapabilityManifest,
   presentationManifest?: import("./presentation-attachments.js").PresentationAttachmentManifest,
+  assetManifest?: import("./assets.js").AssetManifest,
 ): GeneratedFile[] {
   switch (target.type) {
     case "vanilla":
-      return new VanillaBackend().generate(program, target, capabilityManifest, presentationManifest);
+      return new VanillaBackend().generate(program, target, capabilityManifest, presentationManifest, assetManifest);
     default:
       throw new MyelinError("Unknown compiler target.", [
         errorDiagnostic("MYL4000", `Unknown target type: ${(target as TargetConfig).type}`),

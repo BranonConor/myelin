@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -43,6 +43,7 @@ assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Certification must cove
 const selectedViewports = config.viewports;
 const selectedModes = config.modes;
 const configDigest = sha(configBytes);
+const visualHarnessToken = command === "verify" ? randomBytes(32).toString("hex") : undefined;
 const provenance = command === "verify"
   ? JSON.parse(await readFile(process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE, "utf8"))
   : null;
@@ -67,6 +68,15 @@ const candidateBrowser = command === "verify" ? await launchBrowser(chrome, conf
 try {
   const oracleCdp = oracleBrowser.cdp;
   const candidateCdp = candidateBrowser?.cdp;
+  if (candidateCdp && visualHarnessToken) {
+    await candidateCdp.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `Object.defineProperty(globalThis, "__MYELIN_VISUAL_HARNESS__", {
+        value: Object.freeze({ protocol: "myelin-visual-harness/1", token: ${JSON.stringify(visualHarnessToken)}, frameTime: 1250 }),
+        writable: false,
+        configurable: false
+      });`,
+    });
+  }
   const evidence = [];
   for (const viewport of selectedViewports) {
     await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
@@ -97,11 +107,19 @@ try {
           command === "verify" && mode.pixelGate && region.pixelGate !== false,
           viewport,
           config.oracle,
+          mode.javaScript,
         ));
       }
       const candidateCaptures = [];
       if (command === "verify") {
-        await preparePage(candidateCdp, candidateOrigin, "", mode, config.regions.map(({ candidate }) => candidate));
+        await preparePage(
+          candidateCdp,
+          candidateOrigin,
+          "",
+          mode,
+          config.regions.map(({ candidate }) => candidate),
+          visualHarnessToken,
+        );
         for (const region of config.regions) {
           candidateCaptures.push(await captureRegion(
             candidateCdp,
@@ -110,6 +128,7 @@ try {
             mode.pixelGate && region.pixelGate !== false,
             viewport,
             config.candidate,
+            mode.javaScript,
           ));
         }
       }
@@ -153,7 +172,14 @@ try {
         screenWidth: lifecycleViewport.width,
         screenHeight: lifecycleViewport.height,
       });
-      await preparePage(candidateCdp, candidateOrigin, "", lifecycleMode, config.regions.map(({ candidate }) => candidate));
+      await preparePage(
+        candidateCdp,
+        candidateOrigin,
+        "",
+        lifecycleMode,
+        config.regions.map(({ candidate }) => candidate),
+        visualHarnessToken,
+      );
       const lifecyclePass = await captureAttachmentTeardown(candidateCdp);
       if (!lifecyclePass) {
         for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
@@ -263,12 +289,22 @@ try {
           failed: focusFailures.length,
         },
         replacementReady: failures.length === 0,
+        failureClasses: Object.fromEntries([...regionFailures.reduce((counts, item) => {
+          const key = item.comparison.failures.filter((failure) => ["assets", "attachment", "pixels"].includes(failure)).sort().join("+")
+            || item.comparison.failures.slice().sort().join("+");
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+          return counts;
+        }, new Map()).entries()].sort(([left], [right]) => left.localeCompare(right))),
       },
       semanticSummary: semanticDiff.summary,
       maxima: aggregateComparisons(evidence),
-      failures: failures.slice(0, 100).map(({ id, comparison }) => ({
+      failures: failures.map(({ id, comparison }) => ({
         id,
         failures: comparison.failures,
+        ...(comparison.assetEvidence && !comparison.assetEvidence.pass ? { assetEvidence: comparison.assetEvidence } : {}),
+        ...(comparison.attachmentEvidence && !comparison.attachmentEvidence.pass
+          ? { attachmentEvidence: comparison.attachmentEvidence }
+          : {}),
         ...(comparison.pixels ? { pixels: comparison.pixels } : {}),
       })),
     };
@@ -382,42 +418,72 @@ function linkProjection(semantics) {
     .map(({ text, href, target, rel, tabIndex }) => ({ text, href, target, rel, tabIndex }));
 }
 
-async function preparePage(cdp, origin, route, mode, requiredSelectors) {
+async function preparePage(cdp, origin, route, mode, requiredSelectors, harnessToken) {
   assert.ok(origin, "Capture origin is required.");
   await cdp.send("Storage.clearDataForOrigin", { origin: new URL(origin).origin, storageTypes: "all" });
   await cdp.send("Emulation.setScriptExecutionDisabled", { value: !mode.javaScript });
   const url = new URL(`${route}${mode.query}`, origin);
   url.searchParams.set("myelin-conformance-mode", mode.id);
+  if (harnessToken) url.searchParams.set("myelin-conformance-token", harnessToken);
   await cdp.send("Page.navigate", { url: url.href });
   await waitForDocument(cdp);
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const ready = await cdp.evaluate(`document.fonts.status === "loaded"
-      && [...document.images].every((image) => image.complete)`);
-    if (ready) break;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  await new Promise((resolve) => setTimeout(resolve, mode.javaScript ? 500 : 200));
+  const resourcesReady = await cdp.evaluate(`(async () => {
+    await document.fonts.ready;
+    const images = await Promise.all([...document.images].map(async (image) => {
+      if (!image.complete) await new Promise((resolve) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      });
+      try { await image.decode(); } catch {}
+      return {
+        source: image.currentSrc || image.src,
+        complete: image.complete,
+        decoded: image.naturalWidth > 0 && image.naturalHeight > 0
+      };
+    }));
+    const root = document.querySelector("[data-myelin-root]");
+    if (${Boolean(mode.javaScript)} && root?.hasAttribute("data-myelin-prerender")) {
+      await new Promise((resolve, reject) => {
+        const check = () => {
+          if (root.dataset.myelinHydration === "validated") return resolve();
+          if (root.dataset.myelinHydration === "mismatch") return reject(new Error("hydration-mismatch"));
+          requestAnimationFrame(check);
+        };
+        check();
+      });
+    }
+    if (${Boolean(mode.javaScript)}) {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    return { fonts: document.fonts.status, images };
+  })()`, true);
+  assert.equal(resourcesReady.fonts, "loaded", `Fonts did not become ready for ${route || "/"}.`);
+  assert.ok(resourcesReady.images.every(({ complete, decoded }) => complete && decoded), `An asset failed to decode for ${route || "/"}.`);
   if (mode.javaScript && mode.query.includes("myelin-presentation=webgl")) {
     for (let attempt = 0; attempt < 100; attempt += 1) {
       const settled = await cdp.evaluate(`(() => {
         const root = document.querySelector("[data-myelin-root]");
-        return !root || root.classList.contains("myelin-attachment-active")
-          || Boolean(root.dataset.myelinPresentationFallback);
+        if (!root) {
+          return document.documentElement.classList.contains("gpu-active")
+            || Boolean(document.querySelector("#signal-field")?.hidden);
+        }
+        return root.dataset.myelinPresentationState === "stable-frame"
+          || root.dataset.myelinPresentationState === "fallback";
       })()`);
       if (settled) break;
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await settleVisualFrame(cdp, mode.javaScript);
     }
   }
   let stableChecks = 0;
   for (let attempt = 0; attempt < 100 && stableChecks < 3; attempt += 1) {
     const ready = await cdp.evaluate(`(${JSON.stringify(requiredSelectors)}).every((selector) => document.querySelector(selector))`);
     stableChecks = ready ? stableChecks + 1 : 0;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settleVisualFrame(cdp, mode.javaScript);
   }
   assert.equal(stableChecks, 3, `Page did not stabilize required selectors for ${route || "/"}.`);
 }
 
-async function captureRegion(cdp, selector, setup, includePixels, viewport, routePrefix) {
+async function captureRegion(cdp, selector, setup, includePixels, viewport, routePrefix, javaScript) {
   const normalizedRoutePrefix = String(routePrefix ?? "").replace(/^\/+|\/+$/gu, "");
   const hrefPrefix = normalizedRoutePrefix ? `${normalizedRoutePrefix}/` : "";
   if (setup) await cdp.evaluate(setup);
@@ -433,8 +499,8 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
     const top = Math.max(0, scrollY + target.getBoundingClientRect().top - Math.min(48, innerHeight * .05));
     scrollTo(0, top);
   })()`);
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const snapshot = await cdp.evaluate(`(() => {
+  await settleVisualFrame(cdp, javaScript);
+  const snapshot = await cdp.evaluate(`(async () => {
     const routePrefix = ${JSON.stringify(hrefPrefix)};
     const target = document.querySelector(${JSON.stringify(selector)});
     const root = document.querySelector("[data-myelin-root]") || document.documentElement;
@@ -461,10 +527,7 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
           borderRadius: style.borderRadius, boxShadow: style.boxShadow, outlineColor: style.outlineColor,
           outlineWidth: style.outlineWidth, opacity: style.opacity, transform: style.transform
         },
-        asset: element instanceof HTMLImageElement ? {
-          source: new URL(element.currentSrc || element.src).pathname.split("/").pop(),
-          naturalWidth: element.naturalWidth, naturalHeight: element.naturalHeight
-        } : null,
+        asset: null,
         semantics: {
           href: element instanceof HTMLAnchorElement
             ? (() => {
@@ -491,10 +554,30 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
         }
       };
     };
-    const descendants = [target, ...target.querySelectorAll(
+    const descendantElements = [target, ...target.querySelectorAll(
       "header,nav,main,section,article,aside,footer,h1,h2,h3,h4,h5,h6,p,ol,ul,li,dl,dt,dd,a,button,input,img,pre,code,b,strong,em,i,br,[role]",
-    )]
-      .filter(visible).map(elementSnapshot);
+    )].filter(visible);
+    const descendants = descendantElements.map(elementSnapshot);
+    for (let index = 0; index < descendantElements.length; index += 1) {
+      const element = descendantElements[index];
+      if (!(element instanceof HTMLImageElement)) continue;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      descendants[index].asset = {
+        sourceUrl: element.currentSrc || element.src,
+        complete: element.complete,
+        decoded: element.naturalWidth > 0 && element.naturalHeight > 0,
+        naturalWidth: element.naturalWidth,
+        naturalHeight: element.naturalHeight,
+        intrinsicRatio: element.naturalWidth / Math.max(1, element.naturalHeight),
+        renderedRatio: rect.width / Math.max(1, rect.height),
+        authoredWidth: element.getAttribute("width") ?? "",
+        authoredHeight: element.getAttribute("height") ?? "",
+        objectFit: style.objectFit,
+        objectPosition: style.objectPosition,
+        devicePixelRatio,
+      };
+    }
     return {
       url: location.pathname + location.search,
       title: document.title,
@@ -514,10 +597,33 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
         hidden: canvas.getAttribute("aria-hidden") === "true",
         role: canvas.getAttribute("role") || "",
         active: root.classList.contains("myelin-attachment-active") || document.documentElement.classList.contains("gpu-active"),
-        rect: elementSnapshot(canvas).rect
+        rect: elementSnapshot(canvas).rect,
+        pixelWidth: Number(canvas.dataset.myelinPixelWidth || canvas.width || 0),
+        pixelHeight: Number(canvas.dataset.myelinPixelHeight || canvas.height || 0),
+        dpr: Number(canvas.dataset.myelinDpr || devicePixelRatio || 1),
+        state: root.dataset.myelinPresentationState
+          || (root.classList.contains("myelin-attachment-active") || document.documentElement.classList.contains("gpu-active")
+            ? "active"
+            : "fallback"),
+        renderer: root.dataset.myelinPresentationRenderer
+          || document.getElementById("rendererStatus")?.textContent
+          || document.querySelector(".renderer-status")?.textContent
+          || "",
+        frame: Number(root.dataset.myelinPresentationFrame || 0),
+        fallback: root.dataset.myelinPresentationFallback || ""
       } : null
     };
-  })()`);
+  })()`, true);
+  for (const descendant of snapshot.descendants) {
+    if (!descendant.asset) continue;
+    const response = await fetch(descendant.asset.sourceUrl, { cache: "no-store" });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    descendant.asset.source = new URL(descendant.asset.sourceUrl).pathname;
+    descendant.asset.mediaType = response.headers.get("content-type")?.split(";")[0] ?? "";
+    descendant.asset.bytes = bytes.byteLength;
+    descendant.asset.digest = sha(bytes);
+    delete descendant.asset.sourceUrl;
+  }
   snapshot.accessibility = await captureAccessibility(cdp, selector);
   const screenshot = includePixels
     ? await cdp.send("Page.captureScreenshot", {
@@ -535,6 +641,14 @@ async function captureRegion(cdp, selector, setup, includePixels, viewport, rout
       })
     : undefined;
   return { snapshot, png: screenshot ? Buffer.from(screenshot.data, "base64") : undefined };
+}
+
+async function settleVisualFrame(cdp, javaScript) {
+  if (javaScript) {
+    await cdp.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))", true);
+  } else {
+    await cdp.send("Page.getLayoutMetrics");
+  }
 }
 
 async function captureFocus(cdp, origin, route, selector) {
@@ -590,13 +704,15 @@ function compareCaptures(oracle, candidate, thresholds, pixelGate, attachmentReq
   if (typography.maxBorderGeometry > thresholds.borderGeometryMaxPx) failures.push("border-geometry");
   if (typography.maxColor > thresholds.colorChannelMax) failures.push("color");
   if (typography.exactMismatch) failures.push("style");
-  if (!compareAssets(oracle.snapshot.descendants, candidate.snapshot.descendants, thresholds.geometryMaxPx)) failures.push("assets");
-  if (!compareAttachments(oracle.snapshot, candidate.snapshot, thresholds.geometryMaxPx, attachmentRequired)) failures.push("attachment");
+  const assetEvidence = compareAssets(oracle.snapshot.descendants, candidate.snapshot.descendants, thresholds.geometryMaxPx);
+  if (!assetEvidence.pass) failures.push("assets");
+  const attachmentEvidence = compareAttachments(oracle.snapshot, candidate.snapshot, thresholds.geometryMaxPx, attachmentRequired);
+  if (!attachmentEvidence.pass) failures.push("attachment");
   const pixels = pixelGate ? comparePixels(oracle.png, candidate.png, thresholds.pixelChannelTolerance) : null;
   if (pixels && (pixels.mismatchRatio > thresholds.pixelMismatchRatio
     || pixels.meanAbsoluteError > thresholds.pixelMeanAbsoluteError
     || pixels.lumaSimilarity < thresholds.lumaSimilarity)) failures.push("pixels");
-  return { pass: failures.length === 0, failures, geometry, typography, pixels };
+  return { pass: failures.length === 0, failures, geometry, typography, assetEvidence, attachmentEvidence, pixels };
 }
 
 function compareGeometry(oracle, candidate) {
@@ -779,36 +895,67 @@ function numericCssDelta(left, right) {
 function compareAttachments(oracle, candidate, geometryTolerance, required) {
   const a = oracle.attachment;
   const b = candidate.attachment;
+  const mismatches = [];
   if (!required) {
-    if (!b) return true;
-    return b.hidden && (b.role === "" || b.role === "presentation");
+    if (!b) return { pass: true, required, oracle: a, candidate: b, mismatches };
+    if (!b.hidden) mismatches.push({ field: "hidden", oracle: true, candidate: b.hidden });
+    if (b.role !== "" && b.role !== "presentation") mismatches.push({ field: "role", oracle: "presentation", candidate: b.role });
+    return { pass: mismatches.length === 0, required, oracle: a, candidate: b, mismatches };
   }
-  if (required && (!a || !b || !a.active || !b.active)) return false;
-  if (Boolean(a) !== Boolean(b)) return false;
-  if (!a || !b) return true;
+  if (!a || !b) {
+    mismatches.push({ field: "surface", oracle: Boolean(a), candidate: Boolean(b) });
+    return { pass: false, required, oracle: a, candidate: b, mismatches };
+  }
   const oracleRole = a.role || (a.hidden ? "presentation" : "");
   const candidateRole = b.role || (b.hidden ? "presentation" : "");
-  return a.hidden === b.hidden
-    && a.hidden
-    && oracleRole === candidateRole
-    && candidateRole === "presentation"
-    && a.active === b.active
-    && a.rect.width > 0
-    && a.rect.height > 0
-    && b.rect.width > 0
-    && b.rect.height > 0
-    && geometryDelta(a.rect, b.rect).max <= geometryTolerance
-    && oracle.renderer === candidate.renderer;
+  const checks = [
+    ["hidden", a.hidden, b.hidden],
+    ["role", oracleRole, candidateRole],
+    ["active", a.active, b.active],
+    ["renderer", a.renderer, b.renderer],
+    ["pixelWidth", a.pixelWidth, b.pixelWidth],
+    ["pixelHeight", a.pixelHeight, b.pixelHeight],
+  ];
+  for (const [field, expected, actual] of checks) {
+    if (expected !== actual) mismatches.push({ field, oracle: expected, candidate: actual });
+  }
+  if (!a.hidden || candidateRole !== "presentation") mismatches.push({ field: "accessibility-contract", oracle: true, candidate: false });
+  if (a.rect.width <= 0 || a.rect.height <= 0 || b.rect.width <= 0 || b.rect.height <= 0) {
+    mismatches.push({ field: "visible-surface", oracle: a.rect, candidate: b.rect });
+  }
+  const geometry = geometryDelta(a.rect, b.rect);
+  if (geometry.max > geometryTolerance) mismatches.push({ field: "placement", oracle: a.rect, candidate: b.rect, delta: geometry });
+  if (b.state !== "stable-frame") mismatches.push({ field: "stableFrame", oracle: "captured", candidate: b.state });
+  if (b.frame < 1) mismatches.push({ field: "frameAcknowledgment", oracle: ">=1", candidate: b.frame });
+  if (b.fallback) mismatches.push({ field: "fallback", oracle: "", candidate: b.fallback });
+  return { pass: mismatches.length === 0, required, oracle: a, candidate: b, mismatches };
 }
 
 function compareAssets(oracle, candidate, tolerance) {
   const a = oracle.filter(({ asset }) => asset).map(({ asset, rect }) => ({ ...asset, rect }));
   const b = candidate.filter(({ asset }) => asset).map(({ asset, rect }) => ({ ...asset, rect }));
-  return a.length === b.length && a.every((asset, index) =>
-    asset.source === b[index].source
-    && asset.naturalWidth === b[index].naturalWidth
-    && asset.naturalHeight === b[index].naturalHeight
-    && geometryDelta(asset.rect, b[index].rect).max <= tolerance);
+  const mismatches = [];
+  if (a.length !== b.length) mismatches.push({ field: "count", oracle: a.length, candidate: b.length });
+  for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
+    const oracleAsset = a[index];
+    const candidateAsset = b[index];
+    for (const field of [
+      "digest", "mediaType", "bytes", "naturalWidth", "naturalHeight", "intrinsicRatio",
+      "authoredWidth", "authoredHeight", "objectFit", "objectPosition", "complete", "decoded",
+    ]) {
+      if (oracleAsset[field] !== candidateAsset[field]) {
+        mismatches.push({ index, field, oracle: oracleAsset[field], candidate: candidateAsset[field] });
+      }
+    }
+    const geometry = geometryDelta(oracleAsset.rect, candidateAsset.rect);
+    if (geometry.max > tolerance) {
+      mismatches.push({ index, field: "placement", oracle: oracleAsset.rect, candidate: candidateAsset.rect, delta: geometry });
+    }
+    if (Math.abs(oracleAsset.renderedRatio - candidateAsset.renderedRatio) > .000001) {
+      mismatches.push({ index, field: "renderedRatio", oracle: oracleAsset.renderedRatio, candidate: candidateAsset.renderedRatio });
+    }
+  }
+  return { pass: mismatches.length === 0, oracle: a, candidate: b, mismatches };
 }
 
 function comparePixels(oracleBytes, candidateBytes, channelTolerance) {

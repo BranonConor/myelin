@@ -27,6 +27,7 @@ import {
   renderPresentationAttachmentRuntime,
   type PresentationAttachmentManifest,
 } from "../presentation-attachments.js";
+import type { AssetManifest } from "../assets.js";
 
 const defaultTokens: Record<string, Literal> = {
   "color.background": "#f7f7f8",
@@ -62,6 +63,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     config: VanillaTargetConfig,
     capabilityManifest?: CapabilityManifest,
     presentationManifest?: PresentationAttachmentManifest,
+    assetManifest?: AssetManifest,
     acceptance?: typeof resolutionV2Acceptance,
   ): GeneratedFile[] {
     if (acceptance !== resolutionV2Acceptance
@@ -87,6 +89,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       '  <meta name="viewport" content="width=device-width, initial-scale=1">',
       `  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp.value)}">`,
       `  <title>${escapeHtml(program.document.name)}</title>`,
+      ...(assetManifest?.favicon && assetManifest.entries[assetManifest.favicon]
+        ? [`  <link rel="icon" href="./${escapeHtml(assetManifest.entries[assetManifest.favicon]!.emittedFile)}" type="${assetManifest.entries[assetManifest.favicon]!.mediaType}">`]
+        : []),
       inline ? `  <style>\n${indent(css, 4)}\n  </style>` : '  <link rel="stylesheet" href="./styles.css">',
       "</head>",
       "<body>",
@@ -196,6 +201,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           targetConfigHash: hashValue({ ...config, languageVersion: program.document.languageVersion }),
           capabilityManifest: capabilityManifest ?? null,
           presentationAttachmentManifest: publicPresentationAttachmentManifest(presentationManifest) ?? null,
+          assetManifest: assetManifest ?? null,
           semantics: {
             ...semantics,
             ...(prerender ? {
@@ -283,6 +289,7 @@ function createContentSecurityPolicy(
     "script-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
     "worker-src": presentationManifest ? ["'self'", "blob:"] : ["'self'"],
     "style-src": inlineStyles ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+    "img-src": ["'self'"],
     "connect-src": connectivity.length > 0 ? connectivity : ["'none'"],
     "form-action": formAction,
     "object-src": ["'none'"],
@@ -299,7 +306,7 @@ export function generateAcceptedVanilla(
   config: VanillaTargetConfig,
   capabilityManifest?: CapabilityManifest,
 ): GeneratedFile[] {
-  return new VanillaBackend().generate(program, config, capabilityManifest, undefined, resolutionV2Acceptance);
+  return new VanillaBackend().generate(program, config, capabilityManifest, undefined, undefined, resolutionV2Acceptance);
 }
 
 function componentAccessibility(program: ResolvedMyelin): object | null {

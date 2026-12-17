@@ -139,6 +139,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     root?.classList.remove("myelin-attachment-active");
     if (root?.dataset) root.dataset.myelinPresentationFallback = reason;
     if (root?.dataset && code) root.dataset.myelinPresentationFailureCode = code;
+    if (root?.dataset) root.dataset.myelinPresentationState = "fallback";
     const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
       && !document.documentElement.classList.contains("myelin-motion-enabled");
     const statusKey = reason === "css" ? (reducedMotion ? "reducedMotion" : "css") : "static";
@@ -170,6 +171,21 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     const saveData = navigator.connection?.saveData === true;
     const lowCapability = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
     const forced = /(?:^|[?&])myelin-presentation=(webgl|css)(?:&|$)/u.exec(document.location?.search ?? "")?.[1];
+    const conformanceTokenMatch = /(?:^|[?&])myelin-conformance-token=([a-f0-9]{64})(?:&|$)/u.exec(document.location?.search ?? "");
+    const conformanceToken = conformanceTokenMatch?.[1];
+    const conformance = forced === "webgl"
+      && typeof globalThis.__MYELIN_VISUAL_HARNESS__ === "object"
+      && globalThis.__MYELIN_VISUAL_HARNESS__?.protocol === "myelin-visual-harness/1"
+      && typeof conformanceToken === "string"
+      && conformanceToken.length >= 32
+      && conformanceToken === globalThis.__MYELIN_VISUAL_HARNESS__?.token
+      ? Object.freeze({
+          time: Number(globalThis.__MYELIN_VISUAL_HARNESS__?.frameTime) || 1250,
+          pointer: Object.freeze({ x: .72, y: .24 }),
+        })
+      : undefined;
+    runtime.conformance = conformance;
+    if (root?.dataset) root.dataset.myelinPresentationState = "initializing";
     const motionEnabled = !reduced.matches || document.documentElement.classList.contains("myelin-motion-enabled");
     let chain = [...entry.contract.fallback];
     if (forced === "webgl") chain = chain.filter((value) => value !== "webgpu");
@@ -184,8 +200,28 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     canvas.dataset.myelinAttachment = entry.name;
     canvas.setAttribute("aria-hidden", "true");
     canvas.setAttribute("role", "presentation");
-    root.prepend(canvas);
+    document.body.prepend(canvas);
     runtime.canvas = canvas;
+    const mobile = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 720;
+    const maxDpr = mobile ? entry.limits.maxDprMobile : entry.limits.maxDprDesktop;
+    const frameInterval = 1000 / (mobile ? entry.limits.maxFpsMobile : entry.limits.maxFpsDesktop);
+    const size = () => {
+      const dpr = clamp(devicePixelRatio || 1, 1, maxDpr);
+      const scale = Math.min(1, Math.sqrt(entry.limits.maxCssPixels / Math.max(1, innerWidth * innerHeight * dpr * dpr)));
+      return {
+        width: Math.max(1, Math.floor(innerWidth * dpr * scale)),
+        height: Math.max(1, Math.floor(innerHeight * dpr * scale)),
+        cssWidth: Math.max(1, innerWidth),
+        cssHeight: Math.max(1, innerHeight),
+        dpr,
+      };
+    };
+    const initialViewport = size();
+    canvas.width = initialViewport.width;
+    canvas.height = initialViewport.height;
+    canvas.dataset.myelinPixelWidth = String(initialViewport.width);
+    canvas.dataset.myelinPixelHeight = String(initialViewport.height);
+    canvas.dataset.myelinDpr = String(initialViewport.dpr);
     const offscreen = canvas.transferControlToOffscreen();
     const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     let worker;
@@ -199,9 +235,6 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       URL.revokeObjectURL(workerUrl);
     }
     runtime.worker = worker;
-    const mobile = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 720;
-    const maxDpr = mobile ? entry.limits.maxDprMobile : entry.limits.maxDprDesktop;
-    const frameInterval = 1000 / (mobile ? entry.limits.maxFpsMobile : entry.limits.maxFpsDesktop);
     const withinBudget = (rate, bytes) => {
       const now = Date.now();
       if (now - rate.started >= 1000) {
@@ -220,16 +253,12 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       worker.postMessage(message, transfer);
       return message.sequence;
     };
-    const size = () => {
-      const dpr = clamp(devicePixelRatio || 1, 1, maxDpr);
-      const scale = Math.min(1, Math.sqrt(entry.limits.maxCssPixels / Math.max(1, innerWidth * innerHeight * dpr * dpr)));
-      return { width: Math.max(1, Math.floor(innerWidth * dpr * scale)), height: Math.max(1, Math.floor(innerHeight * dpr * scale)), dpr };
-    };
     const resize = () => {
       if (!runtime.ready) return;
       const viewport = size();
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
+      canvas.dataset.myelinPixelWidth = String(viewport.width);
+      canvas.dataset.myelinPixelHeight = String(viewport.height);
+      canvas.dataset.myelinDpr = String(viewport.dpr);
       send("resize", { input: viewport });
     };
     const loop = (time) => {
@@ -239,8 +268,8 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
         runtime.acknowledged = false;
         runtime.lastFrame = time;
         const sequence = send("render", { input: {
-          time: Math.round(time),
-          pointer: { x: clamp(runtime.pointer.x, 0, 1), y: clamp(runtime.pointer.y, 0, 1) },
+          time: runtime.conformance?.time ?? Math.round(time),
+          pointer: runtime.conformance?.pointer ?? { x: clamp(runtime.pointer.x, 0, 1), y: clamp(runtime.pointer.y, 0, 1) },
           viewport: size(),
           visibility: "visible",
           motion: motionEnabled ? "full" : "reduced",
@@ -290,6 +319,15 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       if (pendingType === "render") {
         clearTimeout(runtime.renderTimeout);
         runtime.acknowledged = true;
+        runtime.renderedFrames = (runtime.renderedFrames ?? 0) + 1;
+        if (root?.dataset) {
+          root.dataset.myelinPresentationState = "stable-frame";
+          root.dataset.myelinPresentationFrame = String(runtime.renderedFrames);
+        }
+        document.dispatchEvent(new CustomEvent("myelin:presentation-frame", {
+          detail: { attachment: entry.name, renderer: message.renderer ?? root?.dataset?.myelinPresentationRenderer, frame: runtime.renderedFrames },
+        }));
+        if (runtime.conformance) stop();
       }
       if (message.type === "failure") return fallback(entry, runtime, "worker-failure", message.code);
       if (message.type === "ready") {
@@ -297,6 +335,11 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
         runtime.ready = true;
         root.classList.add("myelin-attachment-active");
         const statusLabel = entry.contract.statusLabels?.[message.renderer];
+        if (root.dataset) {
+          root.dataset.myelinPresentationState = "ready";
+          root.dataset.myelinPresentationRenderer = statusLabel ?? message.renderer;
+          root.dataset.myelinPresentationRendererId = message.renderer;
+        }
         if (statusLabel) safeStatus(entry.status, statusLabel);
         resize();
         start();
@@ -707,6 +750,7 @@ const blockedGlobals = [
 ];
 let attachmentId;
 let host;
+let surface;
 let lastSequence = -1;
 let limits;
 let rateStarted = now();
@@ -748,6 +792,7 @@ addWorkerListener("message", async (event) => {
       }
       if (hardeningFailure) throw new safeError("worker-hardening-" + hardeningFailure);
       limits = message.limits;
+      surface = message.canvas;
       if (typeof message.source !== "string" || message.source.length > 262144
         || typeof message.integrity !== "string" || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(message.integrity)) {
         throw new safeError("invalid-module-identity");
@@ -778,12 +823,19 @@ addWorkerListener("message", async (event) => {
     }
     if (!host) throw new Error("not-initialized");
     if (message.type === "render") await host.render(message.input);
-    else if (message.type === "resize") await host.resize(message.input);
+    else if (message.type === "resize") {
+      if (surface && Number.isInteger(message.input?.width) && Number.isInteger(message.input?.height)) {
+        surface.width = message.input.width;
+        surface.height = message.input.height;
+      }
+      await host.resize(message.input);
+    }
     else if (message.type === "pause") await host.pause();
     else if (message.type === "resume") await host.resume();
     else if (message.type === "destroy") {
       await host.destroy();
       host = undefined;
+      surface = undefined;
       reply("destroyed", message.sequence);
       closeWorker();
       return;

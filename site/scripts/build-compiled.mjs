@@ -91,6 +91,7 @@ if (!compilerPackageRoot) {
       ...baseTsconfig.compilerOptions,
       outDir: path.join(root, "dist"),
       rootDir: path.join(root, "src"),
+      moduleDetection: "force",
     },
     files: sourceFilesForCompiler,
   }, null, 2)}\n`);
@@ -121,6 +122,7 @@ if (!compilerPackageRoot) {
 const readable = [
   compilerNodeModules ?? compilerOutput,
   compiledRoot,
+  ...(compilerPackageRoot ? [] : [path.join(root, "brand")]),
   path.join(root, "node_modules/typescript"),
   path.join(root, "package.json"),
   output,

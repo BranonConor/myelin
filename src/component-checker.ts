@@ -912,6 +912,7 @@ function findNode(
 
 function isSafeUrl(value: string): boolean {
   const trimmed = value.trim();
+  if (/^asset:[A-Za-z][A-Za-z0-9_-]{0,63}(?:@[A-Za-z][A-Za-z0-9_-]{0,31})?$/u.test(trimmed)) return true;
   if (
     !trimmed
     || trimmed.startsWith("//")

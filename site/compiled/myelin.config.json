@@ -14,6 +14,33 @@
     "provider": { "adapter": "mock" },
     "harness": { "mode": "cli" }
   },
+  "assets": {
+    "favicon": "favicon",
+    "bindings": {
+      "myelin-icon": {
+        "source": {
+          "authority": "package",
+          "path": "brand/assets/myelin-icon.svg",
+          "integrity": "sha256-xhadxs9SnzefDHxqUJPtS93zsV+Ws9+gS+yo+jSZ9iY=",
+          "mediaType": "image/svg+xml",
+          "dimensions": { "width": 64, "height": 64 }
+        },
+        "roles": ["decorative", "content"],
+        "fit": "fill"
+      },
+      "favicon": {
+        "source": {
+          "authority": "package",
+          "path": "brand/assets/favicon.svg",
+          "integrity": "sha256-w5aQegPWChTaYKJI9w1pu2Y+a/pTH1vnatE19QVLlRI=",
+          "mediaType": "image/svg+xml",
+          "dimensions": { "width": 32, "height": 32 }
+        },
+        "roles": ["decorative"],
+        "fit": "contain"
+      }
+    }
+  },
   "presentation": {
     "profiles": {
       "contourField": {
@@ -66,7 +93,7 @@
           "toolchain": {
             "id": "myelin-vanilla-presentation-worker",
             "version": "1",
-            "buildDigest": "sha256:4fd8b3d270733086ababdcc5cb36f08d8674c2a27631c1f08852b9dcc673ee6b"
+            "buildDigest": "sha256:771e64d4bbdf596c86d20528bc27b554b4c5a4a012d65b548c3b6cbce124ce90"
           }
         }
       }

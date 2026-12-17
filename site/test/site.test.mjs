@@ -323,6 +323,12 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.deepEqual(attachments.entries[0].contract.fallback, ["webgpu", "webgl", "css"]);
   assert.equal(attachments.entries[0].contract.accessibility, "hidden");
   assert.match(attachments.entries[0].implementation.integrity, /^sha256-/);
+  const assets = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.assets.json"), "utf8"));
+  assert.equal(assets.favicon, "favicon");
+  assert.equal(assets.entries["myelin-icon"].mediaType, "image/svg+xml");
+  assert.deepEqual(assets.entries["myelin-icon"].dimensions, { width: 64, height: 64 });
+  assert.equal(assets.entries["myelin-icon"].references.length, 4);
+  assert.match(assets.entries["myelin-icon"].emittedFile, /^assets\/myelin-icon-[0-9a-f]{16}\.svg$/u);
   const sourceMap = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.sources.json"), "utf8"));
   const mappedSources = new Set();
   const collect = (nodes) => {
@@ -388,6 +394,9 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /linkProjection/);
   assert.match(script, /candidateBuildDigest/);
   assert.match(script, /attachment-lifecycle/);
+  assert.match(script, /myelin-visual-harness\/1/);
+  assert.match(script, /assetEvidence/);
+  assert.match(script, /stable-frame/);
   assert.match(certifier, /git", \["worktree", "add", "--detach"/);
   assert.match(certifier, /npm", \["ci", "--quiet"/);
   assert.match(certifier, /npm", \["pack", "--json", "--silent"/);
@@ -506,7 +515,8 @@ test("compiled candidate renders semantic content, tabs, clipboard, and accessib
 
     for (const image of window.document.querySelectorAll("img")) {
       const deployed = new URL(image.getAttribute("src"), window.location.href);
-      assert.ok(deployed.pathname.startsWith("/myelin/assets/"));
+      assert.ok(deployed.pathname.startsWith("/myelin/myelin-compiled/assets/"));
+      assert.match(deployed.pathname, /-[0-9a-f]{16}\.svg$/u);
     }
   } finally {
     context.myelin.destroy();
