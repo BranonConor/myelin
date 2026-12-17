@@ -5,7 +5,20 @@
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
   "candidateBuildDigest": "0fb67dca52f1146b0808e3efb2e006634d9cb0cc094f8e10904fa1dd7c239bef",
-  "provenance": {},
+  "provenance": {
+    "profile": "myelin-visual-build-provenance/1",
+    "commit": "1164f4b515659996729704f0d2482c14f28fa8d4",
+    "cleanCheckout": true,
+    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
+    "package": {
+      "name": "myelin",
+      "version": "0.1.0",
+      "filename": "myelin-0.1.0.tgz",
+      "integrity": "sha512-bG2pbrCnKceqJQC/Gkqb7FZjUT5CX94XZY3+h9sRDmj8eMwsZ2PmcWJOqYXaErQujINpyprl/zHp58WKiIRY6A==",
+      "shasum": "4351218ffc38c6bf4bda6a03f8b5ac8af220fb67",
+      "sha256": "0a9bdf6e087f616c234640232eb83b98ac386bebf3516a7e4a45e35359f2ee2e"
+    }
+  },
   "summary": {
     "cases": 288,
     "focusCases": 12,
@@ -55,7 +68,7 @@
     "colorChannelMax": 0,
     "pixelMismatchRatio": 0.01626267,
     "pixelMeanAbsoluteError": 0.00676068,
-    "lumaSimilarityMin": 0.97539272
+    "lumaSimilarityMin": 0.97539274
   },
   "failures": [
     {
@@ -65,8 +78,8 @@
       ],
       "pixels": {
         "mismatchRatio": 0.0161951,
-        "meanAbsoluteError": 0.0065027,
-        "lumaSimilarity": 0.97539272
+        "meanAbsoluteError": 0.00650234,
+        "lumaSimilarity": 0.97539274
       }
     },
     {
@@ -411,8 +424,8 @@
       ],
       "pixels": {
         "mismatchRatio": 0.01211873,
-        "meanAbsoluteError": 0.0053393,
-        "lumaSimilarity": 0.98299559
+        "meanAbsoluteError": 0.00533928,
+        "lumaSimilarity": 0.9829956
       }
     },
     {
