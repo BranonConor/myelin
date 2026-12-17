@@ -108,6 +108,16 @@ The catalog is intentionally small and general. New roles require a language
 change, semantic-review visibility, deterministic lowering, and representative
 product use.
 
+The document-flow convergence roles remain product-facing and closed:
+`actions-start` and `actions-center` select action-group alignment;
+`diff-context`, `diff-marker`, and `diff-content` define review rows;
+`verdict-marker` and `verdict-status` define review outcomes;
+`code-line-number` and the closed code-token roles expose readable source
+presentation; `editorial-note`, `review-file`, and `footer-attribution` cover
+recurring editorial treatments. They carry no selectors, declarations,
+breakpoints, or arbitrary values. Presentation colors are bound through named
+strict design tokens with compiler-owned fallbacks rather than authored CSS.
+
 ## 4. Reveal, transition, and motion semantics
 
 `reveal true` remains the compatible one-time entrance declaration.

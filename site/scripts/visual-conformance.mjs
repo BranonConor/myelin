@@ -1084,7 +1084,7 @@ async function launchBrowser(executable, browserConfig) {
     return { process, profile, cdp };
   } catch (error) {
     process.kill("SIGTERM");
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     throw error;
   }
 }
@@ -1093,7 +1093,7 @@ async function closeBrowser(browser) {
   browser.cdp.close();
   browser.process.kill("SIGTERM");
   await new Promise((resolve) => browser.process.once("exit", resolve));
-  await rm(browser.profile, { recursive: true, force: true });
+  await rm(browser.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
 async function openCdp(profile) {

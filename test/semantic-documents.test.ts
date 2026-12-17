@@ -112,6 +112,22 @@ test("checks versioned typography roles and presentation variants", () => {
     screen main
       heading title "Title" level 1 role "hero-title" typography "display"
       group workspace role "code-window" variant "source-workspace"
+      group actions role "actions-center"
+      section flow role "inverse-flow-band"
+        ordered-list steps role "workflow"
+          list-item step role "workflow-item"
+            label number "01" role "workflow-index"
+            text copy "A deliberately long product-facing workflow description."
+      group review role "review-console"
+        text removed role "diff-removed"
+          label marker "−" role "diff-marker"
+          label content " bounded change" role "diff-content"
+        group verdict role "verdict"
+          symbol diamond "diamond" role "verdict-marker"
+          label status "Pending" role "verdict-status"
+      text note "Bounded note" role "editorial-note"
+      footer footer role "site-footer"
+        link attribution "Creator" href "https://example.com" role "footer-attribution"
 `, "app.myl", "0.7").document!;
   assert.deepEqual(validateDocument(accepted, { languageVersion: "0.7", allowUnresolved: true }).diagnostics, []);
 
@@ -146,6 +162,102 @@ test("checks versioned typography roles and presentation variants", () => {
   assert.match(formatted.formatted!, /typography "display"/u);
   assert.match(formatted.formatted!, /variant "source-workspace"/u);
   assert.equal(formatMyelin(formatted.formatted!, "app.myl", "0.7").changed, false);
+});
+
+test("lowers closed flow and presentation treatments without authored CSS escape hatches", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-flow-presentation-"));
+  try {
+    const flowSource = `app "Flow presentation"
+  structure
+    screen main
+      section workflow role "inverse-flow-band"
+        group heading role "section-heading"
+          text index "01 / FLOW" role "section-index"
+          heading title "Nested flow remains bounded" level 1
+        ordered-list steps role "workflow"
+          list-item first role "workflow-item"
+            label number "01" role "workflow-index"
+            group copy
+              heading stepTitle "Long content wraps in its intrinsic track" level 2
+              text stepCopy "A very long product sentence remains ordinary content and cannot become a selector, property, transform, clipping rule, or viewport-specific authored offset."
+            strong owner "People review"
+      section review role "inverse-band"
+        group console role "review-console"
+          group toolbar role "review-toolbar"
+            label file "proposed.myl" role "review-file"
+          panel diff role "diff"
+            text removed role "diff-removed"
+              label marker "−" role "diff-marker"
+              label content " old bounded value" role "diff-content"
+            text added role "diff-added"
+              label addedMarker "+" role "diff-marker"
+              label addedContent " new bounded value with intentionally long review content" role "diff-content"
+            group verdict role "verdict"
+              symbol diamond "diamond" role "verdict-marker"
+              text verdictCopy "The visible outcome remains accessible."
+              label verdictStatus "Pending review" role "verdict-status"
+      section workspace role "workspace-split"
+        group introduction
+          text note "Transparent compositing stays token-owned." role "editorial-note"
+          group actions role "actions-start"
+            link action "Read more" href "./more" role "button-secondary"
+        group source role "code-window" variant "source-workspace"
+          codeblock code label "Long source"
+            label line role "code-line"
+              italic lineNumber "1" role "code-line-number"
+              bold keyword "app" role "code-token-keyword"
+              phrase sourceText " \\"Long deterministic source that must not be clipped\\""
+            break newline
+      section callout role "centered-callout"
+        group calloutActions role "actions-center"
+          link primary "Continue" href "./continue" role "button-primary"
+    footer footer role "site-footer"
+      link attribution "A product team" href "https://example.com" role "footer-attribution"
+
+  design
+    token color.background = "#08080A"
+    token color.surface = "#111114"
+    token color.text = "#F5F5F2"
+    token color.accent = "#F5F5F2"
+    token color.muted = "#77777F"
+    token color.subtle = "#A7A7AF"
+    token color.diff-added = "#93C9AA"
+    token color.diff-added-surface = "rgba(42,112,72,.2)"
+    token color.diff-removed = "#D59A9A"
+    token color.diff-removed-surface = "rgba(139,55,55,.18)"
+`;
+    await writeFile(path.join(root, "app.myl"), flowSource);
+    const project = await loadProject("app.myl", root, "0.7");
+    assert.deepEqual(project.diagnostics, []);
+    assert.deepEqual(validateProject(project).diagnostics, []);
+    const config = {
+      languageVersion: "0.7" as const,
+      entries: ["app.myl"],
+      targets: [{ id: "web", type: "vanilla" as const, outDir: "dist", styling: "css-files" as const, script: "module" as const }],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
+    };
+    await buildDocument(project.entry, undefined, config, root, true, project);
+    const [html, css] = await Promise.all([
+      readFile(path.join(root, "dist/index.html"), "utf8"),
+      readFile(path.join(root, "dist/styles.css"), "utf8"),
+    ]);
+    assert.match(html, /data-role="inverse-flow-band"/);
+    assert.match(html, /data-role="diff-marker"/);
+    assert.match(html, /data-role="code-line"/);
+    assert.match(css, /\[data-role="terminal"\][^{]*\{[^}]*margin: 0;/);
+    assert.match(css, /\[data-role="definition-list"\][^{]*\{[^}]*grid-template-columns: 1fr 2fr/);
+    assert.match(css, /\[data-role="workflow"\] > \[data-role="workflow-item"\][^{]*\{[^}]*grid-template-columns: 3rem 1fr/);
+    assert.match(css, /\[data-role="diff-added"\][^{]*\{[^}]*var\(--myelin-color-diff-added/);
+    assert.match(css, /\[data-role="footer-attribution"\][^{]*\{[^}]*var\(--myelin-color-text/);
+    assert.doesNotMatch(css, /\[data-role="verdict-marker"\][^{]*\{[^}]*\btransform\s*:/);
+    assert.match(css, /\[data-role="verdict-marker"\][^{]*\{[^}]*linear-gradient/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.doesNotMatch(css, /Long deterministic source|viewport-specific authored offset/);
+    assert.doesNotMatch(html, /style="/);
+    assert.match(html, /Long content wraps in its intrinsic track/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("requires one document-owned motion policy around its controls", () => {
