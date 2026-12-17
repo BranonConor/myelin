@@ -1086,63 +1086,62 @@ async function captureAccessibility(cdp, selector) {
   if (evaluated.exceptionDetails || !evaluated.result.objectId) {
     throw new Error(`Could not resolve accessibility target ${selector}.`);
   }
-  try {
-    const described = await cdp.send("DOM.describeNode", { objectId: evaluated.result.objectId });
-    const tree = await cdp.send("Accessibility.queryAXTree", { objectId: evaluated.result.objectId });
-    const root = tree.nodes.find((node) => node.backendDOMNodeId === described.node.backendNodeId);
-    assert.ok(root, `Could not find accessibility root for ${selector}.`);
-    const byId = new Map(tree.nodes.map((node) => [node.nodeId, node]));
-    const subtree = [];
-    const includeAxNode = (node) => !node.ignored
-      && !["InlineTextBox", "StaticText", "LineBreak", "paragraph"].includes(node.role?.value)
-      && !(node.role?.value === "generic" && !node.name?.value);
-    const accessibleText = (node) => {
-      if (node.role?.value === "StaticText" || node.role?.value === "LineBreak") {
-        return String(node.name?.value ?? "");
-      }
-      return (node.childIds ?? [])
-        .map((childId) => byId.get(childId))
-        .filter(Boolean)
-        .map(accessibleText)
-        .join("");
-    };
-    const visitChildren = (node, parentPath) => {
-      let childIndex = 0;
-      const visit = (child) => {
-        if (includeAxNode(child)) {
-          const path = parentPath === "" ? String(childIndex++) : `${parentPath}.${childIndex++}`;
-          const entry = { node: child, path, childCount: 0 };
-          subtree.push(entry);
-          entry.childCount = visitChildren(child, path);
-          return;
-        }
-        for (const grandchildId of child.childIds ?? []) {
-          const grandchild = byId.get(grandchildId);
-          if (grandchild) visit(grandchild);
-        }
-      };
-      for (const childId of node.childIds ?? []) {
-        const child = byId.get(childId);
-        if (child) visit(child);
-      }
-      return childIndex;
-    };
-    if (includeAxNode(root)) {
-      const entry = { node: root, path: "0", childCount: 0 };
-      subtree.push(entry);
-      entry.childCount = visitChildren(root, "0");
-    } else {
-      visitChildren(root, "");
+  const described = await cdp.send("DOM.describeNode", { objectId: evaluated.result.objectId });
+  const tree = await cdp.send("Accessibility.getFullAXTree");
+  const root = tree.nodes.find((node) => node.backendDOMNodeId === described.node.backendNodeId);
+  assert.ok(root, `Could not find accessibility root for ${selector}.`);
+  const byId = new Map(tree.nodes.map((node) => [node.nodeId, node]));
+  const subtree = [];
+  const includeAxNode = (node) => !node.ignored
+    && !["InlineTextBox", "StaticText", "LineBreak", "paragraph"].includes(node.role?.value)
+    && !(node.role?.value === "generic" && !node.name?.value);
+  const accessibleText = (node) => {
+    if (node.role?.value === "StaticText" || node.role?.value === "LineBreak") {
+      return String(node.name?.value ?? "");
     }
-    assert.ok(
-      subtree.length <= config.thresholds.maxAccessibilityNodes,
-      `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
-    );
-    const propertyNames = new Set([
-      "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
-      "multiselectable", "orientation", "pressed", "readonly", "required", "selected",
-    ]);
-    return subtree.map(({ node, path, childCount }) => ({
+    return (node.childIds ?? [])
+      .map((childId) => byId.get(childId))
+      .filter(Boolean)
+      .map(accessibleText)
+      .join("");
+  };
+  const visitChildren = (node, parentPath) => {
+    let childIndex = 0;
+    const visit = (child) => {
+      if (includeAxNode(child)) {
+        const path = parentPath === "" ? String(childIndex++) : `${parentPath}.${childIndex++}`;
+        const entry = { node: child, path, childCount: 0 };
+        subtree.push(entry);
+        entry.childCount = visitChildren(child, path);
+        return;
+      }
+      for (const grandchildId of child.childIds ?? []) {
+        const grandchild = byId.get(grandchildId);
+        if (grandchild) visit(grandchild);
+      }
+    };
+    for (const childId of node.childIds ?? []) {
+      const child = byId.get(childId);
+      if (child) visit(child);
+    }
+    return childIndex;
+  };
+  if (includeAxNode(root)) {
+    const entry = { node: root, path: "0", childCount: 0 };
+    subtree.push(entry);
+    entry.childCount = visitChildren(root, "0");
+  } else {
+    visitChildren(root, "");
+  }
+  assert.ok(
+    subtree.length <= config.thresholds.maxAccessibilityNodes,
+    `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
+  );
+  const propertyNames = new Set([
+    "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
+    "multiselectable", "orientation", "pressed", "readonly", "required", "selected",
+  ]);
+  return subtree.map(({ node, path, childCount }) => ({
       path,
       role: node.role?.value ?? "",
       name: node.name?.value ?? "",
@@ -1153,9 +1152,6 @@ async function captureAccessibility(cdp, selector) {
         .map(({ name, value }) => [name, value?.value ?? null])
         .sort(([left], [right]) => left.localeCompare(right))),
     }));
-  } finally {
-    await cdp.send("Runtime.releaseObject", { objectId: evaluated.result.objectId });
-  }
 }
 
 async function startStaticServer(directory, maxFileBytes, excluded = []) {
