@@ -77,7 +77,7 @@
       "id": "interactions",
       "items": [
         { "id": "review-tabs", "oracle": "positional association, sequential focus, pointer activation, exact selected/hidden state", "candidate": "same positional association, sequential focus, activation, and selected/hidden state", "status": "exact" },
-        { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy with explicit clipboard-success feedback after actual write fulfillment, owned 1600ms reset, current-content restoration, failure events and stale-result/teardown protection; native write/read and pointer/keyboard activation covered", "status": "exact" },
+        { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy with explicit clipboard-success feedback after actual write fulfillment, owned 1600ms reset, root-scoped current-content restoration, failure events and observed root-detachment/teardown revocation; native write/read, pointer/keyboard and alternate-product reconnect races covered", "status": "exact" },
         { "id": "navigation", "oracle": "fragment and external links", "candidate": "fragment, comparison, and external links", "status": "exact" },
         { "id": "motion-override", "oracle": "source-bound local reduced-motion ambient override", "candidate": "compiler-owned source-bound local ambient override with visible failure event", "status": "exact" },
         { "id": "interaction-transitions", "oracle": "250ms lift and workflow-surface hover/focus/active behavior with coarse-pointer suppression", "candidate": "closed lift and surface policies with the same duration and coarse-pointer suppression", "status": "exact" }

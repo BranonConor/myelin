@@ -92,6 +92,9 @@ export function renderComponentRuntime(
   const logicalWakeups = [];
   const formErrors = new Map();
   const feedbackControls = new Map();
+  let feedbackRootObserver;
+  let feedbackRootAncestors = [];
+  let feedbackObservationUnavailable = false;
   let running = false;
   let renderCount = 0;
   let currentHtml = "";
@@ -651,6 +654,7 @@ function reconcileChildren(currentParent, desiredParent) {
   while (currentParent.childNodes.length > desiredChildren.length) currentParent.lastChild.remove();
 }
 function applyRender(html, feedback = []) {
+  synchronizeFeedbackRoot();
   const active = document.activeElement;
   const activeId = active?.id;
   const focusAncestors = [];
@@ -708,6 +712,32 @@ function applyRender(html, feedback = []) {
 function feedbackNow() {
   return globalThis.performance?.now?.() ?? Date.now();
 }
+function synchronizeFeedbackRoot(records = feedbackRootObserver?.takeRecords() ?? []) {
+  if (!feedbackRootObserver || destroyed) return;
+  const removed = records.some((record) =>
+    [...record.removedNodes].some((node) => feedbackRootAncestors.includes(node)));
+  if (removed || !root.isConnected) {
+    for (const record of feedbackControls.values()) clearFeedback(record);
+  }
+  const ancestors = [];
+  for (let node = root; node; node = node.parentNode) ancestors.push(node);
+  if (ancestors.length === feedbackRootAncestors.length
+    && ancestors.every((node, index) => node === feedbackRootAncestors[index])) return;
+  feedbackRootObserver.disconnect();
+  feedbackRootAncestors = ancestors;
+  for (const ancestor of ancestors.slice(1)) feedbackRootObserver.observe(ancestor, { childList: true });
+}
+function observeFeedbackRoot() {
+  if (feedbackRootObserver || feedbackObservationUnavailable) return;
+  const Observer = globalThis.MutationObserver ?? document.defaultView?.MutationObserver;
+  if (typeof Observer !== "function") {
+    feedbackObservationUnavailable = true;
+    dispatch("myelin:feedback-failure", { code: "MYLR6003", reason: "mutation-observer-unavailable" });
+    return;
+  }
+  feedbackRootObserver = new Observer((records) => synchronizeFeedbackRoot(records));
+  synchronizeFeedbackRoot();
+}
 function clearFeedback(record) {
   record.generation += 1;
   if (record.timer !== null) clearTimeout(record.timer);
@@ -716,16 +746,20 @@ function clearFeedback(record) {
   record.element.textContent = record.content;
 }
 function feedbackOwned(record, generation = record.generation) {
-  return !destroyed && feedbackControls.get(record.element) === record
+  return !destroyed && Boolean(feedbackRootObserver) && feedbackControls.get(record.element) === record
     && record.generation === generation && record.element.isConnected && root.contains(record.element)
     && record.element.dataset.myelinSource === record.source
     && record.element.dataset.myelinInstance === record.owner
     && (record.owner === "$app" || committed.instances[record.owner]?.generation === record.ownerGeneration);
 }
 function reconcileFeedback(specifications) {
+  if (!specifications.length && !feedbackControls.size) return;
+  if (specifications.length) observeFeedbackRoot();
+  const elements = new Map([...(root.querySelectorAll?.('[data-myelin-kind="button"]') ?? [])]
+    .map((element) => [element.id, element]));
   const retained = new Set();
   for (const specification of specifications) {
-    const element = document.getElementById?.(specification.domId);
+    const element = elements.get(specification.domId);
     if (!element || !root.contains(element) || element.dataset.myelinSource !== specification.source
       || element.dataset.myelinInstance !== specification.owner) continue;
     let record = feedbackControls.get(element);
@@ -754,12 +788,14 @@ function reconcileFeedback(specifications) {
   }
 }
 function beginFeedback(trigger) {
+  synchronizeFeedbackRoot();
   const record = feedbackControls.get(trigger);
   if (!record || !feedbackOwned(record)) return undefined;
   clearFeedback(record);
   return { record, generation: record.generation };
 }
 function settleClipboard(request) {
+  synchronizeFeedbackRoot();
   const { operation, failure } = request;
   if (destroyed || (operation.owner !== "$app"
     && committed.instances[operation.owner]?.generation !== operation.ownerGeneration)) return;
@@ -1677,6 +1713,7 @@ function pump() {
         else if (request.kind === "owner-cancel") revokeOwner(request.ownerId, request.reason);
         else if (request.kind === "clipboard-terminal") settleClipboard(request);
         else if (request.kind === "feedback-reset") {
+          synchronizeFeedbackRoot();
           if (request.record.generation === request.generation) {
             const owned = feedbackOwned(request.record, request.generation);
             clearFeedback(request.record);
@@ -2508,6 +2545,9 @@ function shutdownRuntime() {
   startupReady = false;
   for (const record of feedbackControls.values()) clearFeedback(record);
   feedbackControls.clear();
+  feedbackRootObserver?.disconnect();
+  feedbackRootObserver = undefined;
+  feedbackRootAncestors = [];
   for (const task of internalTasks.values()) cancelTask(task.record.id, "target-shutdown", false);
   externalQueue.length = 0;
   eventQueue.length = 0;

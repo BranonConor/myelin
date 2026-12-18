@@ -77,9 +77,25 @@ interface Api {
   cancelOwner(owner: string): void;
   getState(): { count: number; caption: string };
 }
-function mount(output: { html: string; script: string }, navigator: object) {
+function mount(output: { html: string; script: string }, navigator: object, observerAvailable = true) {
   const window = new Window({ url: "https://myelin.test/" });
   window.document.write(output.html);
+  const observers = new Set<InstanceType<typeof window.MutationObserver>>();
+  let observerCount = 0;
+  class Observer extends window.MutationObserver {
+    constructor(callback: ConstructorParameters<typeof window.MutationObserver>[0]) {
+      super(callback);
+      observerCount++;
+    }
+    override observe(...args: Parameters<InstanceType<typeof window.MutationObserver>["observe"]>) {
+      super.observe(...args);
+      observers.add(this);
+    }
+    override disconnect() {
+      super.disconnect();
+      observers.delete(this);
+    }
+  }
   const listeners = new Map<string, (event: unknown) => void>();
   const lifecycle = new Map<string, (event: unknown) => void>();
   const timers = new Map<number, { callback: () => void; due: number }>();
@@ -89,12 +105,14 @@ function mount(output: { html: string; script: string }, navigator: object) {
     get(target, property) {
       if (property === "addEventListener") return (name: string, listener: (event: unknown) => void) => listeners.set(name, listener);
       if (property === "removeEventListener") return (name: string) => listeners.delete(name);
+      if (property === "defaultView" && !observerAvailable) return undefined;
       const value: unknown = Reflect.get(target, property, target);
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
   const context = vm.createContext({
     document, navigator, CustomEvent: window.CustomEvent, Promise,
+    MutationObserver: observerAvailable ? Observer : undefined,
     performance: { now: () => time },
     setTimeout(callback: () => void, delay = 0) {
       const id = ++sequence;
@@ -107,16 +125,23 @@ function mount(output: { html: string; script: string }, navigator: object) {
   }) as vm.Context & { myelin?: Api };
   const root = window.document.querySelector<HTMLElement>("[data-myelin-root]")!;
   const failures: string[] = [];
+  const feedbackFailures: string[] = [];
   root.addEventListener("myelin:clipboard-failure", (event) => {
     const detail: unknown = (event as CustomEvent).detail;
     assert.ok(detail && typeof detail === "object" && "reason" in detail && typeof detail.reason === "string");
     failures.push(detail.reason);
   });
+  root.addEventListener("myelin:feedback-failure", (event) => {
+    const detail: unknown = (event as CustomEvent).detail;
+    assert.ok(detail && typeof detail === "object" && "reason" in detail && typeof detail.reason === "string");
+    feedbackFailures.push(detail.reason);
+  });
   const button = root.querySelector<HTMLElement>("#copy")!;
   vm.runInContext(`(() => {${output.script}\n})()`, context);
   const api = context.myelin!;
   return {
-    window, root, context, api, button, failures, timers, lifecycle,
+    window, root, context, api, button, failures, feedbackFailures, timers, lifecycle, observers,
+    observerCount: () => observerCount,
     activate(target: HTMLElement = button, trusted = true) {
       listeners.get("click")?.({ target, isTrusted: trusted });
     },
@@ -430,5 +455,89 @@ test("reentrant failure handling, component string checks, and unannotated copy 
     assert.equal(legacy.button.textContent, "Copy reference");
     assert.equal(legacy.api.getState().count, 1);
     assert.equal(legacy.timers.size, 0);
+    assert.equal(legacy.observerCount(), 0);
   } finally { legacy.close(); }
+});
+
+test("observed root removal irrevocably revokes pending and visible feedback without disabling reconnect", async () => {
+  for (const phase of ["pending", "visible", "queued-success"]) {
+    for (const [delivery, ancestor] of [
+      ["same-batch", false], ["delivered", false], ["same-batch", true], ["delivered", true],
+    ] as const) {
+      const writes: ReturnType<typeof deferred>[] = [];
+      const runtime = mount(await compiled, { clipboard: { writeText() {
+        const write = deferred(); writes.push(write); return write.promise;
+      } } });
+      try {
+        assert.equal(runtime.observers.size, 1);
+        runtime.activate();
+        if (phase === "visible") { writes[0]!.resolve(); await flush(); }
+        if (phase === "queued-success") writes[0]!.resolve();
+        const removed = ancestor ? runtime.root.parentElement! : runtime.root;
+        const parent = removed.parentNode!;
+        removed.remove();
+        if (delivery === "delivered") await runtime.window.happyDOM.waitUntilComplete();
+        parent.appendChild(removed);
+        writes[0]!.resolve();
+        await flush();
+        await runtime.window.happyDOM.waitUntilComplete();
+        assert.equal(runtime.button.textContent, "Copy reference", `${phase}/${delivery}/ancestor=${ancestor}`);
+        assert.equal(runtime.timers.size, 0);
+        runtime.activate();
+        writes[1]!.resolve();
+        await flush();
+        assert.equal(runtime.button.textContent, "Reference copied");
+        assert.equal(runtime.timers.size, 1);
+        runtime.tick(80);
+        assert.equal(runtime.button.textContent, "Copy reference");
+        assert.equal(runtime.observerCount(), 1);
+        runtime.api.destroy();
+        assert.equal(runtime.observers.size, 0);
+      } finally { runtime.close(); }
+    }
+  }
+});
+
+test("detached root reconciliation restores current content and ignores unrelated or contained mutations", async () => {
+  const write = deferred();
+  const runtime = mount(await compiled, { clipboard: { writeText: () => write.promise } });
+  try {
+    runtime.activate();
+    const parent = runtime.root.parentNode!;
+    runtime.root.remove();
+    runtime.api.invoke("rename");
+    assert.equal(runtime.api.getState().caption, "New reference");
+    assert.equal(runtime.button.textContent, "New reference");
+    parent.appendChild(runtime.root);
+    write.resolve();
+    await flush();
+    assert.equal(runtime.button.textContent, "New reference");
+    runtime.activate();
+    await flush();
+    assert.equal(runtime.button.textContent, "Reference copied");
+    const unrelated = runtime.window.document.createComment("unrelated");
+    parent.appendChild(unrelated);
+    unrelated.remove();
+    runtime.api.invoke("hide");
+    runtime.api.invoke("show");
+    await runtime.window.happyDOM.waitUntilComplete();
+    assert.equal(runtime.button.textContent, "Reference copied");
+    assert.equal(runtime.timers.size, 1);
+    runtime.tick(80);
+    assert.equal(runtime.button.textContent, "New reference");
+    assert.equal(runtime.observerCount(), 1);
+  } finally { runtime.close(); }
+});
+
+test("feedback fails closed with an explicit diagnostic if removal observation is unavailable", async () => {
+  const runtime = mount(await compiled, { clipboard: { writeText: async () => undefined } }, false);
+  try {
+    runtime.activate();
+    await flush();
+    assert.deepEqual(runtime.feedbackFailures, ["mutation-observer-unavailable"]);
+    assert.equal(runtime.button.textContent, "Copy reference");
+    assert.equal(runtime.api.getState().count, 1);
+    assert.equal(runtime.timers.size, 0);
+    assert.equal(runtime.observerCount(), 0);
+  } finally { runtime.close(); }
 });

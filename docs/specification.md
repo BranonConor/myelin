@@ -529,6 +529,16 @@ mutating state. Removal, owner cancellation and runtime shutdown MUST revoke
 pending presentation and timers. Stale results MUST NOT restore removed
 controls, overwrite a newer label, or dispatch from a destroyed runtime.
 Prerender and initial hydration MUST contain the ordinary label.
+Observed root/ancestor removal MUST permanently revoke existing feedback even
+when the same root reconnects before settlement. The runtime MUST drain queued
+removal records before activation, settlement, reset, or reconciliation, and
+MUST scope canonical-content lookup to its owned root, including while detached.
+Native mutation observation is asynchronous; no synchronous removal hook is
+promised. Reconnection permits new trusted activations, not old success.
+Observation MUST be lifecycle-owned and disconnected on shutdown. If mutation
+observation is unavailable, feedback MUST fail closed with
+`myelin:feedback-failure` (`MYLR6003`, `mutation-observer-unavailable`) rather
+than silently dropping the ownership guarantee; ordinary copy is unaffected.
 See RFC 0006 for the complete lifecycle and compatibility contract.
 
 An element with an `action` property invokes the named action for the reference

@@ -104,7 +104,7 @@ export const IMPLEMENTATION_MANIFEST = {
       id: "myelin-runtime",
       artifacts: {
         "src/presentation-attachments.ts": "sha256:5b96c2803c2c014d10f8effd8b9b64d30e3bf6d898af6e9d9bf1a98848059255",
-        "src/targets/vanilla-component-runtime.ts": "sha256:d96c6d0f459ba26a8f56918455ea06997f2d90a39c4a041692759560bc27cf0c",
+        "src/targets/vanilla-component-runtime.ts": "sha256:512d132c52d473790122017f2ab5446f0d34134199ef0c520813a5cd6c0138f4",
       },
     },
     targetBackend: {

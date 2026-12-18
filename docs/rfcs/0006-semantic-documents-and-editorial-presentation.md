@@ -259,6 +259,26 @@ ownership and clear timers. Browser writes already in flight cannot be undone.
 Revoked results are consumed without reviving presentation or emitting from a
 destroyed runtime.
 
+Root detachment also revokes feedback permanently for that activation, even if
+the same root is reinserted before the write settles. One lazily installed,
+runtime-owned `MutationObserver` watches child-list changes along the root's
+ancestor chain, not every descendant mutation. Removal of the root or a
+tracked ancestor clears overlays/timers and invalidates pending generations.
+Unrelated sibling mutations and normal root-contained reconciliation do not
+revoke feedback. The observer disconnects on shutdown; legacy applications
+without feedback install none.
+
+The observation boundary is native mutation delivery, not a synchronous DOM
+removal hook. Before reconciliation, new activation, settlement, or reset, the
+runtime also drains queued removal records, including same-batch
+remove/reinsert and promise-before-observer races. Reconnected roots remain
+usable for new trusted activations; old success cannot revive. Detached
+reconciliation finds controls only inside the owned root and retains the latest
+authored content. If `MutationObserver` is unavailable, transient feedback
+fails closed and emits `myelin:feedback-failure` with code `MYLR6003` and reason
+`mutation-observer-unavailable`; ordinary clipboard I/O remains available with
+its existing success/failure semantics.
+
 Feedback overlays visible text without mutating state, replacing the button,
 changing its explicit accessible label, or moving focus. Reconciliation retains
 the overlay until its elapsed deadline and reset restores the latest authored
