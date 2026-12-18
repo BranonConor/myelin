@@ -444,7 +444,7 @@ phrase/break/emphasis structure. Use named structural slots, not HTML strings.
 
 | Obligation | Two actual sites | Selected existing-structure approach |
 |---|---|---|
-| Reusable paired actions | `hero-actions`: hero-primary, hero-secondary; `try-actions`: try-github, try-tutorial | Add ActionLinks with one `group` root, static `role "actions-start"`, and `primary`/`secondary` slots of cardinality one. Keep app-owned hero `role "actions" reveal "viewport"` and try `role "actions-center"` wrappers. Each wrapper contains one use; the inner root supplies the existing flex/gap treatment, while wrappers preserve end/center/mobile alignment and hero reveal. Project the actual authored links/glyphs in order. |
+| Reusable paired actions | `hero-actions`: hero-primary, hero-secondary; `try-actions`: try-github, try-tutorial | Add ActionLinks with one `group` root, static `role "actions"`, and `primary`/`secondary` slots of cardinality one. Keep app-owned hero `role "actions" reveal "viewport"` and try `role "actions-center"` wrappers. Each wrapper contains one use; the margin-free inner root supplies existing flex/wrap/gap treatment, while wrappers position the pair and retain hero reveal. Project the actual authored links/glyphs in order. |
 | Reusable section heading composition | `conduction` / `workflow-heading` / `conduction-title`; `review` / `review-heading` / `review-title` | Adapt SectionHeading into a named section composition: one `section` root with `role "inverse-flow-band" labelledBy "sectionTitle"`; a `group role "section-heading"` contains index input, component-owned h2 `sectionTitle` with rich title slot, and optional introduction slot. A body slot follows the heading group within that same section. Both sites genuinely use the shared heading structure. |
 
 For headings, retain `#conduction` and `#review` as ordinary **app-owned group
@@ -456,6 +456,14 @@ avoiding the generic unstyled-section card defaults; its direct heading group
 retains the existing inverse heading-border rule. No new role or dynamic style
 binding is required. This is a small explicit semantic/layout restructuring,
 not a claim of identical DOM or pixels.
+
+For actions, do not use `actions-start` for the inner root: that role adds
+`margin-top: 2.2rem`, introducing unintended hero spacing and stacking with the
+try wrapper's `1.2rem` margin. The selected inner `actions` role has no margin;
+it end-justifies its links and switches to start justification under existing
+mobile rules. Outer wrappers position the naturally sized pair end/center.
+Wrapped-line alignment and narrow-width geometry remain explicit rendered
+acceptance obligations, not proven equivalence from this source recipe.
 
 Put each section's original body in its body slot: the workflow list and
 review console remain within the corresponding named region. The component
