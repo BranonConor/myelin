@@ -169,6 +169,11 @@ test("lowers closed flow and presentation treatments without authored CSS escape
   try {
     const flowSource = `app "Flow presentation"
   structure
+    header masthead role "page-header"
+      link identity href "#workflow" role "brand"
+        symbol identityMark "diamond"
+        phrase identityName "Another product"
+      text mastheadIntroduction "A product introduction" role "eyebrow"
     screen main
       section workflow role "inverse-flow-band"
         group heading role "section-heading"
@@ -211,6 +216,7 @@ test("lowers closed flow and presentation treatments without authored CSS escape
       section callout role "centered-callout"
         group calloutActions role "actions-center"
           link primary "Continue" href "./continue" role "button-primary"
+          link secondary "Learn more" href "./learn" role "button-secondary"
     footer footer role "site-footer"
       link attribution "A product team" href "https://example.com" role "footer-attribution"
 
@@ -219,8 +225,8 @@ test("lowers closed flow and presentation treatments without authored CSS escape
     token color.surface = "#111114"
     token color.text = "#F5F5F2"
     token color.accent = "#F5F5F2"
-    token color.muted = "#77777F"
-    token color.subtle = "#A7A7AF"
+    token color.muted = "#665544"
+    token color.subtle = "#BADACE"
     token color.diff-added = "#93C9AA"
     token color.diff-added-surface = "rgba(42,112,72,.2)"
     token color.diff-removed = "#D59A9A"
@@ -244,6 +250,20 @@ test("lowers closed flow and presentation treatments without authored CSS escape
     assert.match(html, /data-role="inverse-flow-band"/);
     assert.match(html, /data-role="diff-marker"/);
     assert.match(html, /data-role="code-line"/);
+    assert.match(html, /id="identity"[^>]*><span[^>]*id="identityMark"[^>]*>[^<]*<\/span>Another product<\/a>/);
+    assert.match(css, /\[data-role="eyebrow"\] \{[^}]*color: var\(--editorial-muted\);/);
+    assert.match(css, /--editorial-muted: var\(--myelin-color-subtle,/);
+    assert.match(css, /--myelin-color-subtle: #BADACE;/);
+    assert.match(css, /\[data-role="button-secondary"\] \{[^}]*backdrop-filter: blur\(12px\);/);
+    assert.match(css, /@media \(max-width: 560px\) \{[^}]*\}[\s\S]*?\[data-role="page-header"\] \{ padding-top: 1rem; \}/);
+    const script = await readFile(path.join(root, "dist/app.js"), "utf8");
+    const execution = executeGenerated(html, script);
+    const identity = execution.window.document.getElementById("identity")!;
+    assert.equal(execution.root.dataset.myelinHydration, "validated");
+    assert.equal(identity.firstElementChild?.id, "identityMark");
+    assert.equal(identity.lastChild?.textContent, "Another product");
+    execution.context.myelin.destroy();
+    await execution.window.happyDOM.close();
     assert.match(css, /\[data-role="terminal"\][^{]*\{[^}]*margin: 0;/);
     assert.match(css, /\[data-role="definition-list"\][^{]*\{[^}]*grid-template-columns: 1fr 2fr/);
     assert.match(css, /\[data-role="workflow"\] > \[data-role="workflow-item"\][^{]*\{[^}]*grid-template-columns: 3rem 1fr/);

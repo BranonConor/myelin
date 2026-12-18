@@ -4,38 +4,36 @@
   "configDigest": "1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49",
   "chromeVersion": "Google Chrome 159.0.8154.59",
   "oracleBuildDigest": "77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9",
-  "candidateBuildDigest": "4b257612b537cf34fb577071b24814678cf6dcd9d5d5029b4751baf32c53868d",
+  "candidateBuildDigest": "a8b006f806b08d9250132672f595343652f7d6526eb07abb6efd19ce54ca0b0c",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "33a9d428b0a97364f42b73bb4bc0ee887ee32a5c",
+    "commit": "d883f1e1a5789d03165bedee9cc8432ed7b64552",
     "cleanCheckout": true,
     "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
     "package": {
       "name": "myelin",
       "version": "0.1.0",
       "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-BzPTp2a/ynSCdupNel5S63SfAHhXA2PlFebLM62iPHXjSaMn963GwaxpBUMxMRwjzNd7HCiLU+47QAEA5evCSA==",
-      "shasum": "d4e2e3cff7a404a281149136b9ad53e8da7b1ab8",
-      "sha256": "8d2adc039a21b2027ef2a965dde85b16a8894c64c3c57c95ef69eabaa3c12948"
+      "integrity": "sha512-N0nXXKAtaT/kMfE7JC71FRYUyY4rLY1v9ira5fQV/Wdi7FR/I/DXws+iFAxe1KnfSAKJEYV6oTpMdw/16kY4HQ==",
+      "shasum": "2166f8823e11b0fb7edcc0b11c758cb61e67806a",
+      "sha256": "7bf6c11cf2f69432a2c185207d8cf02ed92b2ebc8ed2d595212c0c83d8d53ca5"
     }
   },
   "summary": {
     "cases": 288,
     "focusCases": 12,
-    "passed": 282,
-    "failed": 18,
+    "passed": 300,
+    "failed": 0,
     "regions": {
-      "passed": 270,
-      "failed": 18
+      "passed": 288,
+      "failed": 0
     },
     "focus": {
       "passed": 12,
       "failed": 0
     },
-    "replacementReady": false,
-    "failureClasses": {
-      "pixels": 18
-    }
+    "replacementReady": true,
+    "failureClasses": {}
   },
   "semanticSummary": {
     "cases": 288,
@@ -69,9 +67,9 @@
     "typographyMaxPx": 0,
     "borderGeometryMaxPx": 0,
     "colorChannelMax": 0,
-    "pixelMismatchRatio": 0.01738176,
-    "pixelMeanAbsoluteError": 0.00697447,
-    "lumaSimilarityMin": 0.97516257
+    "pixelMismatchRatio": 0,
+    "pixelMeanAbsoluteError": 0.00103427,
+    "lumaSimilarityMin": 0.99992096
   },
   "focusMaxima": {
     "nativeGeometryMaxPx": 0.1875,
@@ -8174,204 +8172,5 @@
       "pass": true
     }
   ],
-  "failures": [
-    {
-      "id": "320x740/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01730997,
-        "meanAbsoluteError": 0.00671,
-        "lumaSimilarity": 0.97516257
-      }
-    },
-    {
-      "id": "320x740/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01738176,
-        "meanAbsoluteError": 0.00697447,
-        "lumaSimilarity": 0.97524763
-      }
-    },
-    {
-      "id": "320x740/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01730997,
-        "meanAbsoluteError": 0.00671,
-        "lumaSimilarity": 0.97516257
-      }
-    },
-    {
-      "id": "375x812/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01396059,
-        "meanAbsoluteError": 0.00574319,
-        "lumaSimilarity": 0.98260366
-      }
-    },
-    {
-      "id": "375x812/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01396716,
-        "meanAbsoluteError": 0.0057903,
-        "lumaSimilarity": 0.98258026
-      }
-    },
-    {
-      "id": "375x812/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01396059,
-        "meanAbsoluteError": 0.00574319,
-        "lumaSimilarity": 0.98260366
-      }
-    },
-    {
-      "id": "390x844/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01291773,
-        "meanAbsoluteError": 0.00548776,
-        "lumaSimilarity": 0.9828236
-      }
-    },
-    {
-      "id": "390x844/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01292988,
-        "meanAbsoluteError": 0.00544275,
-        "lumaSimilarity": 0.98289495
-      }
-    },
-    {
-      "id": "390x844/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.01291773,
-        "meanAbsoluteError": 0.00548776,
-        "lumaSimilarity": 0.9828236
-      }
-    },
-    {
-      "id": "768x1024/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.004481,
-        "meanAbsoluteError": 0.00267636,
-        "lumaSimilarity": 0.98909161
-      }
-    },
-    {
-      "id": "768x1024/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00451024,
-        "meanAbsoluteError": 0.00269654,
-        "lumaSimilarity": 0.98913359
-      }
-    },
-    {
-      "id": "768x1024/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.004481,
-        "meanAbsoluteError": 0.00267648,
-        "lumaSimilarity": 0.98909293
-      }
-    },
-    {
-      "id": "1024x768/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00449498,
-        "meanAbsoluteError": 0.00262445,
-        "lumaSimilarity": 0.9907809
-      }
-    },
-    {
-      "id": "1024x768/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00449371,
-        "meanAbsoluteError": 0.00266815,
-        "lumaSimilarity": 0.99080796
-      }
-    },
-    {
-      "id": "1024x768/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00449498,
-        "meanAbsoluteError": 0.00262445,
-        "lumaSimilarity": 0.9907809
-      }
-    },
-    {
-      "id": "1440x1000/css/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00243403,
-        "meanAbsoluteError": 0.00189729,
-        "lumaSimilarity": 0.99491816
-      }
-    },
-    {
-      "id": "1440x1000/reduced/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00244792,
-        "meanAbsoluteError": 0.00197909,
-        "lumaSimilarity": 0.99493946
-      }
-    },
-    {
-      "id": "1440x1000/static/hero",
-      "failures": [
-        "pixels"
-      ],
-      "pixels": {
-        "mismatchRatio": 0.00243403,
-        "meanAbsoluteError": 0.00189729,
-        "lumaSimilarity": 0.99491816
-      }
-    }
-  ]
+  "failures": []
 }

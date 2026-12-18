@@ -23,10 +23,10 @@
     "finalFullMatrix": {
       "cases": 288,
       "focusCases": 12,
-      "passed": 282,
-      "failed": 18,
-      "regionPassed": 270,
-      "regionFailed": 18,
+      "passed": 300,
+      "failed": 0,
+      "regionPassed": 288,
+      "regionFailed": 0,
       "focusPassed": 12,
       "focusFailed": 0,
       "contentPassed": 288,
@@ -38,9 +38,9 @@
       "typographyMaxPx": 0,
       "borderGeometryMaxPx": 0,
       "colorChannelMax": 0,
-      "pixelMismatchRatioMax": 0.01738176,
-      "pixelMeanAbsoluteErrorMax": 0.00697447,
-      "lumaSimilarityMin": 0.97516257,
+      "pixelMismatchRatioMax": 0,
+      "pixelMeanAbsoluteErrorMax": 0.00103427,
+      "lumaSimilarityMin": 0.99992096,
       "focusGeometryMaxPx": 0.1875,
       "focusGeometryMeanPx": 0.046875,
       "focusPostGeometryMaxPx": 0.1875,
@@ -86,11 +86,11 @@
     {
       "id": "presentation-responsive",
       "items": [
-        { "id": "tokens", "oracle": "black diamond palette, sans and mono systems", "candidate": "strict palette and typography tokens", "status": "substantial" },
-        { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
+        { "id": "tokens", "oracle": "black diamond palette, sans and mono systems", "candidate": "strict palette and typography tokens with zero measured typography/color drift across the full matrix", "status": "exact" },
+        { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles with source-ordered branding, token-owned eyebrow contrast, bounded secondary-action blur, and full-matrix geometry within the fixed thresholds", "status": "exact" },
         { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
-        { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
-        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix passes 282 and fails 18 of 300 region/focus cases", "status": "gap" }
+        { "id": "horizontal-overflow", "oracle": "none", "candidate": "none across all certified viewports and modes by generated max-width and wrapping rules", "status": "exact" },
+        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "full pinned detached-package matrix passes all 300 region/focus cases at unchanged thresholds; zero pixels beyond channel tolerance is not byte-identical raster output", "status": "exact" }
       ]
     },
     {
@@ -119,9 +119,9 @@
     }
   ],
   "summary": {
-    "exact": 28,
-    "substantial": 4,
-    "gap": 1,
+    "exact": 32,
+    "substantial": 1,
+    "gap": 0,
     "total": 33,
     "replacementReady": false
   },
@@ -129,8 +129,9 @@
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
     "The responsive geometry and typography slice now reaches 0.8125 px worst geometry and 0.203125 px worst mean geometry; computed typography, border geometry, and color channels have zero drift across the full matrix.",
     "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",
-    "The untruncated final matrix exposes 18 hero pixel cases, including three 1440x1000 cases hidden by the former 100-failure report cap; peak mismatch is 1.738176%, normalized pixel error is 0.697447%, and minimum luma similarity is 0.97516257.",
+    "All 18 former hero pixel failures, including CSS/reduced-motion/static at 1440x1000, now pass: zero mismatch beyond 12/255, peak normalized pixel error 0.103427%, and minimum luma similarity 0.99992096.",
     "All 12 authoritative keyboard-driven focus cases pass exact target, outline, clipping, scroll, state, activation-lifecycle, and traversal-order certification.",
-    "The complete viewport/motion/renderer matrix passes 282 and fails 18 of 300 region/focus cases, so replacement readiness remains false."
+    "The complete viewport/motion/renderer matrix passes all 300 region/focus cases. The visual report's automated replacementReady is true; this broader inventory remains false because clipboard transient success feedback is still deferred.",
+    "Independent final visual/product/security review and explicit user approval in a separate route-swap change are still required; no production route changes are included."
   ]
 }

@@ -21,8 +21,9 @@ app "Myelin — Executable product intent"
     link skip "Skip to content" href "#main" role "skip-link"
 
     header site-header role "page-header"
-      link brand "Myelin" href "#top" role "brand"
+      link brand href "#top" role "brand"
         image brand-icon src "asset:myelin-icon" alt "" width 32 height 32
+        phrase brand-name "Myelin"
       nav primary label "Primary" role "primary-navigation"
         link language-nav "Language" href "#language"
         link review-nav "Review" href "#review"

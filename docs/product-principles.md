@@ -89,8 +89,10 @@ The deployed website at `/myelin/` remains the hand-authored oracle in
 companion. A first generated candidate now ships at `/myelin-compiled/` from
 independent `site/compiled` source under an enforced no-read policy for
 `site/src`; its versioned visual-conformance profile and parity inventory
-explicitly block production replacement. The current strict sample still fails
-content, geometry, focus, and pixel gates.
+distinguish automated conformance from product acceptance. The full pinned
+matrix passes all 288 region and 12 focus cases; clipboard success feedback
+remains deferred, and independent final review plus explicit user route-swap
+approval are still required before production replacement.
 Production integrations still require trusted host implementation and setup.
 The policy-settings example is intentionally local: its guards are product
 behavior, not authorization.
