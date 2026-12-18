@@ -1,6 +1,9 @@
 # RFC 0009: Accessible page controls and enhancement acceptance
 
-**Status:** Draft; contract and acceptance design only, pending exact-head review.
+**Status:** Motion-only implementation under review, with strict native
+current-position scroll cancellation still blocked. Clipboard status,
+enhanced-artifact integration, component reuse and human acceptance remain
+proposed/pending. The design merge alone is not runtime or acceptance evidence.
 
 **Target:** Additive, explicit language version 0.7; normative target is vanilla.
 
@@ -14,8 +17,10 @@ enhanced candidate, not an undisclosed change to frozen-oracle acceptance.
 The enhanced candidate will use a page-level pause that never overrides system
 reduced motion, and persistent authored clipboard outcomes. Routine design
 choices below are selected for implementation review, not left as user questions.
-This RFC does not implement them or make them Current under
-[governance](../governance.md).
+The page-motion slice is implemented separately, but has not met all native
+acceptance requirements. Its unchanged required contract is specified in
+[the normative specification](../specification.md#document-page-pause-explicit-07).
+The remaining proposals are not Current under [governance](../governance.md).
 
 Baseline: main `22d1a69094e4a4a8da389072cac8f69d57f26564`, tree
 `e3d14861577d47a8f2c9ca548c58fc356b8a049f` (merged PR #79). Existing
@@ -36,8 +41,8 @@ cannot supply human acceptance.
 
 ## 2. Proposed source and static contract
 
-The following property spellings are the proposed contract, **not supported
-syntax on the baseline**. They use the existing literal property grammar;
+The following property spellings were **not supported syntax on the baseline**.
+Section 2.1 is now implemented; section 2.2 remains proposed. They use the existing literal property grammar;
 there is no new parser production, event handler, or continuation form.
 
 ### 2.1 Page motion
@@ -127,8 +132,9 @@ Existing attachment and legacy-feedback contracts continue unchanged.
 ### 2.4 Diagnostic contract
 
 Use the shared CLI/checker/editor diagnostics, not editor-only acceptance.
-Existing codes keep their old meaning for old inputs. These additions are
-proposed reservations; they are not emitted by today's compiler.
+Existing codes keep their old meaning for old inputs. Motion now emits the
+applicable 3018/2049/2050/2051/2052 diagnostics; clipboard-status additions remain
+reserved.
 
 | Code | Proposed diagnostic |
 |---|---|
@@ -557,8 +563,9 @@ failure requires a bounded contract correction, not fabricated success.
    route replacement still require their own explicit approvals.
 
 No unresolved design choice requires a new language/component mechanism.
-Actual implementation constraints remain: the shared effective-motion gate,
-status-pair lifetime validation, separate restricted build/certifier plumbing,
-and enhanced identity mapping do not yet exist. Rendered reuse equivalence and
+The shared effective-motion gate and document motion-pair lifetime validation
+are now implemented. Clipboard status-pair validation, separate restricted
+build/certifier plumbing and enhanced identity mapping remain unimplemented.
+Rendered reuse equivalence and
 repeat-outcome speech remain unproved. Do not report these as completed or as
 new failures of the already accepted legacy contracts.

@@ -41,6 +41,13 @@ product-facing starting point.
 - `motion "user-toggle"`: system reduced-motion policy with a compiler-owned
   ambient-motion override.
 - `motionControl true`: generated button control for that motion policy.
+- `motion "user-pause"` (0.7): document-only manual pause; system reduction
+  always wins. No storage or ambient override.
+- `motionStatus` (0.7): owned leaf polite explanation target, separate from
+  attachment renderer status.
+- `motionFollowLabel`, `motionPausedLabel`, `motionReducedLabel`,
+  `motionPausedReducedLabel` (0.7): required literal system/manual explanations;
+  the native control's caption stays stable.
 - `copy <string-expression>`: a bounded post-commit clipboard action.
 
 See [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md)

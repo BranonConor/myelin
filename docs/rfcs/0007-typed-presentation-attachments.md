@@ -111,6 +111,15 @@ devices, missing workers, or missing `OffscreenCanvas` select CSS directly.
 
 A trusted presentation profile may provide the complete closed `statusLabels`
 object for static, CSS, WebGL, WebGPU, and reduced-motion states.
+
+With explicit 0.7 `motion "user-pause"`, the host instead consumes the private
+document effective-motion gate on every start, loop, ready and visibility/
+offscreen return. Manual pause and system reduction cannot be overridden by
+legacy storage or descriptive DOM attributes. An already submitted render may
+finish but cannot schedule another frame; pending initialization cannot start
+while paused. Controller failure terminates owned work. Worker authority and
+the readiness-gated protocol are unchanged. Renderer status remains separate
+from the motion explanation and is never rewritten by preference changes.
 The status element is an authored addressable `text` or `label`; runtime code
 selects only among those reviewed strings after a real renderer outcome. Raw
 worker errors, provider messages, and host paths never become visible status

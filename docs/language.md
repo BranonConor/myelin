@@ -32,7 +32,27 @@ screen main motion "user-toggle"
 reduced-motion ambient override. These declarations do not accept selectors,
 CSS, storage keys, callbacks, or JavaScript. A document has at most one motion
 policy, declared on a screen; its controls are ordinary buttons within that
-screen and expose synchronized pressed state and accessible labels.
+screen. The legacy policy changes its label and reloads the page; it does not
+use `aria-pressed`.
+
+Explicit 0.7 adds the independent, conservative page pause:
+
+```myl
+screen main motion "user-pause"
+  button pause "Pause page motion" motionControl true motionStatus "explanation" motionFollowLabel "Page motion follows your system setting." motionPausedLabel "Page motion paused." motionReducedLabel "Motion is reduced by your system setting." motionPausedReducedLabel "Page motion paused. Your system also requests reduced motion."
+  text explanation "Page motion is off. Page motion controls are unavailable." live "polite"
+```
+
+System reduced motion always wins. The stable native button's pressed state is
+the person's manual pause, kept only in this document. Clearing pause follows
+the system; no storage or reload is involved. The status must be a distinct
+unconditional document-owned leaf, not attachment renderer status. No-JS and
+failed hydration leave the control disabled and the authored guidance visible.
+Fragment navigation defaults to instant in this opt-in. See the
+[alternate observatory product](../examples/page-motion/README.md) and
+[normative contract](specification.md#document-page-pause-explicit-07).
+Persistent clipboard status, enhanced-site integration and component reuse in
+RFC0009 remain proposed.
 
 Language version 0.6 includes closed semantic-document primitives:
 `header`, `nav`, `article`, `aside`, `footer`, safe `link`, `code`,

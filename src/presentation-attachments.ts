@@ -112,6 +112,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
   return `
 (() => {
   if (!startupReady) return;
+  const attachmentMotion = typeof pageMotion === "undefined" ? null : pageMotion;
   const manifest = ${JSON.stringify(manifest)};
   const workerSource = ${JSON.stringify(renderAttachmentWorker())};
   const runtimes = new Map();
@@ -187,7 +188,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     runtime.pending?.clear();
     if (root?.dataset && code) root.dataset.myelinPresentationFailureCode = code;
     syncRootState();
-    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
+    const reducedMotion = attachmentMotion ? attachmentMotion.systemReduced() : globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
       && !document.documentElement.classList.contains("myelin-motion-enabled");
     const statusKey = reason === "css" ? (reducedMotion ? "reducedMotion" : "css") : "static";
     const statusLabel = entry.contract.statusLabels?.[statusKey];
@@ -253,7 +254,8 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     runtimes.set(entry.name, runtime);
     synchronize();
     syncRootState();
-    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
+    const reduced = attachmentMotion ? { matches: attachmentMotion.systemReduced() }
+      : globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
     const saveData = navigator.connection?.saveData === true;
     const lowCapability = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
     const forced = /(?:^|[?&])myelin-presentation=(webgl|css)(?:&|$)/u.exec(document.location?.search ?? "")?.[1];
@@ -272,7 +274,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       : undefined;
     runtime.conformance = conformance;
     if (root?.dataset) root.dataset.myelinPresentationState = "initializing";
-    const motionEnabled = !reduced.matches || document.documentElement.classList.contains("myelin-motion-enabled");
+    const motionEnabled = attachmentMotion ? attachmentMotion.allowed() : !reduced.matches || document.documentElement.classList.contains("myelin-motion-enabled");
     let chain = [...entry.contract.fallback];
     if (forced === "webgl") chain = chain.filter((value) => value !== "webgpu");
     if (forced === "css") chain = ["css"];
@@ -349,7 +351,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     };
     const loop = (time) => {
       runtime.frame = 0;
-      if (!runtime.running || runtime.failed || runtime.destroying || document.hidden || !runtime.visible) return;
+      if (!runtime.running || runtime.failed || runtime.destroying || document.hidden || !runtime.visible || (attachmentMotion && !attachmentMotion.allowed())) return;
       if (runtime.acknowledged && time - runtime.lastFrame >= frameInterval) {
         runtime.acknowledged = false;
         runtime.lastFrame = time;
@@ -358,7 +360,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
           pointer: runtime.conformance?.pointer ?? { x: clamp(runtime.pointer.x, 0, 1), y: clamp(runtime.pointer.y, 0, 1) },
           viewport: size(),
           visibility: "visible",
-          motion: motionEnabled ? "full" : "reduced",
+          motion: (attachmentMotion ? attachmentMotion.allowed() : motionEnabled) ? "full" : "reduced",
           dataSaving: saveData,
           capability: { webgpu: Boolean(navigator.gpu), webgl: true },
         } });
@@ -369,7 +371,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.frame = requestAnimationFrame(loop);
     };
     const start = () => {
-      if (!runtime.ready || runtime.failed || runtime.destroying || runtime.running || document.hidden || !runtime.visible) return;
+      if (!runtime.ready || runtime.failed || runtime.destroying || runtime.running || document.hidden || !runtime.visible || (attachmentMotion && !attachmentMotion.allowed())) return;
       runtime.running = true;
       send("resume");
       runtime.frame = requestAnimationFrame(loop);
@@ -471,6 +473,13 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.pointer.y += (1 - clamp(event.clientY / Math.max(1, innerHeight), 0, 1) - runtime.pointer.y) * .28;
     };
     const visibility = () => document.hidden ? stop() : start();
+    const unsubscribeMotion = attachmentMotion?.subscribe({
+      update: () => attachmentMotion.allowed() ? start() : stop(),
+      stop,
+      terminate: () => {
+        try { runtime.destroy(); } finally { worker.terminate(); }
+      },
+    });
     globalThis.addEventListener?.("pointermove", pointer, { passive: true });
     globalThis.addEventListener?.("resize", resize, { passive: true });
     document.addEventListener("visibilitychange", visibility);
@@ -478,6 +487,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       globalThis.removeEventListener?.("pointermove", pointer);
       globalThis.removeEventListener?.("resize", resize);
       document.removeEventListener("visibilitychange", visibility);
+      unsubscribeMotion?.();
     };
     runtime.observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([record]) => {
       runtime.visible = Boolean(record?.isIntersecting);

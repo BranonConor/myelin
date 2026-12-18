@@ -270,6 +270,57 @@ fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,
 encoded character references, control characters, and unsupported schemes are
 rejected.
 
+### Document page pause (explicit 0.7)
+
+`motion "user-pause"` is an independent opt-in, not a change to `user-toggle`.
+It requires one screen owner and exactly one unconditional document-owned
+regular button with `motionControl true`, `motionStatus "<identity>"`,
+`motionFollowLabel`, `motionPausedLabel`, `motionReducedLabel`, and
+`motionPausedReducedLabel`. The four messages and button caption (and any
+explicit accessible label) MUST be nonempty stable literals. The button MUST
+NOT declare `action`, `submit`, `feedback`, `enabledLabel`, `disabledLabel`,
+or `disabled`. The compiler owns disabled/pressed state, not the name.
+
+The status reference MUST resolve within that screen to one unconditional
+leaf `text` or `label` with `live "polite"` and authored unavailable guidance.
+An existing portable content binding is allowed; restoration uses its current
+authored value. Control/target MUST be outside components, slots, loops and
+structural conditions. Hidden targets, statically hidden ancestors and shared
+motion/attachment presentation ownership are invalid. Dynamic disappearance,
+node/root/ancestor removal (including same-batch reconnection), owner cancellation,
+replacement, pagehide and destruction revoke the old controller.
+
+Only trusted native activation may change the in-memory manual choice.
+`aria-pressed` means manual pause, not renderer readiness. System reduction
+always wins; clearing pause follows the current system preference. There is
+no storage, migration, tab synchronization or reload. Normal/unpaused,
+normal/paused, reduced/unpaused and reduced/paused select the four messages
+in the order listed above. Attachment outcome text remains separately owned.
+
+Static output and failed hydration MUST remain motionless with a disabled,
+unpressed control and authored guidance. Valid initialization installs one
+private effective-motion controller; visibility and resource gates cannot
+override manual/system reduction. CSS contours, reveals, transitions and
+worker submissions stop while gated. Already submitted work may finish but
+cannot schedule new work. Exposed content MUST NOT re-hide on resume;
+repeatable reveals may animate after a later genuine exit/entry.
+The opt-in defaults fragment scrolling to instant even when unpaused.
+If generated native fragment navigation is smooth due to the host's scroll
+policy, pausing cancels that owned scroll at its current position; unrelated
+host scrolling is not cancelled. No viewport or geometry correction is added.
+
+Initialization/application failures disable the control, restore safely owned
+guidance and stop owned work. `myelin:motion-policy-failure` uses `MYLR6002`,
+operation `initialize` or `apply`, and closed reasons
+`motion-state-unavailable`, `ownership-unavailable`, or `pause-failed`.
+Shape/lifetime diagnostics use `MYL2049`-`MYL2052`, existing ownership diagnostics
+remain applicable, and earlier language versions reject this family with
+`MYL3018`. The additive `semantics.accessibleControls` profile is
+`myelin-accessible-controls/1`; the motion record resolves source/instance/
+projection identities, messages, document lifetime and system-reduction priority.
+Its `clipboard` list is empty: persistent clipboard outcomes are not implemented.
+Existing output schema versions and the prerender handshake are unchanged.
+
 Unknown properties are preserved by the parser but are not portable semantics
 and MAY be ignored by the current target. Authors MUST NOT rely on them.
 

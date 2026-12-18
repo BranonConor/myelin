@@ -1,0 +1,25 @@
+app "Observatory dispatch"
+  structure
+    header masthead
+      text station "Observatory dispatch"
+    screen dispatch motion "user-pause"
+      heading title "Observing schedule" level 1
+      button pause "Pause page motion" motionControl true motionStatus "motion-guidance" motionFollowLabel "Page motion follows your system setting." motionPausedLabel "Page motion paused." motionReducedLabel "Motion is reduced by your system setting." motionPausedReducedLabel "Page motion paused. Your system also requests reduced motion."
+      text motion-guidance content = guidance live "polite"
+      section observations
+        text schedule "The next observing window is at midnight." reveal "viewport"
+        button refresh "Refresh schedule" action "refresh" transition "lift"
+        text result content = updates
+      link details-link "Observing details" href "#details"
+      section details
+        heading details-title "Observing details" level 2
+        text detail "All schedule content remains available when motion is paused." reveal "once"
+    footer credits
+      text credit "Prepared by the observing team." reveal "viewport"
+  state
+    guidance: string = "Page motion is off. Page motion controls are unavailable."
+    updates: string = "Schedule is current."
+  behavior
+    action refresh
+      set updates = "Schedule refreshed."
+      set guidance = "Motion controls unavailable. The refreshed schedule remains readable."

@@ -20,6 +20,34 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import type { MyelinConfig } from "myelin";
 
+test("page motion property catalogs, diagnostics and target navigation share explicit 0.7", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-editor-"));
+  try {
+    const source = `app "Motion"
+  structure
+    screen main motion "user-pause"
+      button pause "Pause page motion" motionControl true motionStatus "explanation" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
+      text explanation "Unavailable" live "polite"
+`;
+    const file = path.join(root, "app.myl");
+    await writeFile(file, source);
+    const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+    const position = document.positionAt(source.indexOf("motionStatus") + 2);
+    assert.deepEqual(getDiagnostics(document, "0.7"), []);
+    assert.ok(getDiagnostics(document, "0.6").some(({ code }) => code === "MYL3018"));
+    for (const name of ["motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"]) {
+      assert.ok(getCompletions(document, position, "0.7").some(({ label }) => label === name));
+      assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
+      assert.ok(getHover(document, document.positionAt(source.indexOf(name) + 2), "0.7"));
+    }
+    const target = document.positionAt(source.indexOf('"explanation"') + 3);
+    const definitions = await getDefinition(document, target, "app.myl", root, "0.7");
+    assert.equal(definitions.length, 1);
+    assert.equal(definitions[0]?.range.start.line, 4);
+    assert.equal((await getReferences(document, target, "app.myl", root, "0.7")).length, 2);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("clipboard feedback completion, hover and diagnostics are bounded to 0.7", () => {
   const source = `app "Reference"
   structure

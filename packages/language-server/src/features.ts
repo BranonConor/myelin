@@ -292,6 +292,13 @@ export async function getDefinition(
     const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
     const current = project.documents.get(currentFile);
+    if (languageVersion === "0.7" && current) {
+      const elements = flattenStructure(current.structure).filter((node) => node.nodeKind === "element");
+      if (elements.some((node) => node.properties.some((property) => property.name === "motionStatus" && property.value === token))) {
+        const targets = elements.filter((node) => node.id === token);
+        return Promise.all(targets.map((node) => spanLocationForToken(projectRoot, currentFile, node.span, token, document)));
+      }
+    }
     const imported = current?.imports.flatMap((declaration) => declaration.items)
       .find((item) => item.local === token);
     const declarationName = imported?.imported ?? token;
@@ -324,6 +331,17 @@ export async function getReferences(
     languageVersion: LanguageVersion = "0.4",
     sources?: ReadonlyMap<string, string>,
   ): Promise<Location[]> {
+    if (languageVersion === "0.7") {
+      const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
+      const token = tokenTextAt(document, position);
+      const elements = current ? flattenStructure(current.structure).filter((node) => node.nodeKind === "element") : [];
+      const references = elements.flatMap((node) => node.properties.filter((property) => property.name === "motionStatus" && property.value === token));
+      if (token && references.length) {
+        const spans = [...elements.filter((node) => node.id === token).map((node) => node.span), ...references.map((reference) => reference.span)];
+        const modulePath = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
+        return Promise.all(spans.map((span) => spanLocationForToken(projectRoot, modulePath, span, token, document)));
+      }
+    }
     const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
     const token = tokenTextAt(document, position);
     if (!token) return definitions;
@@ -448,6 +466,7 @@ export function getCompletions(
     "rules", "cannot", "after phase", "reveal", "transition", "motion", "motionControl",
   ]);
   const presentationConstructs = new Set([
+    "motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel",
     "feedback", "feedbackLabel", "feedbackDuration",
     "presentation", "attachment", "decorative-canvas", "viewport", "pointer", "time", "visibility",
     "data-saving", "initialize", "resize", "render", "pause", "resume",
@@ -566,7 +585,8 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
     "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
-  const presentationConstructs = new Set(["typography", "variant", "feedback", "feedbackLabel", "feedbackDuration"]);
+  const presentationConstructs = new Set(["typography", "variant", "feedback", "feedbackLabel", "feedbackDuration",
+    "motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"]);
   if (
     construct
     && ((presentationConstructs.has(construct.label) && languageVersion !== "0.7")

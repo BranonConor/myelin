@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { MyelinConfig, VanillaTargetConfig } from "../config.js";
 import { errorDiagnostic } from "../diagnostics.js";
+import { accessibleMotion } from "../accessible-controls.js";
 import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
 import { loadConfig } from "../config-loader.js";
@@ -812,6 +813,9 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
         title: `${element.kind} ${owner === "$app" ? element.id : `${owner}.${element.id}`}`,
         value: {
           kind: element.kind,
+          ...(!side.diagnostics.some((diagnostic) => diagnostic.severity === "error")
+            && element.properties.some((property) => property.name === "motion" && property.value === "user-pause")
+            ? { accessibleMotion: accessibleMotion(module, modulePath) } : {}),
           content: element.content,
           properties: Object.fromEntries(element.properties.map((property) => [
             property.name,
