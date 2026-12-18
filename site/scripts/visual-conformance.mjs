@@ -363,6 +363,7 @@ try {
         ringCoverageDeltaMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringCoverageDelta))),
         ringSegmentGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSegmentDelta))),
         ringVisibleLengthMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringLengthDelta))),
+        ringSpatialGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSpatialDelta))),
       },
       focusEvidence,
       failures: failures.map(({ id, comparison }) => ({

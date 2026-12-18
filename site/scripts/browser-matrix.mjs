@@ -200,7 +200,7 @@ try {
   assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
   await certifyAdversarialFocusFixtures(cdp, origin);
   cdp.close();
-  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and eight adversarial focus fixtures.`);
+  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and nine adversarial focus fixtures.`);
 } finally {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
@@ -220,6 +220,9 @@ function focusFixture(variant) {
     "rounded-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 round 50%)}",
     "sliver-oracle": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 159px 59px 0)}#target:focus{outline-width:2px;outline-offset:-2px}",
     "sliver-candidate": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}#target:focus{outline-width:2px;outline-offset:-2px}",
+    "diagonal-oracle": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 20px 0)}",
+    "diagonal-equivalent": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 20px 0)}",
+    "diagonal-candidate": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 0 20px)}",
   }[variant] ?? "";
   const action = variant === "postoutline" ? "this.classList.add('changed')" : "";
   const top = variant.startsWith("scroll") ? 1800 : 100;
@@ -278,6 +281,17 @@ async function certifyAdversarialFocusFixtures(cdp, origin) {
   assert.ok(
     compareFocusSnapshots(sliverOracle, sliverCandidate, focusConfig.thresholds).failures.includes("focus-clipping"),
     "Complete ring loss inside the geometry tolerance passed certification.",
+  );
+  const diagonalOracle = await capture("diagonal-oracle");
+  const diagonalEquivalent = await capture("diagonal-equivalent");
+  const diagonalCandidate = await capture("diagonal-candidate");
+  assert.equal(compareFocusSnapshots(diagonalOracle, diagonalEquivalent, focusConfig.thresholds).pass, true);
+  assert.equal(diagonalOracle.before.ringCoverage, diagonalCandidate.before.ringCoverage);
+  assert.deepEqual(diagonalOracle.before.ringVisibleLengths, diagonalCandidate.before.ringVisibleLengths);
+  assert.notDeepEqual(diagonalOracle.before.ringSpatialRuns, diagonalCandidate.before.ringSpatialRuns);
+  assert.ok(
+    compareFocusSnapshots(diagonalOracle, diagonalCandidate, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Relocated rounded-corner clipping passed certification with equal area totals.",
   );
 
   const invisible = compareFocusSnapshots(baseline, await capture("invisible"), focusConfig.thresholds);

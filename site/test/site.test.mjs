@@ -458,6 +458,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
       ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
     },
     before: {
       visible: true,
@@ -469,6 +470,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
       ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
     pressed: { tested: true, active: true },
@@ -484,6 +486,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
       ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
   };
@@ -532,6 +535,16 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
   const missingRingEvidence = structuredClone(snapshot);
   delete missingRingEvidence.before.ringVisibleLengths;
   assert.deepEqual(compareFocusSnapshots(snapshot, missingRingEvidence, thresholds).failures, ["focus-clipping"]);
+
+  const spatialRoundedClip = structuredClone(snapshot);
+  spatialRoundedClip.before.ringSpatialRuns = [{ x: 20, y: 0, width: 120, height: 0.5 }];
+  const relocatedRoundedClip = structuredClone(spatialRoundedClip);
+  relocatedRoundedClip.before.ringSpatialRuns = [{ x: 0, y: 0, width: 120, height: 0.5 }];
+  assert.deepEqual(compareFocusSnapshots(spatialRoundedClip, relocatedRoundedClip, thresholds).failures, ["focus-clipping"]);
+
+  const missingSpatialEvidence = structuredClone(snapshot);
+  delete missingSpatialEvidence.before.ringSpatialRuns;
+  assert.deepEqual(compareFocusSnapshots(snapshot, missingSpatialEvidence, thresholds).failures, ["focus-clipping"]);
 
   const unsupportedClipping = structuredClone(partialClipping);
   unsupportedClipping.before.ringCoverageKnown = false;

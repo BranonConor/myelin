@@ -207,7 +207,7 @@ export async function captureFocus(cdp, origin, route, selector) {
           ringClipBounds.y = Math.max(ringClipBounds.y, clip.bounds.y);
           ringClipBounds.width = Math.max(0, right - ringClipBounds.x);
           ringClipBounds.height = Math.max(0, bottom - ringClipBounds.y);
-          if (clip.radii) roundedClips.push(clip);
+          if (clip.radii?.some(({ rx, ry }) => rx > 0 && ry > 0)) roundedClips.push(clip);
         } else {
           ringCoverageKnown = false;
         }
@@ -247,23 +247,42 @@ export async function captureFocus(cdp, origin, route, selector) {
       }
       return true;
     };
-    const visibleArea = (bounds) => {
+    const stable = (value) => Math.round(value * 1_000_000) / 1_000_000;
+    const visibleEvidence = (bounds) => {
       const visible = intersection(bounds, ringClipBounds);
-      if (area(visible) === 0 || roundedClips.length === 0) return area(visible);
+      if (area(visible) === 0 || roundedClips.length === 0) {
+        return { area: area(visible), runs: [] };
+      }
       const step = 0.5;
       const columns = Math.max(1, Math.ceil(visible.width / step));
       const rows = Math.max(1, Math.ceil(visible.height / step));
       const cellWidth = visible.width / columns;
       const cellHeight = visible.height / rows;
       let cells = 0;
+      const runs = [];
       for (let row = 0; row < rows; row += 1) {
         const y = visible.y + (row + 0.5) * cellHeight;
+        let runStart = -1;
         for (let column = 0; column < columns; column += 1) {
           const x = visible.x + (column + 0.5) * cellWidth;
-          if (roundedClips.every((clip) => insideRoundedClip(x, y, clip))) cells += 1;
+          const painted = roundedClips.every((clip) => insideRoundedClip(x, y, clip));
+          if (painted) {
+            cells += 1;
+            if (runStart === -1) runStart = column;
+          }
+          if ((!painted || column === columns - 1) && runStart !== -1) {
+            const runEnd = painted && column === columns - 1 ? column + 1 : column;
+            runs.push({
+              x: stable(visible.x + runStart * cellWidth - rect.x),
+              y: stable(visible.y + row * cellHeight - rect.y),
+              width: stable((runEnd - runStart) * cellWidth),
+              height: stable(cellHeight),
+            });
+            runStart = -1;
+          }
         }
       }
-      return cells * cellWidth * cellHeight;
+      return { area: cells * cellWidth * cellHeight, runs };
     };
     const ringSegments = ringRects.map((bounds) => {
       const visible = intersection(bounds, ringClipBounds);
@@ -275,8 +294,10 @@ export async function captureFocus(cdp, origin, route, selector) {
         height: visible.height,
       };
     });
-    const ringVisibleLengths = ringRects.map((bounds) =>
-      outlineWidth > 0 ? Math.round(visibleArea(bounds) / outlineWidth * 1_000_000) / 1_000_000 : 0);
+    const ringEvidence = ringRects.map(visibleEvidence);
+    const ringVisibleLengths = ringEvidence.map((evidence) =>
+      outlineWidth > 0 ? stable(evidence.area / outlineWidth) : 0);
+    const ringSpatialRuns = ringEvidence.flatMap(({ runs }) => runs);
     const visibleRingArea = ringVisibleLengths.reduce((sum, length) => sum + length * outlineWidth, 0);
     const ringCoverage = ringCoverageKnown && ringArea > 0
       ? Math.round(visibleRingArea / ringArea * 1_000_000) / 1_000_000
@@ -322,6 +343,7 @@ export async function captureFocus(cdp, origin, route, selector) {
       ringCoverageKnown,
       ringSegments,
       ringVisibleLengths,
+      ringSpatialRuns,
       clippingAncestors,
       state: {
         selected: element.getAttribute("aria-selected"),
