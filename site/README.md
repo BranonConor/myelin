@@ -45,9 +45,13 @@ passes all 288 region cases and all 12 focus cases, including all 18 former
 hero pixel failures. The visual report's automated `replacementReady` is true;
 the broader product inventory remains false. Bounded clipboard success feedback
 is implemented and verified; candidate heading/action component reuse remains
-two explicit gaps. Normal-preference motion pause and dedicated visible/live
-clipboard outcomes remain separate product/accessibility decisions, with manual
-assistive-technology evidence pending. Independent final visual/product/security
+two explicit gaps. The selected design in
+[draft RFC 0009](../docs/rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
+keeps this source as a named legacy parity fixture and proposes a distinct
+local-only enhanced candidate with page pause and persistent clipboard outcomes.
+The new syntax, separate build paths, acceptance reports and component reuse
+are not implemented yet; no extra public preview route is authorized. Manual
+assistive-technology evidence remains pending. Independent final visual/product/security
 review and explicit user route-swap approval remain separate requirements.
 `npm run site:visual:check` certifies only a clean detached checkout
 built from an exact packed `myelin` package; baseline replacement requires the
