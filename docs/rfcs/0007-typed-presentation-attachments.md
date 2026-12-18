@@ -120,6 +120,12 @@ finish but cannot schedule another frame; pending initialization cannot start
 while paused. Controller failure terminates owned work. Worker authority and
 the readiness-gated protocol are unchanged. Renderer status remains separate
 from the motion explanation and is never rewritten by preference changes.
+RFC0009's hub-approved 2026-12-18 scope revision retains all these private
+worker gates, CSP/isolation, resource budgets, lifetime and fail-closed
+requirements. Its intended "Pause animations" promise does not adopt or cancel
+native fragment/focus/history/user/host scrolling. Removal of that old
+new-policy navigation path is pending design clearance; no worker authority
+change or native-scroll cancellation success is implied.
 The status element is an authored addressable `text` or `label`; runtime code
 selects only among those reviewed strings after a real renderer outcome. Raw
 worker errors, provider messages, and host paths never become visible status

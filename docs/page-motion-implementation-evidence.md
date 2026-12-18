@@ -1,15 +1,57 @@
-# Page-motion implementation: blocked author evidence
+# Page-motion implementation: retained evidence and scope revision
 
-**Disposition: draft, not merge-ready.** The motion-only RFC0009 implementation
-has a reproducible native current-position scroll-cancellation failure. The
-strict assertion remains nonzero. No contract relaxation, repeated corrective
-scrolling, geometry workaround or new public route has been introduced.
+**Disposition: draft, not merge-ready.** The measured motion-only RFC0009
+implementation has a reproducible native current-position scroll-cancellation
+failure; its strict assertion remains nonzero. A 2026-12-18 hub decision now
+retires that guarantee in favor of compiler-animation pause with native
+navigation preserved. This is a docs-only design revision, not a runtime fix or
+a retrospective pass. Revised implementation and exact-head design clearance
+are pending. No corrective scrolling, geometry workaround or public route
+has been introduced.
 
 Broader product status remains `replacementReady: false`,
 `independentAcceptance: "pending"`, `routeReplacementApproved: false`.
 Clipboard status, enhanced-site integration and the two actual reusable-
 composition gaps remain future work. Manual AT, designer, separate security
 and full independent product acceptance remain pending.
+
+## Approved design change, not new measured behavior
+
+The hub exercised the user's delegated routine design authority after reading
+the assessor's `motion-scroll-adjudication-d69ef23.md` and
+`motion-native-navigation-feasibility-d69ef23.md`. The original `d69ef23`
+controller genuinely adopted the tested same-root smooth fragment and failed
+its owned current-position cancellation obligation. The failure below must
+not be renamed as a host-only test or removed from the historical results.
+
+The approved prospective promise is **"Pause animations"**, with source-authored
+guidance such as **"Decorative animations paused. Navigation and scrolling
+remain available."** Those strings are configurable, not compiler-hardcoded.
+The scope gates compiler decorative CSS, worker scheduling, reveals and
+transitions. System reduction still wins; manual pressed state, memory-only
+selection, private authority, static/no-JS/hydration safety, retained content/
+focus, root/pair lifetime, failure handling, CSP and worker limits are unchanged.
+
+Native fragments, focus/history/user/host scrolling and nested scrollports
+are explicit exceptions, including host-smooth same-root fragments. Generated
+auto navigation remains a default, not enforced host-style suppression.
+Pending runtime work will remove the new controller's fragment interception/
+adoption, scroll tracking, scrollend listener and cancellation. Leaving links
+native addresses its modifier/target/download/cancelled-click interference
+without building a router or synthesizing native semantics. No later-rAF
+boundary or tolerance change is authorized.
+
+This revision changes only Markdown documentation. Actual example source still
+uses the earlier broad wording, and runtime/probes are unchanged. The original
+strict failing fixture remains historical evidence, not silently converted to
+green. The revised native-navigation regression matrix in
+[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix-implementation-pending)
+requires native URL/hash/history, skip/focus/next-Tab, repeat/initial fragments,
+real pointer/keyboard/modifiers, cancelled clicks, targets/downloads,
+encoded/missing/top targets, nested and host-root observations. That coverage
+has not yet been implemented or certified. No synthetic native-event emulation,
+new full certificate, frozen-input change, build-mode integration or broader
+acceptance is claimed.
 
 ## Measured source identity
 
@@ -34,7 +76,7 @@ It records `sourceCommit` above and `cleanCheckout: true`.
 Earlier failed attempts and API comparisons are retained separately, not
 overwritten by that receipt.
 
-## Implementation boundary
+## Measured original implementation boundary
 
 The opt-in spans shared entry/component checking, version/catalog checks,
 prerender and interactive disabled-state agreement, private effective-motion
@@ -54,7 +96,7 @@ generate additional ordinary source and independent actual-WebGL/failing
 worker fixtures in temporary directories. Test observers are injected by CDP,
 never emitted as production DOM or runtime authority.
 
-## Native evidence and the blocker
+## Native evidence: original failed requirement
 
 Actual CDP reports `Chrome/159.0.8154.59`. The live executable path was obtained
 from `Browser.getBrowserCommandLine`, then its actual bytes were hashed:
@@ -109,7 +151,9 @@ Its compiler-free receipt `motion-minimal-http-browser.json` has SHA256
 `08e532b34b43c62b97dedbe757d60f87aba42c7b15c1a804c51aaa78b4ab730a`.
 This is a narrow causal investigation, not full implementation acceptance.
 No synchronous one-shot standards-based fix has been established for this
-pinned environment. The original contract and failing assertion remain intact.
+pinned environment. The original strict fixture and negative results remain
+intact. Only the prospective contract is revised by the explicit hub decision
+above; these observations did not satisfy the retired original requirement.
 
 ## Coherent validation
 
@@ -172,8 +216,12 @@ Manifesto, layers, dogfood and footer remain raster-excluded; WebGL remains
 pixel-excluded contract evidence. No frozen input, profile, baseline,
 exclusion, threshold or capture rule changed.
 
-This report-only successor has **not** received a separate exact-head legacy
-certificate. Further full certificates are deferred while the hub adjudicates
-the unresolved ownership/application-boundary design. The completed source
-certificate is retained separately and cannot close the new-policy failure.
-No merge, publication, deployment or route replacement is authorized.
+The report-only successor `a36142d8975a047c8a609dd3a2925f8e02da05ec`
+(tree `465719bc5070c1aaa245ca6c777c3f144e2283a0`) did **not** receive a separate
+exact-head legacy certificate. This subsequent docs-only scope revision also
+has no new package or full certificate; the package and candidate hashes above
+still name measured source `d69ef23`, not either successor. Further full
+certificates are deferred during corrected-design review. The completed source
+certificate is retained separately and cannot establish revised runtime
+behavior or close the historical failure. No merge, publication, deployment
+or route replacement is authorized.

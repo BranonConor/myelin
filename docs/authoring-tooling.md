@@ -5,6 +5,12 @@ Explicit 0.7 page-motion pause shares checker diagnostics with CLI and editor.
 documentation; target navigation/rename stays within the document's semantic
 identities. The formatter preserves hyphenated element names in this property
 grammar. Persistent clipboard-status syntax is not enabled by this addition.
+The hub-approved animation-only scope revision does not rename these
+properties or add syntax/version support. Intended default/example wording is
+"Pause animations", with authored guidance that navigation and scrolling
+remain available. Runtime, executable examples and shared catalog wording
+updates for that revised promise are pending design clearance; this docs-only
+revision does not make editor acceptance evidence for the new scope.
 
 Myelin 0.7 tooling highlights and completes the closed `presentation` and
 `attachment` vocabulary. Source maps include attachment contracts and spans;

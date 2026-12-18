@@ -35,12 +35,15 @@ policy, declared on a screen; its controls are ordinary buttons within that
 screen. The legacy policy changes its label and reloads the page; it does not
 use `aria-pressed`.
 
-Explicit 0.7 adds the independent, conservative page pause:
+The explicit-0.7 `user-pause` property family has a hub-approved
+compiler-animation scope revision. **Revised runtime and authored fixture copy
+are pending design clearance; this example documents the intended contract,
+not the current draft's native-navigation behavior.**
 
 ```myl
 screen main motion "user-pause"
-  button pause "Pause page motion" motionControl true motionStatus "explanation" motionFollowLabel "Page motion follows your system setting." motionPausedLabel "Page motion paused." motionReducedLabel "Motion is reduced by your system setting." motionPausedReducedLabel "Page motion paused. Your system also requests reduced motion."
-  text explanation "Page motion is off. Page motion controls are unavailable." live "polite"
+  button pause "Pause animations" motionControl true motionStatus "explanation" motionFollowLabel "Decorative animations follow your system setting. Navigation and scrolling remain available." motionPausedLabel "Decorative animations paused. Navigation and scrolling remain available." motionReducedLabel "Decorative animations are reduced by your system setting. Navigation and scrolling remain available." motionPausedReducedLabel "Decorative animations paused. Your system also requests reduced motion. Navigation and scrolling remain available."
+  text explanation "Decorative animations are off. Animation controls are unavailable. Navigation and scrolling remain available." live "polite"
 ```
 
 System reduced motion always wins. The stable native button's pressed state is
@@ -48,7 +51,14 @@ the person's manual pause, kept only in this document. Clearing pause follows
 the system; no storage or reload is involved. The status must be a distinct
 unconditional document-owned leaf, not attachment renderer status. No-JS and
 failed hydration leave the control disabled and the authored guidance visible.
-Fragment navigation defaults to instant in this opt-in. See the
+Caption and guidance remain configurable source strings, not compiler-hardcoded
+copy. The promise covers decorative CSS, worker scheduling, reveals and
+transitions. Emitted navigation defaults to auto, but native fragments,
+focus/history/user/host scrolling remain available, including same-root
+fragments made smooth by host CSS. The revised controller leaves links native;
+it does not freeze the viewport, intercept navigation or cancel native scrolls.
+The earlier owned-scroll cancellation requirement failed and is explicitly
+retired by this design decision, not recorded as fixed. See the
 [alternate observatory product](../examples/page-motion/README.md) and
 [normative contract](specification.md#document-page-pause-explicit-07).
 Persistent clipboard status, enhanced-site integration and component reuse in

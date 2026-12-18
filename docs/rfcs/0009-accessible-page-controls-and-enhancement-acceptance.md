@@ -1,9 +1,11 @@
 # RFC 0009: Accessible page controls and enhancement acceptance
 
-**Status:** Motion-only implementation under review, with strict native
-current-position scroll cancellation still blocked. Clipboard status,
-enhanced-artifact integration, component reuse and human acceptance remain
-proposed/pending. The design merge alone is not runtime or acceptance evidence.
+**Status:** Docs-only compiler-animation scope revision approved by the hub for
+exact-head design review on 2026-12-18; revised implementation is pending.
+The existing draft still contains the failed original scroll-ownership path.
+Clipboard status, enhanced-artifact integration, component reuse and human
+acceptance remain proposed/pending. This decision is not runtime acceptance
+or permission to merge.
 
 **Target:** Additive, explicit language version 0.7; normative target is vanilla.
 
@@ -14,11 +16,14 @@ RFC 0007 attachments, and RFC 0008 assets.
 
 The selected product direction is a separate legacy parity fixture and an
 enhanced candidate, not an undisclosed change to frozen-oracle acceptance.
-The enhanced candidate will use a page-level pause that never overrides system
-reduced motion, and persistent authored clipboard outcomes. Routine design
+The enhanced candidate will use a compiler-animation pause that never overrides
+system reduced motion, and persistent authored clipboard outcomes. Routine design
 choices below are selected for implementation review, not left as user questions.
-The page-motion slice is implemented separately, but has not met all native
-acceptance requirements. Its unchanged required contract is specified in
+The original page-motion draft did not meet its native current-position
+cancellation requirement. The hub-approved revision below intentionally retires
+that responsibility, preserves native navigation, and narrows the visible
+promise. It is not a fix for the original failure. The revised contract is
+specified in
 [the normative specification](../specification.md#document-page-pause-explicit-07).
 The remaining proposals are not Current under [governance](../governance.md).
 
@@ -39,26 +44,61 @@ and `routeReplacementApproved: false`. Automated legacy visual readiness is a
 separate historical claim. Author results, a merged design, or correct ARIA
 cannot supply human acceptance.
 
+### 1.1 Approved scope revision and retained failure
+
+On 2026-12-18 the hub, exercising the user's delegated routine design authority,
+approved an explicit compiler-animation boundary following independent
+`motion-scroll-adjudication-d69ef23.md` and
+`motion-native-navigation-feasibility-d69ef23.md`. The measured implementation
+`d69ef2340ae3f4b4a82e6888cbbb3a25968cf278` genuinely adopted same-root native
+smooth fragments and failed to cancel at the original current position.
+It is not retroactively classified as a passing host-only case.
+
+The revised guarantee covers compiler-driven decorative CSS, presentation-worker
+render scheduling, reveals and transitions, not a frozen page or viewport.
+Native fragments, focus-driven scrolling, history restoration, user scrolling
+and host scrolling are explicit exceptions, including a same-root fragment made
+smooth by host CSS. Emitted `scroll-behavior: auto` remains the default; it is
+not an enforcement mechanism against host overrides.
+
+This is a requirement retirement by design decision, not a threshold change,
+an allowance for post-request drift, or a new interpretation of old results.
+Retain the original strict failing fixture and exact negative receipts as
+historical evidence. New native-navigation regressions in section 8 are
+replacement coverage for this revised boundary, not a converted cancellation
+pass. Frozen baseline/profile/exclusions/thresholds remain unchanged.
+
+Runtime removal of the old adoption/interception path and revision of authored
+example copy are pending corrected-design clearance. This docs-only revision
+does not change runtime, executable fixtures, probes, schemas or versions.
+
 ## 2. Proposed source and static contract
 
 The following property spellings were **not supported syntax on the baseline**.
-Section 2.1 is now implemented; section 2.2 remains proposed. They use the existing literal property grammar;
-there is no new parser production, event handler, or continuation form.
+The section 2.1 property family exists in the original draft, but its revised
+scope/copy is not yet implemented; section 2.2 remains proposed. They use the
+existing literal property grammar; there is no new parser production, event
+handler, or continuation form.
 
-### 2.1 Page motion
+### 2.1 Compiler-animation pause
 
 ```myelin
 screen main motion "user-pause"
-  button pause-motion "Pause page motion" motionControl true motionStatus "motion-status" motionFollowLabel "Page motion follows your system setting." motionPausedLabel "Page motion paused." motionReducedLabel "Motion is reduced by your system setting." motionPausedReducedLabel "Page motion paused. Your system also requests reduced motion."
-  text motion-status "Page motion is off. Page motion controls are unavailable." live "polite"
+  button pause-motion "Pause animations" motionControl true motionStatus "motion-status" motionFollowLabel "Decorative animations follow your system setting. Navigation and scrolling remain available." motionPausedLabel "Decorative animations paused. Navigation and scrolling remain available." motionReducedLabel "Decorative animations are reduced by your system setting. Navigation and scrolling remain available." motionPausedReducedLabel "Decorative animations paused. Your system also requests reduced motion. Navigation and scrolling remain available."
+  text motion-status "Decorative animations are off. Animation controls are unavailable. Navigation and scrolling remain available." live "polite"
 ```
 
 `motion "user-pause"` requires exactly one screen owner and exactly one
 descendant regular `motionControl true` button with all five `motion*`
 properties above. The four messages are nonempty literal strings. The button
 has a nonempty stable literal caption; any explicit accessible label is also
-literal and stable. The enhanced site uses the caption shown, without a
-different accessible name. The control cannot also have `action`, `submit`,
+literal and stable. The revised default/example and planned enhanced-page
+caption is "Pause animations", without a different accessible name. Messages
+must explain the limited animation scope and continued navigation/scrolling,
+not promise universal page immobility. These remain configurable authored
+strings; the compiler must not hardcode these examples or marketing copy.
+No property spelling or version expansion is needed for the wording change.
+The control cannot also have `action`, `submit`,
 `feedback`, `enabledLabel`, `disabledLabel`, or an authored `disabled` property.
 The compiler owns its disabled and pressed states, not its name.
 
@@ -152,11 +192,12 @@ where available. Duplicate properties still use `MYL3002`; unsupported
 expression bindings use `MYL3021`. Do not accept a property merely because the
 generic parser can represent it.
 
-## 3. Motion semantics
+## 3. Compiler-animation semantics
 
 The button expresses **manual pause**, not renderer readiness. Its stable name
-is "Pause page motion"; `aria-pressed` is true exactly when the person selected
-manual pause. Clearing it returns to system policy, never unconditional motion.
+in the revised examples is "Pause animations"; `aria-pressed` is true exactly
+when the person selected manual pause. Clearing it returns to system policy,
+never unconditional motion.
 
 | System preference | Manual pause | Pressed | Explanation |
 |---|---|---|---|
@@ -165,9 +206,9 @@ manual pause. Clearing it returns to system policy, never unconditional motion.
 | Reduced | No | false | `motionReducedLabel` |
 | Reduced | Yes | true | `motionPausedReducedLabel` |
 
-Motion may run only after validated hydration, without manual pause or system
-reduction, and subject to existing visibility/offscreen/resource/capability
-gates. System preference changes apply immediately. Returning to normal cannot
+Compiler animation may run only after validated hydration, without manual pause
+or system reduction, and subject to existing visibility/offscreen/resource/
+capability gates. System preference changes apply immediately. Returning to normal cannot
 clear manual pause. Follow-system copy does not promise a GPU or animation;
 the existing renderer-status region continues to report actual renderer
 outcomes under PR #79 ownership.
@@ -182,14 +223,34 @@ storage, synchronize tabs, reload, navigate, or move focus on a toggle.
 Runtime replacement/pagehide/destroy revokes the old owner and its callbacks;
 a fresh validated runtime starts in the static/follow-system sequence.
 
-Pause covers all compiler-owned nonessential movement in the generated root,
+Pause covers compiler-driven nonessential animation in the generated root,
 including header/footer siblings of the policy screen, not unrelated host
 documents or embeds: contour CSS animation,
-worker render scheduling, reveal transforms/transitions, smooth scrolling,
+worker render scheduling, reveal transforms/transitions,
 and lift/surface/selection animation. Static hover/focus/selected cues remain.
-Content, semantic nodes, current state and focus are retained. Cancel an
-in-flight smooth scroll at its current position; subsequent navigation is
-instant while reduced/paused. No corrective scrolling or padding hacks.
+Content, semantic nodes, current state and control focus are retained.
+The pause activation itself must not navigate or move focus. Native navigation
+or focus operations may still scroll; pause does not promise to freeze their
+position or cancel a scroll already underway.
+
+The new opt-in's generated stylesheet requests `scroll-behavior: auto` from
+startup in every manual/system state. Native link/fragment behavior, URL/hash,
+history and back/forward restoration, target focus and sequential-focus
+starting points, user scrolling and host-authored scrolling stay with the
+browser/host. This includes initial/repeated fragments, nested scroll boxes,
+focus around compiler-authored controls and same-root fragments whose effective
+CSS is host-overridden to smooth. Do not suppress unrelated host CSS to enforce
+the emitted default.
+
+The revised new controller must remove fragment interception/adoption,
+owned-scroll tracking, the associated scrollend listener and cancellation
+writes. It must not call `preventDefault`, pre-scroll, change `location.hash`
+or synthesize history/focus/hash events for this policy. Leaving links native,
+not rebuilding those behaviors behind modifier/target filters, removes the
+draft's interference with modified clicks, `_blank`, downloads and cancelled
+clicks. Existing unrelated route adapters and legacy policies are unchanged.
+No router expansion, frame-delay cancellation, corrective scrolling, padding
+hack or assumed compositor-frame allowance is authorized.
 
 Pausing reveals content immediately. Resume cannot re-hide or replay content
 currently exposed. For repeatable viewport reveals, a later genuine exit and
@@ -197,7 +258,7 @@ entry may animate again when motion is allowed; currently visible content must
 not flash. The existing once-reveal completion stays complete.
 
 One compiler-owned effective-motion controller supplies private lifecycle
-gates to CSS/reveal/navigation and attachment hosts. Do not add a writable DOM
+gates to CSS/reveals/transitions and attachment hosts. Do not add a writable DOM
 attribute, custom event, global callback, or authored selector as an authority
 channel. Existing generated attributes may describe state, not grant it.
 All attachment `start`, `loop`, ready, fallback and resume paths consult the
@@ -219,8 +280,9 @@ restore authored unavailable guidance when its target remains safely owned.
 Emit `myelin:motion-policy-failure` with existing family `MYLR6002`,
 new-policy `operation: "initialize" | "apply"` and a closed
 `reason: "motion-state-unavailable" | "ownership-unavailable" | "pause-failed"`.
-Do not expose raw exception text or claim an effective pause while movement
-continues. Legacy read/write failure payloads are not changed by this addition.
+Do not expose raw exception text or claim an effective animation pause while
+in-scope animation continues. Native-navigation/scrolling exceptions must remain
+visible in authored guidance. Legacy read/write failure payloads are unchanged.
 
 ## 4. Clipboard state and lifetime
 
@@ -278,7 +340,9 @@ before enhanced acceptance, rather than treating DOM mutation as success.
 
 ## 5. Static projection, hydration and provenance
 
-For `user-pause` only, emit a static no-motion projection. Both new control
+For `user-pause` only, emit a static projection without compiler animation.
+Native navigation and scrolling remain available, including without JavaScript.
+Both new control
 policies emit disabled controls until validated hydration; opting into
 clipboard status alone does not change any motion policy. Motion target contains
 authored unavailable guidance; clipboard target and ordinary guidance explain
@@ -510,7 +574,8 @@ transparent-fragment or component system is authorized.
 | Area | Required cases and distinction |
 |---|---|
 | Static/typing | Both opt-ins accepted only in 0.7; malformed/mixed properties, wrong/duplicate/foreign targets, two owners, wrong action shape, component/slot references and legacy compatibility. Format round trip, shared editor diagnostics, source-map/review message changes. |
-| Motion | Normal/reduced startup and live media changes; native pointer/Enter/Space pause/clear with stable node/name/focus/pressed state; CSS and actual WebGL ready/failure; initialize while paused; resize/visibility/offscreen/unrelated action; reveal resume; in-flight smooth scroll; teardown/late replies; alternate product without site IDs. Assert no new render submissions and no CSS/reveal/transition motion while gated. |
+| Motion | Normal/reduced startup and live media changes; native pointer/Enter/Space pause/clear with stable animation-scoped name/guidance/node/focus/pressed state; CSS and actual WebGL ready/failure; initialize while paused; resize/visibility/offscreen/unrelated action; reveal resume; teardown/late replies; alternate product without site IDs. Assert no new render submissions and no compiler CSS/reveal/transition motion while gated. |
+| Native navigation | Preserve the browser-owned URL/history/focus/scroll behaviors listed below in every manual/system state. Separately verify emitted auto default, host-overridden smooth exceptions and absence of policy interception/cancellation. Preserve the original failing cancellation fixture as retired-requirement evidence, not a new pass. |
 | Clipboard | Real native write/read and pointer/Enter/Space; separately labeled controlled unavailable/getter-throw/rejection; pending then actual terminal; fast/repeated attempts, stale settlements, guard/rollback/programmatic calls; current-content restoration and no identical reconciliation mutations. |
 | Lifetime | Root/ancestor/control/target remove/reinsert, replacement, conditional/keyed teardown, cancellation, pagehide/destroy/runtime replacement; sibling/component independence and unavailable observation. Drain queued mutation races before accepting settlement. |
 | Static safety | No-JS and missing/tampered prerender: static content, disabled opt-in controls, readable guidance/selectable commands, no false success, unchanged staticHidden limitation. |
@@ -524,6 +589,25 @@ overlapping conformance as overlap, not extra tests. Real native browser I/O
 and workers are distinct from deterministic doubles. No test DOM,
 screenshots-as-output, or model build can satisfy product output.
 
+### Revised native-navigation regression matrix (implementation pending)
+
+Use actual native pointer and keyboard activation in the pinned browser, with
+recorded binary/CDP, source identity and manual/system state. Compare native
+semantics rather than reimplementing the expected result in the test. Controlled
+host CSS, host event cancellation, added host targets/containers and unsupported
+source surfaces must be explicitly labeled test setup, never a new source escape.
+Do not use synthetic click/hashchange/focus events to imitate native behavior.
+
+| Surface | Required observations |
+|---|---|
+| URL and history | Native hash/URL updates and hashchange ordering; back/forward and viewport/nested-position restoration; initial fragment load; repeated activation of the current hash. |
+| Focus and skip links | Focusable and non-focusable targets, native viewport fallback and next-Tab/sequential-focus starting point; retained pause-control identity and focus on toggles. Do not equate a matching URL with matching focus semantics. |
+| Activation and cancellation | Pointer and Enter activation; platform modifier/non-primary paths and cancelled/default-prevented clicks retain their native effects. No motion-policy interception, synthetic event substitutes or accidental navigation of the original browsing context. |
+| Target resolution and browsing context | Same-document, external, missing, encoded/literal-ID, named-anchor and top targets; `_blank`, effective browsing targets and download behavior. Source-unsupported surfaces use labeled host fixtures, not compiler syntax expansion. |
+| Scroll scope | Nested containers, user/host imperative scrolling, focus-driven scrolling and unrelated host roots remain native. Verify no new document-wide host-style override or cancellation writes. |
+| Default versus exception | Ordinary emitted auto navigation remains non-smooth when its stylesheet is effective. Controlled host smooth CSS may animate native fragments while animations are paused, including same-root fragments; record this explicit limitation, never an exact-cancellation pass. |
+| Historical negative | Keep exact `d69ef23` failure provenance, nonzero original assertion and independent compiler-free negative results. Identify new observations by this 2026-12-18 scope revision; do not merge their result counts with retired cancellation cases. |
+
 ### Human evidence plan
 
 Proposed primary manual pairing: **local macOS VoiceOver with Chrome
@@ -532,8 +616,10 @@ live version, artifact/commit identity, settings, tester/date, steps and observe
 speech/focus/visual outcomes. This pairing is planned, not certified. Do not
 launch or change the person's assistive technology automatically.
 
-Observe locating and understanding motion/manual/system state; toggling without
-losing reading position; system reduction while manually paused; first and
+Observe locating and understanding animation/manual/system state; toggling
+without moving control focus or losing content; understanding that native
+navigation and scrolling remain available rather than a viewport-freeze
+promise; system reduction while manually paused; first and
 repeated rapid copy success; failure/recovery, retry and manual text selection;
 landmark/heading/fragment navigation and sequential tabs/active panel. Include
 keyboard-only, enlarged text, narrow reflow and visual designer review,
@@ -543,15 +629,21 @@ Record failed, unavailable and not-run cases explicitly. No Safari, Firefox,
 mobile hardware or other AT/device certification is inferred.
 
 Manual AT evidence and independent final security/product/designer acceptance
-are final enhanced-product gates, not prerequisites for merging this docs-only
-design PR. They remain pending until actually performed. A repeat-announcement
-failure requires a bounded contract correction, not fabricated success.
+are final enhanced-product gates. They remain pending until actually performed.
+This docs-only corrected-design review neither supplies them nor makes draft
+PR #81 merge-ready; that draft still contains the unrevised runtime and stays
+unmerged. A repeat-announcement failure requires a bounded contract correction,
+not fabricated success.
 
 ## 9. Serial implementation and remaining limits
 
-1. Review this exact-head contract/acceptance design; no runtime changes here.
-2. Implement motion opt-in across checker, output, attachments, tooling,
-   normative docs and alternate-product evidence; independent review.
+1. Review this docs-only exact-head compiler-animation boundary and visible
+   promise; no runtime changes before corrected-design clearance.
+2. Implement the revised scope: remove the old native-scroll adoption,
+   interception/tracking/listener/cancellation path, update source-authored
+   example/catalog copy, preserve all other compiler-animation gates, and add
+   the native-navigation regressions above. Retain original failed receipts
+   separately. Independent implementation review follows.
 3. Implement clipboard status opt-in with preserved trust/atomic/lifetime
    contracts and native/controlled evidence; independent review.
 4. Integrate separate local enhanced source/build/acceptance and report its
@@ -563,8 +655,11 @@ failure requires a bounded contract correction, not fabricated success.
    route replacement still require their own explicit approvals.
 
 No unresolved design choice requires a new language/component mechanism.
-The shared effective-motion gate and document motion-pair lifetime validation
-are now implemented. Clipboard status-pair validation, separate restricted
+The original draft implements the shared effective-motion gate and document
+motion-pair lifetime validation. Revised animation-only scope, native-navigation
+preservation and updated executable example copy remain pending; the original
+owned cancellation requirement was retired by the hub decision, not fulfilled.
+Clipboard status-pair validation, separate restricted
 build/certifier plumbing and enhanced identity mapping remain unimplemented.
 Rendered reuse equivalence and
 repeat-outcome speech remain unproved. Do not report these as completed or as
