@@ -50,8 +50,10 @@ The deployed marketing site remains hand-authored under `site/src`;
 `site/app.myl` compiles a separate semantic companion, and `site/compiled`
 produces the isolated `/myelin-compiled/` replacement candidate. The
 **Myelin Compiles Myelin** convergence stage now has a versioned deterministic
-visual-conformance harness and an explicit oracle baseline. Strict comparison
-still fails, so the generated candidate does not replace production.
+visual-conformance harness and an explicit oracle baseline. The pinned automated
+matrix passes 288 region and 12 focus cases at unchanged thresholds. Candidate
+component-reuse gaps and independent product, accessibility, and security
+acceptance remain; route replacement requires separate explicit user approval.
 
 ## From idea to interface
 

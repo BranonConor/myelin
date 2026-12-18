@@ -66,6 +66,17 @@ Heading levels cannot skip forward. Every addressable authored node preserves
 compiler source ownership; transparent phrases retain source-map ownership
 without manufacturing DOM nodes.
 
+The vanilla manifest keeps its existing string-valued `noJavaScript` field:
+`complete-content-all-tab-panels-visible` describes the emitted initial tree
+when no authored hidden content is retained; otherwise it emits
+`authored-static-projection-with-hidden-content`. Additive `staticProjection`
+metadata identifies `content: "initial-state"`, the actual emitted
+`hiddenElements` DOM IDs, and `interactions: "require-javascript"`. This corrects
+an overbroad descriptive guarantee without changing vanilla schema 2,
+`myelin-prerender/1`, hydration digests, or `staticHidden` semantics. Consumers
+must not interpret the former blanket description as a guarantee for every
+interactive state, or assume a missing older `staticProjection` proves visibility.
+
 ## 3. Closed editorial roles
 
 Any semantic element may declare one `role` property from the compiler-owned

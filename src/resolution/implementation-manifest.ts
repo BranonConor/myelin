@@ -56,7 +56,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/language.ts": "sha256:e52d85cab99497247d2aec5a487fdc7648c5f9dc9d97449cc9760d2049cc27f9",
         "src/migration.ts": "sha256:2555970baf81c767e365ee1a48eee8e141c094977967f04ad424e18304c5fd8f",
         "src/parser.ts": "sha256:00ded9a8d27167a7750468c76959075efdd0b08b15e733a0cf1b17ed52a1cdc2",
-        "src/presentation-attachments.ts": "sha256:5b96c2803c2c014d10f8effd8b9b64d30e3bf6d898af6e9d9bf1a98848059255",
+        "src/presentation-attachments.ts": "sha256:84bd8f7045f69d5bdd25ba418b1b771a5a3d1423acaa84fb6e9d40b4d1a05598",
         "src/resolution/acceptance.ts": "sha256:0814ce7c59c10d6b02fd597666020f5d759d7b9a7cfb5227c2694108c59a3d1c",
         "src/resolved.ts": "sha256:920b7f6f6f61341af0ac9561f2dc7b151b0b3577c9ef4b87909addfd1451068b",
         "src/source-map.ts": "sha256:9f5c209d8104b2c974366b4093ee6f4653aefe6ea2a5fd36726139856769841d",
@@ -103,8 +103,8 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/presentation-attachments.ts": "sha256:5b96c2803c2c014d10f8effd8b9b64d30e3bf6d898af6e9d9bf1a98848059255",
-        "src/targets/vanilla-component-runtime.ts": "sha256:512d132c52d473790122017f2ab5446f0d34134199ef0c520813a5cd6c0138f4",
+        "src/presentation-attachments.ts": "sha256:84bd8f7045f69d5bdd25ba418b1b771a5a3d1423acaa84fb6e9d40b4d1a05598",
+        "src/targets/vanilla-component-runtime.ts": "sha256:d35940c80072bc657e5874952de9a84d47494aa229b91688ce3ba56ca49f85eb",
       },
     },
     targetBackend: {
@@ -112,8 +112,8 @@ export const IMPLEMENTATION_MANIFEST = {
       artifacts: {
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/targets/types.ts": "sha256:cc3a999b2786b99a6e956b5c8fca5976efa7c3064ec3ad371dc441d86046c717",
-        "src/targets/vanilla-prerender.ts": "sha256:c6a8d90fc39d61653f7bb42cc2feffdcde518a004b44385f01595516c697e96d",
-        "src/targets/vanilla.ts": "sha256:ab52f5810fcd67d8801e8e8ec5dfebb7ef85ac8be35a3d5da709d7565b762375",
+        "src/targets/vanilla-prerender.ts": "sha256:4b79495b743e00e6267c1f5c64bf77cbb7438d5edda3f7a686f4e28c05108e45",
+        "src/targets/vanilla.ts": "sha256:72cfec6f5c5bf5f207d7f5a3d6102f06171ac161c3b18c767097dd76797e5f08",
       },
     },
   },

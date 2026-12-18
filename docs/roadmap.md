@@ -60,19 +60,24 @@ transform, or package `site/src/index.html`, `site/src/styles.css`, or
 ordinary interaction JavaScript.
 
 **Current convergence slice:** the generated candidate now covers all
-nine editorial themes with semantic landmarks, reusable components, safe links,
+nine editorial themes with semantic landmarks, inline heading/action composition, safe links,
 code/diff presentation, ARIA tabs, a typed clipboard action, closed editorial
 roles, responsive mobile presentation, repeatable viewport reveals, closed
 hover/focus/active transitions, reduced-motion ambient override behavior,
 deterministic output, exact Pages-subpath routing, and a compiler process that
 cannot read `site/src`. Complete compiler-owned semantic HTML now exists before
-JavaScript, static mode exposes all tab content, and the runtime validates
+JavaScript, static mode preserves the authored initial projection (including
+the generated panel's `staticHidden true`), and the runtime validates
 source/instance ownership before attaching behavior. The restricted build
 worker and TypeScript compiler remain covered by the same boundary and
 adversarial mutation test. The runtime now has one deterministic reveal/listener
 owner, stale-node guards, visibility pause/resume, a bounded fallback timer, and
 complete `pagehide`/destroy cleanup. The machine-readable parity inventory
-reports 33 exact, 0 substantial, and 0 gap items. The typed GPU presentation
+reports 31 exact, 0 substantial, and 2 component-reuse gaps: an imported
+`SectionHeading` is unused and no `ActionLinks` component exists. Inline
+duplication does not establish candidate reuse. A separately scoped use of
+existing components/slots could close these gaps without a new language feature.
+The typed GPU presentation
 attachment is current in 0.7. The `myelin-web-visual-conformance/1` methodology pins Chrome,
 viewports, device scale, fonts, color profile, motion/time/input state,
 renderer modes, stabilization, baseline integrity, geometry/style/accessibility
@@ -86,8 +91,10 @@ per-control latest-activation ownership, a checked reset duration, current-conte
 restoration, explicit failure and teardown protection. Native clipboard
 write/read and pointer/keyboard activation are covered alongside deterministic
 race, timing, instance and hydration contracts. Broader product readiness
-remains false pending independent acceptance, not an outstanding clipboard
-implementation gap. Independent final
+remains false pending component reuse and independent acceptance, not an
+outstanding clipboard I/O/lifetime implementation gap. Inherited normal-motion
+pause controls and dedicated visible/live clipboard outcomes remain separate
+product decisions; manual assistive-technology evidence is pending. Independent final
 visual/product/security review is still required, followed by separate
 explicit user approval before any route swap.
 

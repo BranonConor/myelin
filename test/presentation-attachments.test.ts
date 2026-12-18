@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
+import { Window } from "happy-dom";
+import { buildDocument } from "../src/build.js";
 import { loadConfig } from "../src/config-loader.js";
 import {
   preparePresentationAttachments,
@@ -45,9 +48,9 @@ const implementation = `export async function createAttachment() {
 }
 `;
 
-async function fixture() {
+async function fixture(input = source) {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-presentation-"));
-  await writeFile(path.join(root, "app.myl"), source);
+  await writeFile(path.join(root, "app.myl"), input);
   await writeFile(path.join(root, "renderer.mjs"), implementation);
   const project = await loadProject("app.myl", root, "0.7");
   const declaration = project.entry.presentationAttachments[0]!;
@@ -136,7 +139,7 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.match(runtime, /allowedKeys/u);
     assert.match(runtime, /source: entry\.implementation\.runtimeSource/u);
     assert.match(runtime, /integrity: entry\.implementation\.integrity/u);
-    assert.match(runtime, /if \(!runtime\.ready\) return/u);
+    assert.match(runtime, /if \(!runtime\.ready \|\| runtime\.destroying\) return/u);
     assert.match(runtime, /runtime\.ready = true;[\s\S]*resize\(\);[\s\S]*start\(\);/u);
     assert.match(runtime, /entry\.contract\.statusLabels\?\.\[message\.renderer\]/u);
     assert.match(runtime, /myelin-visual-harness\/1/u);
@@ -151,6 +154,128 @@ test("prepares exact attachment bytes and isolated worker protocol", async () =>
     assert.match(runtime, /surface\.width = message\.input\.width/u);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("attachment outcomes retain text ownership across semantic rendering and revoke stale lifetimes", async () => {
+  const input = source.replace("      region hero", "      region hero\n      status outcome").replace(
+    "      section hero\n",
+    `      section hero
+        label outcome content = caption live "polite"
+        text ordinary content = caption
+        button change "Change" action "change"
+  state
+    caption: string = "Waiting"
+  behavior
+    action change
+      set caption = "Updated <&>"
+`,
+  );
+  const built = await fixture(input);
+  try {
+    await buildDocument(built.project.entry, undefined, built.config, built.root, true, built.project);
+    const html = await readFile(path.join(built.root, "dist/index.html"), "utf8");
+    const script = await readFile(path.join(built.root, "dist/app.js"), "utf8");
+    for (const mode of ["css", "reduced", "ready", "failure"] as const) {
+      const window = new Window({ url: `https://myelin.test/${mode === "css" ? "?myelin-presentation=css" : ""}` });
+      window.document.write(html);
+      const root = window.document.querySelector("[data-myelin-root]")!;
+      const status = root.querySelector("#outcome")!;
+      const outside = window.document.createElement("span");
+      outside.id = "outcome";
+      outside.textContent = "Outside";
+      window.document.body.prepend(outside);
+      const workers: WorkerDouble[] = [];
+      class WorkerDouble {
+        messages: Array<{ type: string; sequence: number; attachmentId: string }> = [];
+        listeners = new Map<string, (event: { data: unknown }) => void>();
+        terminated = false;
+        constructor() { workers.push(this); }
+        addEventListener(type: string, handler: (event: { data: unknown }) => void) { this.listeners.set(type, handler); }
+        postMessage(message: WorkerDouble["messages"][number]) { this.messages.push(message); }
+        terminate() { this.terminated = true; }
+        reply(type: string, renderer = "webgl") {
+          const request = this.messages.find((message) => message.type === (type === "destroyed" ? "destroy" : "initialize"))!;
+          this.listeners.get("message")!({ data: {
+            protocol: "myelin-presentation/1", attachmentId: request.attachmentId, sequence: request.sequence,
+            type, ...(type === "ready" ? { renderer } : {}),
+          } });
+        }
+      }
+      Object.defineProperty(window.HTMLCanvasElement.prototype, "transferControlToOffscreen", { value: () => ({}) });
+      const media = (query: string) => ({
+        matches: mode === "reduced" && query.includes("prefers-reduced-motion"),
+        addEventListener() {}, removeEventListener() {},
+      });
+      const context = vm.createContext({
+        document: window.document, navigator: {}, CustomEvent: window.CustomEvent,
+        MutationObserver: window.MutationObserver, HTMLCanvasElement: window.HTMLCanvasElement,
+        Worker: WorkerDouble, URL, Blob, matchMedia: media,
+        innerWidth: 1200, innerHeight: 900, devicePixelRatio: 1,
+        requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+        setTimeout, clearTimeout,
+        addEventListener: window.addEventListener.bind(window),
+        removeEventListener: window.removeEventListener.bind(window),
+      });
+      vm.runInContext(`(() => {${script}\n})()`, context);
+      if (mode === "ready") workers[0]!.reply("ready");
+      if (mode === "failure") workers[0]!.reply("failure");
+      const expected = mode === "css" ? "CSS contour." : mode === "reduced"
+        ? "Static contour because reduced motion is enabled." : mode === "ready" ? "WebGL contour." : "Static contour.";
+      assert.equal(status.textContent, expected, mode);
+      const observer = new window.MutationObserver(() => {});
+      observer.observe(status, { childList: true, subtree: true, characterData: true });
+      context.myelin.invoke("change");
+      context.myelin.invoke("change");
+      assert.equal(status.textContent, expected, mode);
+      assert.equal(root.querySelector("#ordinary")!.textContent, "Updated <&>");
+      assert.equal(outside.textContent, "Outside");
+      assert.equal(observer.takeRecords().length, 0, "unchanged live outcome must not be announced again");
+      observer.disconnect();
+      context.myelin.destroy();
+      assert.equal(status.textContent, "Updated <&>", "release restores current authored content");
+      workers[0]?.reply("ready");
+      assert.equal(status.textContent, "Updated <&>", "late outcome cannot reacquire status");
+      if (mode === "ready") workers[0]!.reply("destroyed");
+      window.close();
+    }
+
+    for (const mutation of ["status-replacement", "region-replacement", "root-reconnect", "duplicate-id", "pagehide", "module-replacement"]) {
+      const window = new Window({ url: "https://myelin.test/?myelin-presentation=css" });
+      window.document.write(html);
+      const root = window.document.querySelector("[data-myelin-root]")!;
+      const status = root.querySelector("#outcome")!;
+      const context = vm.createContext({
+        document: window.document, navigator: {}, CustomEvent: window.CustomEvent,
+        MutationObserver: window.MutationObserver, setTimeout, clearTimeout,
+        innerHeight: 900,
+        addEventListener: window.addEventListener.bind(window),
+        removeEventListener: window.removeEventListener.bind(window),
+      });
+      const run = () => vm.runInContext(`(() => {${script}\n})()`, context);
+      run();
+      assert.equal(status.textContent, "CSS contour.");
+      if (mutation === "status-replacement") status.replaceWith(status.cloneNode(true));
+      if (mutation === "region-replacement") {
+        const region = root.querySelector("#hero")!;
+        region.replaceWith(region.cloneNode(true));
+      }
+      if (mutation === "root-reconnect") { root.remove(); window.document.body.append(root); }
+      if (mutation === "duplicate-id") root.append(status.cloneNode(true));
+      if (mutation === "pagehide") window.dispatchEvent(new window.Event("pagehide"));
+      if (mutation === "module-replacement") {
+        run();
+        assert.equal(root.querySelector("#outcome")!.textContent, "CSS contour.");
+      } else if (mutation !== "pagehide") {
+        context.myelin.invoke("change");
+        assert.equal(root.querySelector("#outcome")!.textContent, "Updated <&>", mutation);
+      }
+      context.myelin?.destroy();
+      assert.notEqual(root.querySelector("#outcome")!.textContent, "CSS contour.", mutation);
+      window.close();
+    }
+  } finally {
+    await rm(built.root, { recursive: true, force: true });
   }
 });
 

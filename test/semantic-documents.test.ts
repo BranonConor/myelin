@@ -343,6 +343,10 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.match(script, /aria-labelledby/);
     assert.equal(manifest.semantics.prerender.profile, "myelin-prerender/1");
     assert.equal(manifest.semantics.prerender.mismatch, "fail-closed-visible-event-no-rebuild");
+    assert.equal(manifest.semantics.prerender.noJavaScript, "complete-content-all-tab-panels-visible");
+    assert.deepEqual(manifest.semantics.prerender.staticProjection, {
+      content: "initial-state", hiddenElements: [], interactions: "require-javascript",
+    });
     assert.deepEqual(manifest.outputSchema, { vanilla: 2, prerender: "myelin-prerender/1", sourceMap: 7 });
     assert.equal(sourceMap.version, 7);
     assert.equal(sourceMap.domOwnership.sourceAttribute, "data-myelin-source");
@@ -403,6 +407,35 @@ test("lowers semantic roles, tabs, clipboard, and source correspondence determin
     assert.equal(profileFailures[0]?.reason, "profile");
     missingProfile.context.myelin.destroy();
     missingProfile.window.close();
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("no-JavaScript metadata describes emitted initial staticHidden content without changing projection semantics", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-static-projection-"));
+  try {
+    for (const hidden of [true, false]) {
+      const input = source.replace('hidden = mode != "generated"', `hidden ${hidden} staticHidden true`);
+      await writeFile(path.join(root, "app.myl"), input);
+      const project = await loadProject("app.myl", root, "0.6");
+      await buildDocument(project.entry, undefined, {
+        languageVersion: "0.6",
+        entries: ["app.myl"],
+        targets: [{ id: "web", type: "vanilla", outDir: "dist" }],
+        resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+      }, root, true, project);
+      const manifest = JSON.parse(await readFile(path.join(root, "dist/myelin.manifest.json"), "utf8"));
+      assert.equal(manifest.semantics.prerender.noJavaScript, hidden
+        ? "authored-static-projection-with-hidden-content" : "complete-content-all-tab-panels-visible");
+      assert.deepEqual(manifest.semantics.prerender.staticProjection.hiddenElements, hidden ? ["generatedPanel"] : []);
+      assert.deepEqual(manifest.outputSchema, { vanilla: 2, prerender: "myelin-prerender/1", sourceMap: 7 });
+      const window = new Window();
+      window.document.write(await readFile(path.join(root, "dist/index.html"), "utf8"));
+      assert.equal(window.document.querySelector("#generatedPanel")!.hasAttribute("hidden"), hidden);
+      assert.equal(window.document.querySelector("#generatedText")!.textContent, "Generated output");
+      window.close();
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

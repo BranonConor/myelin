@@ -90,8 +90,11 @@ companion. A first generated candidate now ships at `/myelin-compiled/` from
 independent `site/compiled` source under an enforced no-read policy for
 `site/src`; its versioned visual-conformance profile and parity inventory
 distinguish automated conformance from product acceptance. The full pinned
-matrix passes all 288 region and 12 focus cases; clipboard success feedback
-remains deferred, and independent final review plus explicit user route-swap
+matrix passes all 288 region and 12 focus cases; the bounded clipboard success
+feedback contract is implemented and verified. Candidate heading/action component
+reuse remains two inventory gaps. Normal-preference motion pause and dedicated
+visible/live clipboard outcomes await separate product/accessibility decisions;
+manual assistive-technology evidence remains pending. Independent final review plus explicit user route-swap
 approval are still required before production replacement.
 Production integrations still require trusted host implementation and setup.
 The policy-settings example is intentionally local: its guards are product

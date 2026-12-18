@@ -92,6 +92,8 @@ export function renderComponentRuntime(
   const logicalWakeups = [];
   const formErrors = new Map();
   const feedbackControls = new Map();
+  const presentationStatuses = new Map();
+  const presentationCleanups = new Set();
   let feedbackRootObserver;
   let feedbackRootAncestors = [];
   let feedbackObservationUnavailable = false;
@@ -624,6 +626,11 @@ function reconcileNode(current, desired) {
     return;
   }
   syncAttributes(current, desired);
+  const status = presentationStatuses.get(current);
+  if (status?.isCurrent()) {
+    status.content = desired.textContent;
+    if (status.value !== undefined) desired.textContent = status.value;
+  }
   reconcileChildren(current, desired);
 }
 function reconcileChildren(currentParent, desiredParent) {
@@ -2543,6 +2550,9 @@ function shutdownRuntime() {
   if (destroyed) return;
   destroyed = true;
   startupReady = false;
+  for (const cleanup of presentationCleanups) cleanup();
+  presentationCleanups.clear();
+  presentationStatuses.clear();
   for (const record of feedbackControls.values()) clearFeedback(record);
   feedbackControls.clear();
   feedbackRootObserver?.disconnect();

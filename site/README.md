@@ -32,8 +32,8 @@ generate the production site. A substantial first candidate generated from
 [ARCHITECTURE.md](ARCHITECTURE.md) and the machine-readable
 [parity inventory](parity/inventory.json) for the enforced source boundary,
 achieved coverage, remaining gaps, lifecycle budget, and replacement criteria.
-The candidate's complete semantic content is emitted at build time, remains
-readable with JavaScript disabled, and is retained only when the generated
+The candidate's initial semantic content is emitted at build time, provides a
+static reading path with the authored generated panel still hidden, and is retained only when the generated
 runtime validates its compiler-owned source/instance identities. It is not yet
 replacement-ready. Its motion slice is generated from closed reveal,
 interaction-transition, and motion lifecycle declarations. Its contour field
@@ -43,8 +43,11 @@ WebGPU → WebGL → CSS fallback. The versioned
 thresholds and stores a reviewable oracle-only baseline. The final full matrix
 passes all 288 region cases and all 12 focus cases, including all 18 former
 hero pixel failures. The visual report's automated `replacementReady` is true;
-the broader product inventory remains false because clipboard transient
-success feedback is still deferred. Independent final visual/product/security
+the broader product inventory remains false. Bounded clipboard success feedback
+is implemented and verified; candidate heading/action component reuse remains
+two explicit gaps. Normal-preference motion pause and dedicated visible/live
+clipboard outcomes remain separate product/accessibility decisions, with manual
+assistive-technology evidence pending. Independent final visual/product/security
 review and explicit user route-swap approval remain separate requirements.
 `npm run site:visual:check` certifies only a clean detached checkout
 built from an exact packed `myelin` package; baseline replacement requires the
