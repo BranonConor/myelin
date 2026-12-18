@@ -491,7 +491,7 @@ ${customProperties}
 body { margin: 0; color: var(--myelin-color-text); background: var(--myelin-color-background); font-family: var(--myelin-font-body); line-height: 1.45; }
 [data-myelin-root]:focus { outline: none; }
 [data-myelin-root][data-myelin-hydration="mismatch"]::before { content: "This Myelin interface could not start because its prerendered document no longer matches the compiled runtime."; display: block; padding: 1rem; color: #fff; background: #8b0000; font-weight: 700; }
-[data-myelin-kind="screen"] { min-height: 100vh; padding: var(--myelin-space-page); }
+[data-myelin-kind="screen"] { min-height: 100vh; padding: var(--myelin-space-page); overflow-x: hidden; }
 [data-myelin-kind="section"]:not([data-role]) { max-width: 72rem; margin: 0 auto; padding: 2rem; background: var(--myelin-color-surface); border-radius: 18px; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--myelin-font-heading); }
 button, input { font: inherit; border-radius: var(--myelin-radius-control); }
@@ -605,7 +605,7 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="code-filename"] { text-transform: none; }
 [data-role="strict-indicator"], [data-role="soft-indicator"] { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; font-family: var(--myelin-font-mono); }
 [data-role="code-caption"] { border-top: 1px solid var(--editorial-line); border-bottom: 0; grid-template-columns: 1fr 1fr; }
-[data-role="code-window"] pre, [data-role="review-console"] pre { max-width: 100%; overflow: auto; margin: 0; padding: clamp(1.2rem,3vw,2.4rem); white-space: pre-wrap; overflow-wrap: anywhere; color: #a7a7af; font: clamp(.7rem,1vw,.92rem)/1.85 monospace; }
+[data-role="code-window"] pre, [data-role="review-console"] pre { max-width: 100%; overflow: auto; margin: 0; padding: clamp(1.2rem,3vw,2.4rem); white-space: pre; overflow-wrap: normal; color: #a7a7af; font: clamp(.7rem,1vw,.92rem)/1.85 monospace; }
 [data-role="code-window"] pre code, [data-role="review-console"] pre code { font: inherit; font-family: var(--myelin-font-mono); }
 [data-role="review-console"] { width: var(--editorial-page); max-width: 100%; margin: auto; overflow: hidden; border: 1px solid var(--editorial-line); border-radius: 1.2rem; color: var(--myelin-color-code-strong, #d7d7d2); background: color-mix(in srgb, var(--myelin-color-surface) 84%, transparent); box-shadow: 0 3rem 8rem rgba(0,0,0,.4); }
 [data-role="review-toolbar"] { display: flex; min-height: 3.35rem; align-items: stretch; justify-content: space-between; padding: 0; background: rgba(8,8,10,.45); }
@@ -722,7 +722,7 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
   [data-role="workflow-item"] > :last-child { grid-column: 2; }
   [data-role="workflow-item"] h3 { font-size: 1.65rem; }
   [data-role="code-chrome"], [data-role="code-caption"] { padding-inline: .8rem; }
-  [data-role="code-window"] pre { padding-inline: .9rem; }
+  [data-role="code-window"] pre { padding-inline: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   [data-role="card"] { grid-template-columns: 2.25rem 1fr; }
   [data-role="card"] > strong, [data-role="card"] p { grid-column: 2; }
   [data-role="verdict"] { grid-template-columns: auto 1fr; }

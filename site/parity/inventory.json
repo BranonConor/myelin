@@ -23,20 +23,29 @@
     "finalFullMatrix": {
       "cases": 288,
       "focusCases": 12,
-      "passed": 36,
-      "failed": 264,
+      "passed": 282,
+      "failed": 18,
+      "regionPassed": 270,
+      "regionFailed": 18,
+      "focusPassed": 12,
+      "focusFailed": 0,
       "contentPassed": 288,
       "accessibilityPassed": 288,
       "semanticStructurePassed": 288,
       "linksPassed": 288,
-      "geometryMaxPx": 187.796875,
-      "geometryMeanPx": 23.56054688,
+      "geometryMaxPx": 0.8125,
+      "geometryMeanPx": 0.203125,
       "typographyMaxPx": 0,
       "borderGeometryMaxPx": 0,
-      "colorChannelMax": 126,
-      "pixelMismatchRatioMax": 0.22581503,
-      "pixelMeanAbsoluteErrorMax": 0.13762012,
-      "lumaSimilarityMin": 0.33150853
+      "colorChannelMax": 0,
+      "pixelMismatchRatioMax": 0.01738176,
+      "pixelMeanAbsoluteErrorMax": 0.00697447,
+      "lumaSimilarityMin": 0.97516257,
+      "focusGeometryMaxPx": 0.1875,
+      "focusGeometryMeanPx": 0.046875,
+      "focusPostGeometryMaxPx": 0.1875,
+      "focusOutlineGeometryMaxPx": 0,
+      "focusOutlineColorChannelMax": 0
     }
   },
   "statusScale": {
@@ -81,7 +90,7 @@
         { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles for the same composition families", "status": "substantial" },
         { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
         { "id": "horizontal-overflow", "oracle": "none", "candidate": "none by generated max-width and wrapping rules", "status": "substantial" },
-        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix passes 36 and fails 264 of 300 region/focus cases", "status": "gap" }
+        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "strict harness implemented; final full matrix passes 282 and fails 18 of 300 region/focus cases", "status": "gap" }
       ]
     },
     {
@@ -121,7 +130,7 @@
     "The responsive geometry and typography slice now reaches 0.8125 px worst geometry and 0.203125 px worst mean geometry; computed typography, border geometry, and color channels have zero drift across the full matrix.",
     "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",
     "The untruncated final matrix exposes 18 hero pixel cases, including three 1440x1000 cases hidden by the former 100-failure report cap; peak mismatch is 1.738176%, normalized pixel error is 0.697447%, and minimum luma similarity is 0.97516257.",
-    "The 12 pre-existing focus cases and 18 final-pixel hero cases remain outside this remediation slice.",
-    "The complete viewport/motion/renderer matrix passes 270 and fails 30 of 300 region/focus cases, so replacement readiness remains false."
+    "All 12 authoritative keyboard-driven focus cases pass exact target, outline, clipping, scroll, state, activation-lifecycle, and traversal-order certification.",
+    "The complete viewport/motion/renderer matrix passes 282 and fails 18 of 300 region/focus cases, so replacement readiness remains false."
   ]
 }

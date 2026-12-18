@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+
+export function compareFocusSnapshots(oracle, candidate, thresholds) {
+  const failures = [];
+  const geometry = focusGeometryDelta(oracle.before.rect, candidate.before.rect);
+  const postGeometry = focusGeometryDelta(oracle.after.rect, candidate.after.rect);
+  const outlineGeometry = cssMetricDelta(oracle.before.outline, candidate.before.outline, ["width", "offset"]);
+  const outlineColor = colorDelta(oracle.before.outline.color, candidate.before.outline.color);
+  const surfaceColor = colorDelta(oracle.before.surface, candidate.before.surface);
+  const sequenceMatches = JSON.stringify(oracle.keyboard.sequence) === JSON.stringify(candidate.keyboard.sequence);
+  const stateMatches = JSON.stringify(oracle.before.state) === JSON.stringify(candidate.before.state)
+    && JSON.stringify(oracle.after.state) === JSON.stringify(candidate.after.state);
+
+  if (!oracle.before.visible || !candidate.before.visible) failures.push("focus-visibility");
+  if (geometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-geometry");
+  if (postGeometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-post-geometry");
+  if (outlineGeometry > thresholds.focusGeometryMaxPx
+    || oracle.before.outline.style !== candidate.before.outline.style) failures.push("focus-outline");
+  if (outlineColor > thresholds.colorChannelMax) failures.push("focus-outline-color");
+  if (surfaceColor > thresholds.colorChannelMax) failures.push("focus-surface");
+  if (oracle.before.clipped || candidate.before.clipped
+    || oracle.after.clipped || candidate.after.clipped) failures.push("focus-clipping");
+  if (oracle.keyboard.steps !== candidate.keyboard.steps || !sequenceMatches) failures.push("focus-keyboard-order");
+  if (!stateMatches) failures.push("focus-state");
+  if (!oracle.after.current || !candidate.after.current
+    || !oracle.after.active || !candidate.after.active) failures.push("focus-lifecycle");
+  if (oracle.pressed.tested !== candidate.pressed.tested
+    || oracle.pressed.tested && (!oracle.pressed.active || !candidate.pressed.active)) failures.push("focus-pressed");
+
+  return {
+    pass: failures.length === 0,
+    failures,
+    geometry,
+    postGeometry,
+    outlineGeometry,
+    outlineColor,
+    surfaceColor,
+    keyboard: {
+      oracleSteps: oracle.keyboard.steps,
+      candidateSteps: candidate.keyboard.steps,
+      sequenceMatches,
+    },
+  };
+}
+
+export function focusGeometryDelta(oracle, candidate) {
+  const keys = ["x", "y", "width", "height"];
+  const values = keys.map((key) => Math.abs(oracle[key] - candidate[key]));
+  return {
+    max: Math.max(...values),
+    mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+  };
+}
+
+function cssMetricDelta(oracle, candidate, keys) {
+  return Math.max(0, ...keys.map((key) => {
+    const left = Number.parseFloat(oracle[key]);
+    const right = Number.parseFloat(candidate[key]);
+    return Number.isFinite(left) && Number.isFinite(right) ? Math.abs(left - right) : Number.POSITIVE_INFINITY;
+  }));
+}
+
+function colorDelta(left, right) {
+  const a = colorChannels(left);
+  const b = colorChannels(right);
+  if (a.length !== b.length) return 255;
+  return Math.max(...a.map((value, index) => Math.abs(value - b[index])));
+}
+
+function colorChannels(value) {
+  const text = String(value);
+  if (text.startsWith("#")) {
+    const hex = text.slice(1);
+    const expanded = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join("") : hex;
+    return expanded.match(/.{2}/gu)?.map((channel) => Number.parseInt(channel, 16)) ?? [];
+  }
+  const channels = text.match(/[\d.]+/gu)?.map(Number) ?? [];
+  assert.ok(channels.length > 0, "Focus colors must be computed colors.");
+  if (text.startsWith("color(srgb ")) return channels.map((channel) => channel * 255);
+  return channels.map((channel, index) => index === 3 ? channel * 255 : channel);
+}

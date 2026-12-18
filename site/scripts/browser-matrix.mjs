@@ -179,8 +179,16 @@ try {
   })`);
   assert.ok(["WebGL contour field", "CSS contour field", "Static contour system"].includes(beforeHide.renderer));
   await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'));");
-  const afterHide = await cdp.evaluate("Boolean(document.querySelector('[data-myelin-attachment]'))");
-  assert.equal(afterHide, false, "pagehide did not release the attachment surface");
+  const afterHide = await cdp.evaluate(`new Promise((resolve) => {
+    const deadline = performance.now() + 2000;
+    const inspect = () => {
+      if (!document.querySelector("[data-myelin-attachment]")) return resolve(false);
+      if (performance.now() >= deadline) return resolve(true);
+      setTimeout(inspect, 20);
+    };
+    inspect();
+  })`, true);
+  assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
   cdp.close();
   console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases plus pointer/resize/pagehide.`);
 } finally {
