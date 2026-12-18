@@ -8,6 +8,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { captureFocus } from "./focus-capture.mjs";
 import { compareFocusSnapshots } from "./focus-certification.mjs";
+import { buildPresentationFixture, certifyProductParity } from "./product-parity.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");
@@ -38,6 +39,7 @@ const modes = process.env.MYELIN_MATRIX_MODE
   : allModes;
 const routes = process.env.MYELIN_MATRIX_ROUTE === "compiled" ? ["myelin-compiled/"] : ["", "myelin-compiled/"];
 const clipboardFixture = await buildClipboardFixture();
+const presentationFixture = await buildPresentationFixture(root);
 
 const server = createServer(async (request, response) => {
   try {
@@ -48,9 +50,9 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, { "content-type": "text/html" });
       return response.end(focusFixture(relative.slice("__focus-fixture/".length)));
     }
-    const fixtureRequest = relative.startsWith("__clipboard-fixture/");
-    const directory = fixtureRequest ? path.join(clipboardFixture, "dist") : output;
-    const candidate = path.resolve(directory, fixtureRequest ? relative.slice("__clipboard-fixture/".length) : relative);
+    const fixturePrefix = ["__clipboard-fixture/", "__presentation-fixture/"].find(value => relative.startsWith(value));
+    const directory = fixturePrefix ? path.join(fixturePrefix === "__clipboard-fixture/" ? clipboardFixture : presentationFixture, "dist") : output;
+    const candidate = path.resolve(directory, fixturePrefix ? relative.slice(fixturePrefix.length) : relative);
     if (candidate !== directory && !candidate.startsWith(`${directory}${path.sep}`)) return response.writeHead(403).end("Forbidden");
     const info = await stat(candidate);
     const file = info.isDirectory() ? path.join(candidate, "index.html") : candidate;
@@ -112,6 +114,7 @@ try {
   await cdp.send("CSS.enable");
   const browserIdentity = await cdp.send("Browser.getVersion");
   console.log(`Browser matrix: ${browserIdentity.product}`);
+  await certifyProductParity(cdp, origin);
 
   for (const route of routes) {
     for (const [width, height] of viewports) {
@@ -240,6 +243,7 @@ try {
   await new Promise((resolve) => browser.once("exit", resolve));
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   await rm(clipboardFixture, { recursive: true, force: true });
+  await rm(presentationFixture, { recursive: true, force: true });
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 }
 

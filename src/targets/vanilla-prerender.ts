@@ -38,6 +38,7 @@ export interface VanillaPrerender {
   digest: string;
   interactiveHtml: string;
   staticHtml: string;
+  staticHiddenElements: string[];
   state: Record<string, RuntimeValue>;
 }
 
@@ -55,10 +56,11 @@ export function createVanillaPrerender(
     interactiveHtml,
     staticHtml,
   });
-  return { profile: prerenderProfile, digest, interactiveHtml, staticHtml, state };
+  return { profile: prerenderProfile, digest, interactiveHtml, staticHtml, staticHiddenElements: renderer.staticHiddenElements, state };
 }
 
 class PrerenderRenderer {
+  readonly staticHiddenElements: string[] = [];
   private readonly documents: Map<string, ResolvedMyelin["document"]>;
   private readonly imports = new Map<string, Map<string, { module: string; name: string }>>();
 
@@ -182,6 +184,7 @@ class PrerenderRenderer {
     if (properties.hidden === true) {
       attributes.push('data-myelin-hidden="true"');
       if (!context.staticFallback || properties.staticHidden === true) attributes.push("hidden");
+      if (context.staticFallback && properties.staticHidden === true) this.staticHiddenElements.push(domId);
     }
     const childContext = element.kind === "form" && context.staticFallback
       ? { ...context, inertForm: true }

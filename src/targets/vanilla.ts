@@ -209,7 +209,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                 profile: prerender.profile,
                 hydration: "validate-owned-static-projection-then-reconcile",
                 mismatch: "fail-closed-visible-event-no-rebuild",
-                noJavaScript: "complete-content-all-tab-panels-visible",
+                noJavaScript: prerender.staticHiddenElements.length
+                  ? "authored-static-projection-with-hidden-content"
+                  : "complete-content-all-tab-panels-visible",
+                staticProjection: {
+                  content: "initial-state",
+                  hiddenElements: prerender.staticHiddenElements,
+                  interactions: "require-javascript",
+                },
                 ownership: "source-entity-and-runtime-instance",
               },
               ...(hasExperiencePolicies(program) ? {

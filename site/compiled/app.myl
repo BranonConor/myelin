@@ -42,7 +42,7 @@ app "Myelin — Executable product intent"
           break hero-title-break
           emphasis hero-title-second "Compile the implementation."
         text hero-lede "Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required." role "hero-lede" reveal "viewport"
-        group hero-actions role "actions"
+        group hero-actions role "actions" reveal "viewport"
           link hero-primary "See how it works " href "#review" role "button-primary" transition "lift"
             symbol hero-primary-cue "down"
           link hero-secondary "Explore the language " href "#language" role "button-secondary" transition "lift"

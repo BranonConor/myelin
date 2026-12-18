@@ -67,8 +67,8 @@
     {
       "id": "editorial-components",
       "items": [
-        { "id": "reusable-headings", "oracle": "repeated section heading composition", "candidate": "SectionHeading component", "status": "exact" },
-        { "id": "reusable-actions", "oracle": "repeated paired actions", "candidate": "ActionLinks component", "status": "exact" },
+        { "id": "reusable-headings", "oracle": "repeated section heading composition", "candidate": "Inline authored headings; SectionHeading is defined/imported but unused. Candidate component reuse remains unverified.", "status": "gap" },
+        { "id": "reusable-actions", "oracle": "repeated paired actions", "candidate": "Inline authored action groups; no ActionLinks component exists. Candidate component reuse remains unimplemented.", "status": "gap" },
         { "id": "code-blocks", "oracle": 3, "candidate": 3, "status": "exact" },
         { "id": "diff-lines", "oracle": "added/removed semantic and control excerpts", "candidate": "added/removed semantic and control excerpts", "status": "exact" }
       ]
@@ -98,7 +98,7 @@
       "items": [
         { "id": "skip-link", "oracle": true, "candidate": true, "status": "exact" },
         { "id": "visible-focus", "oracle": true, "candidate": true, "status": "exact" },
-        { "id": "aria-live", "oracle": "renderer status after actual renderer outcome", "candidate": "authored renderer status after actual worker-ready outcome", "status": "exact" },
+        { "id": "aria-live", "oracle": "renderer status after actual renderer outcome", "candidate": "Attachment-owned reviewed CSS, reduced-motion, static-failure or worker-ready status survives unrelated semantic rendering without repeated text mutations; status/region/root replacement and teardown revoke ownership", "status": "exact" },
         { "id": "tab-pattern", "oracle": "selection, positional association, sequential focus, panel state", "candidate": "exact selection, positional association, sequential focus, and panel state", "status": "exact" },
         { "id": "reduced-motion", "oracle": "nonessential animation and transitions disabled; explicit ambient override does not restore reveals", "candidate": "same CSS and JS policy with visible state changes retained", "status": "exact" },
         { "id": "viewport-reveal", "oracle": "8% threshold, -8% bottom root margin, 105% initial viewport allowance, repeated entry/exit", "candidate": "closed viewport policy with identical threshold, root margin, initial allowance, and repeated entry/exit", "status": "exact" },
@@ -109,7 +109,7 @@
     {
       "id": "renderer-build",
       "items": [
-        { "id": "static-fallback", "oracle": "CSS contour plus complete page and initial panel visibility", "candidate": "CSS contour plus complete compiler-owned page and matching initial panel visibility without JavaScript", "status": "exact" },
+        { "id": "static-fallback", "oracle": "CSS contour plus initial reading path; generated panel remains hidden", "candidate": "Compiler-owned initial static projection with matching authored staticHidden panel; emitted metadata lists hidden content, not availability of every interactive state", "status": "exact" },
         { "id": "webgpu-webgl", "oracle": "bounded hand-authored renderers", "candidate": "typed decorative-canvas attachment with CSP-contained hardened worker, runtime digest verification, harness-observed WebGPU → WebGL → CSS fallback, bounded typed inputs, acknowledged stable-frame capture, visibility pause, rerender-safe canvas ownership, and cleanup", "status": "exact" },
         { "id": "determinism", "oracle": "byte-stable build and exact image bytes", "candidate": "byte-stable build with trusted content-addressed asset manifests, exact media metadata, and decoded-asset readiness", "status": "exact" },
         { "id": "source-independence", "oracle": "not applicable", "candidate": "restricted build worker, TypeScript compiler, and candidate compiler cannot read site/src; adversarial source and environment mutation preserves exact output bytes", "status": "exact" },
@@ -119,9 +119,9 @@
     }
   ],
   "summary": {
-    "exact": 33,
+    "exact": 31,
     "substantial": 0,
-    "gap": 0,
+    "gap": 2,
     "total": 33,
     "replacementReady": false,
     "clipboardContractVerified": true,
@@ -129,6 +129,8 @@
     "routeReplacementApproved": false
   },
   "orderedGaps": [
+    "Candidate reusable heading/action composition is not demonstrated: headings and paired actions are inline, SectionHeading is unused, and ActionLinks does not exist. A separately scoped existing-component/slot composition change could exercise reuse while retaining source-owned headings, links and layout; inline duplication does not satisfy these two items.",
+    "Inherited normal-motion contours have no page-level pause control, and clipboard success/rejection lacks a dedicated visible/live outcome channel. These are pending product/accessibility scope decisions, not failures of the approved clipboard I/O/lifetime contract. Manual assistive-technology evidence remains pending.",
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
     "The responsive geometry and typography slice now reaches 0.8125 px worst geometry and 0.203125 px worst mean geometry; computed typography, border geometry, and color channels have zero drift across the full matrix.",
     "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",

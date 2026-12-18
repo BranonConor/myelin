@@ -111,20 +111,49 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
   if (!manifest?.entries.length) return "";
   return `
 (() => {
+  if (!startupReady) return;
   const manifest = ${JSON.stringify(manifest)};
   const workerSource = ${JSON.stringify(renderAttachmentWorker())};
   const runtimes = new Map();
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
-  const safeStatus = (id, value) => {
-    if (!id) return;
-    const node = document.getElementById(id);
-    if (node) node.textContent = value;
+  const ownedElement = (id) => {
+    const matches = [...root.querySelectorAll("[id]")].filter((node) => node.id === id);
+    return matches.length === 1 && matches[0].dataset.myelinSource
+      && matches[0].dataset.myelinInstance === "$app" ? matches[0] : undefined;
+  };
+  const safeStatus = (runtime, value) => {
+    const status = runtime.status;
+    if (!status?.isCurrent()) return;
+    status.value = value;
+    if (status.element.textContent !== value) status.element.textContent = value;
+  };
+  let ancestors = [];
+  let stopped = false;
+  const Observer = globalThis.MutationObserver ?? document.defaultView?.MutationObserver;
+  const observer = typeof Observer === "function" ? new Observer((records) => synchronize(records)) : undefined;
+  const synchronize = (records = observer?.takeRecords() ?? []) => {
+    if (stopped) return;
+    for (const runtime of [...runtimes.values()]) {
+      if (runtime.destroying) continue;
+      const removed = records.some((record) => [...record.removedNodes].some((node) =>
+        node === root || node.contains?.(runtime.region) || (runtime.status && node.contains?.(runtime.status.element))));
+      if (removed || !root.isConnected || ownedElement(runtime.region.id) !== runtime.region
+        || runtime.region.dataset.myelinSource !== runtime.regionSource
+        || (runtime.status && (ownedElement(runtime.status.element.id) !== runtime.status.element
+          || runtime.status.element.dataset.myelinSource !== runtime.status.source))) runtime.destroy();
+    }
+    const next = [];
+    for (let node = root.parentNode; node; node = node.parentNode) next.push(node);
+    if (next.length === ancestors.length && next.every((node, index) => node === ancestors[index])) return;
+    observer?.disconnect();
+    ancestors = next;
+    observer?.observe(root, { childList: true, subtree: true });
+    for (const ancestor of ancestors) observer?.observe(ancestor, { childList: true });
   };
   const syncRootState = () => {
-    const root = document.querySelector("[data-myelin-root]");
-    if (!root) return;
+    if (destroyed || root[runtimeOwnerKey] !== runtimeApi) return;
     const states = [...runtimes.values()];
-    const active = states.filter((runtime) => !runtime.failed);
+    const active = states.filter((runtime) => !runtime.failed && !runtime.destroying);
     root.classList.toggle("myelin-attachment-active", active.some((runtime) => runtime.ready));
     if (!root.dataset) return;
     root.dataset.myelinPresentationState = active.length === 0
@@ -141,7 +170,8 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     else delete root.dataset.myelinPresentationFallback;
   };
   const fallback = (entry, runtime, reason = "static", code = "") => {
-    if (runtime.failed) return;
+    synchronize();
+    if (runtime.failed || runtime.destroying || destroyed) return;
     runtime.failed = true;
     runtime.fallback = reason;
     runtime.running = false;
@@ -155,22 +185,26 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     runtime.resizeObserver?.disconnect();
     runtime.cleanupListeners?.();
     runtime.pending?.clear();
-    const root = document.querySelector("[data-myelin-root]");
     if (root?.dataset && code) root.dataset.myelinPresentationFailureCode = code;
     syncRootState();
     const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
       && !document.documentElement.classList.contains("myelin-motion-enabled");
     const statusKey = reason === "css" ? (reducedMotion ? "reducedMotion" : "css") : "static";
     const statusLabel = entry.contract.statusLabels?.[statusKey];
-    if (statusLabel) safeStatus(entry.status, statusLabel);
+    if (statusLabel) safeStatus(runtime, statusLabel);
     document.dispatchEvent(new CustomEvent("myelin:presentation-fallback", { detail: { attachment: entry.name, renderer: "css", reason } }));
   };
   const initialize = (entry) => {
-    const region = document.getElementById(entry.region);
-    const root = document.querySelector("[data-myelin-root]");
-    if (!region || !root) return;
+    const region = ownedElement(entry.region);
+    const element = entry.status ? ownedElement(entry.status) : undefined;
+    if (!region || (entry.status && !element) || !observer || (element && presentationStatuses.has(element))) {
+      dispatch("myelin:presentation-fallback", { attachment: entry.name, renderer: "css", reason: "ownership-unavailable" });
+      return;
+    }
     const runtime = {
       name: entry.name,
+      region,
+      regionSource: region.dataset.myelinSource,
       id: entry.name + ":" + manifest.digest.slice(-16),
       sequence: 0,
       acknowledged: true,
@@ -185,7 +219,39 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       inboundRate: { started: Date.now(), count: 0 },
       outboundRate: { started: Date.now(), count: 0 },
     };
+    if (element) {
+      runtime.status = {
+        element,
+        source: element.dataset.myelinSource,
+        content: element.textContent,
+        value: undefined,
+        isCurrent: () => {
+          synchronize();
+          return !destroyed && !runtime.destroying && presentationStatuses.get(element) === runtime.status;
+        },
+      };
+      presentationStatuses.set(element, runtime.status);
+    }
+    runtime.destroy = () => {
+      if (runtime.destroying) return;
+      runtime.destroying = true;
+      runtime.running = false;
+      if (runtime.frame) cancelAnimationFrame(runtime.frame);
+      runtime.frame = 0;
+      clearTimeout(runtime.initializationTimeout);
+      clearTimeout(runtime.renderTimeout);
+      runtime.observer?.disconnect();
+      runtime.cleanupListeners?.();
+      if (runtime.status && presentationStatuses.get(element) === runtime.status) {
+        presentationStatuses.delete(element);
+        if (element.textContent !== runtime.status.content) element.textContent = runtime.status.content;
+      }
+      syncRootState();
+      if (runtime.destroyWorker) runtime.destroyWorker();
+      else runtimes.delete(entry.name);
+    };
     runtimes.set(entry.name, runtime);
+    synchronize();
     syncRootState();
     const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
     const saveData = navigator.connection?.saveData === true;
@@ -274,7 +340,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       return message.sequence;
     };
     const resize = () => {
-      if (!runtime.ready) return;
+      if (!runtime.ready || runtime.destroying) return;
       const viewport = size();
       canvas.dataset.myelinPixelWidth = String(viewport.width);
       canvas.dataset.myelinPixelHeight = String(viewport.height);
@@ -283,7 +349,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
     };
     const loop = (time) => {
       runtime.frame = 0;
-      if (!runtime.running || runtime.failed || document.hidden || !runtime.visible) return;
+      if (!runtime.running || runtime.failed || runtime.destroying || document.hidden || !runtime.visible) return;
       if (runtime.acknowledged && time - runtime.lastFrame >= frameInterval) {
         runtime.acknowledged = false;
         runtime.lastFrame = time;
@@ -303,7 +369,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.frame = requestAnimationFrame(loop);
     };
     const start = () => {
-      if (!runtime.ready || runtime.failed || runtime.running || document.hidden || !runtime.visible) return;
+      if (!runtime.ready || runtime.failed || runtime.destroying || runtime.running || document.hidden || !runtime.visible) return;
       runtime.running = true;
       send("resume");
       runtime.frame = requestAnimationFrame(loop);
@@ -316,6 +382,9 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       send("pause");
     };
     worker.addEventListener("message", (event) => {
+      synchronize();
+      if (runtime.destroying && event.data?.type !== "destroyed") return;
+      if (runtime.failed || runtime.destroyed) return;
       const message = event.data;
       let bytes;
       try {
@@ -379,7 +448,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
           root.dataset.myelinPresentationRendererId = message.renderer;
         }
         syncRootState();
-        if (statusLabel) safeStatus(entry.status, statusLabel);
+        if (statusLabel) safeStatus(runtime, statusLabel);
         resize();
         start();
       }
@@ -415,14 +484,7 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
       runtime.visible ? start() : stop();
     }, { threshold: 0 }) : undefined;
     runtime.observer?.observe(region);
-    runtime.destroy = () => new Promise((resolve) => {
-      if (runtime.destroying) return resolve();
-      runtime.destroying = true;
-      stop();
-      clearTimeout(runtime.initializationTimeout);
-      clearTimeout(runtime.renderTimeout);
-      runtime.observer?.disconnect();
-      runtime.cleanupListeners?.();
+    runtime.destroyWorker = () => {
       const finalize = () => {
         if (runtime.destroyed) return;
         runtime.destroyed = true;
@@ -431,18 +493,20 @@ export function renderPresentationAttachmentRuntime(manifest?: PresentationAttac
         canvas.remove();
         runtimes.delete(entry.name);
         syncRootState();
-        resolve();
       };
       runtime.destroyResolve = finalize;
       const sequence = send("destroy");
       if (!sequence) return finalize();
       runtime.destroyTimeout = setTimeout(finalize, Math.max(100, entry.limits.renderTimeoutMs));
-    });
+    };
   };
   for (const entry of manifest.entries) initialize(entry);
-  globalThis.addEventListener?.("pagehide", () => {
-    for (const runtime of [...runtimes.values()]) runtime.destroy?.();
-  }, { once: true });
+  presentationCleanups.add(() => {
+    stopped = true;
+    observer?.disconnect();
+    for (const runtime of [...runtimes.values()]) runtime.destroy();
+    root.classList.remove("myelin-attachment-active");
+  });
 })();
 `;
 }

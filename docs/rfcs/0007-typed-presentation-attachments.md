@@ -116,6 +116,18 @@ selects only among those reviewed strings after a real renderer outcome. Raw
 worker errors, provider messages, and host paths never become visible status
 copy. The generated root may expose only a bounded failure code for diagnosis.
 
+The settled outcome owns only the status element's text, not its authored
+attributes, source identity, or application state. Semantic reconciliation
+retains that outcome and tracks current authored text for restoration when
+ownership ends; unchanged outcomes do not repeat live-region text mutations.
+Ownership requires unique root-scoped region/status nodes and ends on observed
+removal or replacement, root detachment, runtime replacement, destroy or
+pagehide. Queued removal records are drained before outcomes and reconciliation;
+this is native asynchronous observation, not a synchronous DOM-removal hook.
+Late worker outcomes cannot reacquire revoked ownership. Missing observation
+or ambiguous ownership emits a presentation-fallback event with
+`reason: "ownership-unavailable"` and leaves the authored CSS/static path.
+
 ## Compatibility
 
 Versions 0.1 through 0.6 retain their syntax and behavior. Presentation

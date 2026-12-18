@@ -112,7 +112,7 @@ images are not byte-identical.
 `visual-report.json` derives `summary.replacementReady` only from the complete
 automated matrix and now reports true. It does not certify every product
 interaction or authorize deployment. The broader inventory remains false
-pending independent acceptance. The clipboard implementation gap is closed by
+pending two candidate component-reuse gaps and independent acceptance. The clipboard implementation gap is closed by
 the checked 0.7 `clipboard-success` policy, verified through native clipboard
 write/read, pointer/Enter/Space activation, deferred success/reset, explicit
 failure, repeat/stale outcomes and teardown. Deterministic conformance adds
@@ -125,3 +125,23 @@ final visual/product/security review and separate explicit user route-swap
 approval are still required. Hero capture covers the visible header as well
 as the section; permanent browser regressions additionally check brand paint
 order, responsive header padding, eyebrow contrast, and secondary-action blur.
+
+The browser matrix also runs native product probes before capture-specific
+focus fixtures, without an inspector stylesheet or reveal/animation suppression.
+Hero actions now declare the existing viewport reveal policy. Normal and
+reduced-motion traversal settles on a visible primary action, Enter reaches
+the review fragment, and native wheel input exercises normal-motion reentry.
+At 1440x900 the normal-motion scroll observations remain 664 px on the oracle
+and 636 px on the candidate; reduced-motion observations are 636 px on both.
+This residual unsuppressed scroll difference is not an exact native-scroll
+parity claim or a change to the frozen focus capture thresholds.
+
+Native Control change activation preserves the settled CSS/reduced renderer
+label with no repeated text mutation. An alternate dispatch-board product
+additionally checks CSS, reduced-motion, actual WebGL worker readiness, and a
+deliberately failing worker, unrelated actions, ordinary content updates,
+external duplicate IDs, and teardown. Controlled DOM/runtime tests cover stale
+worker messages and replacement/reconnect ownership; they are not native GPU
+or assistive-technology evidence. Normal-preference pause controls, dedicated
+visible/live clipboard outcomes, manual accessibility, and independent security
+acceptance remain pending separately.

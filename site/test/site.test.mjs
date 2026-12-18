@@ -316,6 +316,9 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.summary.clipboardContractVerified, true);
   assert.equal(inventory.summary.independentAcceptance, "pending");
   assert.equal(inventory.summary.routeReplacementApproved, false);
+  for (const id of ["reusable-headings", "reusable-actions"]) {
+    assert.equal(items.find(item => item.id === id).status, "gap", "inline duplication is not component reuse");
+  }
   const layoutDiff = JSON.parse(await readFile(path.join(root, "site/parity/visual-layout-diff.json"), "utf8"));
   assert.equal(layoutDiff.summary.cases, 288);
   assert.ok(layoutDiff.summary.rootCauses.length > 0);
@@ -334,6 +337,10 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.match(candidateHtml, /<div id="myelin-app" data-myelin-root tabindex="-1" data-myelin-prerender="myelin-prerender\/1"/);
   assert.match(candidateHtml, /<main [^>]*id="main"/);
   assert.match(candidateHtml, /<section [^>]*id="top"/);
+  assert.match(candidateHtml, /id="hero-actions"[^>]*data-reveal="viewport"/);
+  const manifest = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.manifest.json"), "utf8"));
+  assert.equal(manifest.semantics.prerender.noJavaScript, "authored-static-projection-with-hidden-content");
+  assert.deepEqual(manifest.semantics.prerender.staticProjection.hiddenElements, ["generated-panel"]);
   assert.match(candidateHtml, /<footer [^>]*id="site-footer"/);
   assert.match(candidateCss, /\[data-myelin-kind="screen"\] \{[^}]*overflow-x: hidden/);
   assert.match(candidateCss, /\[data-role="code-window"\] pre,[^{]+\{[^}]*white-space: pre;[^}]*overflow-wrap: normal/);
