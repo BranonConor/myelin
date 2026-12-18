@@ -406,6 +406,7 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(focusCapture, /const native = await snapshot\(\)/);
   assert.match(focusCapture, /scrollIntoView/);
   assert.match(focusCapture, /clippingAncestors/);
+  assert.match(focusCapture, /ringCoverage/);
   assert.match(focusCapture, /paintVisible/);
   assert.match(script, /compareFocusSnapshots/);
   assert.match(script, /focusEvidence/);
@@ -453,6 +454,9 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       rect: { x: 120, y: 240, width: 180, height: 54 },
       scroll: { x: 0, y: 100, targetX: 120, targetY: 240 },
       clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
     },
     before: {
       visible: true,
@@ -460,6 +464,9 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       outline: { color: "rgb(245, 245, 242)", style: "solid", width: "2px", offset: "5px" },
       surface: "rgb(8, 8, 10)",
       clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
     pressed: { tested: true, active: true },
@@ -471,6 +478,9 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       outline: { color: "rgb(245, 245, 242)", style: "solid", width: "2px", offset: "5px" },
       surface: "rgb(8, 8, 10)",
       clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
   };
@@ -489,6 +499,15 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
   const clipped = structuredClone(snapshot);
   clipped.before.clipped = true;
   assert.deepEqual(compareFocusSnapshots(snapshot, clipped, thresholds).failures, ["focus-clipping"]);
+
+  const partialClipping = structuredClone(snapshot);
+  partialClipping.before.clipped = true;
+  partialClipping.before.ringCoverage = 0.75;
+  partialClipping.before.ringSegments = [{ x: 0, y: 0, width: 100, height: 2 }];
+  const fullClipping = structuredClone(partialClipping);
+  fullClipping.before.ringCoverage = 0;
+  fullClipping.before.ringSegments = [{ x: 0, y: 0, width: 0, height: 0 }];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, fullClipping, thresholds).failures, ["focus-clipping"]);
 
   const outline = structuredClone(snapshot);
   outline.before.outline.offset = "8px";

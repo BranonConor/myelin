@@ -7,17 +7,7 @@
   "candidateBuildDigest": "4b257612b537cf34fb577071b24814678cf6dcd9d5d5029b4751baf32c53868d",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "a89d39a8b06140384270d8231ae7f291f819a312",
-    "cleanCheckout": true,
-    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
-    "package": {
-      "name": "myelin",
-      "version": "0.1.0",
-      "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-BzPTp2a/ynSCdupNel5S63SfAHhXA2PlFebLM62iPHXjSaMn963GwaxpBUMxMRwjzNd7HCiLU+47QAEA5evCSA==",
-      "shasum": "d4e2e3cff7a404a281149136b9ad53e8da7b1ab8",
-      "sha256": "8d2adc039a21b2027ef2a965dde85b16a8894c64c3c57c95ef69eabaa3c12948"
-    }
+    "diagnostic": true
   },
   "summary": {
     "cases": 288,
@@ -82,7 +72,9 @@
     "outlineGeometryMaxPx": 0,
     "outlineColorChannelMax": 0,
     "postOutlineGeometryMaxPx": 0,
-    "postOutlineColorChannelMax": 0
+    "postOutlineColorChannelMax": 0,
+    "ringCoverageDeltaMax": 0.002051,
+    "ringSegmentGeometryMaxPx": 1
   },
   "focusEvidence": [
     {
@@ -138,6 +130,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -188,6 +208,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -242,6 +290,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -304,6 +380,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -354,6 +458,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -408,6 +540,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -441,6 +601,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -512,6 +675,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -562,6 +753,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -616,6 +835,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -688,6 +935,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -738,6 +1013,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -792,6 +1095,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 372,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 363,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -825,6 +1156,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 3,
           "candidateSteps": 3,
@@ -911,6 +1245,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.085694,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 41.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -918,6 +1280,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -927,6 +1290,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -980,6 +1344,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.085694,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 41.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -987,6 +1379,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -996,6 +1389,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -1053,6 +1447,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.085694,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 41.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -1060,6 +1482,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -1069,6 +1492,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -1159,6 +1583,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.087745,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 42.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -1166,6 +1618,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -1175,6 +1628,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -1228,6 +1682,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.087745,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 42.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -1235,6 +1717,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -1244,6 +1727,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -1301,6 +1785,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.087745,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 183,
+              "y": 0,
+              "width": 2,
+              "height": 42.78125
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -1308,6 +1820,7 @@
               "overflowX": "auto",
               "overflowY": "auto",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             },
@@ -1317,6 +1830,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -1353,6 +1867,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0.0020509999999999973,
+        "ringSegmentDelta": 1,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 6,
           "candidateSteps": 6,
@@ -1474,6 +1991,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1524,6 +2069,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1578,6 +2151,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1700,6 +2301,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1750,6 +2379,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1804,6 +2461,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 331,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 322,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1837,6 +2522,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0.000008499999999855845,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 13,
           "candidateSteps": 13,
@@ -1898,6 +2586,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -1948,6 +2664,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2002,6 +2746,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2064,6 +2836,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2114,6 +2914,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2168,6 +2996,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2201,6 +3057,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -2292,6 +3151,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2342,6 +3229,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2396,6 +3311,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2488,6 +3431,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2538,6 +3509,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2592,6 +3591,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -2625,6 +3652,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 7,
           "candidateSteps": 7,
@@ -2736,6 +3766,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -2743,6 +3801,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -2796,6 +3855,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -2803,6 +3890,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -2860,6 +3948,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -2867,6 +3983,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -2982,6 +4099,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -2989,6 +4134,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -3042,6 +4188,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -3049,6 +4223,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -3106,6 +4281,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -3113,6 +4316,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -3149,6 +4353,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 11,
           "candidateSteps": 11,
@@ -3295,6 +4502,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3345,6 +4580,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3399,6 +4662,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3546,6 +4837,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3596,6 +4915,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3650,6 +4997,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3683,6 +5058,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0.000008499999999855845,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 18,
           "candidateSteps": 18,
@@ -3744,6 +5122,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3794,6 +5200,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3848,6 +5282,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3910,6 +5372,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -3960,6 +5450,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4014,6 +5532,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 53.78125,
+              "width": 155.078125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            },
+            {
+              "x": 146.078125,
+              "y": -5,
+              "width": 2,
+              "height": 58.78125
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4047,6 +5593,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -4138,6 +5687,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4188,6 +5765,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4242,6 +5847,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4334,6 +5967,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4384,6 +6045,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4438,6 +6127,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 59.390625,
+              "width": 241.78125,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            },
+            {
+              "x": 232.78125,
+              "y": -5,
+              "width": 2,
+              "height": 64.390625
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -4471,6 +6188,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 7,
           "candidateSteps": 7,
@@ -4577,6 +6297,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4584,6 +6332,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4637,6 +6386,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4644,6 +6421,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4701,6 +6479,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4708,6 +6514,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4818,6 +6625,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4825,6 +6660,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4878,6 +6714,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4885,6 +6749,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4942,6 +6807,34 @@
           },
           "clipped": true,
           "viewportClipped": false,
+          "ringCoverage": 0.478127,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": -1,
+              "y": 57.59375,
+              "width": 160,
+              "height": 2
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            {
+              "x": 157,
+              "y": -1,
+              "width": 2,
+              "height": 58.59375
+            }
+          ],
           "clippingAncestors": [
             {
               "tag": "div",
@@ -4949,6 +6842,7 @@
               "overflowX": "hidden",
               "overflowY": "hidden",
               "clipPath": "none",
+              "clipPathBounds": null,
               "clippedX": true,
               "clippedY": true
             }
@@ -4985,6 +6879,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 10,
           "candidateSteps": 10,
@@ -5126,6 +7023,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5176,6 +7101,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5230,6 +7183,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5372,6 +7353,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5422,6 +7431,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5476,6 +7513,34 @@
           },
           "clipped": false,
           "viewportClipped": false,
+          "ringCoverage": 1,
+          "ringCoverageKnown": true,
+          "ringSegments": [
+            {
+              "x": -7,
+              "y": -7,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": 34,
+              "width": 62.265625,
+              "height": 2
+            },
+            {
+              "x": -7,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            },
+            {
+              "x": 53.265625,
+              "y": -5,
+              "width": 2,
+              "height": 39
+            }
+          ],
           "clippingAncestors": [],
           "state": {
             "selected": null,
@@ -5509,6 +7574,9 @@
         "postOutlineGeometry": 0,
         "postOutlineColor": 0,
         "postSurfaceColor": 0.000008499999999855845,
+        "ringCoverageDelta": 0,
+        "ringSegmentDelta": 0,
+        "clippingMatches": true,
         "keyboard": {
           "oracleSteps": 17,
           "candidateSteps": 17,

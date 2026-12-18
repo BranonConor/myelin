@@ -200,7 +200,7 @@ try {
   assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
   await certifyAdversarialFocusFixtures(cdp, origin);
   cdp.close();
-  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and four adversarial focus fixtures.`);
+  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and five adversarial focus fixtures.`);
 } finally {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
@@ -213,6 +213,8 @@ function focusFixture(variant) {
     clipping: "#wrap:focus-within{overflow:hidden}",
     invisible: "#target:focus{opacity:0}",
     postoutline: "#target.changed{outline:none}",
+    "partial-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}",
+    "full-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}",
   }[variant] ?? "";
   const action = variant === "postoutline" ? "this.classList.add('changed')" : "";
   const top = variant.startsWith("scroll") ? 1800 : 100;
@@ -240,6 +242,15 @@ async function certifyAdversarialFocusFixtures(cdp, origin) {
   const baseline = await capture("baseline");
   const clipping = compareFocusSnapshots(baseline, await capture("clipping"), focusConfig.thresholds);
   assert.ok(clipping.failures.includes("focus-clipping"), "Ancestor-clipped focus ring passed certification.");
+
+  const partialClipping = await capture("partial-clipping");
+  const fullClipping = await capture("full-clipping");
+  assert.equal(partialClipping.before.clipped, true);
+  assert.equal(fullClipping.before.clipped, true);
+  assert.ok(partialClipping.before.ringCoverage > 0);
+  assert.equal(fullClipping.before.ringCoverage, 0);
+  const clippingCoverage = compareFocusSnapshots(partialClipping, fullClipping, focusConfig.thresholds);
+  assert.ok(clippingCoverage.failures.includes("focus-clipping"), "Fully clipped ring matched partial ring coverage.");
 
   const invisible = compareFocusSnapshots(baseline, await capture("invisible"), focusConfig.thresholds);
   assert.ok(invisible.failures.includes("focus-visibility"), "Transparent focus target passed certification.");

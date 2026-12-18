@@ -360,6 +360,8 @@ try {
         outlineColorChannelMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.outlineColor))),
         postOutlineGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.postOutlineGeometry))),
         postOutlineColorChannelMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.postOutlineColor))),
+        ringCoverageDeltaMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringCoverageDelta))),
+        ringSegmentGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSegmentDelta))),
       },
       focusEvidence,
       failures: failures.map(({ id, comparison }) => ({

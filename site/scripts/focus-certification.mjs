@@ -15,6 +15,18 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
   const sequenceMatches = JSON.stringify(oracle.keyboard.sequence) === JSON.stringify(candidate.keyboard.sequence);
   const stateMatches = JSON.stringify(oracle.before.state) === JSON.stringify(candidate.before.state)
     && JSON.stringify(oracle.after.state) === JSON.stringify(candidate.after.state);
+  const ringCoverageDelta = Math.max(...["native", "before", "after"].map((phase) =>
+    oracle[phase].ringCoverageKnown === candidate[phase].ringCoverageKnown
+      && oracle[phase].ringCoverage !== null
+      && candidate[phase].ringCoverage !== null
+      ? Math.abs(oracle[phase].ringCoverage - candidate[phase].ringCoverage)
+      : oracle[phase].ringCoverage === candidate[phase].ringCoverage ? 0 : 1));
+  const ringSegmentDelta = Math.max(...["native", "before", "after"].map((phase) =>
+    focusRingSegmentDelta(oracle[phase].ringSegments, candidate[phase].ringSegments)));
+  const clippingMatches = ["native", "before", "after"].every((phase) =>
+    oracle[phase].clipped === candidate[phase].clipped
+      && oracle[phase].ringCoverageKnown === candidate[phase].ringCoverageKnown)
+    && ringSegmentDelta <= thresholds.focusGeometryMaxPx;
 
   if (!oracle.native.visible || !candidate.native.visible) failures.push("focus-native-visibility");
   if (nativeGeometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-native-geometry");
@@ -31,9 +43,7 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
   if (postOutlineColor > thresholds.colorChannelMax) failures.push("focus-post-outline-color");
   if (surfaceColor > thresholds.colorChannelMax) failures.push("focus-surface");
   if (postSurfaceColor > thresholds.colorChannelMax) failures.push("focus-post-surface");
-  if (oracle.native.clipped !== candidate.native.clipped
-    || oracle.before.clipped !== candidate.before.clipped
-    || oracle.after.clipped !== candidate.after.clipped) failures.push("focus-clipping");
+  if (!clippingMatches) failures.push("focus-clipping");
   if (oracle.keyboard.steps !== candidate.keyboard.steps || !sequenceMatches) failures.push("focus-keyboard-order");
   if (!stateMatches) failures.push("focus-state");
   if (!oracle.after.current || !candidate.after.current
@@ -54,12 +64,21 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
     postOutlineGeometry,
     postOutlineColor,
     postSurfaceColor,
+    ringCoverageDelta,
+    ringSegmentDelta,
+    clippingMatches,
     keyboard: {
       oracleSteps: oracle.keyboard.steps,
       candidateSteps: candidate.keyboard.steps,
       sequenceMatches,
     },
   };
+}
+
+function focusRingSegmentDelta(oracle = [], candidate = []) {
+  if (oracle.length !== candidate.length) return Number.POSITIVE_INFINITY;
+  return Math.max(0, ...oracle.flatMap((segment, index) =>
+    ["x", "y", "width", "height"].map((key) => Math.abs(segment[key] - candidate[index][key]))));
 }
 
 export function focusGeometryDelta(oracle, candidate) {
