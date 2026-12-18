@@ -227,6 +227,46 @@ Programmatic invocation dispatches `myelin:clipboard-failure` with
 `rejected`. Neither is silently reported as success. The operation grants no
 DOM, navigation, network, storage, or arbitrary script authority.
 
+### Transient success feedback (0.7)
+
+A regular button may opt into the closed clipboard outcome policy using
+existing structural properties:
+
+```myl
+button copy-reference "Copy reference" action "copyReference" feedback "clipboard-success" feedbackLabel "Reference copied" feedbackDuration 800
+```
+
+All three properties are required together. `feedbackLabel` is non-empty
+literal text; `feedbackDuration` is an integer literal from 1 to 2147483647
+milliseconds. The parameterless local action must contain exactly one direct
+`copy` and no `await` or `cancel`. Submit and motion-control buttons cannot use
+this policy. Synchronous state changes and emitted events retain their existing
+transaction semantics; feedback describes the direct copy, not aggregate action
+success or the outcome of an emitted handler.
+
+The label changes only after `writeText` fulfills. Missing clipboard support
+reports `unavailable`; getter/call exceptions and promise rejection report
+`rejected`. Ordinary programmatic invocation cannot claim trusted activation.
+Guard skips and rollbacks start neither I/O nor feedback. Existing unannotated
+copy actions gain no transient presentation.
+
+Each generated control owns its latest activation and at most one reset timer.
+A newly committed trusted activation clears prior feedback; only its own
+still-live fulfillment starts the duration. Stale results cannot change the
+label or shorten a newer success. Component generations, conditional removal,
+owner cancellation, runtime replacement, `pagehide`, and `destroy` revoke
+ownership and clear timers. Browser writes already in flight cannot be undone.
+Revoked results are consumed without reviving presentation or emitting from a
+destroyed runtime.
+
+Feedback overlays visible text without mutating state, replacing the button,
+changing its explicit accessible label, or moving focus. Reconciliation retains
+the overlay until its elapsed deadline and reset restores the latest authored
+content, including changed bindings, not a captured DOM string. Static HTML and
+initial hydration always contain normal content. Visibility does not extend the
+duration, although browser scheduling can delay a reset callback. This is not a
+general timer API, an arbitrary DOM target, or an authored continuation.
+
 ## 7. Determinism and security
 
 - Generated HTML, CSS, JavaScript, manifests, traces, and source maps remain

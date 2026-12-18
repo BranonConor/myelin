@@ -91,6 +91,7 @@ export function renderComponentRuntime(
   const mockCompletions = [];
   const logicalWakeups = [];
   const formErrors = new Map();
+  const feedbackControls = new Map();
   let running = false;
   let renderCount = 0;
   let currentHtml = "";
@@ -338,6 +339,13 @@ function renderElement(node, scope, runtime, context) {
   const listKind = node.kind === "list" || node.kind === "ordered-list";
   const children = listKind ? "" : renderNodes(node.children, scope, runtime, context);
   const content = escapeHtml(properties.content ?? node.content ?? "");
+  if (node.kind === "button" && properties.feedback === "clipboard-success") {
+    context.feedback.push({
+      domId, source: node.sourceId, owner: scope.ownerId, action: properties.action,
+      label: properties.feedbackLabel, duration: properties.feedbackDuration,
+      content: String(properties.content ?? node.content ?? ""),
+    });
+  }
   if (node.kind === "screen") return '<main ' + attributes.join(" ") + '>' + children + '</main>';
   if (node.kind === "header") return '<header ' + attributes.join(" ") + '>' + content + children + '</header>';
   if (node.kind === "nav") return '<nav ' + attributes.join(" ") + '>' + content + children + '</nav>';
@@ -572,6 +580,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     beforeRuntime,
     slots: undefined,
     panelLabels: new Map(),
+    feedback: [],
   };
   const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
   const appScope = createScope("$app", program.entryModule, program.app, "$app", appCapabilities);
@@ -586,7 +595,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     if (!context.seenLoops.has(identity)) delete runtime.keyed[identity];
   }
   evaluateAlwaysInvariants(runtime, beforeRuntime, actionName);
-  return { html, keyedOps: context.keyedOps, removedOwners: context.removedOwners };
+  return { html, keyedOps: context.keyedOps, removedOwners: context.removedOwners, feedback: context.feedback };
 }
 function dispatch(type, detail) {
   if (typeof root.dispatchEvent !== "function") return;
@@ -641,7 +650,7 @@ function reconcileChildren(currentParent, desiredParent) {
   }
   while (currentParent.childNodes.length > desiredChildren.length) currentParent.lastChild.remove();
 }
-function applyRender(html) {
+function applyRender(html, feedback = []) {
   const active = document.activeElement;
   const activeId = active?.id;
   const focusAncestors = [];
@@ -664,6 +673,7 @@ function applyRender(html) {
   document.documentElement.dataset.myelinRenderCount = String(renderCount);
   applyFormErrors();
   enhanceDocument();
+  reconcileFeedback(feedback);
   if (active && !document.contains?.(active)) {
     const replacement = activeId ? document.getElementById?.(activeId) : undefined;
     const ancestor = focusAncestors
@@ -693,6 +703,111 @@ function applyRender(html) {
         control.setAttribute?.("aria-errormessage", errorId);
       }
     }
+  }
+}
+function feedbackNow() {
+  return globalThis.performance?.now?.() ?? Date.now();
+}
+function clearFeedback(record) {
+  record.generation += 1;
+  if (record.timer !== null) clearTimeout(record.timer);
+  record.timer = null;
+  record.until = null;
+  record.element.textContent = record.content;
+}
+function feedbackOwned(record, generation = record.generation) {
+  return !destroyed && feedbackControls.get(record.element) === record
+    && record.generation === generation && record.element.isConnected && root.contains(record.element)
+    && record.element.dataset.myelinSource === record.source
+    && record.element.dataset.myelinInstance === record.owner
+    && (record.owner === "$app" || committed.instances[record.owner]?.generation === record.ownerGeneration);
+}
+function reconcileFeedback(specifications) {
+  const retained = new Set();
+  for (const specification of specifications) {
+    const element = document.getElementById?.(specification.domId);
+    if (!element || !root.contains(element) || element.dataset.myelinSource !== specification.source
+      || element.dataset.myelinInstance !== specification.owner) continue;
+    let record = feedbackControls.get(element);
+    const ownerGeneration = specification.owner === "$app" ? null : committed.instances[specification.owner]?.generation;
+    if (record && (record.ownerGeneration !== ownerGeneration || record.action !== specification.action
+      || record.source !== specification.source)) {
+      clearFeedback(record);
+      feedbackControls.delete(element);
+      record = undefined;
+    }
+    if (!record) {
+      record = { ...specification, element, ownerGeneration, generation: 0, timer: null, until: null };
+      feedbackControls.set(element, record);
+    }
+    record.content = specification.content;
+    retained.add(element);
+    if (record.until !== null) {
+      if (feedbackNow() >= record.until) clearFeedback(record);
+    }
+    element.textContent = record.until === null ? record.content : record.label;
+  }
+  for (const [element, record] of feedbackControls) {
+    if (retained.has(element)) continue;
+    clearFeedback(record);
+    feedbackControls.delete(element);
+  }
+}
+function beginFeedback(trigger) {
+  const record = feedbackControls.get(trigger);
+  if (!record || !feedbackOwned(record)) return undefined;
+  clearFeedback(record);
+  return { record, generation: record.generation };
+}
+function settleClipboard(request) {
+  const { operation, failure } = request;
+  if (destroyed || (operation.owner !== "$app"
+    && committed.instances[operation.owner]?.generation !== operation.ownerGeneration)) return;
+  const token = operation.feedback;
+  if (token && !feedbackOwned(token.record, token.generation)) {
+    if (token.record.generation === token.generation) {
+      clearFeedback(token.record);
+      feedbackControls.delete(token.record.element);
+    }
+    return;
+  }
+  if (failure) {
+    dispatch("myelin:clipboard-failure", { action: operation.action, reason: failure });
+    return;
+  }
+  if (!token) return;
+  const { record, generation } = token;
+  record.until = feedbackNow() + record.duration;
+  record.element.textContent = record.label;
+  record.timer = setTimeout(() => {
+    enqueueExternal({ kind: "feedback-reset", record, generation });
+    pump();
+  }, record.duration);
+}
+function writeClipboard(value, request) {
+  const operation = {
+    owner: request.ownerId, action: request.name,
+    ownerGeneration: request.ownerId === "$app" ? null : committed.instances[request.ownerId]?.generation,
+    feedback: beginFeedback(request.trigger),
+  };
+  const complete = (failure) => {
+    enqueueExternal({ kind: "clipboard-terminal", operation, failure });
+    pump();
+  };
+  if (request.userInitiated !== true) {
+    complete("user-activation-required");
+    return;
+  }
+  try {
+    const clipboard = navigator.clipboard;
+    const writeText = clipboard?.writeText;
+    if (typeof writeText !== "function") {
+      complete("unavailable");
+      return;
+    }
+    Promise.resolve(writeText.call(clipboard, value)).then(() => complete(), () => complete("rejected"));
+  } catch {
+    complete("rejected");
   }
 }
 function validatePrerender() {
@@ -1030,17 +1145,9 @@ function execute(request) {
     }
     for (const removedOwner of rendered.removedOwners) revokeOwner(removedOwner, "owner-teardown");
     committed = working;
-    applyRender(rendered.html);
+    applyRender(rendered.html, rendered.feedback);
     for (const value of clipboardWrites) {
-      const writeText = navigator.clipboard?.writeText;
-      if (request.userInitiated !== true) {
-        dispatch("myelin:clipboard-failure", { action: name, reason: "user-activation-required" });
-      } else if (typeof writeText !== "function") {
-        dispatch("myelin:clipboard-failure", { action: name, reason: "unavailable" });
-      }
-      else Promise.resolve(writeText.call(navigator.clipboard, value)).catch(() => {
-        dispatch("myelin:clipboard-failure", { action: name, reason: "rejected" });
-      });
+      writeClipboard(value, request);
     }
     recordTrace({ type: "transaction-commit", owner: ownerId, action: name, phase });
     if (capabilityManifest) recordTrace({ type: "phase-commit", owner: ownerId, action: name, phase });
@@ -1244,6 +1351,11 @@ function cancelSlot(ownerId, action, site, reason, runBranch) {
   }
 }
 function revokeOwner(ownerId, reason) {
+  for (const [element, record] of feedbackControls) {
+    if (ownerId !== "$app" && record.owner !== ownerId) continue;
+    clearFeedback(record);
+    feedbackControls.delete(element);
+  }
   for (const task of internalTasks.values()) {
     if (ownerId === "$app" || task.record.owner === ownerId) cancelTask(task.record.id, reason, false);
   }
@@ -1563,6 +1675,14 @@ function pump() {
         else if (request.kind === "adapter-terminal") completeTask(request.taskId, request.outcome, request.attemptToken);
         else if (request.kind === "task-control") handleTaskControl(request);
         else if (request.kind === "owner-cancel") revokeOwner(request.ownerId, request.reason);
+        else if (request.kind === "clipboard-terminal") settleClipboard(request);
+        else if (request.kind === "feedback-reset") {
+          if (request.record.generation === request.generation) {
+            const owned = feedbackOwned(request.record, request.generation);
+            clearFeedback(request.record);
+            if (!owned) feedbackControls.delete(request.record.element);
+          }
+        }
         else execute(request);
       }
     while (eventQueue.length) deliver(eventQueue.shift());
@@ -1572,9 +1692,9 @@ function pump() {
     running = false;
   }
 }
-function invoke(name, ownerId = "$app", payload, userInitiated = false) {
+function invoke(name, ownerId = "$app", payload, trigger) {
   if (!startupReady) throw new HydrationFailure("startup");
-  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated });
+  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated: Boolean(trigger), trigger });
   pump();
 }
 function installAdapter(alias, adapter) {
@@ -2307,7 +2427,10 @@ const clickHandler = (event) => {
     return;
   }
   const trigger = event.target.closest?.("[data-action]");
-  if (trigger) invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined, event.isTrusted === true);
+  if (trigger && root.contains(trigger) && trigger.dataset.myelinSource) {
+    invoke(trigger.dataset.action, trigger.dataset.myelinInstance ?? "$app", undefined,
+      event.isTrusted === true ? trigger : undefined);
+  }
 };
 const keydownHandler = (event) => {
   if (!startupReady) return;
@@ -2358,7 +2481,7 @@ try {
     root.dataset.myelinHydration = "validated";
     recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
   }
-  applyRender(rendered.html);
+  applyRender(rendered.html, rendered.feedback);
   startupReady = true;
   attachRuntimeListeners();
   for (const operation of rendered.keyedOps) recordTrace(operation);
@@ -2383,6 +2506,8 @@ function shutdownRuntime() {
   if (destroyed) return;
   destroyed = true;
   startupReady = false;
+  for (const record of feedbackControls.values()) clearFeedback(record);
+  feedbackControls.clear();
   for (const task of internalTasks.values()) cancelTask(task.record.id, "target-shutdown", false);
   externalQueue.length = 0;
   eventQueue.length = 0;
@@ -2403,7 +2528,7 @@ function shutdownRuntime() {
   }
 }
 const runtimeApi = {
-  invoke,
+  invoke(name, ownerId, payload) { invoke(name, ownerId, payload); },
   cancelOwner(ownerId = "$app", reason = "target-shutdown") {
     const classification = ["navigation", "owner-teardown", "target-shutdown"].includes(reason)
       ? reason

@@ -363,7 +363,7 @@ app "Myelin — Executable product intent"
           emphasis try-line-two "See what it builds."
         group terminal role "terminal" reveal "viewport"
           code commands "$ git clone https://github.com/BranonConor/myelin.git\n$ cd myelin && npm install\n$ npm run policy:review"
-          button copy-commands "COPY" action "copyCommands" label "Copy local try commands"
+          button copy-commands "COPY" action "copyCommands" label "Copy local try commands" feedback "clipboard-success" feedbackLabel "Copied" feedbackDuration 1600
         group try-actions role "actions-center"
           link try-github "View on GitHub " href "https://github.com/BranonConor/myelin" role "button-primary" transition "lift"
             symbol try-github-external "external"

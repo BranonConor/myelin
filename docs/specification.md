@@ -512,6 +512,25 @@ reason `user-activation-required`; browser rejection uses reason `rejected`.
 The runtime MUST NOT report failed clipboard I/O as success or expose ambient
 document authority.
 
+In 0.7, a regular button MAY declare `feedback "clipboard-success"`,
+`feedbackLabel "<non-empty text>"`, and `feedbackDuration <milliseconds>`.
+These literal properties MUST occur together; duration MUST be an integer
+from 1 through 2147483647. The local parameterless action MUST contain exactly
+one direct copy and no await/cancel, and the button MUST NOT be a submit or
+motion control. Only actual write fulfillment authorizes feedback. Unsupported
+clipboard access MUST report `unavailable`; getter/call throws and rejected
+writes MUST report `rejected` through the existing failure event.
+
+The runtime MUST preserve synchronous transaction semantics, explicit
+accessible labels, node identity and focus. Feedback MUST be owned by the
+activating control and latest committed trusted activation, with at most one
+reset timer per control. Reset MUST restore current authored content without
+mutating state. Removal, owner cancellation and runtime shutdown MUST revoke
+pending presentation and timers. Stale results MUST NOT restore removed
+controls, overwrite a newer label, or dispatch from a destroyed runtime.
+Prerender and initial hydration MUST contain the ordinary label.
+See RFC 0006 for the complete lifecycle and compatibility contract.
+
 An element with an `action` property invokes the named action for the reference
 target's click activation. All operations complete before the current runtime's
 single render observation update. No current operation can fail, suspend,

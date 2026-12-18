@@ -4,6 +4,10 @@
   "scopeName": "source.myelin",
   "patterns": [
     {
+      "name": "keyword.control.myelin",
+      "match": "\\b(feedback|feedbackLabel|feedbackDuration)\\b"
+    },
+    {
       "name": "meta.intent.identity.myelin",
       "match": "\\b(id)\\s+([A-Za-z][A-Za-z0-9_-]{0,63})(?=\\s*(?:#.*)?$)",
       "captures": {

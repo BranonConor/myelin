@@ -77,7 +77,7 @@
       "id": "interactions",
       "items": [
         { "id": "review-tabs", "oracle": "positional association, sequential focus, pointer activation, exact selected/hidden state", "candidate": "same positional association, sequential focus, activation, and selected/hidden state", "status": "exact" },
-        { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy action with explicit failure event; success label deferred until typed outcomes exist", "status": "substantial" },
+        { "id": "clipboard", "oracle": "copy and transient success label", "candidate": "typed copy with explicit clipboard-success feedback after actual write fulfillment, owned 1600ms reset, current-content restoration, failure events and stale-result/teardown protection; native write/read and pointer/keyboard activation covered", "status": "exact" },
         { "id": "navigation", "oracle": "fragment and external links", "candidate": "fragment, comparison, and external links", "status": "exact" },
         { "id": "motion-override", "oracle": "source-bound local reduced-motion ambient override", "candidate": "compiler-owned source-bound local ambient override with visible failure event", "status": "exact" },
         { "id": "interaction-transitions", "oracle": "250ms lift and workflow-surface hover/focus/active behavior with coarse-pointer suppression", "candidate": "closed lift and surface policies with the same duration and coarse-pointer suppression", "status": "exact" }
@@ -119,11 +119,14 @@
     }
   ],
   "summary": {
-    "exact": 32,
-    "substantial": 1,
+    "exact": 33,
+    "substantial": 0,
     "gap": 0,
     "total": 33,
-    "replacementReady": false
+    "replacementReady": false,
+    "clipboardContractVerified": true,
+    "independentAcceptance": "pending",
+    "routeReplacementApproved": false
   },
   "orderedGaps": [
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
@@ -131,7 +134,8 @@
     "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",
     "All 18 former hero pixel failures, including CSS/reduced-motion/static at 1440x1000, now pass: zero mismatch beyond 12/255, peak normalized pixel error 0.103427%, and minimum luma similarity 0.99992096.",
     "All 12 authoritative keyboard-driven focus cases pass exact target, outline, clipping, scroll, state, activation-lifecycle, and traversal-order certification.",
-    "The complete viewport/motion/renderer matrix passes all 300 region/focus cases. The visual report's automated replacementReady is true; this broader inventory remains false because clipboard transient success feedback is still deferred.",
+    "The complete viewport/motion/renderer matrix passes all 300 region/focus cases, including 144 actual raster comparisons under the unchanged profile. The visual report's automated replacementReady is true; this is not arbitrary-browser or manual accessibility acceptance.",
+    "The clipboard contract is implemented and verified with actual native clipboard write/read, pointer/Enter/Space activation, asynchronous success/failure, reset timing, repeat/stale outcomes, independent instances, current-content restoration and teardown. No clipboard code gap remains; broader replacementReady stays false pending independent acceptance.",
     "Independent final visual/product/security review and explicit user approval in a separate route-swap change are still required; no production route changes are included."
   ]
 }

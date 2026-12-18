@@ -112,7 +112,15 @@ images are not byte-identical.
 `visual-report.json` derives `summary.replacementReady` only from the complete
 automated matrix and now reports true. It does not certify every product
 interaction or authorize deployment. The broader inventory remains false
-because clipboard transient success feedback is still deferred. Independent
+pending independent acceptance. The clipboard implementation gap is closed by
+the checked 0.7 `clipboard-success` policy, verified through native clipboard
+write/read, pointer/Enter/Space activation, deferred success/reset, explicit
+failure, repeat/stale outcomes and teardown. Deterministic conformance adds
+instance isolation, keyed/conditional removal, restoration and hydration.
+The inventory records that contract separately from independent acceptance
+and route permission. The 300 region/focus cases include 144 actual raster
+comparisons under the unchanged exclusions, not arbitrary-browser acceptance.
+Independent
 final visual/product/security review and separate explicit user route-swap
 approval are still required. Hero capture covers the visible header as well
 as the section; permanent browser regressions additionally check brand paint

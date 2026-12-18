@@ -47,6 +47,15 @@ the typed `copy <string-expression>` action writes to the clipboard only after
 the atomic action commits from a trusted generated-control activation. See
 [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md).
 
+In 0.7, a copy button can add `feedback "clipboard-success"`
+`feedbackLabel "Copied"` `feedbackDuration 1600`. This closed policy displays
+success only after the actual write fulfills, then restores current authored
+content. It requires one direct copy in a parameterless local action, has
+per-control latest-activation/timer ownership, and exposes no general timer or
+arbitrary action-success inference. Unsupported or rejected writes retain the
+explicit failure event. All three properties are literals; duration is an
+integer number of milliseconds from 1 to 2147483647.
+
 ## Goals and non-goals
 
 Myelin is a review language between a human-authored product specification and generated implementation code. It aims to let a designer review product structure and behavior without reviewing framework mechanics. Its 1.0 domain is production-quality stateful web interfaces, not arbitrary application or backend programming.

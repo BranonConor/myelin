@@ -20,6 +20,29 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import type { MyelinConfig } from "myelin";
 
+test("clipboard feedback completion, hover and diagnostics are bounded to 0.7", () => {
+  const source = `app "Reference"
+  structure
+    button copy "Copy reference" action "copyReference" feedback "clipboard-success" feedbackLabel "Reference copied" feedbackDuration 800
+  behavior
+    action copyReference
+      copy "ORDER-2"
+`;
+  const document = TextDocument.create("file:///workspace/reference.myl", "myelin", 1, source);
+  const position = document.positionAt(source.indexOf("feedback") + 2);
+  assert.deepEqual(getDiagnostics(document, "0.7"), []);
+  assert.ok(getDiagnostics(document, "0.6").some(({ code }) => code === "MYL3018"));
+  for (const name of ["feedback", "feedbackLabel", "feedbackDuration"]) {
+    assert.ok(getCompletions(document, position, "0.7").some(({ label }) => label === name));
+    assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
+  }
+  const hover = getHover(document, position, "0.7");
+  assert.match(String(hover && "value" in hover.contents ? hover.contents.value : ""), /single direct copy/u);
+  assert.equal(getHover(document, position, "0.6"), null);
+  const invalid = TextDocument.create(document.uri, "myelin", 2, source.replace("800", "0"));
+  assert.ok(getDiagnostics(invalid, "0.7").some(({ code }) => code === "MYL2047"));
+});
+
 test("0.5 diagnostics, authored-ID hover, definition and formatter share source ranges", async () => {
   const source = 'app "Café 😀"\n  feel    "calm" id journal-palette\n';
   const document = TextDocument.create("file:///workspace/identity.myl", "myelin", 1, source);
