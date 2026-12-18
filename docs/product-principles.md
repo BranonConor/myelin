@@ -92,9 +92,12 @@ independent `site/compiled` source under an enforced no-read policy for
 distinguish automated conformance from product acceptance. The full pinned
 matrix passes all 288 region and 12 focus cases; the bounded clipboard success
 feedback contract is implemented and verified. Candidate heading/action component
-reuse remains two inventory gaps. Normal-preference motion pause and dedicated
-visible/live clipboard outcomes await separate product/accessibility decisions;
-manual assistive-technology evidence remains pending. Independent final review plus explicit user route-swap
+reuse remains two inventory gaps. The selected
+[draft enhancement design](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
+adds opt-in page pause and persistent visible/live clipboard outcomes to a
+separate local candidate, without redefining legacy parity or claiming those
+features are implemented. Manual assistive-technology evidence remains pending.
+Independent final review plus explicit user route-swap
 approval are still required before production replacement.
 Production integrations still require trusted host implementation and setup.
 The policy-settings example is intentionally local: its guards are product

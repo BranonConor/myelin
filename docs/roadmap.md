@@ -92,9 +92,13 @@ restoration, explicit failure and teardown protection. Native clipboard
 write/read and pointer/keyboard activation are covered alongside deterministic
 race, timing, instance and hydration contracts. Broader product readiness
 remains false pending component reuse and independent acceptance, not an
-outstanding clipboard I/O/lifetime implementation gap. Inherited normal-motion
-pause controls and dedicated visible/live clipboard outcomes remain separate
-product decisions; manual assistive-technology evidence is pending. Independent final
+outstanding clipboard I/O/lifetime implementation gap. The selected next design
+is a separate local enhanced candidate with system-respecting page pause and
+persistent authored clipboard outcomes, alongside a legacy parity fixture.
+[Draft RFC 0009](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
+defines the proposed opt-ins, transparent distinct acceptance, and existing-slot
+reuse plan; none is implemented by that design document. Manual
+assistive-technology evidence is pending. Independent final
 visual/product/security review is still required, followed by separate
 explicit user approval before any route swap.
 
@@ -223,9 +227,11 @@ accessibility, permission, determinism, or data-loss defects remain.
 
 ## Concrete next sequence
 
-1. Continue the **Myelin Compiles Myelin** parity project from the generated
-   candidate: close visual thresholds, lifecycle parity, and the typed
-   presentation-attachment gap before replacing the handcrafted oracle.
+1. Continue **Myelin Compiles Myelin** through RFC 0009's serial contract,
+   motion, clipboard-outcome, local enhanced build/acceptance, and existing
+   component-reuse PRs. Keep the legacy fixture on the unchanged full parity
+   profile; report intentional enhanced mismatches separately. Complete manual
+   and independent acceptance before any separately approved production change.
 2. Refine the policy-settings flagship and product-first tutorial path.
 3. Stabilize product rule identity and reviewer-supplied decision context.
 4. Add graph-complete semantic summaries and desktop/mobile review scenarios.
