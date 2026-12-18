@@ -113,7 +113,7 @@ export const IMPLEMENTATION_MANIFEST = {
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/targets/types.ts": "sha256:cc3a999b2786b99a6e956b5c8fca5976efa7c3064ec3ad371dc441d86046c717",
         "src/targets/vanilla-prerender.ts": "sha256:c6a8d90fc39d61653f7bb42cc2feffdcde518a004b44385f01595516c697e96d",
-        "src/targets/vanilla.ts": "sha256:6c279a47c6d4ee693ca122bbda0d275e6dfb63b85e822af816fcb52d3655d9d7",
+        "src/targets/vanilla.ts": "sha256:ab52f5810fcd67d8801e8e8ec5dfebb7ef85ac8be35a3d5da709d7565b762375",
       },
     },
   },

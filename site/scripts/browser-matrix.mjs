@@ -144,6 +144,25 @@ try {
             webGpuAvailable: Boolean(navigator.gpu),
             attachmentActive: root.classList.contains("myelin-attachment-active"),
             fallbackReason: root.dataset.myelinPresentationFallback ?? "",
+            editorialPaint: (() => {
+              const header = document.querySelector('[data-role="page-header"]');
+              if (!header) return null;
+              const brand = header.querySelector('[data-role="brand"]');
+              const icon = brand.querySelector("img");
+              const brandText = [...brand.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+              const range = document.createRange();
+              range.selectNodeContents(brandText);
+              const eyebrow = document.querySelector('[data-role="eyebrow"]');
+              return {
+                iconFirst: brand.firstElementChild === icon && Boolean(icon.compareDocumentPosition(brandText) & Node.DOCUMENT_POSITION_FOLLOWING),
+                iconRight: icon.getBoundingClientRect().right,
+                textLeft: range.getBoundingClientRect().left,
+                headerPaddingTop: getComputedStyle(header).paddingTop,
+                headerPaddingBottom: getComputedStyle(header).paddingBottom,
+                eyebrowColor: getComputedStyle(eyebrow).color,
+                secondaryBackdrop: getComputedStyle(document.querySelector('[data-role="button-secondary"]')).backdropFilter,
+              };
+            })(),
             overflowElements: [...document.querySelectorAll("*")].flatMap((element) => {
               const rect = element.getBoundingClientRect();
               return rect.right > innerWidth + 1 || rect.left < -1
@@ -158,6 +177,15 @@ try {
         assert.equal(result.main, true, `${route || "oracle"} ${width} ${mode.id} missing main`);
         assert.equal(result.overflow, false, `${route || "oracle"} ${width} ${mode.id} overflow ${result.overflowSize}: ${result.overflowElements.join(", ")}`);
         assert.equal(result.canvasHidden, true, `${route || "oracle"} ${width} ${mode.id} exposed decorative canvas`);
+        if (route) {
+          assert.ok(result.editorialPaint, `${width} ${mode.id} missing editorial paint evidence`);
+          assert.equal(result.editorialPaint.iconFirst, true, `${width} ${mode.id} reversed brand source order`);
+          assert.ok(result.editorialPaint.iconRight < result.editorialPaint.textLeft, `${width} ${mode.id} reversed brand paint order`);
+          assert.equal(result.editorialPaint.headerPaddingTop, width <= 560 ? "16px" : "24px");
+          assert.equal(result.editorialPaint.headerPaddingBottom, "24px");
+          assert.equal(result.editorialPaint.eyebrowColor, "rgb(167, 167, 175)");
+          assert.equal(result.editorialPaint.secondaryBackdrop, "blur(12px)");
+        }
         if (route && (mode.id === "css" || mode.id === "reduced" || mode.id === "no-js")) {
           assert.equal(result.attachmentActive, false, `${width} ${mode.id} activated GPU`);
         }

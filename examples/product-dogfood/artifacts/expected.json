@@ -4,7 +4,7 @@
     "approval-workflow": {
       "app.js": "3b8402f7574afbf49eea13c8b751e61a51ab6a7e86d438159d5e7706d3a82feb",
       "index.html": "d26b0c19a71819095a10399afe026e88cce7a7880ae2d1289a6bacd753f12341",
-      "styles.css": "aace912bbb00202be7076a22fac9601e8e92c8c94b37b7cd1ce71ec295583415",
+      "styles.css": "1053e7ce48bd9383fce357bb16c2f8d0e0360d3b6b47a41a8a58e8d2ebdb1f40",
       "myelin.manifest.json": "93a022e15e4138e99fdbdffab84e848a9c360b3c055a8d0917d1d30b0b31decc",
       "myelin.sources.json": "bef5e3986033076aef19e5031b43b0cb3deb4ade40e45122337abf7861e4b692",
       "myelin.capabilities.json": "2436e4e8f0e0327fceffdf5e480fe4910a06be96588acb955d2c0fd2337fb189",
@@ -14,7 +14,7 @@
     "support-directory": {
       "app.js": "cabce78785f47fbdcd28d7e2dae8c2c0afdf08246056c1faca96b5f1904fd4fd",
       "index.html": "f395b36bf3fc91f8833f2ee8018a243ff11a51584073f90dad82b1eb1f5033a2",
-      "styles.css": "e1a65ba3a27fc891a87bbbaf47f84251fe22059485f64beabc99ec2d9388940f",
+      "styles.css": "3048a1126b426fc0964c34ee3a71e5f766e4d0084f2859edf759b889f096a019",
       "myelin.manifest.json": "b654519a1ea1867951c0e34a7876803b7e3e2a813ab933e7dd26e3d19dccc5dc",
       "myelin.sources.json": "8d55115ad306a58835a1a03bdfef3d0e232972ae17c0a990921dda768b672302",
       "myelin.capabilities.json": "9f8ee000fb4fd5234287848dd11eb2e8dc822d8462b65dd097abe2fd796aca3f",
@@ -24,7 +24,7 @@
     "booking-checkout": {
       "app.js": "7b34bf538f9c00211eefcec1ebb4238f417d1a364458a62bab4251db79279c7d",
       "index.html": "ce26999d16c95d9f572337b09c812af9007f02f288e36c430ce05d6b5c97837a",
-      "styles.css": "294bb92133b6db635e3fcb3d607a7f29a079eccc0e9f12e17f2d934b7029dd57",
+      "styles.css": "f6b0422e5dff6c649a3c94b648b2abdee33c3300d41cc1eb19408b15e36095df",
       "myelin.manifest.json": "46174e1bc9e40e07b7f133117bbb31452e1aee1f1d97126b70bf11e461402bbc",
       "myelin.sources.json": "02a0b57f25d39bc884b92ebbbc4da3036a27fbc63fcf191c0a8282938ee3bcfd",
       "myelin.capabilities.json": "0588e9789115f2bdf2120b361a460068c4d589bcbf6e85420a5bcb4c5e43efa8",

@@ -79,6 +79,15 @@ raw column declarations: `editorial-split`, `balanced-split`,
 `section-links`. Each variant has compiler-owned desktop ratios, bounded
 content widths, and mobile stacking behavior.
 
+The `page-header` role reduces only its top padding on narrow screens, retaining
+the bottom breathing room. `eyebrow` uses the subtle foreground token rather
+than the darker section-index token. `button-secondary` includes a bounded
+12 px backdrop blur behind its translucent surface; unsupported browsers keep
+the readable translucent fallback. These are compiler-owned role treatments,
+not author-supplied CSS. A brand with a leading image and trailing name uses
+ordered `image` and `phrase` children; a link's own literal label still precedes
+its children, preserving existing content-order semantics.
+
 An element may also declare one `typography` role from the closed
 `display`, `heading`, `body`, `lede`, `eyebrow`, `mono`, `code`, `label`, and
 `button` scale. Typography roles select compiler-owned family, weight, size,
