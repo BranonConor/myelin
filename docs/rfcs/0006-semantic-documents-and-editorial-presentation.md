@@ -227,6 +227,66 @@ Programmatic invocation dispatches `myelin:clipboard-failure` with
 `rejected`. Neither is silently reported as success. The operation grants no
 DOM, navigation, network, storage, or arbitrary script authority.
 
+### Transient success feedback (0.7)
+
+A regular button may opt into the closed clipboard outcome policy using
+existing structural properties:
+
+```myl
+button copy-reference "Copy reference" action "copyReference" feedback "clipboard-success" feedbackLabel "Reference copied" feedbackDuration 800
+```
+
+All three properties are required together. `feedbackLabel` is non-empty
+literal text; `feedbackDuration` is an integer literal from 1 to 2147483647
+milliseconds. The parameterless local action must contain exactly one direct
+`copy` and no `await` or `cancel`. Submit and motion-control buttons cannot use
+this policy. Synchronous state changes and emitted events retain their existing
+transaction semantics; feedback describes the direct copy, not aggregate action
+success or the outcome of an emitted handler.
+
+The label changes only after `writeText` fulfills. Missing clipboard support
+reports `unavailable`; getter/call exceptions and promise rejection report
+`rejected`. Ordinary programmatic invocation cannot claim trusted activation.
+Guard skips and rollbacks start neither I/O nor feedback. Existing unannotated
+copy actions gain no transient presentation.
+
+Each generated control owns its latest activation and at most one reset timer.
+A newly committed trusted activation clears prior feedback; only its own
+still-live fulfillment starts the duration. Stale results cannot change the
+label or shorten a newer success. Component generations, conditional removal,
+owner cancellation, runtime replacement, `pagehide`, and `destroy` revoke
+ownership and clear timers. Browser writes already in flight cannot be undone.
+Revoked results are consumed without reviving presentation or emitting from a
+destroyed runtime.
+
+Root detachment also revokes feedback permanently for that activation, even if
+the same root is reinserted before the write settles. One lazily installed,
+runtime-owned `MutationObserver` watches child-list changes along the root's
+ancestor chain, not every descendant mutation. Removal of the root or a
+tracked ancestor clears overlays/timers and invalidates pending generations.
+Unrelated sibling mutations and normal root-contained reconciliation do not
+revoke feedback. The observer disconnects on shutdown; legacy applications
+without feedback install none.
+
+The observation boundary is native mutation delivery, not a synchronous DOM
+removal hook. Before reconciliation, new activation, settlement, or reset, the
+runtime also drains queued removal records, including same-batch
+remove/reinsert and promise-before-observer races. Reconnected roots remain
+usable for new trusted activations; old success cannot revive. Detached
+reconciliation finds controls only inside the owned root and retains the latest
+authored content. If `MutationObserver` is unavailable, transient feedback
+fails closed and emits `myelin:feedback-failure` with code `MYLR6003` and reason
+`mutation-observer-unavailable`; ordinary clipboard I/O remains available with
+its existing success/failure semantics.
+
+Feedback overlays visible text without mutating state, replacing the button,
+changing its explicit accessible label, or moving focus. Reconciliation retains
+the overlay until its elapsed deadline and reset restores the latest authored
+content, including changed bindings, not a captured DOM string. Static HTML and
+initial hydration always contain normal content. Visibility does not extend the
+duration, although browser scheduling can delay a reset callback. This is not a
+general timer API, an arbitrary DOM target, or an authored continuation.
+
 ## 7. Determinism and security
 
 - Generated HTML, CSS, JavaScript, manifests, traces, and source maps remain

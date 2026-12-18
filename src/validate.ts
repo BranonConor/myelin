@@ -12,6 +12,7 @@ import {
   typeName,
 } from "./semantic.js";
 import type {
+  ActionDeclaration,
   Diagnostic,
   Expression,
   LanguageVersion,
@@ -401,6 +402,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       ));
     }
     validateExperienceElement(element, languageVersion, diagnostics);
+    validateClipboardFeedback(element, document.actions, languageVersion, diagnostics);
     if (element.kind === "link") {
       const href = element.properties.find((property) => property.name === "href");
       if (!href || (!href.expression && (typeof href.value !== "string" || !isSafeUrl(href.value)))) {
@@ -483,6 +485,8 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   });
   for (const component of document.components) {
     validateComponentSemanticStructure(component.structure, languageVersion, diagnostics);
+    visitStructure(component.structure, (element) =>
+      validateClipboardFeedback(element, component.actions, languageVersion, diagnostics));
   }
   for (const attachment of document.presentationAttachments) {
     if (!elementIds.has(attachment.region)) {
@@ -1323,6 +1327,42 @@ function visitStructure(nodes: StructuralNode[], visitor: (element: UiElement) =
   for (const node of nodes) {
     if (node.nodeKind === "element") visitor(node);
     visitStructure(node.children, visitor);
+  }
+}
+
+export function validateClipboardFeedback(
+  element: UiElement,
+  actions: readonly ActionDeclaration[],
+  languageVersion: LanguageVersion,
+  diagnostics: Diagnostic[],
+): void {
+  const properties = ["feedback", "feedbackLabel", "feedbackDuration"].map((name) =>
+    element.properties.find((property) => property.name === name));
+  const present = properties.find((property) => property !== undefined);
+  if (!present) return;
+  if (languageVersion !== "0.7") {
+    diagnostics.push(errorDiagnostic("MYL3018", "Clipboard feedback requires languageVersion 0.7.", present.span));
+  }
+  const [policy, label, duration] = properties;
+  if (policy?.expression || policy?.value !== "clipboard-success"
+    || label?.expression || typeof label?.value !== "string" || !label.value.trim()
+    || duration?.expression || typeof duration?.value !== "number"
+    || !Number.isInteger(duration.value) || duration.value < 1 || duration.value > 2147483647) {
+    diagnostics.push(errorDiagnostic("MYL2047",
+      'Clipboard feedback requires feedback "clipboard-success", a non-empty literal feedbackLabel, and an integer feedbackDuration from 1 to 2147483647 milliseconds.',
+      present.span));
+  }
+  const actionName = element.properties.find((property) => property.name === "action")?.value;
+  const action = actions.find((candidate) => candidate.name === actionName);
+  if (element.kind !== "button"
+    || element.properties.some((property) => ["submit", "motionControl"].includes(property.name)
+      && (property.expression !== undefined || property.value !== false))
+    || !action || action.parameter
+    || action.steps.filter((step) => step.kind === "copy").length !== 1
+    || action.steps.some((step) => step.kind === "await" || step.kind === "cancel")) {
+    diagnostics.push(errorDiagnostic("MYL2048",
+      "Clipboard feedback requires a regular button with a parameterless local action containing exactly one direct copy and no await or cancel.",
+      present.span));
   }
 }
 

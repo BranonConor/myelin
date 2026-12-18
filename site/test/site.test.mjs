@@ -312,7 +312,10 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(report.maxima.pixelMeanAbsoluteError, inventory.visualConformance.finalFullMatrix.pixelMeanAbsoluteErrorMax);
   assert.equal(report.maxima.lumaSimilarityMin, inventory.visualConformance.finalFullMatrix.lumaSimilarityMin);
   assert.ok(items.some(({ id, status }) => id === "pixel-parity" && status === "exact"));
-  assert.ok(items.some(({ id, status }) => id === "clipboard" && status === "substantial"));
+  assert.ok(items.some(({ id, status }) => id === "clipboard" && status === "exact"));
+  assert.equal(inventory.summary.clipboardContractVerified, true);
+  assert.equal(inventory.summary.independentAcceptance, "pending");
+  assert.equal(inventory.summary.routeReplacementApproved, false);
   const layoutDiff = JSON.parse(await readFile(path.join(root, "site/parity/visual-layout-diff.json"), "utf8"));
   assert.equal(layoutDiff.summary.cases, 288);
   assert.ok(layoutDiff.summary.rootCauses.length > 0);
@@ -630,6 +633,8 @@ test("visual certification rejects diagnostic viewport and mode subsets", () => 
 });
 
 test("compiled candidate renders semantic content, tabs, clipboard, and accessible states", async () => {
+  const source = await readFile(path.join(root, "site/compiled/app.myl"), "utf8");
+  assert.match(source, /button copy-commands "COPY".*feedback "clipboard-success" feedbackLabel "Copied" feedbackDuration 1600/);
   const result = spawnSync(process.execPath, [path.join(root, "site/scripts/build.mjs")], {
     cwd: root,
     encoding: "utf8",

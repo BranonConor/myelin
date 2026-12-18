@@ -49,6 +49,22 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "feedback",
+    detail: "Clipboard success presentation (0.7)",
+    documentation: 'The closed "clipboard-success" policy temporarily changes the activating button only after its single direct copy succeeds. Requires feedbackLabel and feedbackDuration; no aggregate action success, state mutation, or general timer is implied.',
+    snippet: 'feedback "clipboard-success" feedbackLabel "${1:Copied}" feedbackDuration ${2:1600}',
+  },
+  {
+    label: "feedbackLabel",
+    detail: "Transient clipboard success text (0.7)",
+    documentation: "Non-empty literal text displayed after actual clipboard fulfillment. The explicit accessible label and focus remain unchanged. Reset restores the latest authored content, not a hardcoded label.",
+  },
+  {
+    label: "feedbackDuration",
+    detail: "Success display duration in milliseconds (0.7)",
+    documentation: "Explicit integer milliseconds from 1 to 2147483647. The duration begins at successful write fulfillment. New activation supersedes old feedback; removal and shutdown cancel the owned timer.",
+  },
+  {
     label: "presentation",
     detail: "Typed bounded presentation attachments (0.7)",
     documentation: "Declares specialized visual product intent without naming implementation files, URLs, globals, selectors, functions, shaders, providers, or permissions. Trusted project configuration binds each nominal profile to exact implementation and toolchain bytes.",

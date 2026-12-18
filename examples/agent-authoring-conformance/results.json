@@ -6,7 +6,7 @@
     "candidateSetDigest": "a6269f72cab53f64b218b323f07177bf9d3c2824b877e211032d693b83f25237",
     "taskManifestDigest": "dde1e740a652a09165300e9589e8327cdaf74696cff51c35c5c8013faad5c009",
     "groundTruthDigest": "36bd96cb4c52899020ed926df03ac5abfa7ea0c257d53163462a5d99368c6962",
-    "harnessDigest": "9a760ac3da8d11b00952a83710ab5f074dab9c1a02bec16416ffe490048904b4"
+    "harnessDigest": "23f5e0521ee83d16b1fb33057c16048a8e4714593e37a5732095b0a9247929f1"
   },
   "taskCount": 20,
   "conformingTasks": 20,

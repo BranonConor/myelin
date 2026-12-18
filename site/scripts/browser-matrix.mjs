@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createReadStream } from "node:fs";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { captureFocus } from "./focus-capture.mjs";
 import { compareFocusSnapshots } from "./focus-certification.mjs";
@@ -37,6 +37,7 @@ const modes = process.env.MYELIN_MATRIX_MODE
   ? allModes.filter(({ id }) => id === process.env.MYELIN_MATRIX_MODE)
   : allModes;
 const routes = process.env.MYELIN_MATRIX_ROUTE === "compiled" ? ["myelin-compiled/"] : ["", "myelin-compiled/"];
+const clipboardFixture = await buildClipboardFixture();
 
 const server = createServer(async (request, response) => {
   try {
@@ -47,8 +48,10 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, { "content-type": "text/html" });
       return response.end(focusFixture(relative.slice("__focus-fixture/".length)));
     }
-    const candidate = path.resolve(output, relative);
-    if (candidate !== output && !candidate.startsWith(`${output}${path.sep}`)) return response.writeHead(403).end("Forbidden");
+    const fixtureRequest = relative.startsWith("__clipboard-fixture/");
+    const directory = fixtureRequest ? path.join(clipboardFixture, "dist") : output;
+    const candidate = path.resolve(directory, fixtureRequest ? relative.slice("__clipboard-fixture/".length) : relative);
+    if (candidate !== directory && !candidate.startsWith(`${directory}${path.sep}`)) return response.writeHead(403).end("Forbidden");
     const info = await stat(candidate);
     const file = info.isDirectory() ? path.join(candidate, "index.html") : candidate;
     response.writeHead(200, {
@@ -107,6 +110,8 @@ try {
   await cdp.send("Runtime.enable");
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
+  const browserIdentity = await cdp.send("Browser.getVersion");
+  console.log(`Browser matrix: ${browserIdentity.product}`);
 
   for (const route of routes) {
     for (const [width, height] of viewports) {
@@ -226,6 +231,7 @@ try {
     inspect();
   })`, true);
   assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
+  await certifyClipboard(cdp, origin);
   await certifyAdversarialFocusFixtures(cdp, origin);
   cdp.close();
   console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and nine adversarial focus fixtures.`);
@@ -233,7 +239,205 @@ try {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  await rm(clipboardFixture, { recursive: true, force: true });
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+async function buildClipboardFixture() {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-clipboard-browser-"));
+  try {
+    await writeFile(path.join(directory, "app.myl"), `app "Reference lifecycle"
+  structure
+    screen main
+      button copy-reference content = caption action "copyReference" label "Copy order reference" feedback "clipboard-success" feedbackLabel "Reference copied" feedbackDuration 1600
+  state
+    caption: string = "Original reference"
+  behavior
+    action copyReference
+      copy "ORDER-37"
+    action rename
+      set caption = "New reference"
+`);
+    await writeFile(path.join(directory, "myelin.config.json"), JSON.stringify({
+      languageVersion: "0.7", entries: ["app.myl"],
+      targets: [{ id: "web", type: "vanilla", outDir: "dist", styling: "css-files", script: "module" }],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }));
+    const compilerArgs = process.env.MYELIN_COMPILER_PACKAGE_ROOT
+      ? [path.resolve(process.env.MYELIN_COMPILER_PACKAGE_ROOT, "dist/cli.js")]
+      : ["--import", path.join(root, "node_modules/tsx/dist/loader.mjs"), path.join(root, "src/cli.ts")];
+    const result = spawnSync(process.execPath, [
+      ...compilerArgs, "build", "app.myl", "--config", "myelin.config.json", "--allow-unresolved",
+    ], { cwd: directory, encoding: "utf8" });
+    assert.equal(result.status, 0, `Clipboard fixture compilation failed: ${result.error ?? ""}\n${result.stdout}\n${result.stderr}`);
+    return directory;
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+async function certifyClipboard(cdp, origin) {
+  const command = "git clone https://github.com/BranonConor/myelin.git\ncd myelin && npm install\nnpm run policy:review";
+  const navigate = async (fixture = false) => {
+    const loaded = cdp.event("Page.loadEventFired");
+    await cdp.send("Page.navigate", { url: `${origin}${prefix}${fixture ? "__clipboard-fixture/" : "myelin-compiled/?myelin-presentation=css"}` });
+    await loaded;
+    await cdp.evaluate(`globalThis.clipboardProbe = { failures: [], writes: [], pending: [] };
+      document.addEventListener("myelin:clipboard-failure", e => clipboardProbe.failures.push(e.detail.reason));
+      clipboardProbe.button = document.getElementById(${JSON.stringify(fixture ? "copy-reference" : "copy-commands")});
+      clipboardProbe.button.scrollIntoView({ block: "center", behavior: "instant" });`);
+    await cdp.evaluate(`new Promise((resolve, reject) => {
+      const deadline = performance.now() + 3000;
+      let previous = "", stable = 0;
+      const inspect = () => {
+        const r = clipboardProbe.button.getBoundingClientRect();
+        const key = [r.x, r.y, r.width, r.height].join(",");
+        stable = key === previous ? stable + 1 : 0;
+        previous = key;
+        if (stable >= 5 && r.top >= 0 && r.bottom <= innerHeight) return resolve();
+        if (performance.now() >= deadline) return reject(new Error("Clipboard control did not stabilize"));
+        setTimeout(inspect, 30);
+      }; inspect();
+    })`, true);
+  };
+  const activate = async (key) => {
+    if (key) {
+      const code = key === "Enter" ? 13 : 32;
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key === "Enter" ? "Enter" : "Space", windowsVirtualKeyCode: code, text: key === "Enter" ? "\r" : " " });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key === "Enter" ? "Enter" : "Space", windowsVirtualKeyCode: code });
+    } else {
+      const point = await cdp.evaluate(`(() => { const r = clipboardProbe.button.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
+    }
+  };
+  const snapshot = () => cdp.evaluate(`({
+    content: clipboardProbe.button.textContent,
+    label: clipboardProbe.button.getAttribute("aria-label"),
+    focus: document.activeElement === clipboardProbe.button,
+    retained: document.getElementById(clipboardProbe.button.id) === clipboardProbe.button,
+    failures: clipboardProbe.failures, writes: clipboardProbe.writes
+  })`);
+  const waitLabel = async (label) => {
+    const result = await cdp.evaluate(`new Promise(resolve => {
+      const deadline = performance.now() + 3000;
+      const inspect = () => {
+        const content = clipboardProbe.button.textContent;
+        if (content === ${JSON.stringify(label)} || performance.now() >= deadline) return resolve(content);
+        setTimeout(inspect, 10);
+      }; inspect();
+    })`, true);
+    assert.equal(result, label, JSON.stringify(await snapshot()));
+  };
+  await navigate();
+  await cdp.send("Browser.grantPermissions", { origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+  await activate();
+  await waitLabel("Copied");
+  assert.equal(await cdp.evaluate("navigator.clipboard.readText()", true), command, "native clipboard contents");
+  assert.deepEqual(await snapshot(), {
+    content: "Copied", label: "Copy local try commands", focus: true, retained: true, failures: [], writes: [],
+  });
+  await waitLabel("COPY");
+
+  await cdp.evaluate(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+    writeText(value) { clipboardProbe.writes.push(value); return new Promise((resolve, reject) => clipboardProbe.pending.push({ resolve, reject })); }
+  } });`);
+  for (const key of ["Enter", " "]) {
+    await activate(key);
+    assert.equal((await snapshot()).content, "COPY", "pending native keyboard activation must not show success");
+    await cdp.evaluate("clipboardProbe.pending.shift().resolve()");
+    await waitLabel("Copied");
+    await cdp.evaluate("new Promise(resolve => setTimeout(resolve, 1200))", true);
+    assert.equal((await snapshot()).content, "Copied", "success must not reset early");
+    await waitLabel("COPY");
+  }
+  assert.deepEqual((await snapshot()).writes, [command, command]);
+  await activate("Enter");
+  await activate("Enter");
+  await cdp.evaluate("clipboardProbe.pending[1].resolve()");
+  await waitLabel("Copied");
+  await cdp.evaluate("clipboardProbe.pending[0].reject(new Error('older denial')); clipboardProbe.pending = [];");
+  assert.deepEqual((await snapshot()).failures, []);
+  await activate("Enter");
+  assert.equal((await snapshot()).content, "COPY");
+  await cdp.evaluate("clipboardProbe.pending.shift().reject(new Error('current denial'))");
+  assert.deepEqual((await snapshot()).failures, ["rejected"]);
+  assert.equal((await snapshot()).focus, true);
+
+  for (const phase of ["pending", "visible", "queued-success"]) {
+    for (const delivered of [false, true]) {
+      await navigate(true);
+      await cdp.evaluate(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText(value) { clipboardProbe.writes.push(value); return new Promise(resolve => clipboardProbe.pending.push({ resolve })); }
+      } });`);
+      await activate();
+      if (phase === "visible") {
+        await cdp.evaluate("clipboardProbe.pending[0].resolve()");
+        await waitLabel("Reference copied");
+      }
+      await cdp.evaluate(`(async () => {
+        const root = clipboardProbe.button.closest("[data-myelin-root]");
+        const parent = root.parentNode, next = root.nextSibling;
+        ${phase === "queued-success" ? "clipboardProbe.pending[0].resolve();" : ""}
+        root.remove();
+        ${delivered ? "await new Promise(resolve => setTimeout(resolve, 30));" : ""}
+        parent.insertBefore(root, next);
+        ${delivered ? "await new Promise(resolve => setTimeout(resolve, 30));" : ""}
+        clipboardProbe.pending[0].resolve();
+      })()`, true);
+      assert.equal((await snapshot()).content, "Original reference", `${phase}/${delivered} resurrected old feedback`);
+      await activate();
+      await cdp.evaluate("clipboardProbe.pending[1].resolve()");
+      await waitLabel("Reference copied");
+      assert.equal((await snapshot()).focus, true);
+      assert.equal((await snapshot()).retained, true);
+      assert.deepEqual((await snapshot()).writes, ["ORDER-37", "ORDER-37"]);
+      await cdp.evaluate("myelin.destroy()");
+      assert.equal((await snapshot()).content, "Original reference");
+    }
+  }
+  await navigate(true);
+  await cdp.evaluate(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+    writeText() { return new Promise(resolve => clipboardProbe.resolve = resolve); }
+  } });`);
+  await activate();
+  await cdp.evaluate(`(async () => {
+    const root = clipboardProbe.button.closest("[data-myelin-root]");
+    const parent = root.parentNode, next = root.nextSibling;
+    root.remove();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    myelin.invoke("rename");
+    parent.insertBefore(root, next);
+    clipboardProbe.resolve();
+  })()`, true);
+  assert.equal(await cdp.evaluate("myelin.getState().caption"), "New reference");
+  assert.equal((await snapshot()).content, "New reference", "detached reconciliation restored obsolete content");
+
+  for (const [expression, reason] of [
+    ["undefined", "unavailable"],
+    ["{ writeText() { throw new Error('denied'); } }", "rejected"],
+    ["{ writeText() { return Promise.reject(new Error('denied')); } }", "rejected"],
+  ]) {
+    await navigate();
+    await cdp.evaluate(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: ${expression} });`);
+    await activate();
+    assert.deepEqual((await snapshot()).failures, [reason]);
+    assert.equal((await snapshot()).content, "COPY");
+  }
+  await navigate();
+  await cdp.evaluate(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+    writeText() { return new Promise(resolve => clipboardProbe.resolve = resolve); }
+  } });`);
+  await activate();
+  await cdp.evaluate("myelin.destroy(); clipboardProbe.resolve()");
+  assert.equal((await snapshot()).content, "COPY");
+  assert.deepEqual((await snapshot()).failures, []);
+  await navigate();
+  await cdp.evaluate("myelin.invoke('copyCommands');");
+  assert.deepEqual((await snapshot()).failures, ["user-activation-required"]);
+  assert.equal((await snapshot()).content, "COPY");
+  console.log("Validated clipboard native write/read, pointer/Enter/Space, delayed success/reset, repeat/stale outcomes, unsupported/throw/reject, disposal, untrusted invocation, and alternate-product root detach/reconnect/queued settlement/current-content restoration.");
 }
 
 function focusFixture(variant) {

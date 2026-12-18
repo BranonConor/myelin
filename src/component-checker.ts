@@ -1,5 +1,6 @@
 import { errorDiagnostic } from "./diagnostics.js";
 import { validateCapabilityProject } from "./capability-checker.js";
+import { validateClipboardFeedback } from "./validate.js";
 import {
   assignable,
   checkExpression,
@@ -371,6 +372,14 @@ function validateActions(scope: Scope, diagnostics: Diagnostic[]): void {
       }
     }
 
+    for (const step of action.steps) {
+      if (step.kind !== "copy") continue;
+      const actual = checkExpression(step.value, { names, diagnostics }, scalarType("string", step.span));
+      reportPrivateAccess(step.value, scope, diagnostics);
+      if (actual && (actual.kind !== "scalar" || actual.name !== "string")) {
+        diagnostics.push(errorDiagnostic("MYL3003", `Clipboard content has type ${typeName(actual)}; expected string.`, step.value.span));
+      }
+    }
     for (const operation of action.operations) {
       const stateType = scope.state.get(operation.state);
       if (!stateType) {
@@ -514,6 +523,7 @@ function validateElement(
 ): void {
   const seen = new Set<string>();
   const action = node.properties.find((property) => property.name === "action");
+  validateClipboardFeedback(node, [...scope.actions.values()], scope.document.languageVersion ?? "0.1", diagnostics);
   if (action && (typeof action.value !== "string" || !scope.actions.has(action.value))) {
     diagnostics.push(errorDiagnostic("MYL2002", `Element \`${node.id}\` references unknown action \`${String(action.value)}\`.`, action.span));
   }

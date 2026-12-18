@@ -7,6 +7,13 @@ contract and implementation integrity, toolchain identity, typed inputs,
 lifecycle, limits, fallback, resources, accessibility, and effective
 authority.
 
+The 0.7-only `feedback`, `feedbackLabel`, and `feedbackDuration` properties
+share CLI/editor diagnostics, completion, hover and highlighting. Their
+clipboard-success policy is visible in structural semantic review, including
+label and duration changes. Formatting and source correspondence use the
+existing property grammar; tooling does not imply aggregate action success or
+grant clipboard authority.
+
 Myelin's first authoring layer consists of a deterministic formatter, a language server, and a development-installable VS Code extension. These tools consume the same parser, checker, formatter, and shared construct metadata as the CLI.
 
 ## Formatter

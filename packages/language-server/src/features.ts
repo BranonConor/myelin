@@ -448,6 +448,7 @@ export function getCompletions(
     "rules", "cannot", "after phase", "reveal", "transition", "motion", "motionControl",
   ]);
   const presentationConstructs = new Set([
+    "feedback", "feedbackLabel", "feedbackDuration",
     "presentation", "attachment", "decorative-canvas", "viewport", "pointer", "time", "visibility",
     "data-saving", "initialize", "resize", "render", "pause", "resume",
     "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region",
@@ -565,7 +566,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "ordered-list", "list-item", "description-list", "term", "description", "phrase", "label", "bold",
     "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
-  const presentationConstructs = new Set(["typography", "variant"]);
+  const presentationConstructs = new Set(["typography", "variant", "feedback", "feedbackLabel", "feedbackDuration"]);
   if (
     construct
     && ((presentationConstructs.has(construct.label) && languageVersion !== "0.7")
