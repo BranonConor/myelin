@@ -70,12 +70,11 @@ mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
 source independence, complete no-JavaScript content, fail-closed hydration,
 repeatable viewport reveals, interaction transitions, motion override, and
 single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity.
-The thresholds are now defined and enforced. The final full matrix passes 270
-of 288 region cases and all 12 keyboard-driven focus cases. The remaining 18
-failures are the explicitly deferred hero pixel cases; the checked-in report
-records their exact pixel maxima alongside zero typography, border-geometry,
-and color drift. Replacement therefore remains blocked rather than being
-inferred from attachment status, semantic coverage, or focus parity.
+The thresholds are now defined and enforced, but the candidate fails them:
+the final full matrix passes 0 of 288 region cases and 0 of 12 focus cases.
+The checked-in report records the exact pixel and structural maxima.
+Replacement therefore remains blocked rather than being inferred from
+attachment status or semantic coverage.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,
