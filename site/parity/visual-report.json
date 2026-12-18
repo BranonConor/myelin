@@ -7,17 +7,7 @@
   "candidateBuildDigest": "4b257612b537cf34fb577071b24814678cf6dcd9d5d5029b4751baf32c53868d",
   "provenance": {
     "profile": "myelin-visual-build-provenance/1",
-    "commit": "4e5c79c3a471c751126e993ba177e62ea08a23fb",
-    "cleanCheckout": true,
-    "lockfileDigest": "dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
-    "package": {
-      "name": "myelin",
-      "version": "0.1.0",
-      "filename": "myelin-0.1.0.tgz",
-      "integrity": "sha512-BzPTp2a/ynSCdupNel5S63SfAHhXA2PlFebLM62iPHXjSaMn963GwaxpBUMxMRwjzNd7HCiLU+47QAEA5evCSA==",
-      "shasum": "d4e2e3cff7a404a281149136b9ad53e8da7b1ab8",
-      "sha256": "8d2adc039a21b2027ef2a965dde85b16a8894c64c3c57c95ef69eabaa3c12948"
-    }
+    "diagnostic": true
   },
   "summary": {
     "cases": 288,
@@ -74,11 +64,15 @@
     "lumaSimilarityMin": 0.97516257
   },
   "focusMaxima": {
+    "nativeGeometryMaxPx": 0.1875,
+    "nativeScrollMaxPx": 0.1875,
     "geometryMaxPx": 0.1875,
     "geometryMeanPx": 0.046875,
     "postGeometryMaxPx": 0.1875,
     "outlineGeometryMaxPx": 0,
-    "outlineColorChannelMax": 0
+    "outlineColorChannelMax": 0,
+    "postOutlineGeometryMaxPx": 0,
+    "postOutlineColorChannelMax": 0
   },
   "focusEvidence": [
     {
@@ -94,10 +88,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -117,7 +113,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -131,6 +127,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -148,6 +196,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -167,7 +217,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -181,6 +231,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -202,10 +254,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -225,7 +279,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -239,6 +293,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -256,6 +362,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -275,7 +383,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -289,6 +397,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -302,6 +412,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -313,6 +428,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -344,10 +462,62 @@
             }
           ]
         },
+        "native": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 711.984375,
+            "width": 358,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 711.984375,
+            "width": 358,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 704.984375,
+            "width": 372,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 711.984375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
         "before": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 394.984375,
@@ -367,7 +537,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -381,6 +551,8 @@
             "targetY": 394.984375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -398,6 +570,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 394.984375,
@@ -417,7 +591,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -431,6 +605,8 @@
             "targetY": 394.984375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -462,10 +638,62 @@
             }
           ]
         },
+        "native": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 711.984375,
+            "width": 358,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 711.984375,
+            "width": 358,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 704.984375,
+            "width": 372,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 711.984375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
         "before": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 394.984375,
@@ -485,7 +713,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -499,6 +727,8 @@
             "targetY": 394.984375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -516,6 +746,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 394.984375,
@@ -535,7 +767,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -549,6 +781,8 @@
             "targetY": 394.984375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -562,6 +796,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -573,6 +812,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 3,
           "candidateSteps": 3,
@@ -619,10 +861,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 17,
             "y": 401.1875,
@@ -642,7 +886,7 @@
             "height": 55.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -655,7 +899,97 @@
             "targetX": 17,
             "targetY": 401.1875
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 17,
+            "y": 401.1875,
+            "width": 178,
+            "height": 41.78125
+          },
+          "documentRect": {
+            "x": 17,
+            "y": 6522.1875,
+            "width": 178,
+            "height": 41.78125
+          },
+          "outlineBounds": {
+            "x": 10,
+            "y": 394.1875,
+            "width": 192,
+            "height": 55.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 6121,
+            "targetX": 17,
+            "targetY": 401.1875
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -673,6 +1007,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 17,
             "y": 401.1875,
@@ -692,7 +1028,7 @@
             "height": 55.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -705,7 +1041,28 @@
             "targetX": 17,
             "targetY": 401.1875
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -752,10 +1109,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 17,
             "y": 401,
@@ -775,7 +1134,7 @@
             "height": 55.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -788,7 +1147,97 @@
             "targetX": 17,
             "targetY": 401
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-tabs",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 17,
+            "y": 401,
+            "width": 178,
+            "height": 41.78125
+          },
+          "documentRect": {
+            "x": 17,
+            "y": 6419,
+            "width": 178,
+            "height": 41.78125
+          },
+          "outlineBounds": {
+            "x": 10,
+            "y": 394,
+            "width": 192,
+            "height": 55.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 6018,
+            "targetX": 17,
+            "targetY": 401
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-tabs",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -806,6 +1255,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 17,
             "y": 401,
@@ -825,7 +1276,7 @@
             "height": 55.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -838,7 +1289,28 @@
             "targetX": 17,
             "targetY": 401
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-tabs",
+              "overflowX": "auto",
+              "overflowY": "auto",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            },
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -852,6 +1324,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0.1875,
+          "mean": 0.046875
+        },
+        "nativeScroll": 0.1875,
         "geometry": {
           "max": 0.1875,
           "mean": 0.046875
@@ -863,6 +1340,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 6,
           "candidateSteps": 6,
@@ -944,10 +1424,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 36.5,
             "y": 407.859375,
@@ -967,7 +1449,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -981,6 +1463,58 @@
             "targetY": 407.859375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 36.5,
+            "y": 407.859375,
+            "width": 317,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 36.5,
+            "y": 10727.859375,
+            "width": 317,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 29.5,
+            "y": 400.859375,
+            "width": 331,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "rgba(17, 17, 20, 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 10320,
+            "targetX": 36.5,
+            "targetY": 407.859375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -998,6 +1532,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 36.5,
             "y": 407.859375,
@@ -1017,7 +1553,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1031,6 +1567,8 @@
             "targetY": 407.859375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1112,10 +1650,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 36.5,
             "y": 407.671875,
@@ -1135,7 +1675,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1149,6 +1689,58 @@
             "targetY": 407.671875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 36.5,
+            "y": 407.671875,
+            "width": 317,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 36.5,
+            "y": 10624.671875,
+            "width": 317,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 29.5,
+            "y": 400.671875,
+            "width": 331,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "color(srgb 0.0666667 0.0666667 0.0784314 / 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 10217,
+            "targetX": 36.5,
+            "targetY": 407.671875
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1166,6 +1758,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 36.5,
             "y": 407.671875,
@@ -1185,7 +1779,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1199,6 +1793,8 @@
             "targetY": 407.671875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1212,6 +1808,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0.1875,
+          "mean": 0.046875
+        },
+        "nativeScroll": 0.1875,
         "geometry": {
           "max": 0.1875,
           "mean": 0.046875
@@ -1223,6 +1824,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0.000008499999999855845,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0.000008499999999855845,
         "keyboard": {
           "oracleSteps": 13,
           "candidateSteps": 13,
@@ -1244,10 +1848,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -1267,7 +1873,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1281,6 +1887,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1298,6 +1956,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -1317,7 +1977,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1331,6 +1991,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1352,10 +2014,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -1375,7 +2039,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1389,6 +2053,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1406,6 +2122,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -1425,7 +2143,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1439,6 +2157,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1452,6 +2172,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -1463,6 +2188,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -1514,10 +2242,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 467.953125,
             "y": 357.046875,
@@ -1537,7 +2267,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1551,6 +2281,58 @@
             "targetY": 357.046875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 467.953125,
+            "y": 357.046875,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 467.953125,
+            "y": 835.046875,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 460.953125,
+            "y": 350.046875,
+            "width": 241.78125,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 478,
+            "targetX": 467.953125,
+            "targetY": 357.046875
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1568,6 +2350,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 467.953125,
             "y": 357.046875,
@@ -1587,7 +2371,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1601,6 +2385,8 @@
             "targetY": 357.046875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1652,10 +2438,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 467.953125,
             "y": 357.046875,
@@ -1675,7 +2463,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1689,6 +2477,58 @@
             "targetY": 357.046875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 467.953125,
+            "y": 357.046875,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 467.953125,
+            "y": 835.046875,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 460.953125,
+            "y": 350.046875,
+            "width": 241.78125,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 478,
+            "targetX": 467.953125,
+            "targetY": 357.046875
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1706,6 +2546,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 467.953125,
             "y": 357.046875,
@@ -1725,7 +2567,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1739,6 +2581,8 @@
             "targetY": 357.046875
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -1752,6 +2596,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -1763,6 +2612,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 7,
           "candidateSteps": 7,
@@ -1834,10 +2686,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 47.078125,
             "y": 357.828125,
@@ -1857,7 +2711,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1870,7 +2724,79 @@
             "targetX": 47.078125,
             "targetY": 357.828125
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 47.078125,
+            "y": 357.828125,
+            "width": 152,
+            "height": 52.59375
+          },
+          "documentRect": {
+            "x": 47.078125,
+            "y": 5280.828125,
+            "width": 152,
+            "height": 52.59375
+          },
+          "outlineBounds": {
+            "x": 40.078125,
+            "y": 350.828125,
+            "width": 166,
+            "height": 66.59375
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 4923,
+            "targetX": 47.078125,
+            "targetY": 357.828125
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -1888,6 +2814,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 47.078125,
             "y": 357.828125,
@@ -1907,7 +2835,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -1920,7 +2848,19 @@
             "targetX": 47.078125,
             "targetY": 357.828125
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -1992,10 +2932,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 47.078125,
             "y": 357.828125,
@@ -2015,7 +2957,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2028,7 +2970,79 @@
             "targetX": 47.078125,
             "targetY": 357.828125
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 47.078125,
+            "y": 357.828125,
+            "width": 152,
+            "height": 52.59375
+          },
+          "documentRect": {
+            "x": 47.078125,
+            "y": 5280.828125,
+            "width": 152,
+            "height": 52.59375
+          },
+          "outlineBounds": {
+            "x": 40.078125,
+            "y": 350.828125,
+            "width": 166,
+            "height": 66.59375
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 4923,
+            "targetX": 47.078125,
+            "targetY": 357.828125
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -2046,6 +3060,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 47.078125,
             "y": 357.828125,
@@ -2065,7 +3081,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2078,7 +3094,19 @@
             "targetX": 47.078125,
             "targetY": 357.828125
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -2092,6 +3120,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -2103,6 +3136,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 11,
           "candidateSteps": 11,
@@ -2209,10 +3245,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 808.34375,
             "y": 369.09375,
@@ -2232,7 +3270,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2246,6 +3284,58 @@
             "targetY": 369.09375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 808.34375,
+            "y": 369.09375,
+            "width": 48.265625,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 808.34375,
+            "y": 8124.09375,
+            "width": 48.265625,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 801.34375,
+            "y": 362.09375,
+            "width": 62.265625,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "rgba(17, 17, 20, 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 7755,
+            "targetX": 808.34375,
+            "targetY": 369.09375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2263,6 +3353,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 808.34375,
             "y": 369.09375,
@@ -2282,7 +3374,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2296,6 +3388,8 @@
             "targetY": 369.09375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2402,10 +3496,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 808.34375,
             "y": 369.09375,
@@ -2425,7 +3521,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2439,6 +3535,58 @@
             "targetY": 369.09375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 808.34375,
+            "y": 369.09375,
+            "width": 48.265625,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 808.34375,
+            "y": 8124.09375,
+            "width": 48.265625,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 801.34375,
+            "y": 362.09375,
+            "width": 62.265625,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "color(srgb 0.0666667 0.0666667 0.0784314 / 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 7755,
+            "targetX": 808.34375,
+            "targetY": 369.09375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2456,6 +3604,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 808.34375,
             "y": 369.09375,
@@ -2475,7 +3625,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2489,6 +3639,8 @@
             "targetY": 369.09375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2502,6 +3654,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -2513,6 +3670,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0.000008499999999855845,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0.000008499999999855845,
         "keyboard": {
           "oracleSteps": 18,
           "candidateSteps": 18,
@@ -2534,10 +3694,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -2557,7 +3719,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2571,6 +3733,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2588,6 +3802,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -2607,7 +3823,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2621,6 +3837,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2642,10 +3860,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -2665,7 +3885,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2679,6 +3899,58 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "documentRect": {
+            "x": 16,
+            "y": 16,
+            "width": 141.078125,
+            "height": 48.78125
+          },
+          "outlineBounds": {
+            "x": 9,
+            "y": 9,
+            "width": 155.078125,
+            "height": 62.78125
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 0,
+            "targetX": 16,
+            "targetY": 16
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2696,6 +3968,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 16,
             "y": 16,
@@ -2715,7 +3989,7 @@
             "height": 62.78125
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2729,6 +4003,8 @@
             "targetY": 16
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2742,6 +4018,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -2753,6 +4034,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 1,
           "candidateSteps": 1,
@@ -2804,10 +4088,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 865.234375,
             "y": 472.375,
@@ -2827,7 +4113,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2841,6 +4127,58 @@
             "targetY": 472.375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 865.234375,
+            "y": 472.375,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 865.234375,
+            "y": 1087.375,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 858.234375,
+            "y": 465.375,
+            "width": 241.78125,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 615,
+            "targetX": 865.234375,
+            "targetY": 472.375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2858,6 +4196,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 865.234375,
             "y": 472.375,
@@ -2877,7 +4217,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2891,6 +4231,8 @@
             "targetY": 472.375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2942,10 +4284,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 865.234375,
             "y": 472.375,
@@ -2965,7 +4309,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -2979,6 +4323,58 @@
             "targetY": 472.375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": false
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 865.234375,
+            "y": 472.375,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "documentRect": {
+            "x": 865.234375,
+            "y": 1087.375,
+            "width": 227.78125,
+            "height": 54.390625
+          },
+          "outlineBounds": {
+            "x": 858.234375,
+            "y": 465.375,
+            "width": 241.78125,
+            "height": 68.390625
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#f5f5f2",
+          "scroll": {
+            "x": 0,
+            "y": 615,
+            "targetX": 865.234375,
+            "targetY": 472.375
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -2996,6 +4392,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 865.234375,
             "y": 472.375,
@@ -3015,7 +4413,7 @@
             "height": 68.390625
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3029,6 +4427,8 @@
             "targetY": 472.375
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -3042,6 +4442,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -3053,6 +4458,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 7,
           "candidateSteps": 7,
@@ -3119,10 +4527,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 65.796875,
             "y": 473.375,
@@ -3142,7 +4552,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3155,7 +4565,79 @@
             "targetX": 65.796875,
             "targetY": 473.375
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 65.796875,
+            "y": 473.375,
+            "width": 152,
+            "height": 52.59375
+          },
+          "documentRect": {
+            "x": 65.796875,
+            "y": 6359.375,
+            "width": 152,
+            "height": 52.59375
+          },
+          "outlineBounds": {
+            "x": 58.796875,
+            "y": 466.375,
+            "width": 166,
+            "height": 66.59375
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 5886,
+            "targetX": 65.796875,
+            "targetY": 473.375
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -3173,6 +4655,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 65.796875,
             "y": 473.375,
@@ -3192,7 +4676,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3205,7 +4689,19 @@
             "targetX": 65.796875,
             "targetY": 473.375
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -3272,10 +4768,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 65.796875,
             "y": 473.375,
@@ -3295,7 +4793,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3308,7 +4806,79 @@
             "targetX": 65.796875,
             "targetY": 473.375
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
+          "state": {
+            "selected": "true",
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 65.796875,
+            "y": 473.375,
+            "width": 152,
+            "height": 52.59375
+          },
+          "documentRect": {
+            "x": 65.796875,
+            "y": 6359.375,
+            "width": 152,
+            "height": 52.59375
+          },
+          "outlineBounds": {
+            "x": 58.796875,
+            "y": 466.375,
+            "width": 166,
+            "height": 66.59375
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "#18181c",
+          "scroll": {
+            "x": 0,
+            "y": 5886,
+            "targetX": 65.796875,
+            "targetY": 473.375
+          },
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -3326,6 +4896,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 65.796875,
             "y": 473.375,
@@ -3345,7 +4917,7 @@
             "height": 66.59375
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3358,7 +4930,19 @@
             "targetX": 65.796875,
             "targetY": 473.375
           },
-          "clipped": false,
+          "clipped": true,
+          "viewportClipped": false,
+          "clippingAncestors": [
+            {
+              "tag": "div",
+              "id": "review-console",
+              "overflowX": "hidden",
+              "overflowY": "hidden",
+              "clipPath": "none",
+              "clippedX": true,
+              "clippedY": true
+            }
+          ],
           "state": {
             "selected": "true",
             "pressed": null,
@@ -3372,6 +4956,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -3383,6 +4972,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0,
         "keyboard": {
           "oracleSteps": 10,
           "candidateSteps": 10,
@@ -3484,10 +5076,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 1016.34375,
             "y": 485,
@@ -3507,7 +5101,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3521,6 +5115,58 @@
             "targetY": 485
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 1016.34375,
+            "y": 485,
+            "width": 48.265625,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 1016.34375,
+            "y": 9620,
+            "width": 48.265625,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 1009.34375,
+            "y": 478,
+            "width": 62.265625,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "rgba(17, 17, 20, 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 9135,
+            "targetX": 1016.34375,
+            "targetY": 485
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -3538,6 +5184,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 1016.34375,
             "y": 485,
@@ -3557,7 +5205,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3571,6 +5219,8 @@
             "targetY": 485
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -3672,10 +5322,12 @@
             }
           ]
         },
-        "before": {
+        "native": {
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 1016.34375,
             "y": 485,
@@ -3695,7 +5347,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3709,6 +5361,58 @@
             "targetY": 485
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
+          "state": {
+            "selected": null,
+            "pressed": null,
+            "expanded": null,
+            "current": null,
+            "tabIndex": 0
+          },
+          "activatable": true
+        },
+        "before": {
+          "current": true,
+          "active": true,
+          "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
+          "rect": {
+            "x": 1016.34375,
+            "y": 485,
+            "width": 48.265625,
+            "height": 29
+          },
+          "documentRect": {
+            "x": 1016.34375,
+            "y": 9620,
+            "width": 48.265625,
+            "height": 29
+          },
+          "outlineBounds": {
+            "x": 1009.34375,
+            "y": 478,
+            "width": 62.265625,
+            "height": 43
+          },
+          "outline": {
+            "color": "#f5f5f2",
+            "style": "solid",
+            "width": "2px",
+            "offset": "5px",
+            "boxShadow": "none"
+          },
+          "surface": "color(srgb 0.0666667 0.0666667 0.0784314 / 0.8)",
+          "scroll": {
+            "x": 0,
+            "y": 9135,
+            "targetX": 1016.34375,
+            "targetY": 485
+          },
+          "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -3726,6 +5430,8 @@
           "current": true,
           "active": true,
           "visible": true,
+          "paintVisible": true,
+          "outlineVisible": true,
           "rect": {
             "x": 1016.34375,
             "y": 485,
@@ -3745,7 +5451,7 @@
             "height": 43
           },
           "outline": {
-            "color": "rgb(245, 245, 242)",
+            "color": "#f5f5f2",
             "style": "solid",
             "width": "2px",
             "offset": "5px",
@@ -3759,6 +5465,8 @@
             "targetY": 485
           },
           "clipped": false,
+          "viewportClipped": false,
+          "clippingAncestors": [],
           "state": {
             "selected": null,
             "pressed": null,
@@ -3772,6 +5480,11 @@
       "comparison": {
         "pass": true,
         "failures": [],
+        "nativeGeometry": {
+          "max": 0,
+          "mean": 0
+        },
+        "nativeScroll": 0,
         "geometry": {
           "max": 0,
           "mean": 0
@@ -3783,6 +5496,9 @@
         "outlineGeometry": 0,
         "outlineColor": 0,
         "surfaceColor": 0.000008499999999855845,
+        "postOutlineGeometry": 0,
+        "postOutlineColor": 0,
+        "postSurfaceColor": 0.000008499999999855845,
         "keyboard": {
           "oracleSteps": 17,
           "candidateSteps": 17,
@@ -3899,7 +5615,7 @@
       ],
       "pixels": {
         "mismatchRatio": 0.004481,
-        "meanAbsoluteError": 0.00267635,
+        "meanAbsoluteError": 0.00267636,
         "lumaSimilarity": 0.98909161
       }
     },

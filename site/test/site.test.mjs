@@ -374,10 +374,11 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
 });
 
 test("visual conformance baseline is oracle-only, explicit, and complete", async () => {
-  const [configBytes, baselineBytes, script, certifier] = await Promise.all([
+  const [configBytes, baselineBytes, script, focusCapture, certifier] = await Promise.all([
     readFile(path.join(root, "site/parity/visual-conformance.json")),
     readFile(path.join(root, "site/parity/visual-baseline.json")),
     readFile(path.join(root, "site/scripts/visual-conformance.mjs"), "utf8"),
+    readFile(path.join(root, "site/scripts/focus-capture.mjs"), "utf8"),
     readFile(path.join(root, "site/scripts/visual-certify.mjs"), "utf8"),
   ]);
   const config = JSON.parse(configBytes);
@@ -401,8 +402,11 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /Accessibility\.queryAXTree/);
   assert.match(script, /Runtime\.releaseObject/);
   assert.doesNotMatch(script, /Accessibility\.getFullAXTree/);
-  assert.match(script, /Input\.dispatchKeyEvent/);
-  assert.match(script, /scrollIntoView/);
+  assert.match(focusCapture, /Input\.dispatchKeyEvent/);
+  assert.match(focusCapture, /const native = await snapshot\(\)/);
+  assert.match(focusCapture, /scrollIntoView/);
+  assert.match(focusCapture, /clippingAncestors/);
+  assert.match(focusCapture, /paintVisible/);
   assert.match(script, /compareFocusSnapshots/);
   assert.match(script, /focusEvidence/);
   assert.doesNotMatch(script, /element\.focus\(\)/);
@@ -430,8 +434,8 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /Visual report name must be a safe parity artifact basename/);
   assert.match(script, /Page did not stabilize required selectors/);
   assert.match(script, /CDP \$\{method\} timed out after 180 seconds/);
-  assert.match(script, /CSS\.createStyleSheet/);
-  assert.doesNotMatch(script, /document\.createElement\("style"\)/);
+  assert.match(focusCapture, /CSS\.createStyleSheet/);
+  assert.doesNotMatch(focusCapture, /document\.createElement\("style"\)/);
   assert.doesNotMatch(script, /site\/src\/(?:index\.html|styles\.css|main\.js)/);
 });
 
@@ -443,6 +447,12 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
         { tag: "a", role: "", type: "" },
         { tag: "button", role: "tab", type: "button" },
       ],
+    },
+    native: {
+      visible: true,
+      rect: { x: 120, y: 240, width: 180, height: 54 },
+      scroll: { x: 0, y: 100, targetX: 120, targetY: 240 },
+      clipped: false,
     },
     before: {
       visible: true,
@@ -456,7 +466,10 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
     after: {
       current: true,
       active: true,
+      visible: true,
       rect: { x: 120, y: 240, width: 180, height: 54 },
+      outline: { color: "rgb(245, 245, 242)", style: "solid", width: "2px", offset: "5px" },
+      surface: "rgb(8, 8, 10)",
       clipped: false,
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
@@ -492,6 +505,14 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
   const stale = structuredClone(snapshot);
   stale.after.current = false;
   assert.deepEqual(compareFocusSnapshots(snapshot, stale, thresholds).failures, ["focus-lifecycle"]);
+
+  const postAppearance = structuredClone(snapshot);
+  postAppearance.after.visible = false;
+  postAppearance.after.outline.style = "none";
+  assert.deepEqual(
+    compareFocusSnapshots(snapshot, postAppearance, thresholds).failures,
+    ["focus-post-visibility", "focus-post-outline"],
+  );
 });
 
 test("semantic text projection preserves meaningful code whitespace", () => {

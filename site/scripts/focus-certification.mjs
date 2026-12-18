@@ -2,24 +2,38 @@ import assert from "node:assert/strict";
 
 export function compareFocusSnapshots(oracle, candidate, thresholds) {
   const failures = [];
+  const nativeGeometry = focusGeometryDelta(oracle.native.rect, candidate.native.rect);
+  const nativeScroll = cssMetricDelta(oracle.native.scroll, candidate.native.scroll, ["targetX", "targetY"]);
   const geometry = focusGeometryDelta(oracle.before.rect, candidate.before.rect);
   const postGeometry = focusGeometryDelta(oracle.after.rect, candidate.after.rect);
   const outlineGeometry = cssMetricDelta(oracle.before.outline, candidate.before.outline, ["width", "offset"]);
   const outlineColor = colorDelta(oracle.before.outline.color, candidate.before.outline.color);
   const surfaceColor = colorDelta(oracle.before.surface, candidate.before.surface);
+  const postOutlineGeometry = cssMetricDelta(oracle.after.outline, candidate.after.outline, ["width", "offset"]);
+  const postOutlineColor = colorDelta(oracle.after.outline.color, candidate.after.outline.color);
+  const postSurfaceColor = colorDelta(oracle.after.surface, candidate.after.surface);
   const sequenceMatches = JSON.stringify(oracle.keyboard.sequence) === JSON.stringify(candidate.keyboard.sequence);
   const stateMatches = JSON.stringify(oracle.before.state) === JSON.stringify(candidate.before.state)
     && JSON.stringify(oracle.after.state) === JSON.stringify(candidate.after.state);
 
+  if (!oracle.native.visible || !candidate.native.visible) failures.push("focus-native-visibility");
+  if (nativeGeometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-native-geometry");
+  if (nativeScroll > thresholds.focusGeometryMaxPx) failures.push("focus-native-scroll");
   if (!oracle.before.visible || !candidate.before.visible) failures.push("focus-visibility");
+  if (!oracle.after.visible || !candidate.after.visible) failures.push("focus-post-visibility");
   if (geometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-geometry");
   if (postGeometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-post-geometry");
   if (outlineGeometry > thresholds.focusGeometryMaxPx
     || oracle.before.outline.style !== candidate.before.outline.style) failures.push("focus-outline");
+  if (postOutlineGeometry > thresholds.focusGeometryMaxPx
+    || oracle.after.outline.style !== candidate.after.outline.style) failures.push("focus-post-outline");
   if (outlineColor > thresholds.colorChannelMax) failures.push("focus-outline-color");
+  if (postOutlineColor > thresholds.colorChannelMax) failures.push("focus-post-outline-color");
   if (surfaceColor > thresholds.colorChannelMax) failures.push("focus-surface");
-  if (oracle.before.clipped || candidate.before.clipped
-    || oracle.after.clipped || candidate.after.clipped) failures.push("focus-clipping");
+  if (postSurfaceColor > thresholds.colorChannelMax) failures.push("focus-post-surface");
+  if (oracle.native.clipped !== candidate.native.clipped
+    || oracle.before.clipped !== candidate.before.clipped
+    || oracle.after.clipped !== candidate.after.clipped) failures.push("focus-clipping");
   if (oracle.keyboard.steps !== candidate.keyboard.steps || !sequenceMatches) failures.push("focus-keyboard-order");
   if (!stateMatches) failures.push("focus-state");
   if (!oracle.after.current || !candidate.after.current
@@ -30,11 +44,16 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
   return {
     pass: failures.length === 0,
     failures,
+    nativeGeometry,
+    nativeScroll,
     geometry,
     postGeometry,
     outlineGeometry,
     outlineColor,
     surfaceColor,
+    postOutlineGeometry,
+    postOutlineColor,
+    postSurfaceColor,
     keyboard: {
       oracleSteps: oracle.keyboard.steps,
       candidateSteps: candidate.keyboard.steps,
