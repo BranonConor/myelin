@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { performanceProfile, selectRendererSupport } from "../src/render/policy.js";
+import { compareFocusSnapshots } from "../scripts/focus-certification.mjs";
 import { projectSemanticText } from "../scripts/semantic-text.mjs";
 import { Window } from "happy-dom";
 
@@ -293,7 +294,12 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.equal(inventory.summary.replacementReady, false);
   assert.ok(inventory.orderedGaps.length >= 1);
   assert.equal(inventory.visualConformance.profile, "myelin-web-visual-conformance/1");
-  assert.equal(inventory.visualConformance.finalFullMatrix.passed, 36);
+  assert.equal(inventory.visualConformance.finalFullMatrix.passed, 282);
+  assert.equal(inventory.visualConformance.finalFullMatrix.failed, 18);
+  assert.equal(inventory.visualConformance.finalFullMatrix.regionPassed, 270);
+  assert.equal(inventory.visualConformance.finalFullMatrix.regionFailed, 18);
+  assert.equal(inventory.visualConformance.finalFullMatrix.focusPassed, 12);
+  assert.equal(inventory.visualConformance.finalFullMatrix.focusFailed, 0);
   assert.equal(inventory.visualConformance.finalFullMatrix.contentPassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.accessibilityPassed, 288);
   assert.equal(inventory.visualConformance.finalFullMatrix.semanticStructurePassed, 288);
@@ -309,6 +315,7 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.ok(!layoutDiff.summary.rootCauseOrder.includes("typography-drift"));
   assert.ok(!layoutDiff.summary.rootCauseOrder.includes("border-geometry-drift"));
   const candidateHtml = await readFile(path.join(root, "site/dist/myelin-compiled/index.html"), "utf8");
+  const candidateCss = await readFile(path.join(root, "site/dist/myelin-compiled/styles.css"), "utf8");
   assert.match(candidateHtml, /http-equiv="Content-Security-Policy"/);
   assert.match(candidateHtml, /connect-src 'none'/);
   assert.match(candidateHtml, /script-src 'self' blob:/);
@@ -316,6 +323,9 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
   assert.match(candidateHtml, /<main [^>]*id="main"/);
   assert.match(candidateHtml, /<section [^>]*id="top"/);
   assert.match(candidateHtml, /<footer [^>]*id="site-footer"/);
+  assert.match(candidateCss, /\[data-myelin-kind="screen"\] \{[^}]*overflow-x: hidden/);
+  assert.match(candidateCss, /\[data-role="code-window"\] pre,[^{]+\{[^}]*white-space: pre;[^}]*overflow-wrap: normal/);
+  assert.match(candidateCss, /@media \(max-width: 560px\)[\s\S]*\[data-role="code-window"\] pre \{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere/);
   assert.ok(items.some(({ id, status }) => id === "initial-html-semantics" && status === "exact"));
   assert.ok(items.some(({ id, status }) => id === "webgpu-webgl" && status === "exact"));
   const attachments = JSON.parse(await readFile(path.join(root, "site/dist/myelin-compiled/myelin.attachments.json"), "utf8"));
@@ -364,10 +374,11 @@ test("compiled candidate inventory is complete and honestly blocks replacement",
 });
 
 test("visual conformance baseline is oracle-only, explicit, and complete", async () => {
-  const [configBytes, baselineBytes, script, certifier] = await Promise.all([
+  const [configBytes, baselineBytes, script, focusCapture, certifier] = await Promise.all([
     readFile(path.join(root, "site/parity/visual-conformance.json")),
     readFile(path.join(root, "site/parity/visual-baseline.json")),
     readFile(path.join(root, "site/scripts/visual-conformance.mjs"), "utf8"),
+    readFile(path.join(root, "site/scripts/focus-capture.mjs"), "utf8"),
     readFile(path.join(root, "site/scripts/visual-certify.mjs"), "utf8"),
   ]);
   const config = JSON.parse(configBytes);
@@ -386,9 +397,20 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /MYELIN_APPROVE_VISUAL_BASELINE/);
   assert.match(script, /Certification must cover the full viewport matrix/);
   assert.match(script, /frame-src 'none'; frame-ancestors 'none'/);
-  assert.match(script, /const oracleBrowser = await launchBrowser/);
-  assert.match(script, /const candidateBrowser = command === "verify" \? await launchBrowser/);
-  assert.match(script, /Accessibility\.getFullAXTree/);
+  assert.match(script, /const captureBrowsers = await launchBrowserPair/);
+  assert.match(script, /async function launchBrowserPair/);
+  assert.match(script, /Accessibility\.queryAXTree/);
+  assert.match(script, /Runtime\.releaseObject/);
+  assert.doesNotMatch(script, /Accessibility\.getFullAXTree/);
+  assert.match(focusCapture, /Input\.dispatchKeyEvent/);
+  assert.match(focusCapture, /const native = await snapshot\(\)/);
+  assert.match(focusCapture, /scrollIntoView/);
+  assert.match(focusCapture, /clippingAncestors/);
+  assert.match(focusCapture, /ringCoverage/);
+  assert.match(focusCapture, /paintVisible/);
+  assert.match(script, /compareFocusSnapshots/);
+  assert.match(script, /focusEvidence/);
+  assert.doesNotMatch(script, /element\.focus\(\)/);
   assert.match(script, /myelin-web-semantic-diff\/1/);
   assert.match(script, /groupedBy: \["viewport", "mode", "region"\]/);
   assert.match(script, /linkProjection/);
@@ -413,9 +435,145 @@ test("visual conformance baseline is oracle-only, explicit, and complete", async
   assert.match(script, /Visual report name must be a safe parity artifact basename/);
   assert.match(script, /Page did not stabilize required selectors/);
   assert.match(script, /CDP \$\{method\} timed out after 180 seconds/);
-  assert.match(script, /CSS\.createStyleSheet/);
-  assert.doesNotMatch(script, /document\.createElement\("style"\)/);
+  assert.match(focusCapture, /CSS\.createStyleSheet/);
+  assert.doesNotMatch(focusCapture, /document\.createElement\("style"\)/);
   assert.doesNotMatch(script, /site\/src\/(?:index\.html|styles\.css|main\.js)/);
+});
+
+test("focus certification rejects clipping, style, order, state, and lifecycle false positives", () => {
+  const snapshot = {
+    keyboard: {
+      steps: 2,
+      sequence: [
+        { tag: "a", role: "", type: "" },
+        { tag: "button", role: "tab", type: "button" },
+      ],
+    },
+    native: {
+      visible: true,
+      rect: { x: 120, y: 240, width: 180, height: 54 },
+      scroll: { x: 0, y: 100, targetX: 120, targetY: 240 },
+      clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
+    },
+    before: {
+      visible: true,
+      rect: { x: 120, y: 240, width: 180, height: 54 },
+      outline: { color: "rgb(245, 245, 242)", style: "solid", width: "2px", offset: "5px" },
+      surface: "rgb(8, 8, 10)",
+      clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
+      state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
+    },
+    pressed: { tested: true, active: true },
+    after: {
+      current: true,
+      active: true,
+      visible: true,
+      rect: { x: 120, y: 240, width: 180, height: 54 },
+      outline: { color: "rgb(245, 245, 242)", style: "solid", width: "2px", offset: "5px" },
+      surface: "rgb(8, 8, 10)",
+      clipped: false,
+      ringCoverage: 1,
+      ringCoverageKnown: true,
+      ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
+      ringSpatialRuns: [],
+      state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
+    },
+  };
+  const thresholds = { focusGeometryMaxPx: 2, colorChannelMax: 2 };
+  assert.equal(compareFocusSnapshots(snapshot, structuredClone(snapshot), thresholds).pass, true);
+
+  const equivalentSurface = structuredClone(snapshot);
+  snapshot.before.surface = "rgba(17, 17, 20, 0.8)";
+  equivalentSurface.before.surface = "color(srgb 0.0666667 0.0666667 0.0784314 / 0.8)";
+  assert.equal(compareFocusSnapshots(snapshot, equivalentSurface, thresholds).pass, true);
+
+  const changedSurface = structuredClone(equivalentSurface);
+  changedSurface.before.surface = "color(srgb 0.1 0.0666667 0.0784314 / 0.8)";
+  assert.deepEqual(compareFocusSnapshots(snapshot, changedSurface, thresholds).failures, ["focus-surface"]);
+
+  const clipped = structuredClone(snapshot);
+  clipped.before.clipped = true;
+  assert.deepEqual(compareFocusSnapshots(snapshot, clipped, thresholds).failures, ["focus-clipping"]);
+
+  const partialClipping = structuredClone(snapshot);
+  partialClipping.before.clipped = true;
+  partialClipping.before.ringCoverage = 0.75;
+  partialClipping.before.ringSegments = [{ x: 0, y: 0, width: 100, height: 2 }];
+  partialClipping.before.ringVisibleLengths = [100, 40, 100, 40];
+  const fullClipping = structuredClone(partialClipping);
+  fullClipping.before.ringCoverage = 0;
+  fullClipping.before.ringSegments = [{ x: 0, y: 0, width: 0, height: 0 }];
+  fullClipping.before.ringVisibleLengths = [0, 0, 0, 0];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, fullClipping, thresholds).failures, ["focus-clipping"]);
+
+  const roundedClipping = structuredClone(partialClipping);
+  roundedClipping.before.ringCoverage = 0.7;
+  roundedClipping.before.ringVisibleLengths = [90, 35, 90, 35];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, roundedClipping, thresholds).failures, ["focus-clipping"]);
+
+  const sliverClipping = structuredClone(partialClipping);
+  sliverClipping.before.ringCoverage = 0;
+  sliverClipping.before.ringSegments = [{ x: 0, y: 0, width: 0, height: 0 }];
+  sliverClipping.before.ringVisibleLengths = [0, 0, 0, 0];
+  partialClipping.before.ringCoverage = 0.00142;
+  partialClipping.before.ringSegments = [{ x: 0, y: 0, width: 1, height: 1 }];
+  partialClipping.before.ringVisibleLengths = [0.5, 0, 0, 0];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, sliverClipping, thresholds).failures, ["focus-clipping"]);
+  assert.deepEqual(compareFocusSnapshots(sliverClipping, partialClipping, thresholds).failures, ["focus-clipping"]);
+
+  const missingRingEvidence = structuredClone(snapshot);
+  delete missingRingEvidence.before.ringVisibleLengths;
+  assert.deepEqual(compareFocusSnapshots(snapshot, missingRingEvidence, thresholds).failures, ["focus-clipping"]);
+
+  const spatialRoundedClip = structuredClone(snapshot);
+  spatialRoundedClip.before.ringSpatialRuns = [{ x: 20, y: 0, width: 120, height: 0.5 }];
+  const relocatedRoundedClip = structuredClone(spatialRoundedClip);
+  relocatedRoundedClip.before.ringSpatialRuns = [{ x: 0, y: 0, width: 120, height: 0.5 }];
+  assert.deepEqual(compareFocusSnapshots(spatialRoundedClip, relocatedRoundedClip, thresholds).failures, ["focus-clipping"]);
+
+  const missingSpatialEvidence = structuredClone(snapshot);
+  delete missingSpatialEvidence.before.ringSpatialRuns;
+  assert.deepEqual(compareFocusSnapshots(snapshot, missingSpatialEvidence, thresholds).failures, ["focus-clipping"]);
+
+  const unsupportedClipping = structuredClone(partialClipping);
+  unsupportedClipping.before.ringCoverageKnown = false;
+  unsupportedClipping.before.ringCoverage = null;
+  assert.deepEqual(compareFocusSnapshots(partialClipping, unsupportedClipping, thresholds).failures, ["focus-clipping"]);
+
+  const outline = structuredClone(snapshot);
+  outline.before.outline.offset = "8px";
+  assert.deepEqual(compareFocusSnapshots(snapshot, outline, thresholds).failures, ["focus-outline"]);
+
+  const order = structuredClone(snapshot);
+  order.keyboard.sequence.reverse();
+  assert.deepEqual(compareFocusSnapshots(snapshot, order, thresholds).failures, ["focus-keyboard-order"]);
+
+  const state = structuredClone(snapshot);
+  state.before.state.selected = "false";
+  assert.deepEqual(compareFocusSnapshots(snapshot, state, thresholds).failures, ["focus-state"]);
+
+  const stale = structuredClone(snapshot);
+  stale.after.current = false;
+  assert.deepEqual(compareFocusSnapshots(snapshot, stale, thresholds).failures, ["focus-lifecycle"]);
+
+  const postAppearance = structuredClone(snapshot);
+  postAppearance.after.visible = false;
+  postAppearance.after.outline.style = "none";
+  assert.deepEqual(
+    compareFocusSnapshots(snapshot, postAppearance, thresholds).failures,
+    ["focus-post-visibility", "focus-post-outline"],
+  );
 });
 
 test("semantic text projection preserves meaningful code whitespace", () => {

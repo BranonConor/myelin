@@ -41,10 +41,11 @@ is a 0.7 typed presentation attachment with an exact trusted worker binding and
 WebGPU → WebGL → CSS fallback. The versioned
 `myelin-web-visual-conformance/1` harness now defines stable screenshot
 thresholds and stores a reviewable oracle-only baseline. The final full matrix
-passes 0 of 288 region cases and 0 of 12 focus cases, so the gap is measured
-rather than waived. `npm run site:visual:check` certifies only a clean detached
-checkout built from an exact packed `myelin` package; baseline replacement
-requires the separate explicit `npm run site:visual:baseline` command.
+passes 270 of 288 region cases and all 12 focus cases; the remaining 18 cases
+are the bounded hero pixel gap, so replacement remains blocked rather than
+waived. `npm run site:visual:check` certifies only a clean detached checkout
+built from an exact packed `myelin` package; baseline replacement requires the
+separate explicit `npm run site:visual:baseline` command.
 
 ## Visual conformance
 

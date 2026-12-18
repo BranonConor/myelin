@@ -6,10 +6,13 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { captureFocus } from "./focus-capture.mjs";
+import { compareFocusSnapshots } from "./focus-certification.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");
 const prefix = "/myelin/";
+const focusConfig = JSON.parse(await readFile(path.join(root, "site/parity/visual-conformance.json"), "utf8"));
 const chrome = process.env.CHROME_BIN
   ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
 const allViewports = [
@@ -40,6 +43,10 @@ const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
     if (!pathname.startsWith(prefix)) return response.writeHead(404).end("Not found");
     const relative = pathname.slice(prefix.length) || "index.html";
+    if (relative.startsWith("__focus-fixture/")) {
+      response.writeHead(200, { "content-type": "text/html" });
+      return response.end(focusFixture(relative.slice("__focus-fixture/".length)));
+    }
     const candidate = path.resolve(output, relative);
     if (candidate !== output && !candidate.startsWith(`${output}${path.sep}`)) return response.writeHead(403).end("Forbidden");
     const info = await stat(candidate);
@@ -98,6 +105,8 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
 
   for (const route of routes) {
     for (const [width, height] of viewports) {
@@ -179,15 +188,126 @@ try {
   })`);
   assert.ok(["WebGL contour field", "CSS contour field", "Static contour system"].includes(beforeHide.renderer));
   await cdp.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'));");
-  const afterHide = await cdp.evaluate("Boolean(document.querySelector('[data-myelin-attachment]'))");
-  assert.equal(afterHide, false, "pagehide did not release the attachment surface");
+  const afterHide = await cdp.evaluate(`new Promise((resolve) => {
+    const deadline = performance.now() + 2000;
+    const inspect = () => {
+      if (!document.querySelector("[data-myelin-attachment]")) return resolve(false);
+      if (performance.now() >= deadline) return resolve(true);
+      setTimeout(inspect, 20);
+    };
+    inspect();
+  })`, true);
+  assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
+  await certifyAdversarialFocusFixtures(cdp, origin);
   cdp.close();
-  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases plus pointer/resize/pagehide.`);
+  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and nine adversarial focus fixtures.`);
 } finally {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+function focusFixture(variant) {
+  const css = {
+    clipping: "#wrap:focus-within{overflow:hidden}",
+    invisible: "#target:focus{opacity:0}",
+    postoutline: "#target.changed{outline:none}",
+    "partial-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}",
+    "partial-equivalent": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}",
+    "full-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}",
+    "self-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}#target:focus{clip-path:inset(50%)}",
+    "rounded-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 round 50%)}",
+    "sliver-oracle": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 159px 59px 0)}#target:focus{outline-width:2px;outline-offset:-2px}",
+    "sliver-candidate": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}#target:focus{outline-width:2px;outline-offset:-2px}",
+    "diagonal-oracle": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 20px 0)}",
+    "diagonal-equivalent": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 20px 0)}",
+    "diagonal-candidate": "#target:focus{outline-width:2px;outline-offset:-2px;clip-path:inset(0 round 0 20px)}",
+  }[variant] ?? "";
+  const action = variant === "postoutline" ? "this.classList.add('changed')" : "";
+  const top = variant.startsWith("scroll") ? 1800 : 100;
+  const focusHandler = variant === "scroll-broken"
+    ? "<script>document.getElementById('target').addEventListener('focus',()=>scrollTo(0,0));</script>"
+    : "";
+  return `<!doctype html><html><head><style>
+    body{margin:0;background:rgb(8,8,10);height:3000px}
+    #wrap{margin:${top}px 100px 0;width:140px;height:40px}
+    button{display:block;box-sizing:border-box;width:140px;height:40px;border:0;background:rgb(8,8,10);color:white}
+    button:focus{outline:3px solid rgb(245,245,242);outline-offset:5px}
+    ${css}
+  </style></head><body><main id="wrap"><button id="target" onclick="${action}">Target</button></main>${focusHandler}</body></html>`;
+}
+
+async function certifyAdversarialFocusFixtures(cdp, origin) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 1024,
+    height: 768,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const capture = (variant) =>
+    captureFocus(cdp, origin, `${prefix}__focus-fixture/${variant}`, "#target");
+  const baseline = await capture("baseline");
+  const clipping = compareFocusSnapshots(baseline, await capture("clipping"), focusConfig.thresholds);
+  assert.ok(clipping.failures.includes("focus-clipping"), "Ancestor-clipped focus ring passed certification.");
+
+  const partialClipping = await capture("partial-clipping");
+  const equivalentPartial = await capture("partial-equivalent");
+  const fullClipping = await capture("full-clipping");
+  const selfClipping = await capture("self-clipping");
+  const roundedClipping = await capture("rounded-clipping");
+  assert.equal(partialClipping.before.clipped, true);
+  assert.equal(fullClipping.before.clipped, true);
+  assert.ok(partialClipping.before.ringCoverage > 0);
+  assert.equal(fullClipping.before.ringCoverage, 0);
+  assert.equal(selfClipping.before.ringCoverage, 0);
+  assert.ok(roundedClipping.before.ringCoverage > 0);
+  assert.ok(roundedClipping.before.ringCoverage < partialClipping.before.ringCoverage);
+  assert.equal(compareFocusSnapshots(partialClipping, equivalentPartial, focusConfig.thresholds).pass, true);
+  const clippingCoverage = compareFocusSnapshots(partialClipping, fullClipping, focusConfig.thresholds);
+  assert.ok(clippingCoverage.failures.includes("focus-clipping"), "Fully clipped ring matched partial ring coverage.");
+  assert.ok(
+    compareFocusSnapshots(partialClipping, selfClipping, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Focused-element clip-path erased the ring without failing certification.",
+  );
+  assert.ok(
+    compareFocusSnapshots(partialClipping, roundedClipping, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Rounded inset clipping changed painted ring coverage without failing certification.",
+  );
+  const sliverOracle = await capture("sliver-oracle");
+  const sliverCandidate = await capture("sliver-candidate");
+  assert.ok(sliverOracle.before.ringVisibleLengths.some((length) => length > 0));
+  assert.ok(sliverCandidate.before.ringVisibleLengths.every((length) => length === 0));
+  assert.ok(
+    compareFocusSnapshots(sliverOracle, sliverCandidate, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Complete ring loss inside the geometry tolerance passed certification.",
+  );
+  const diagonalOracle = await capture("diagonal-oracle");
+  const diagonalEquivalent = await capture("diagonal-equivalent");
+  const diagonalCandidate = await capture("diagonal-candidate");
+  assert.equal(compareFocusSnapshots(diagonalOracle, diagonalEquivalent, focusConfig.thresholds).pass, true);
+  assert.equal(diagonalOracle.before.ringCoverage, diagonalCandidate.before.ringCoverage);
+  assert.deepEqual(diagonalOracle.before.ringVisibleLengths, diagonalCandidate.before.ringVisibleLengths);
+  assert.notDeepEqual(diagonalOracle.before.ringSpatialRuns, diagonalCandidate.before.ringSpatialRuns);
+  assert.ok(
+    compareFocusSnapshots(diagonalOracle, diagonalCandidate, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Relocated rounded-corner clipping passed certification with equal area totals.",
+  );
+
+  const invisible = compareFocusSnapshots(baseline, await capture("invisible"), focusConfig.thresholds);
+  assert.ok(invisible.failures.includes("focus-visibility"), "Transparent focus target passed certification.");
+
+  const postOutline = compareFocusSnapshots(baseline, await capture("postoutline"), focusConfig.thresholds);
+  assert.ok(postOutline.failures.includes("focus-post-visibility"), "Post-activation outline loss passed certification.");
+  assert.ok(postOutline.failures.includes("focus-post-outline"), "Post-activation appearance drift passed certification.");
+
+  const nativeScroll = compareFocusSnapshots(
+    await capture("scroll-baseline"),
+    await capture("scroll-broken"),
+    focusConfig.thresholds,
+  );
+  assert.ok(nativeScroll.failures.includes("focus-native-visibility"), "Broken native Tab scrolling passed certification.");
+  assert.ok(nativeScroll.failures.includes("focus-native-scroll"), "Native post-Tab scroll drift passed certification.");
 }
 
 async function connect(url) {

@@ -8,6 +8,8 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import { compareFocusSnapshots } from "./focus-certification.mjs";
+import { captureFocus } from "./focus-capture.mjs";
 import { projectSemanticTextSource } from "./semantic-text.mjs";
 
 const command = process.argv[2] ?? "verify";
@@ -62,21 +64,25 @@ const candidateServer = command === "verify"
   : null;
 const oracleOrigin = serverOrigin(oracleServer);
 const candidateOrigin = candidateServer ? serverOrigin(candidateServer) : null;
-const oracleBrowser = await launchBrowser(chrome, config);
-const candidateBrowser = command === "verify" ? await launchBrowser(chrome, config) : null;
+const captureBrowsers = await launchBrowserPair(chrome, config, command === "verify");
+const oracleBrowser = captureBrowsers.primary;
+const candidateBrowser = captureBrowsers.secondary;
+let captureBrowsersClosed = false;
 
 try {
   const oracleCdp = oracleBrowser.cdp;
   const candidateCdp = candidateBrowser?.cdp;
-  if (candidateCdp && visualHarnessToken) {
-    await candidateCdp.send("Page.addScriptToEvaluateOnNewDocument", {
+  const configureCandidateBrowser = async (cdp = candidateCdp) => {
+    if (!cdp || !visualHarnessToken) return;
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
       source: `Object.defineProperty(globalThis, "__MYELIN_VISUAL_HARNESS__", {
         value: Object.freeze({ protocol: "myelin-visual-harness/1", token: ${JSON.stringify(visualHarnessToken)}, frameTime: 1250 }),
         writable: false,
         configurable: false
       });`,
     });
-  }
+  };
+  await configureCandidateBrowser();
   const evidence = [];
   for (const viewport of selectedViewports) {
     await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
@@ -156,6 +162,9 @@ try {
       }
     }
   }
+  await closeBrowser(oracleBrowser);
+  if (candidateBrowser) await closeBrowser(candidateBrowser);
+  captureBrowsersClosed = true;
   if (command === "verify") {
     const layoutDiff = `${JSON.stringify(createLayoutDiff(evidence, config.thresholds))}\n`;
     assert.ok(
@@ -165,50 +174,86 @@ try {
     await writeFile(layoutDiffPath, layoutDiff);
     const lifecycleMode = config.modes.find(({ attachmentLifecycle }) => attachmentLifecycle);
     if (lifecycleMode) {
-      const lifecycleViewport = config.viewports.at(-1);
-      await candidateCdp.send("Emulation.setDeviceMetricsOverride", {
-        ...lifecycleViewport,
-        mobile: false,
-        screenWidth: lifecycleViewport.width,
-        screenHeight: lifecycleViewport.height,
-      });
-      await preparePage(
-        candidateCdp,
-        candidateOrigin,
-        "",
-        lifecycleMode,
-        config.regions.map(({ candidate }) => candidate),
-        visualHarnessToken,
-      );
-      const lifecyclePass = await captureAttachmentTeardown(candidateCdp);
-      if (!lifecyclePass) {
-        for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
-          item.comparison.failures.push("attachment-lifecycle");
-          item.comparison.pass = false;
+      process.stdout.write("capture attachment lifecycle\n");
+      const lifecycleBrowser = await launchBrowser(chrome, config);
+      try {
+        const lifecycleCdp = lifecycleBrowser.cdp;
+        const lifecycleViewport = config.viewports.at(-1);
+        await configureCandidateBrowser(lifecycleCdp);
+        await lifecycleCdp.send("Emulation.setDeviceMetricsOverride", {
+          ...lifecycleViewport,
+          mobile: false,
+          screenWidth: lifecycleViewport.width,
+          screenHeight: lifecycleViewport.height,
+        });
+        await lifecycleCdp.send("Emulation.setEmulatedMedia", {
+          media: "screen",
+          features: [
+            { name: "prefers-reduced-motion", value: lifecycleMode.reducedMotion ? "reduce" : "no-preference" },
+            { name: "prefers-color-scheme", value: "dark" },
+          ],
+        });
+        await preparePage(
+          lifecycleCdp,
+          candidateOrigin,
+          "",
+          lifecycleMode,
+          config.regions.map(({ candidate }) => candidate),
+          visualHarnessToken,
+        );
+        const lifecyclePass = await captureAttachmentTeardown(lifecycleCdp);
+        if (!lifecyclePass) {
+          for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
+            item.comparison.failures.push("attachment-lifecycle");
+            item.comparison.pass = false;
+          }
         }
+      } finally {
+        await closeBrowser(lifecycleBrowser);
       }
     }
   }
   const focusEvidence = [];
   if (command === "verify") {
+    process.stdout.write("capture focus matrix\n");
     for (const viewport of selectedViewports.filter(({ width }) => [390, 1024, 1440].includes(width))) {
-      await Promise.all([oracleCdp, candidateCdp].map((cdp) =>
-        cdp.send("Emulation.setDeviceMetricsOverride", {
-          ...viewport,
-          mobile: viewport.width <= 390,
-          screenWidth: viewport.width,
-          screenHeight: viewport.height,
-        })));
-      for (const focusCase of config.focusCases) {
-        const oracle = await captureFocus(oracleCdp, oracleOrigin, config.oracle, focusCase.oracle);
-        const candidate = await captureFocus(candidateCdp, candidateOrigin, "", focusCase.candidate);
-        focusEvidence.push({
-          id: `${viewport.width}x${viewport.height}/${focusCase.id}`,
-          oracle,
-          candidate,
-          pass: oracle.visible && candidate.visible
-            && geometryDelta(oracle.rect, candidate.rect).max <= config.thresholds.focusGeometryMaxPx,
-        });
+      const focusBrowsers = await launchBrowserPair(chrome, config, true);
+      const focusOracleBrowser = focusBrowsers.primary;
+      const focusCandidateBrowser = focusBrowsers.secondary;
+      try {
+        const focusOracleCdp = focusOracleBrowser.cdp;
+        const focusCandidateCdp = focusCandidateBrowser.cdp;
+        await Promise.all([focusOracleCdp, focusCandidateCdp].map((cdp) =>
+          cdp.send("Emulation.setDeviceMetricsOverride", {
+            ...viewport,
+            mobile: viewport.width <= 390,
+            screenWidth: viewport.width,
+            screenHeight: viewport.height,
+          })));
+        await Promise.all([focusOracleCdp, focusCandidateCdp].map((cdp) =>
+          cdp.send("Emulation.setEmulatedMedia", {
+            media: "screen",
+            features: [
+              { name: "prefers-reduced-motion", value: "no-preference" },
+              { name: "prefers-color-scheme", value: "dark" },
+            ],
+          })));
+        for (const focusCase of config.focusCases) {
+          process.stdout.write(`  focus ${viewport.width}x${viewport.height} ${focusCase.id}\n`);
+          const oracle = await captureFocus(focusOracleCdp, oracleOrigin, config.oracle, focusCase.oracle);
+          const candidate = await captureFocus(focusCandidateCdp, candidateOrigin, "", focusCase.candidate);
+          const comparison = compareFocusSnapshots(oracle, candidate, config.thresholds);
+          focusEvidence.push({
+            id: `${viewport.width}x${viewport.height}/${focusCase.id}`,
+            oracle,
+            candidate,
+            comparison,
+            pass: comparison.pass,
+          });
+        }
+      } finally {
+        await closeBrowser(focusOracleBrowser);
+        await closeBrowser(focusCandidateBrowser);
       }
     }
   }
@@ -257,7 +302,14 @@ try {
     const focusFailures = focusEvidence.filter((item) => !item.pass);
     failures.push(...focusFailures.map((item) => ({
       id: item.id,
-      comparison: { failures: ["focus"] },
+      comparison: {
+        failures: item.comparison.failures,
+        focus: {
+          oracle: item.oracle,
+          candidate: item.candidate,
+          comparison: item.comparison,
+        },
+      },
     })));
     const regionFailures = evidence.filter((item) => !item.comparison.pass);
     const semanticDiff = createSemanticDiff(evidence);
@@ -298,6 +350,22 @@ try {
       },
       semanticSummary: semanticDiff.summary,
       maxima: aggregateComparisons(evidence),
+      focusMaxima: {
+        nativeGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.nativeGeometry.max))),
+        nativeScrollMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.nativeScroll))),
+        geometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.geometry.max))),
+        geometryMeanPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.geometry.mean))),
+        postGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.postGeometry.max))),
+        outlineGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.outlineGeometry))),
+        outlineColorChannelMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.outlineColor))),
+        postOutlineGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.postOutlineGeometry))),
+        postOutlineColorChannelMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.postOutlineColor))),
+        ringCoverageDeltaMax: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringCoverageDelta))),
+        ringSegmentGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSegmentDelta))),
+        ringVisibleLengthMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringLengthDelta))),
+        ringSpatialGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSpatialDelta))),
+      },
+      focusEvidence,
       failures: failures.map(({ id, comparison }) => ({
         id,
         failures: comparison.failures,
@@ -305,6 +373,7 @@ try {
         ...(comparison.attachmentEvidence && !comparison.attachmentEvidence.pass
           ? { attachmentEvidence: comparison.attachmentEvidence }
           : {}),
+        ...(comparison.focus ? { focus: comparison.focus } : {}),
         ...(comparison.pixels ? { pixels: comparison.pixels } : {}),
       })),
     };
@@ -406,8 +475,10 @@ try {
     return value !== null && typeof value === "object" && !Array.isArray(value);
   }
 } finally {
-  await closeBrowser(oracleBrowser);
-  if (candidateBrowser) await closeBrowser(candidateBrowser);
+  if (!captureBrowsersClosed) {
+    await closeBrowser(oracleBrowser);
+    if (candidateBrowser) await closeBrowser(candidateBrowser);
+  }
   await closeServer(oracleServer);
   if (candidateServer) await closeServer(candidateServer);
 }
@@ -652,27 +723,6 @@ async function settleVisualFrame(cdp, javaScript) {
   } else {
     await cdp.send("Page.getLayoutMetrics");
   }
-}
-
-async function captureFocus(cdp, origin, route, selector) {
-  await cdp.send("Emulation.setScriptExecutionDisabled", { value: false });
-  const url = new URL(`${route}?myelin-presentation=css`, origin);
-  url.searchParams.set("myelin-conformance-focus", selector);
-  await cdp.send("Page.navigate", { url: url.href });
-  await waitForDocument(cdp);
-  await cdp.evaluate(`document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(resolve)))`, true);
-  return cdp.evaluate(`(() => {
-    const element = document.querySelector(${JSON.stringify(selector)});
-    if (!element) throw new Error("Missing focus selector: " + ${JSON.stringify(selector)});
-    element.focus();
-    const style = getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    return {
-      visible: document.activeElement === element && parseFloat(style.outlineWidth) >= 2 && style.outlineStyle !== "none",
-      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
-      outline: { color: style.outlineColor, width: style.outlineWidth, offset: style.outlineOffset }
-    };
-  })()`);
 }
 
 async function captureAttachmentTeardown(cdp) {
@@ -1086,62 +1136,63 @@ async function captureAccessibility(cdp, selector) {
   if (evaluated.exceptionDetails || !evaluated.result.objectId) {
     throw new Error(`Could not resolve accessibility target ${selector}.`);
   }
-  const described = await cdp.send("DOM.describeNode", { objectId: evaluated.result.objectId });
-  const tree = await cdp.send("Accessibility.getFullAXTree");
-  const root = tree.nodes.find((node) => node.backendDOMNodeId === described.node.backendNodeId);
-  assert.ok(root, `Could not find accessibility root for ${selector}.`);
-  const byId = new Map(tree.nodes.map((node) => [node.nodeId, node]));
-  const subtree = [];
-  const includeAxNode = (node) => !node.ignored
-    && !["InlineTextBox", "StaticText", "LineBreak", "paragraph"].includes(node.role?.value)
-    && !(node.role?.value === "generic" && !node.name?.value);
-  const accessibleText = (node) => {
-    if (node.role?.value === "StaticText" || node.role?.value === "LineBreak") {
-      return String(node.name?.value ?? "");
-    }
-    return (node.childIds ?? [])
-      .map((childId) => byId.get(childId))
-      .filter(Boolean)
-      .map(accessibleText)
-      .join("");
-  };
-  const visitChildren = (node, parentPath) => {
-    let childIndex = 0;
-    const visit = (child) => {
-      if (includeAxNode(child)) {
-        const path = parentPath === "" ? String(childIndex++) : `${parentPath}.${childIndex++}`;
-        const entry = { node: child, path, childCount: 0 };
-        subtree.push(entry);
-        entry.childCount = visitChildren(child, path);
-        return;
+  try {
+    const described = await cdp.send("DOM.describeNode", { objectId: evaluated.result.objectId });
+    const tree = await cdp.send("Accessibility.queryAXTree", { objectId: evaluated.result.objectId });
+    const root = tree.nodes.find((node) => node.backendDOMNodeId === described.node.backendNodeId);
+    assert.ok(root, `Could not find accessibility root for ${selector}.`);
+    const byId = new Map(tree.nodes.map((node) => [node.nodeId, node]));
+    const subtree = [];
+    const includeAxNode = (node) => !node.ignored
+      && !["InlineTextBox", "StaticText", "LineBreak", "paragraph"].includes(node.role?.value)
+      && !(node.role?.value === "generic" && !node.name?.value);
+    const accessibleText = (node) => {
+      if (node.role?.value === "StaticText" || node.role?.value === "LineBreak") {
+        return String(node.name?.value ?? "");
       }
-      for (const grandchildId of child.childIds ?? []) {
-        const grandchild = byId.get(grandchildId);
-        if (grandchild) visit(grandchild);
-      }
+      return (node.childIds ?? [])
+        .map((childId) => byId.get(childId))
+        .filter(Boolean)
+        .map(accessibleText)
+        .join("");
     };
-    for (const childId of node.childIds ?? []) {
-      const child = byId.get(childId);
-      if (child) visit(child);
+    const visitChildren = (node, parentPath) => {
+      let childIndex = 0;
+      const visit = (child) => {
+        if (includeAxNode(child)) {
+          const path = parentPath === "" ? String(childIndex++) : `${parentPath}.${childIndex++}`;
+          const entry = { node: child, path, childCount: 0 };
+          subtree.push(entry);
+          entry.childCount = visitChildren(child, path);
+          return;
+        }
+        for (const grandchildId of child.childIds ?? []) {
+          const grandchild = byId.get(grandchildId);
+          if (grandchild) visit(grandchild);
+        }
+      };
+      for (const childId of node.childIds ?? []) {
+        const child = byId.get(childId);
+        if (child) visit(child);
+      }
+      return childIndex;
+    };
+    if (includeAxNode(root)) {
+      const entry = { node: root, path: "0", childCount: 0 };
+      subtree.push(entry);
+      entry.childCount = visitChildren(root, "0");
+    } else {
+      visitChildren(root, "");
     }
-    return childIndex;
-  };
-  if (includeAxNode(root)) {
-    const entry = { node: root, path: "0", childCount: 0 };
-    subtree.push(entry);
-    entry.childCount = visitChildren(root, "0");
-  } else {
-    visitChildren(root, "");
-  }
-  assert.ok(
-    subtree.length <= config.thresholds.maxAccessibilityNodes,
-    `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
-  );
-  const propertyNames = new Set([
-    "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
-    "multiselectable", "orientation", "pressed", "readonly", "required", "selected",
-  ]);
-  return subtree.map(({ node, path, childCount }) => ({
+    assert.ok(
+      subtree.length <= config.thresholds.maxAccessibilityNodes,
+      `Accessibility subtree for ${selector} exceeds ${config.thresholds.maxAccessibilityNodes} nodes.`,
+    );
+    const propertyNames = new Set([
+      "disabled", "expanded", "focusable", "focused", "hasPopup", "invalid", "level",
+      "multiselectable", "orientation", "pressed", "readonly", "required", "selected",
+    ]);
+    return subtree.map(({ node, path, childCount }) => ({
       path,
       role: node.role?.value ?? "",
       name: node.name?.value ?? "",
@@ -1152,6 +1203,9 @@ async function captureAccessibility(cdp, selector) {
         .map(({ name, value }) => [name, value?.value ?? null])
         .sort(([left], [right]) => left.localeCompare(right))),
     }));
+  } finally {
+    await cdp.send("Runtime.releaseObject", { objectId: evaluated.result.objectId });
+  }
 }
 
 async function startStaticServer(directory, maxFileBytes, excluded = []) {
@@ -1245,6 +1299,17 @@ async function launchBrowser(executable, browserConfig) {
   } catch (error) {
     process.kill("SIGTERM");
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    throw error;
+  }
+}
+
+async function launchBrowserPair(executable, browserConfig, includeSecondary) {
+  const primary = await launchBrowser(executable, browserConfig);
+  if (!includeSecondary) return { primary, secondary: null };
+  try {
+    return { primary, secondary: await launchBrowser(executable, browserConfig) };
+  } catch (error) {
+    await closeBrowser(primary);
     throw error;
   }
 }
