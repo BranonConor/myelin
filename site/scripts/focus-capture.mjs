@@ -97,15 +97,16 @@ export async function captureFocus(cdp, origin, route, selector) {
       if (value.endsWith("px") || /^-?[\\d.]+$/u.test(value)) return Number.parseFloat(value);
       return Number.NaN;
     };
-    const insetClipBounds = (clipPath, bounds) => {
+    const expandQuad = (values) => values.length === 3
+      ? [values[0], values[1], values[2], values[1]]
+      : values.length === 2
+        ? [values[0], values[1], values[0], values[1]]
+        : values.length === 1 ? [values[0], values[0], values[0], values[0]] : values;
+    const insetClip = (clipPath, bounds) => {
       const match = /^inset\\((.+)\\)$/u.exec(clipPath);
       if (!match) return null;
-      const values = match[1].split(/\\s+round\\s+/u)[0].trim().split(/\\s+/u);
-      const [top, right = top, bottom = top, left = right] = values.length === 3
-        ? [values[0], values[1], values[2], values[1]]
-        : values.length === 2
-          ? [values[0], values[1], values[0], values[1]]
-          : values;
+      const [insetSource, roundSource] = match[1].split(/\\s+round\\s+/u);
+      const [top, right, bottom, left] = expandQuad(insetSource.trim().split(/\\s+/u));
       const insets = [
         resolveInset(top, bounds.height),
         resolveInset(right, bounds.width),
@@ -113,11 +114,29 @@ export async function captureFocus(cdp, origin, route, selector) {
         resolveInset(left, bounds.width),
       ];
       if (insets.some((value) => !Number.isFinite(value))) return null;
-      return {
+      const clipBounds = {
         x: bounds.x + insets[3],
         y: bounds.y + insets[0],
         width: Math.max(0, bounds.width - insets[1] - insets[3]),
         height: Math.max(0, bounds.height - insets[0] - insets[2]),
+      };
+      if (!roundSource) return { bounds: clipBounds, radii: null };
+      const [horizontalSource, verticalSource = horizontalSource] = roundSource.split(/\\s*\\/\\s*/u);
+      const horizontal = expandQuad(horizontalSource.trim().split(/\\s+/u))
+        .map((value) => resolveInset(value, clipBounds.width));
+      const vertical = expandQuad(verticalSource.trim().split(/\\s+/u))
+        .map((value) => resolveInset(value, clipBounds.height));
+      if ([...horizontal, ...vertical].some((value) => !Number.isFinite(value))) return null;
+      const scale = Math.min(
+        1,
+        clipBounds.width / Math.max(1, horizontal[0] + horizontal[1]),
+        clipBounds.width / Math.max(1, horizontal[3] + horizontal[2]),
+        clipBounds.height / Math.max(1, vertical[0] + vertical[3]),
+        clipBounds.height / Math.max(1, vertical[1] + vertical[2]),
+      );
+      return {
+        bounds: clipBounds,
+        radii: horizontal.map((rx, index) => ({ rx: rx * scale, ry: vertical[index] * scale })),
       };
     };
     const normalizeColor = (value) => {
@@ -130,9 +149,11 @@ export async function captureFocus(cdp, origin, route, selector) {
     let paintVisible = rect.width > 0 && rect.height > 0 && element.getClientRects().length > 0;
     let ringClipBounds = { x: 0, y: 0, width: innerWidth, height: innerHeight };
     let ringCoverageKnown = true;
+    const roundedClips = [];
     const clippingAncestors = [];
     for (let current = element; current; current = current.parentElement) {
       const currentStyle = getComputedStyle(current);
+      const bounds = current.getBoundingClientRect();
       const opacity = Number.parseFloat(currentStyle.opacity);
       if (currentStyle.display === "none"
         || currentStyle.visibility === "hidden"
@@ -142,7 +163,6 @@ export async function captureFocus(cdp, origin, route, selector) {
         if (surface === "rgba(0, 0, 0, 0)" || surface === "transparent") {
           surface = currentStyle.backgroundColor;
         }
-        const bounds = current.getBoundingClientRect();
         const clipsX = currentStyle.overflowX !== "visible";
         const clipsY = currentStyle.overflowY !== "visible";
         const clippedX = clipsX
@@ -159,43 +179,92 @@ export async function captureFocus(cdp, origin, route, selector) {
           ringClipBounds.y = Math.max(ringClipBounds.y, bounds.top);
           ringClipBounds.height = Math.max(0, bottom - ringClipBounds.y);
         }
-        let clipPathBounds = null;
-        if (currentStyle.clipPath !== "none") {
-          clipPathBounds = insetClipBounds(currentStyle.clipPath, {
-            x: bounds.x,
-            y: bounds.y,
-            width: bounds.width,
-            height: bounds.height,
-          });
-          if (clipPathBounds) {
-            const right = Math.min(ringClipBounds.x + ringClipBounds.width, clipPathBounds.x + clipPathBounds.width);
-            const bottom = Math.min(ringClipBounds.y + ringClipBounds.height, clipPathBounds.y + clipPathBounds.height);
-            ringClipBounds.x = Math.max(ringClipBounds.x, clipPathBounds.x);
-            ringClipBounds.y = Math.max(ringClipBounds.y, clipPathBounds.y);
-            ringClipBounds.width = Math.max(0, right - ringClipBounds.x);
-            ringClipBounds.height = Math.max(0, bottom - ringClipBounds.y);
-          } else {
-            ringCoverageKnown = false;
-          }
-        }
-        if (clippedX || clippedY || currentStyle.clipPath !== "none") {
+        if (clippedX || clippedY) {
           clippingAncestors.push({
             tag: current.tagName.toLowerCase(),
             id: current.id,
             overflowX: currentStyle.overflowX,
             overflowY: currentStyle.overflowY,
-            clipPath: currentStyle.clipPath,
-            clipPathBounds,
+            clipPath: "none",
+            clipPathBounds: null,
+            clipPathRadii: null,
             clippedX,
             clippedY,
           });
         }
+      }
+      if (currentStyle.clipPath !== "none") {
+        const clip = insetClip(currentStyle.clipPath, {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+        });
+        if (clip) {
+          const right = Math.min(ringClipBounds.x + ringClipBounds.width, clip.bounds.x + clip.bounds.width);
+          const bottom = Math.min(ringClipBounds.y + ringClipBounds.height, clip.bounds.y + clip.bounds.height);
+          ringClipBounds.x = Math.max(ringClipBounds.x, clip.bounds.x);
+          ringClipBounds.y = Math.max(ringClipBounds.y, clip.bounds.y);
+          ringClipBounds.width = Math.max(0, right - ringClipBounds.x);
+          ringClipBounds.height = Math.max(0, bottom - ringClipBounds.y);
+          if (clip.radii) roundedClips.push(clip);
+        } else {
+          ringCoverageKnown = false;
+        }
+        clippingAncestors.push({
+          tag: current.tagName.toLowerCase(),
+          id: current.id,
+          overflowX: currentStyle.overflowX,
+          overflowY: currentStyle.overflowY,
+          clipPath: currentStyle.clipPath,
+          clipPathBounds: clip?.bounds ?? null,
+          clipPathRadii: clip?.radii ?? null,
+          clippedX: false,
+          clippedY: false,
+        });
       }
     }
     const viewportClipped = outlineBounds.x < 0 || outlineBounds.y < 0
       || outlineBounds.x + outlineBounds.width > innerWidth
       || outlineBounds.y + outlineBounds.height > innerHeight;
     const ringArea = ringRects.reduce((sum, bounds) => sum + area(bounds), 0);
+    const insideRoundedClip = (x, y, clip) => {
+      const { bounds, radii } = clip;
+      const corners = [
+        { x: bounds.x + radii[0].rx, y: bounds.y + radii[0].ry, ...radii[0], left: true, top: true },
+        { x: bounds.x + bounds.width - radii[1].rx, y: bounds.y + radii[1].ry, ...radii[1], left: false, top: true },
+        { x: bounds.x + bounds.width - radii[2].rx, y: bounds.y + bounds.height - radii[2].ry, ...radii[2], left: false, top: false },
+        { x: bounds.x + radii[3].rx, y: bounds.y + bounds.height - radii[3].ry, ...radii[3], left: true, top: false },
+      ];
+      for (const corner of corners) {
+        const inHorizontalCorner = corner.left ? x < corner.x : x > corner.x;
+        const inVerticalCorner = corner.top ? y < corner.y : y > corner.y;
+        if (inHorizontalCorner && inVerticalCorner && corner.rx > 0 && corner.ry > 0) {
+          const dx = (x - corner.x) / corner.rx;
+          const dy = (y - corner.y) / corner.ry;
+          if (dx * dx + dy * dy > 1) return false;
+        }
+      }
+      return true;
+    };
+    const visibleArea = (bounds) => {
+      const visible = intersection(bounds, ringClipBounds);
+      if (area(visible) === 0 || roundedClips.length === 0) return area(visible);
+      const step = 0.5;
+      const columns = Math.max(1, Math.ceil(visible.width / step));
+      const rows = Math.max(1, Math.ceil(visible.height / step));
+      const cellWidth = visible.width / columns;
+      const cellHeight = visible.height / rows;
+      let cells = 0;
+      for (let row = 0; row < rows; row += 1) {
+        const y = visible.y + (row + 0.5) * cellHeight;
+        for (let column = 0; column < columns; column += 1) {
+          const x = visible.x + (column + 0.5) * cellWidth;
+          if (roundedClips.every((clip) => insideRoundedClip(x, y, clip))) cells += 1;
+        }
+      }
+      return cells * cellWidth * cellHeight;
+    };
     const ringSegments = ringRects.map((bounds) => {
       const visible = intersection(bounds, ringClipBounds);
       if (area(visible) === 0) return { x: 0, y: 0, width: 0, height: 0 };
@@ -206,7 +275,9 @@ export async function captureFocus(cdp, origin, route, selector) {
         height: visible.height,
       };
     });
-    const visibleRingArea = ringSegments.reduce((sum, bounds) => sum + area(bounds), 0);
+    const ringVisibleLengths = ringRects.map((bounds) =>
+      outlineWidth > 0 ? Math.round(visibleArea(bounds) / outlineWidth * 1_000_000) / 1_000_000 : 0);
+    const visibleRingArea = ringVisibleLengths.reduce((sum, length) => sum + length * outlineWidth, 0);
     const ringCoverage = ringCoverageKnown && ringArea > 0
       ? Math.round(visibleRingArea / ringArea * 1_000_000) / 1_000_000
       : null;
@@ -221,7 +292,11 @@ export async function captureFocus(cdp, origin, route, selector) {
     return {
       current: document.querySelector(${JSON.stringify(selector)}) === element,
       active: document.activeElement === element,
-      visible: document.activeElement === element && paintVisible && outlineVisible && !viewportClipped,
+      visible: document.activeElement === element
+        && paintVisible
+        && outlineVisible
+        && visibleRingArea > 0
+        && !viewportClipped,
       paintVisible,
       outlineVisible,
       rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
@@ -246,6 +321,7 @@ export async function captureFocus(cdp, origin, route, selector) {
       ringCoverage,
       ringCoverageKnown,
       ringSegments,
+      ringVisibleLengths,
       clippingAncestors,
       state: {
         selected: element.getAttribute("aria-selected"),

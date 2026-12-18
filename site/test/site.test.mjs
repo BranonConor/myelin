@@ -457,6 +457,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverage: 1,
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
     },
     before: {
       visible: true,
@@ -467,6 +468,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverage: 1,
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
     pressed: { tested: true, active: true },
@@ -481,6 +483,7 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
       ringCoverage: 1,
       ringCoverageKnown: true,
       ringSegments: [{ x: -7, y: -7, width: 194, height: 2 }],
+      ringVisibleLengths: [194, 80, 194, 80],
       state: { selected: "true", pressed: null, expanded: null, current: null, tabIndex: 0 },
     },
   };
@@ -504,10 +507,36 @@ test("focus certification rejects clipping, style, order, state, and lifecycle f
   partialClipping.before.clipped = true;
   partialClipping.before.ringCoverage = 0.75;
   partialClipping.before.ringSegments = [{ x: 0, y: 0, width: 100, height: 2 }];
+  partialClipping.before.ringVisibleLengths = [100, 40, 100, 40];
   const fullClipping = structuredClone(partialClipping);
   fullClipping.before.ringCoverage = 0;
   fullClipping.before.ringSegments = [{ x: 0, y: 0, width: 0, height: 0 }];
+  fullClipping.before.ringVisibleLengths = [0, 0, 0, 0];
   assert.deepEqual(compareFocusSnapshots(partialClipping, fullClipping, thresholds).failures, ["focus-clipping"]);
+
+  const roundedClipping = structuredClone(partialClipping);
+  roundedClipping.before.ringCoverage = 0.7;
+  roundedClipping.before.ringVisibleLengths = [90, 35, 90, 35];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, roundedClipping, thresholds).failures, ["focus-clipping"]);
+
+  const sliverClipping = structuredClone(partialClipping);
+  sliverClipping.before.ringCoverage = 0;
+  sliverClipping.before.ringSegments = [{ x: 0, y: 0, width: 0, height: 0 }];
+  sliverClipping.before.ringVisibleLengths = [0, 0, 0, 0];
+  partialClipping.before.ringCoverage = 0.00142;
+  partialClipping.before.ringSegments = [{ x: 0, y: 0, width: 1, height: 1 }];
+  partialClipping.before.ringVisibleLengths = [0.5, 0, 0, 0];
+  assert.deepEqual(compareFocusSnapshots(partialClipping, sliverClipping, thresholds).failures, ["focus-clipping"]);
+  assert.deepEqual(compareFocusSnapshots(sliverClipping, partialClipping, thresholds).failures, ["focus-clipping"]);
+
+  const missingRingEvidence = structuredClone(snapshot);
+  delete missingRingEvidence.before.ringVisibleLengths;
+  assert.deepEqual(compareFocusSnapshots(snapshot, missingRingEvidence, thresholds).failures, ["focus-clipping"]);
+
+  const unsupportedClipping = structuredClone(partialClipping);
+  unsupportedClipping.before.ringCoverageKnown = false;
+  unsupportedClipping.before.ringCoverage = null;
+  assert.deepEqual(compareFocusSnapshots(partialClipping, unsupportedClipping, thresholds).failures, ["focus-clipping"]);
 
   const outline = structuredClone(snapshot);
   outline.before.outline.offset = "8px";

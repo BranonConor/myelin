@@ -23,10 +23,21 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
       : oracle[phase].ringCoverage === candidate[phase].ringCoverage ? 0 : 1));
   const ringSegmentDelta = Math.max(...["native", "before", "after"].map((phase) =>
     focusRingSegmentDelta(oracle[phase].ringSegments, candidate[phase].ringSegments)));
+  const ringLengthDelta = Math.max(...["native", "before", "after"].map((phase) =>
+    focusRingLengthDelta(oracle[phase].ringVisibleLengths, candidate[phase].ringVisibleLengths)));
+  const ringEvidenceComplete = ["native", "before", "after"].every((phase) =>
+    focusRingEvidenceComplete(oracle[phase].ringVisibleLengths)
+      && focusRingEvidenceComplete(candidate[phase].ringVisibleLengths));
+  const ringPresenceMatches = ["native", "before", "after"].every((phase) =>
+    focusRingPresent(oracle[phase].ringVisibleLengths) === focusRingPresent(candidate[phase].ringVisibleLengths));
   const clippingMatches = ["native", "before", "after"].every((phase) =>
     oracle[phase].clipped === candidate[phase].clipped
-      && oracle[phase].ringCoverageKnown === candidate[phase].ringCoverageKnown)
-    && ringSegmentDelta <= thresholds.focusGeometryMaxPx;
+      && oracle[phase].ringCoverageKnown
+      && candidate[phase].ringCoverageKnown)
+    && ringEvidenceComplete
+    && ringPresenceMatches
+    && ringSegmentDelta <= thresholds.focusGeometryMaxPx
+    && ringLengthDelta <= thresholds.focusGeometryMaxPx;
 
   if (!oracle.native.visible || !candidate.native.visible) failures.push("focus-native-visibility");
   if (nativeGeometry.max > thresholds.focusGeometryMaxPx) failures.push("focus-native-geometry");
@@ -66,6 +77,9 @@ export function compareFocusSnapshots(oracle, candidate, thresholds) {
     postSurfaceColor,
     ringCoverageDelta,
     ringSegmentDelta,
+    ringLengthDelta,
+    ringEvidenceComplete,
+    ringPresenceMatches,
     clippingMatches,
     keyboard: {
       oracleSteps: oracle.keyboard.steps,
@@ -79,6 +93,21 @@ function focusRingSegmentDelta(oracle = [], candidate = []) {
   if (oracle.length !== candidate.length) return Number.POSITIVE_INFINITY;
   return Math.max(0, ...oracle.flatMap((segment, index) =>
     ["x", "y", "width", "height"].map((key) => Math.abs(segment[key] - candidate[index][key]))));
+}
+
+function focusRingLengthDelta(oracle = [], candidate = []) {
+  if (oracle.length !== candidate.length) return Number.POSITIVE_INFINITY;
+  return Math.max(0, ...oracle.map((length, index) => Math.abs(length - candidate[index])));
+}
+
+function focusRingPresent(lengths = []) {
+  return lengths.some((length) => length > 0);
+}
+
+function focusRingEvidenceComplete(lengths) {
+  return Array.isArray(lengths)
+    && lengths.length === 4
+    && lengths.every((length) => Number.isFinite(length) && length >= 0);
 }
 
 export function focusGeometryDelta(oracle, candidate) {

@@ -200,7 +200,7 @@ try {
   assert.equal(afterHide, false, "pagehide did not release the attachment surface within 2 seconds");
   await certifyAdversarialFocusFixtures(cdp, origin);
   cdp.close();
-  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and five adversarial focus fixtures.`);
+  console.log(`Validated ${routes.length * viewports.length * modes.length} browser matrix cases, pointer/resize/pagehide, and eight adversarial focus fixtures.`);
 } finally {
   browser.kill("SIGTERM");
   await new Promise((resolve) => browser.once("exit", resolve));
@@ -214,7 +214,12 @@ function focusFixture(variant) {
     invisible: "#target:focus{opacity:0}",
     postoutline: "#target.changed{outline:none}",
     "partial-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}",
+    "partial-equivalent": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}",
     "full-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}",
+    "self-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden}#target:focus{clip-path:inset(50%)}",
+    "rounded-clipping": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 round 50%)}",
+    "sliver-oracle": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(0 159px 59px 0)}#target:focus{outline-width:2px;outline-offset:-2px}",
+    "sliver-candidate": "#wrap:focus-within{width:160px;height:60px;overflow:hidden;clip-path:inset(50%)}#target:focus{outline-width:2px;outline-offset:-2px}",
   }[variant] ?? "";
   const action = variant === "postoutline" ? "this.classList.add('changed')" : "";
   const top = variant.startsWith("scroll") ? 1800 : 100;
@@ -244,13 +249,36 @@ async function certifyAdversarialFocusFixtures(cdp, origin) {
   assert.ok(clipping.failures.includes("focus-clipping"), "Ancestor-clipped focus ring passed certification.");
 
   const partialClipping = await capture("partial-clipping");
+  const equivalentPartial = await capture("partial-equivalent");
   const fullClipping = await capture("full-clipping");
+  const selfClipping = await capture("self-clipping");
+  const roundedClipping = await capture("rounded-clipping");
   assert.equal(partialClipping.before.clipped, true);
   assert.equal(fullClipping.before.clipped, true);
   assert.ok(partialClipping.before.ringCoverage > 0);
   assert.equal(fullClipping.before.ringCoverage, 0);
+  assert.equal(selfClipping.before.ringCoverage, 0);
+  assert.ok(roundedClipping.before.ringCoverage > 0);
+  assert.ok(roundedClipping.before.ringCoverage < partialClipping.before.ringCoverage);
+  assert.equal(compareFocusSnapshots(partialClipping, equivalentPartial, focusConfig.thresholds).pass, true);
   const clippingCoverage = compareFocusSnapshots(partialClipping, fullClipping, focusConfig.thresholds);
   assert.ok(clippingCoverage.failures.includes("focus-clipping"), "Fully clipped ring matched partial ring coverage.");
+  assert.ok(
+    compareFocusSnapshots(partialClipping, selfClipping, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Focused-element clip-path erased the ring without failing certification.",
+  );
+  assert.ok(
+    compareFocusSnapshots(partialClipping, roundedClipping, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Rounded inset clipping changed painted ring coverage without failing certification.",
+  );
+  const sliverOracle = await capture("sliver-oracle");
+  const sliverCandidate = await capture("sliver-candidate");
+  assert.ok(sliverOracle.before.ringVisibleLengths.some((length) => length > 0));
+  assert.ok(sliverCandidate.before.ringVisibleLengths.every((length) => length === 0));
+  assert.ok(
+    compareFocusSnapshots(sliverOracle, sliverCandidate, focusConfig.thresholds).failures.includes("focus-clipping"),
+    "Complete ring loss inside the geometry tolerance passed certification.",
+  );
 
   const invisible = compareFocusSnapshots(baseline, await capture("invisible"), focusConfig.thresholds);
   assert.ok(invisible.failures.includes("focus-visibility"), "Transparent focus target passed certification.");
