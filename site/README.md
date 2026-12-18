@@ -50,6 +50,12 @@ review and explicit user route-swap approval remain separate requirements.
 built from an exact packed `myelin` package; baseline replacement requires the
 separate explicit `npm run site:visual:baseline` command.
 
+`ARCHITECTURE.md` is also shipped as the oracle's `architecture.txt`, so its
+historical status paragraphs remain byte-frozen with the approved baseline.
+Use this README, the parity inventory, and `docs/visual-conformance.md` for
+current convergence evidence; documentation updates must not silently change
+the oracle artifact digest.
+
 ## Visual conformance
 
 The normative methodology and thresholds are documented in

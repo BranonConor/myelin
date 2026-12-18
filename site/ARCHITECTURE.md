@@ -16,8 +16,8 @@ that Myelin can already generate this experience.
   generated candidate. It emits complete build-time semantic HTML and validates
   compiler-owned DOM/source identity before behavior attaches. Motion
   override/lifecycle behavior and the typed GPU attachment are implemented;
-  the full automated visual matrix now passes its fixed thresholds. The broader
-  product acceptance requirements below still apply.
+  exact visual parity remains blocked by the measured conformance failures
+  below.
 - `src/main.js` is a small host integration for progressive enhancement: semantic-review tabs, clipboard affordance, reveal choreography, lifecycle management, and renderer selection.
 - `src/render/webgpu.js` and `src/render/webgl.js` are typed-by-contract specialized host layers. Shader internals are not authored in Myelin. They are bounded to one decorative canvas, receive only pointer/time/viewport data, allocate no resources per frame, and expose `resize`, `render`, and `destroy`.
 - CSS is the meaningful fallback. The page remains complete, readable, keyboard accessible, and visually intentional when JavaScript, WebGPU, WebGL, or animation is unavailable.
@@ -70,19 +70,11 @@ mobile rules, reduced-motion reveals, deterministic output, Pages paths, and
 source independence, complete no-JavaScript content, fail-closed hydration,
 repeatable viewport reveals, interaction transitions, motion override, and
 single-owner lifecycle cleanup, and WebGPU → WebGL → CSS attachment parity.
-The final pinned Chrome 159.0.8154.59 detached-package matrix passes all 288
-region cases and 12 focus cases. Existing semantic composition places the brand
-image before its text; closed editorial roles preserve mobile header bottom
-padding, subtle eyebrow contrast, and bounded secondary-action backdrop blur.
-No new syntax, raw styling authority, oracle input, or threshold adjustment is
-needed. Pixel mismatch beyond 12/255 is zero, normalized MAE peaks at
-0.00103427, and minimum luma similarity is 0.99992096; this is threshold
-conformance, not byte-identical images.
-
-The visual report's `replacementReady` records automated full-matrix success.
-The inventory covers broader product parity and remains false: the clipboard
-action still lacks the oracle's transient success label. Closing hero paint
-does not close that interaction gap or grant deployment permission.
+The thresholds are now defined and enforced, but the candidate fails them:
+the final full matrix passes 0 of 288 region cases and 0 of 12 focus cases.
+The checked-in report records the exact pixel and structural maxima.
+Replacement therefore remains blocked rather than being inferred from
+attachment status or semantic coverage.
 
 Acceptance requires desktop/mobile visual parity, semantic DOM and interaction
 parity, keyboard/focus/clipboard scenarios, accessibility evidence,
