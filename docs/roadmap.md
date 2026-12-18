@@ -72,15 +72,18 @@ worker and TypeScript compiler remain covered by the same boundary and
 adversarial mutation test. The runtime now has one deterministic reveal/listener
 owner, stale-node guards, visibility pause/resume, a bounded fallback timer, and
 complete `pagehide`/destroy cleanup. The machine-readable parity inventory
-reports 25 exact, 7 substantial, and 1 gap item. The typed GPU presentation
-attachment is current in 0.7; replacement remains blocked on stable visual
-conformance. The `myelin-web-visual-conformance/1` methodology now pins Chrome,
+reports 32 exact, 1 substantial, and 0 gap items. The typed GPU presentation
+attachment is current in 0.7. The `myelin-web-visual-conformance/1` methodology pins Chrome,
 viewports, device scale, fonts, color profile, motion/time/input state,
 renderer modes, stabilization, baseline integrity, geometry/style/accessibility
-projections, and strict pixel thresholds. The final full matrix passes 0 of 288
-regions and 0 of 12 focus cases; worst-case 22.178% pixel mismatch is well above
-the 1.5% limit. The remaining work is therefore concrete bounded language/backend
-convergence, not threshold selection.
+projections, and strict pixel thresholds. The final pinned detached-package
+matrix passes all 288 regions and 12 focus cases without changing thresholds
+or the oracle baseline. All 18 hero paint failures are closed through existing
+semantic composition and generalized editorial roles. The visual report's
+automated readiness is true; broader product readiness remains false because
+clipboard transient success feedback is deferred. Independent final
+visual/product/security review is still required, followed by separate
+explicit user approval before any route swap.
 
 Myelin must author or generate all meaningful:
 

@@ -100,9 +100,20 @@ evidence size, and records the oracle build digest. Baseline changes therefore
 remain small, source-reviewable, and tied to an intentional oracle/source
 change. Candidate bytes are never baseline inputs.
 
-The current candidate is not replacement-ready. The responsive geometry and
-typography slice passes 36/288 region cases and 0/12 focus cases while keeping
-the fixed profile unchanged. Computed typography and border geometry have zero
-numeric drift across the full matrix, and manifesto/workflow geometry passes
-all viewport/mode cases. Remaining layout, color/style, focus, and pixel work
-must close without changing this profile's acceptance thresholds.
+The current pinned Chrome 159.0.8154.59 detached-package certification passes
+288/288 region cases and 12/12 focus cases with the profile and oracle baseline
+unchanged. All 18 former hero pixel failures pass, including 1440×1000 in CSS,
+reduced-motion, and static modes. Maximum geometry/mean drift is
+0.8125/0.203125 px; measured typography, border geometry, and color drift are
+zero. Pixel mismatch beyond 12/255 is zero, maximum normalized MAE is
+0.00103427, and minimum luma similarity is 0.99992096. Nonzero MAE means the
+images are not byte-identical.
+
+`visual-report.json` derives `summary.replacementReady` only from the complete
+automated matrix and now reports true. It does not certify every product
+interaction or authorize deployment. The broader inventory remains false
+because clipboard transient success feedback is still deferred. Independent
+final visual/product/security review and separate explicit user route-swap
+approval are still required. Hero capture covers the visible header as well
+as the section; permanent browser regressions additionally check brand paint
+order, responsive header padding, eyebrow contrast, and secondary-action blur.
