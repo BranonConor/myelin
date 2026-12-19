@@ -38,9 +38,9 @@
       "typographyMaxPx": 0,
       "borderGeometryMaxPx": 0,
       "colorChannelMax": 0,
-      "pixelMismatchRatioMax": 0,
+      "pixelMismatchRatioMax": 0.00000763,
       "pixelMeanAbsoluteErrorMax": 0.00103427,
-      "lumaSimilarityMin": 0.99992096,
+      "lumaSimilarityMin": 0.99991991,
       "focusGeometryMaxPx": 0.1875,
       "focusGeometryMeanPx": 0.046875,
       "focusPostGeometryMaxPx": 0.1875,
@@ -90,7 +90,7 @@
         { "id": "editorial-layout", "oracle": "hero, grids, workflow, split sections, code cards", "candidate": "closed editorial roles with source-ordered branding, token-owned eyebrow contrast, bounded secondary-action blur, and full-matrix geometry within the fixed thresholds", "status": "exact" },
         { "id": "viewport-matrix", "oracle": [320, 375, 390, 768, 1024, 1440], "candidate": [320, 375, 390, 768, 1024, 1440], "status": "exact" },
         { "id": "horizontal-overflow", "oracle": "none", "candidate": "none across all certified viewports and modes by generated max-width and wrapping rules", "status": "exact" },
-        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "full pinned detached-package matrix passes all 300 region/focus cases at unchanged thresholds; zero pixels beyond channel tolerance is not byte-identical raster output", "status": "exact" }
+        { "id": "pixel-parity", "oracle": "versioned structured baseline plus live deterministic captures", "candidate": "full pinned detached-package matrix passes all 300 region/focus cases at unchanged thresholds; passing fixed regional/channel tolerances is not byte-identical raster output", "status": "exact" }
       ]
     },
     {

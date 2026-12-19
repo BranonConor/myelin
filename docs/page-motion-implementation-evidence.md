@@ -8,9 +8,12 @@ navigation preserved, not a retrospective cancellation pass.
 Exact docs `3a0ef3b` were independently reviewed CLEAN,
 then the hub authorized revised implementation. The new runtime removes
 JavaScript navigation intervention and pause-gated scroll CSS; code-scope
-independent review at `cad12f2` found R1/R2 below, with no implementation
-clearance. No corrective scrolling, geometry
-workaround or public route has been introduced.
+independent review at `cad12f2` found R1/R2 below. The bounded fixes were
+independently cleared at exact `1744638`, but its failed evidence-metadata CI
+check stopped the authorized guarded merge before any mutation. The correction
+below requires fresh exact-head checks and independent review; merge
+authorization is suspended. No corrective scrolling, geometry workaround or
+public route has been introduced.
 
 Broader product status remains `replacementReady: false`,
 `independentAcceptance: "pending"`, `routeReplacementApproved: false`.
@@ -53,12 +56,15 @@ Reduced and manual resume retained exposed once content at opacity one.
 These are author measurements of a dirty implementation checkout, not an
 exact-head certificate or independent clearance.
 
-Coherent author validation passes: 241 compiler tests, 27 language-server tests,
+Before the certificate/report refresh, coherent author validation passed:
+241 compiler tests, 27 language-server tests,
 three extension tests and 22 site tests; compiler/server/extension types, examples,
 20/20 conforming authoring tasks with score 117/140, canonical/bundled/local VSIX
 identity checks and mounted `/myelin/` smoke. Canonical build followed the
 restricted site build. VSIX SHA256:
 `24490cc9b3960f14d64af7ebf6335588ba42c98d55cb5754b7c197ac43600709`.
+That pre-refresh 22/22 site result is not a green exact-`1744638` CI result;
+the later failure and its bounded correction are recorded below.
 
 The first focused iteration corrected a misplaced test declaration and a probe
 assumption that offscreen opacity would already be zero immediately at startup.
@@ -69,8 +75,8 @@ geometry, fallback duration or comparison threshold was changed.
 ### Exact measured revision source `3948ace`
 
 Source `3948acebf11e0b7b8af60cc11a5b191e28c81a80`, tree
-`2079be9c6e057ffdaa5cc04bdb02373ea5b4cb08`, parent `cad12f2`, is clean and
-pushed to the same OPEN/DRAFT PR81. Copied GitHub REST HEAD matches this source;
+`2079be9c6e057ffdaa5cc04bdb02373ea5b4cb08`, parent `cad12f2`, was clean and
+pushed to the same OPEN/DRAFT PR81. Copied GitHub REST HEAD matched that source;
 base remains `f63a19cb31637a21dbb02c7843626cec5e610ebf`. The immediate
 post-push GraphQL read briefly returned the prior head; that snapshot is retained
 separately and is not used as the source identity.
@@ -112,9 +118,52 @@ frozen config digest `1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2
 and lockfile digest `dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f`
 remain unchanged. The checked-in report now names measured source `3948ace`;
 its legacy-only readiness result does not change broader false/pending/false.
-This report-only successor is not the measured source. Its separate final
-package/native/full certificate and copied GitHub identities must be retained
-in the final handoff rather than relabeling these source measurements.
+The report-only successor `1744638` is not the measured source. Its separate
+package/native/full certificate and copied GitHub identities are retained
+in `revision-final-handoff-1744638.json`, not substituted for source measurements.
+
+### Post-certificate evidence-metadata correction
+
+Independent re-review closed R1/R2 at exact
+`17446380d6a1ab45664d5a735c77fc1993e3410c`, tree
+`43cb442c14aaa6a7395fb6c3cdccd352be266e63`. The report
+`independent-pr81-rereview-1744638.md` has SHA256
+`71fe7565f5c1da38b47a70a481f31464c5c759ecc441e47a93987e35d41c13ed`.
+The reviewer independently reproduced focused/native/legacy integration and
+package identities, not the full 300-case/144-raster run.
+
+The guarded premerge check then found [Actions run 50421451308](https://github.com/BranonConor/myelin/actions/runs/50421451308)
+failed at `Check site`: 21/22 site tests passed. The exact equality at
+`site/test/site.test.mjs:311` compared the refreshed source certificate's
+pixel mismatch maximum `0.00000763` with stale inventory metadata `0`.
+No ready/merge attempt, branch deletion or bypass occurred. The failure log
+and raw gate responses remain under the implementing session's
+`files/merge-1744638/`; `blocked-premerge-receipt.json` has SHA256
+`196895958816aa53658426adfaf4a28b58a3bc5c49c7b927b5c164dbfba8300f`.
+
+All 25 `visualConformance.finalFullMatrix` fields were compared with the
+corresponding summary, semantic gates, maxima and focus maxima in the
+unchanged checked-in report. The profile, report path and measured-source
+receipt match: source `3948ace`, package
+`77055bad6ea4e7f51a6d28ac8b8a68f5ed9ed1d37202b206041c2b7ce3007452`,
+report SHA256 `8786ab3341b6bf06dbde89b93b9f3d4d29eeabd6769dc53a76033fef7fbb7e7b`,
+legacy candidate `fc0901f9f8def881d80ffc98440cf6ca5c9a565861c26d9f880f40f00561b694`.
+Twenty-three fields already match. Only `pixelMismatchRatioMax` is corrected
+from `0` to `0.00000763` and `lumaSimilarityMin` from `0.99992096` to
+`0.99991991`; related inventory prose no longer suggests zero mismatch.
+These are measured metadata, not acceptance thresholds. The report, assertion,
+baseline, comparator, configuration, exclusions, runtime and candidate are
+unchanged, as are 31 exact items, two reuse gaps and false/pending/false.
+
+The separately certified `1744638` package remains
+`30bc3a0587c44321bd36b69e93acd05b5013465248d395ca0391cf6a40388409`;
+its full certificate SHA256 is
+`bfe2ef2423467d06e3f863f8cf7772755366b8a0c86221b9068cd15011fe1d33`.
+Neither that certificate nor the source certificate is relabeled as measuring
+this metadata-only successor. No additional full browser certification is
+claimed or required merely to synchronize these measurements. The successor's
+exact commit/package identity, post-refresh site tests, CI result and packed
+executable comparison are recorded separately for correction review.
 
 ## Previous scope implementation: measured source `7be1480`
 
