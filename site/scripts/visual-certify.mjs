@@ -145,6 +145,7 @@ try {
   receipt.routeReplacementApproved = false;
   process.exitCode = verification.code || enhanced?.code || 0;
 } catch (error) {
+  publication.state.errors.push(errorRecord(error, "certification"));
   receipt = { ...receipt, commit, tree, artifact: receipt?.artifact ?? artifact,
     failure: { message: error.message, stack: error.stack }, completed: false };
   process.exitCode = 1;
@@ -157,22 +158,28 @@ try {
     completed: reportsInitialized && !receipt?.failure };
   const saveCertificate = async () => writeFile(path.join(publication.raw, "certification.json"),
     JSON.stringify({ ...receipt, reports, finalizationErrors: errors,
-      publicationIndex: "current-run.json", recovery: publication.state.recovery }, null, 2) + "\n");
+      publicationIndex: { path: "current-run.json", base: "artifact report directory", runId: publication.runId },
+      recovery: publication.state.recovery }, null, 2) + "\n");
   try {
     await saveCertificate();
     if (reportSourcesInitialized) {
       for (const name of [...reportNames.filter((name) => name !== "certification.json"), "cases",
         "current-run.json", "runs"]) {
         const source = path.join(reportDirectory, name);
+        const destinationName = name === "current-run.json" ? "comparison-current-run.json" : name;
         try {
           await stat(source);
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
-          reports[name] = null;
+          if (reportNames.includes(name)) reports[name] = null;
           continue;
         }
-        await cp(source, path.join(publication.raw, name), { recursive: true });
-        if (!["cases", "runs"].includes(name)) reports[name] = sha(await readFile(path.join(publication.raw, name)));
+        await cp(source, path.join(publication.raw, destinationName), { recursive: true });
+        if (reportNames.includes(name)) reports[name] = sha(await readFile(path.join(publication.raw, destinationName)));
+        if (name === "current-run.json") receipt.comparisonIndex = {
+          file: `runs/${publication.runId}/raw/${destinationName}`,
+          sha256: sha(await readFile(path.join(publication.raw, destinationName))),
+        };
       }
     }
     await saveCertificate();
