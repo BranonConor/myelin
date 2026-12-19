@@ -4,7 +4,7 @@ app "Observatory dispatch"
       text station "Observatory dispatch"
     screen dispatch motion "user-pause"
       heading title "Observing schedule" level 1
-      button pause "Pause page motion" motionControl true motionStatus "motion-guidance" motionFollowLabel "Page motion follows your system setting." motionPausedLabel "Page motion paused." motionReducedLabel "Motion is reduced by your system setting." motionPausedReducedLabel "Page motion paused. Your system also requests reduced motion."
+      button pause "Pause animations" motionControl true motionStatus "motion-guidance" motionFollowLabel "Decorative animations follow your system setting. Navigation and scrolling remain available." motionPausedLabel "Decorative animations paused. Navigation and scrolling remain available." motionReducedLabel "Decorative animations are reduced by your system setting. Navigation and scrolling remain available." motionPausedReducedLabel "Decorative animations paused. Your system also requests reduced motion. Navigation and scrolling remain available."
       text motion-guidance content = guidance live "polite"
       section observations
         text schedule "The next observing window is at midnight." reveal "viewport"
@@ -13,13 +13,13 @@ app "Observatory dispatch"
       link details-link "Observing details" href "#details"
       section details
         heading details-title "Observing details" level 2
-        text detail "All schedule content remains available when motion is paused." reveal "once"
+        text detail "All schedule content, navigation and scrolling remain available when animations are paused." reveal "once"
     footer credits
       text credit "Prepared by the observing team." reveal "viewport"
   state
-    guidance: string = "Page motion is off. Page motion controls are unavailable."
+    guidance: string = "Decorative animations are off. Animation controls are unavailable. Navigation and scrolling remain available."
     updates: string = "Schedule is current."
   behavior
     action refresh
       set updates = "Schedule refreshed."
-      set guidance = "Motion controls unavailable. The refreshed schedule remains readable."
+      set guidance = "Animation controls unavailable. The refreshed schedule remains readable. Navigation and scrolling remain available."

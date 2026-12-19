@@ -5,7 +5,6 @@ export function renderPageMotionRuntime(enabled: boolean): string {
   const contract = program.accessibleMotion;
   const subscribers = new Set();
   let entered = new WeakSet();
-  let ownedScroll;
   let observer, ancestors = [], control, target, owner, rule, media;
   let available = false, revoked = false, manual = false, allowed = false, content;
   const resolve = (reference) => {
@@ -23,10 +22,6 @@ export function renderPageMotionRuntime(enabled: boolean): string {
     pauseReveal();
     showAllRevealElements();
     entered = new WeakSet();
-    if (ownedScroll) {
-      globalThis.scrollBy({ left: 0, top: 0, behavior: "instant" });
-      ownedScroll = undefined;
-    }
     for (const subscription of subscribers) subscription.stop();
   };
   const restore = () => {
@@ -137,31 +132,6 @@ export function renderPageMotionRuntime(enabled: boolean): string {
       manual = !manual;
       apply();
     },
-    navigation(event) {
-      if (event.isTrusted !== true || !synchronize()) return;
-      const link = event.target.closest?.("a[href]");
-      if (!link || !root.contains(link)) return;
-      const url = new URL(link.href, document.location.href);
-      if (url.origin !== document.location.origin || url.pathname !== document.location.pathname
-        || url.search !== document.location.search || !url.hash) return;
-      let destination;
-      try { destination = document.getElementById(decodeURIComponent(url.hash.slice(1))); } catch { return; }
-      if (destination && root.contains(destination) && !allowed) {
-        event.preventDefault();
-        destination.scrollIntoView({ behavior: "instant", block: "start" });
-        if (document.location.hash !== url.hash) document.location.hash = url.hash;
-        ownedScroll = undefined;
-        return;
-      }
-      ownedScroll = destination && root.contains(destination)
-        && globalThis.getComputedStyle?.(document.scrollingElement).scrollBehavior === "smooth"
-        && Math.abs(destination.getBoundingClientRect().top) > 1
-        ? { x: globalThis.scrollX, y: globalThis.scrollY } : undefined;
-    },
-    scrollEnd() {
-      // A queued scrollend from before this fragment activation cannot end its lifetime.
-      if (ownedScroll && (globalThis.scrollX !== ownedScroll.x || globalThis.scrollY !== ownedScroll.y)) ownedScroll = undefined;
-    },
     revealEntry(entry) {
       if (entry.isIntersecting) entered.add(entry.target);
       return entered.has(entry.target);
@@ -205,7 +175,7 @@ export function pageMotionSafetyCss(): string {
 @media all {
   ${selector}::before, ${selector}::after { animation: none !important; }
   ${selector} *, ${selector} *::before, ${selector} *::after {
-    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    animation: none !important; transition: none !important;
   }
   ${selector} [data-reveal] { opacity: 1 !important; transform: none !important; }
   ${selector} [data-transition="lift"] { transform: none !important; }

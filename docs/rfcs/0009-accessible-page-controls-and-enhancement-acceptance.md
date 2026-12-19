@@ -1,8 +1,9 @@
 # RFC 0009: Accessible page controls and enhancement acceptance
 
-**Status:** Docs-only compiler-animation scope revision approved by the hub for
-exact-head design review on 2026-12-18; revised implementation is pending.
-The existing draft still contains the failed original scroll-ownership path.
+**Status:** Compiler-animation scope revised by the hub on 2026-12-18;
+exact docs `3a0ef3b` independently reviewed CLEAN and revised implementation
+authorized. Native-scroll intervention is removed; implementation review remains
+pending. The original scroll-cancellation failure remains historical evidence.
 Clipboard status, enhanced-artifact integration, component reuse and human
 acceptance remain proposed/pending. This decision is not runtime acceptance
 or permission to merge.
@@ -68,15 +69,17 @@ historical evidence. New native-navigation regressions in section 8 are
 replacement coverage for this revised boundary, not a converted cancellation
 pass. Frozen baseline/profile/exclusions/thresholds remain unchanged.
 
-Runtime removal of the old adoption/interception path and revision of authored
-example copy are pending corrected-design clearance. This docs-only revision
-does not change runtime, executable fixtures, probes, schemas or versions.
+The docs-only revision `3a0ef3b` was independently reviewed CLEAN before the hub
+authorized runtime changes. The revised runtime removes the old adoption/
+interception path and gated descendant scrolling CSS; authored examples now
+use the narrowed promise. Neither syntax nor schema/version expansion was
+needed. Design clearance is not implementation or merge acceptance.
 
 ## 2. Proposed source and static contract
 
 The following property spellings were **not supported syntax on the baseline**.
-The section 2.1 property family exists in the original draft, but its revised
-scope/copy is not yet implemented; section 2.2 remains proposed. They use the
+The section 2.1 property family and revised scope/copy are implemented under
+review; section 2.2 remains proposed. They use the
 existing literal property grammar; there is no new parser production, event
 handler, or continuation form.
 
@@ -243,8 +246,9 @@ CSS is host-overridden to smooth. Do not suppress unrelated host CSS to enforce
 the emitted default.
 
 The revised new controller must remove fragment interception/adoption,
-owned-scroll tracking, the associated scrollend listener and cancellation
-writes. It must not call `preventDefault`, pre-scroll, change `location.hash`
+owned-scroll tracking, the associated scrollend listener, cancellation writes
+and gated descendant `scroll-behavior: auto !important` override.
+It must not call `preventDefault`, pre-scroll, change `location.hash`
 or synthesize history/focus/hash events for this policy. Leaving links native,
 not rebuilding those behaviors behind modifier/target filters, removes the
 draft's interference with modified clicks, `_blank`, downloads and cancelled
@@ -589,7 +593,13 @@ overlapping conformance as overlap, not extra tests. Real native browser I/O
 and workers are distinct from deterministic doubles. No test DOM,
 screenshots-as-output, or model build can satisfy product output.
 
-### Revised native-navigation regression matrix (implementation pending)
+### Revised native-navigation regression matrix
+
+`scripts/page-animation-browser.mjs` exercises this revised scope. Its receipt
+identifies the actual executor, exact source/cleanliness and browser binary/CDP.
+The original `scripts/page-motion-browser.mjs` is retained byte-for-byte for
+the retired requirement at source `d69ef23`; run it with that source and compiler
+to reproduce the historical failure, not against revised example copy.
 
 Use actual native pointer and keyboard activation in the pinned browser, with
 recorded binary/CDP, source identity and manual/system state. Compare native
@@ -630,20 +640,22 @@ mobile hardware or other AT/device certification is inferred.
 
 Manual AT evidence and independent final security/product/designer acceptance
 are final enhanced-product gates. They remain pending until actually performed.
-This docs-only corrected-design review neither supplies them nor makes draft
-PR #81 merge-ready; that draft still contains the unrevised runtime and stays
-unmerged. A repeat-announcement failure requires a bounded contract correction,
+The corrected-design review neither supplies them nor makes draft PR #81
+merge-ready; revised runtime still requires independent implementation review
+and the draft stays unmerged. A repeat-announcement failure requires a bounded contract correction,
 not fabricated success.
 
 ## 9. Serial implementation and remaining limits
 
-1. Review this docs-only exact-head compiler-animation boundary and visible
-   promise; no runtime changes before corrected-design clearance.
+1. Review the docs-only exact-head compiler-animation boundary and visible
+   promise before runtime changes: complete at `3a0ef3b`, followed by hub
+   implementation authorization.
 2. Implement the revised scope: remove the old native-scroll adoption,
    interception/tracking/listener/cancellation path, update source-authored
    example/catalog copy, preserve all other compiler-animation gates, and add
    the native-navigation regressions above. Retain original failed receipts
-   separately. Independent implementation review follows.
+   separately. Implemented under review; independent exact-head code-scope
+   assessment follows the final evidence handoff.
 3. Implement clipboard status opt-in with preserved trust/atomic/lifetime
    contracts and native/controlled evidence; independent review.
 4. Integrate separate local enhanced source/build/acceptance and report its
@@ -655,9 +667,9 @@ not fabricated success.
    route replacement still require their own explicit approvals.
 
 No unresolved design choice requires a new language/component mechanism.
-The original draft implements the shared effective-motion gate and document
-motion-pair lifetime validation. Revised animation-only scope, native-navigation
-preservation and updated executable example copy remain pending; the original
+The shared effective-motion gate and document motion-pair lifetime validation
+remain implemented. Revised animation-only scope, native-navigation preservation
+and updated executable example copy are implemented under review; the original
 owned cancellation requirement was retired by the hub decision, not fulfilled.
 Clipboard status-pair validation, separate restricted
 build/certifier plumbing and enhanced identity mapping remain unimplemented.

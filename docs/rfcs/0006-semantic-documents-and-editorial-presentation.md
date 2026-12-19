@@ -150,7 +150,7 @@ RFC0009's 2026-12-18 hub-approved revision narrows that new policy's visible
 promise to "Pause animations": compiler decorative CSS, reveals/transitions and
 worker scheduling. Native fragments, focus/history/user/host scrolling remain
 exceptions, including host-smooth same-root fragments. Revised implementation
-is pending; the old adopted-scroll cancellation failure is retained, not fixed.
+is under review; the old adopted-scroll cancellation failure is retained, not fixed.
 The legacy policy and presentation rules below are not redefined.
 
 `reveal true` remains the compatible one-time entrance declaration.

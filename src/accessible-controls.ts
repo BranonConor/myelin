@@ -47,9 +47,9 @@ export function validateAccessibleMotion(
     const element = entry.element;
     const span = element.properties.find((item) => motionStatusProperties.includes(item.name as typeof motionStatusProperties[number])
       || (item.name === "motion" && item.value === "user-pause"))!.span;
-    if (languageVersion !== "0.7") diagnostics.push(errorDiagnostic("MYL3018", "Page motion pause requires explicit languageVersion 0.7.", span));
+    if (languageVersion !== "0.7") diagnostics.push(errorDiagnostic("MYL3018", "Compiler-animation pause requires explicit languageVersion 0.7.", span));
     if (entry.component || entry.ancestors.some((ancestor) => ancestor.nodeKind !== "element")) {
-      diagnostics.push(errorDiagnostic("MYL2052", "Page motion ownership requires unconditional document structure outside components, slots and loops.", span));
+      diagnostics.push(errorDiagnostic("MYL2052", "Animation pause ownership requires unconditional document structure outside components, slots and loops.", span));
     }
     if (motionStatusProperties.some((name) => property(element, name))
       && !owners.some(({ element: owner }) => entry.ancestors.includes(owner))) {
@@ -58,11 +58,11 @@ export function validateAccessibleMotion(
   }
   for (const { element: owner } of owners) {
     if (owner.kind !== "screen" || all.filter(({ element }) => property(element, "motion")).length !== 1) {
-      diagnostics.push(errorDiagnostic("MYL2029", "Page motion pause requires the document's sole motion policy screen.", property(owner, "motion")!.span));
+      diagnostics.push(errorDiagnostic("MYL2029", "Animation pause requires the document's sole motion policy screen.", property(owner, "motion")!.span));
     }
     const controls = all.filter(({ element, ancestors }) => ancestors.includes(owner) && property(element, "motionControl"));
     if (owners.length !== 1 || controls.length !== 1) {
-      diagnostics.push(errorDiagnostic("MYL2051", "Page motion pause requires exactly one screen owner and exactly one motion control.", property(owner, "motion")!.span));
+      diagnostics.push(errorDiagnostic("MYL2051", "Animation pause requires exactly one screen owner and exactly one motion control.", property(owner, "motion")!.span));
     }
     for (const entry of controls) {
       const control = entry.element;
@@ -74,7 +74,7 @@ export function validateAccessibleMotion(
         || (property(control, "label") && !literalText(control, "label"))
         || control.children.length > 0
         || ["action", "submit", "feedback", "enabledLabel", "disabledLabel", "disabled"].some((name) => property(control, name))) {
-        diagnostics.push(errorDiagnostic("MYL2051", "Page motion control requires a stable literal name and all five motion status properties, without action, submit, feedback, disabled or legacy labels.", reference?.span ?? control.span));
+        diagnostics.push(errorDiagnostic("MYL2051", "Animation pause control requires a stable literal name and all five motion status properties, without action, submit, feedback, disabled or legacy labels.", reference?.span ?? control.span));
       }
       if (entry.component || entry.ancestors.some((node) => node.nodeKind !== "element")) {
         diagnostics.push(errorDiagnostic("MYL2052", "Motion controls must have an unconditional document lifetime.", control.span));
@@ -115,7 +115,7 @@ export function accessibleMotion(document: MyelinDocument, modulePath = document
   if (!owner) return null;
   const control = all.find(({ element, ancestors }) => ancestors.includes(owner) && property(element, "motionControl")?.value === true)?.element;
   const target = all.find(({ element, component }) => !component && element.id === (control && property(control, "motionStatus")?.value))?.element;
-  if (!control || !target) throw new Error("Invalid checked page motion contract.");
+  if (!control || !target) throw new Error("Invalid checked animation pause contract.");
   const reference = (element: UiElement) => ({
     identity: element.id, source: sourceIdentity(element, modulePath), instance: "$app", projection: "$app",
   });

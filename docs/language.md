@@ -35,10 +35,9 @@ policy, declared on a screen; its controls are ordinary buttons within that
 screen. The legacy policy changes its label and reloads the page; it does not
 use `aria-pressed`.
 
-The explicit-0.7 `user-pause` property family has a hub-approved
-compiler-animation scope revision. **Revised runtime and authored fixture copy
-are pending design clearance; this example documents the intended contract,
-not the current draft's native-navigation behavior.**
+The explicit-0.7 `user-pause` property family implements the hub-approved
+compiler-animation scope revision. Revised runtime and authored fixture copy
+are under independent implementation review, not aggregate acceptance:
 
 ```myl
 screen main motion "user-pause"

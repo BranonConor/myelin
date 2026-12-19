@@ -5,9 +5,11 @@ implementation has a reproducible native current-position scroll-cancellation
 failure; its strict assertion remains nonzero. A 2026-12-18 hub decision now
 retires that guarantee in favor of compiler-animation pause with native
 navigation preserved. This is a docs-only design revision, not a runtime fix or
-a retrospective pass. Revised implementation and exact-head design clearance
-are pending. No corrective scrolling, geometry workaround or public route
-has been introduced.
+a retrospective pass. Exact docs `3a0ef3b` were independently reviewed CLEAN,
+then the hub authorized revised implementation. The new runtime removes
+JavaScript navigation intervention and pause-gated scroll CSS; code-scope
+independent review remains pending. No corrective scrolling, geometry
+workaround or public route has been introduced.
 
 Broader product status remains `replacementReady: false`,
 `independentAcceptance: "pending"`, `routeReplacementApproved: false`.
@@ -15,7 +17,10 @@ Clipboard status, enhanced-site integration and the two actual reusable-
 composition gaps remain future work. Manual AT, designer, separate security
 and full independent product acceptance remain pending.
 
-## Approved design change, not new measured behavior
+## Docs-only design decision at `3a0ef3b` (historical)
+
+This section records the cleared documentation-only stage before implementation.
+Its pending-work statements describe that stage, not the revised runtime.
 
 The hub exercised the user's delegated routine design authority after reading
 the assessor's `motion-scroll-adjudication-d69ef23.md` and
@@ -45,7 +50,7 @@ This revision changes only Markdown documentation. Actual example source still
 uses the earlier broad wording, and runtime/probes are unchanged. The original
 strict failing fixture remains historical evidence, not silently converted to
 green. The revised native-navigation regression matrix in
-[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix-implementation-pending)
+[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix)
 requires native URL/hash/history, skip/focus/next-Tab, repeat/initial fragments,
 real pointer/keyboard/modifiers, cancelled clicks, targets/downloads,
 encoded/missing/top targets, nested and host-root observations. That coverage

@@ -123,9 +123,10 @@ from the motion explanation and is never rewritten by preference changes.
 RFC0009's hub-approved 2026-12-18 scope revision retains all these private
 worker gates, CSP/isolation, resource budgets, lifetime and fail-closed
 requirements. Its intended "Pause animations" promise does not adopt or cancel
-native fragment/focus/history/user/host scrolling. Removal of that old
-new-policy navigation path is pending design clearance; no worker authority
-change or native-scroll cancellation success is implied.
+native fragment/focus/history/user/host scrolling. The old new-policy navigation
+path and gated descendant scrolling override are removed; implementation
+review remains pending. No worker authority change or native-scroll
+cancellation success is implied.
 The status element is an authored addressable `text` or `label`; runtime code
 selects only among those reviewed strings after a real renderer outcome. Raw
 worker errors, provider messages, and host paths never become visible status

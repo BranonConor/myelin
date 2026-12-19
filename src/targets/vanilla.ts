@@ -228,7 +228,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                 experience: {
                   reveal: "closed-once-or-repeatable-viewport-policy",
                   transitions: ["lift", "surface", "selection"],
-                  motionPreference: motion ? "system-reduction-wins-with-document-manual-pause" : "system-reduced-motion-with-declared-user-ambient-override",
+                  motionPreference: motion ? "system-reduction-wins-with-document-compiler-animation-pause-native-scrolling-preserved" : "system-reduced-motion-with-declared-user-ambient-override",
                   lifecycle: "single-owner-observer-listeners-bounded-fallback-visibility-pause-pagehide-cleanup",
                 },
               } : {}),
@@ -690,7 +690,7 @@ ${revealOwner} [data-reveal].is-visible { opacity: 1; transform: none; }
 [data-transition="surface"]:hover, [data-transition="surface"]:focus-within { padding-inline: 1.4rem; background: color-mix(in srgb, var(--myelin-color-text) 8%, transparent); }
 [data-transition="selection"] { transition: color .25s, background .25s, box-shadow .25s; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+${pagePause ? "" : "  html { scroll-behavior: auto; }"}
   ${revealOwner} [data-reveal] { opacity: 1; transform: none; transition: none; }
   [data-myelin-root]::before { opacity: .2; animation: none; }
   [data-transition] { transition: none; }

@@ -26,7 +26,7 @@ test("page motion property catalogs, diagnostics and target navigation share exp
     const source = `app "Motion"
   structure
     screen main motion "user-pause"
-      button pause "Pause page motion" motionControl true motionStatus "explanation" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
+      button pause "Pause animations" motionControl true motionStatus "explanation" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
       text explanation "Unavailable" live "polite"
 `;
     const file = path.join(root, "app.myl");
@@ -40,6 +40,8 @@ test("page motion property catalogs, diagnostics and target navigation share exp
       assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
       assert.ok(getHover(document, document.positionAt(source.indexOf(name) + 2), "0.7"));
     }
+    const policyHover = getHover(document, document.positionAt(source.indexOf('motion "user-pause"') + 2), "0.7");
+    assert.match(String(policyHover && "value" in policyHover.contents ? policyHover.contents.value : ""), /Native navigation and scrolling remain available/);
     const target = document.positionAt(source.indexOf('"explanation"') + 3);
     const definitions = await getDefinition(document, target, "app.myl", root, "0.7");
     assert.equal(definitions.length, 1);

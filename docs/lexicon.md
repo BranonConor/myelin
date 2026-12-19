@@ -45,7 +45,7 @@ product-facing starting point.
   animations, reveals/transitions and worker scheduling; system reduction
   always wins. No storage or ambient override. The hub-approved scope revision
   leaves native fragments/focus/history/user/host scrolling available, including
-  host-smooth same-root fragments; revised runtime implementation is pending.
+  host-smooth same-root fragments; revised implementation is under review.
 - `motionStatus` (0.7): owned leaf polite explanation target, separate from
   attachment renderer status.
 - `motionFollowLabel`, `motionPausedLabel`, `motionReducedLabel`,

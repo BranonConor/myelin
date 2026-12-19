@@ -37,7 +37,7 @@ test("page pause checks explicit version, exact contract and formatter round tri
     [source.replace('motionControl true', 'motionControl true action "refresh"'), "MYL2051"],
     [source.replace('motionControl true', 'motionControl true disabled false'), "MYL2051"],
     [source.replace('motionControl true', 'motionControl true enabledLabel "Enable"'), "MYL2051"],
-    [source.replace('button pause "Pause page motion"', 'button pause content = updates'), "MYL2051"],
+    [source.replace('button pause "Pause animations"', 'button pause content = updates'), "MYL2051"],
     [source.replace('motionControl true', 'motionControl true label = updates'), "MYL2051"],
     [source.replace('live "polite"', 'live "assertive"'), "MYL2049"],
     [source.replace('text motion-guidance', 'text motion-guidance hidden false'), "MYL2049"],
@@ -83,18 +83,25 @@ test("deterministic static projection and source/review identities expose only m
     await buildDocument(project.entry, undefined, config, directory, true, project);
     assert.deepEqual(await Promise.all(["index.html", "app.js", "styles.css", "myelin.manifest.json", "myelin.sources.json"].map((file) => readFile(path.join(output, file), "utf8"))), first);
     assert.match(first[0]!, /id="pause"[^>]*data-motion-control disabled aria-pressed="false"/);
-    assert.match(first[0]!, /Page motion is off/);
+    assert.match(first[0]!, /Decorative animations are off/);
+    assert.match(first[0]!, /Navigation and scrolling remain available/);
+    assert.doesNotMatch(first[1]!, /ownedScroll|scrollEnd|scrollend|pageMotion\?\.navigation|globalThis\.scrollBy/);
+    assert.match(first[2]!, /html \{[^}]*scroll-behavior: auto;/);
+    assert.doesNotMatch(first[2]!, /scroll-behavior:\s*auto\s*!important/);
+    assert.equal(first[2]!.match(/scroll-behavior:/g)?.length, 1, "Only the ungated emitted auto default owns scrolling CSS");
     const manifest = JSON.parse(first[3]!);
     assert.equal(manifest.semantics.accessibleControls.profile, "myelin-accessible-controls/1");
     assert.equal(manifest.semantics.accessibleControls.motion.preferenceLifetime, "document");
+    assert.match(manifest.semantics.experience.motionPreference, /compiler-animation-pause-native-scrolling-preserved/);
     assert.deepEqual(manifest.semantics.accessibleControls.clipboard, []);
     assert.equal(manifest.semantics.prerender.staticProjection.motion, "static");
     assert.deepEqual(JSON.parse(first[4]!).accessibleControls, manifest.semantics.accessibleControls);
-    await writeFile(path.join(directory, "next.myl"), source.replace("Page motion paused.", "Motion is paused."));
+    await writeFile(path.join(directory, "next.myl"), source.replace("Decorative animations paused.", "Animations are paused."));
     await writeFile(path.join(directory, "myelin.config.json"), JSON.stringify(config));
     const review = await loadSemanticReview({ baseSource: path.join(directory, "app.myl"), proposedSource: path.join(directory, "next.myl"), projectRoot: directory,
       baseConfig: path.join(directory, "myelin.config.json"), proposedConfig: path.join(directory, "myelin.config.json") });
-    assert.match(JSON.stringify(review), /Motion is paused/);
+    assert.match(JSON.stringify(review), /Animations are paused/);
+    assert.match(JSON.stringify(review), /Navigation and scrolling remain available/);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
@@ -130,13 +137,20 @@ test("controlled DOM lifecycle: system changes, action reconciliation, teardown 
         assert.deepEqual(JSON.parse(JSON.stringify(errors)), [{ code: "MYLR6002", operation: "initialize", reason: "motion-state-unavailable" }]);
       } else {
         assert.equal(control.disabled, false);
-        assert.match(target.textContent, /follows your system/);
+        assert.match(target.textContent, /follow your system/);
         control.click();
         assert.equal(control.getAttribute("aria-pressed"), "false", "synthetic activation cannot select pause");
         media.matches = true;
         for (const change of changes) change();
         assert.match(target.textContent, /reduced by your system/);
+        const mutations: unknown[] = [];
+        const observer = new window.MutationObserver((records) => mutations.push(...records));
+        observer.observe(target, { childList: true, subtree: true, characterData: true });
         api.invoke("refresh");
+        for (const change of changes) change();
+        mutations.push(...observer.takeRecords());
+        assert.deepEqual(mutations, [], "unchanged explanation must not repeat live-region mutations");
+        observer.disconnect();
         assert.match(target.textContent, /reduced by your system/);
         const parent = window.document.createElement("article");
         const root = window.document.querySelector("[data-myelin-root]")!;

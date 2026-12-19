@@ -273,9 +273,10 @@ rejected.
 ### Document page pause (explicit 0.7)
 
 **Revision status:** the hub approved the following compiler-animation scope
-on 2026-12-18 for exact-head design review. Implementation of this revision is
-pending; the existing `d69ef23` runtime still adopts/intercepts native fragments
-and fails the original current-position cancellation requirement. See
+on 2026-12-18; exact docs `3a0ef3b` passed independent corrected-design review.
+The revised implementation removes native-scroll intervention and is under
+independent implementation review, not approved for merge. Original `d69ef23`
+failed its owned current-position cancellation requirement. See
 [RFC0009 section 1.1](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#11-approved-scope-revision-and-retained-failure)
 for the explicit retirement decision and retained negative evidence.
 
@@ -328,9 +329,10 @@ scroll containers and same-root fragments made smooth by host CSS. The emitted
 auto default MUST NOT be described as overriding host smooth behavior.
 
 The revised controller MUST NOT adopt, track, intercept or cancel native
-scrolling. The intended implementation removes the original fragment
+scrolling. The implementation removes the original fragment
 interception/adoption, owned-scroll state, scrollend listener and cancellation
-write. It MUST NOT pre-scroll, prevent link defaults, change `location.hash`,
+write and the gated descendant `scroll-behavior: auto !important` override.
+It MUST NOT pre-scroll, prevent link defaults, change `location.hash`,
 synthesize navigation/focus events, or expand into a router for this policy.
 Modified/non-primary activation, cancelled/default-prevented clicks, effective
 targets, `_blank`, downloads and repeated/initial fragments remain native.
@@ -342,7 +344,7 @@ This expressly retires the original current-position guarantee; it does not
 repair or retroactively reclassify the owned `d69ef23` failure. Its strict
 negative fixture and provenance MUST remain historical failed evidence.
 Revised navigation coverage is specified in
-[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix-implementation-pending);
+[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix);
 it MUST NOT silently convert those failures into passes or change frozen
 baselines, thresholds or exclusions.
 

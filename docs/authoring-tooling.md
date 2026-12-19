@@ -9,8 +9,9 @@ The hub-approved animation-only scope revision does not rename these
 properties or add syntax/version support. Intended default/example wording is
 "Pause animations", with authored guidance that navigation and scrolling
 remain available. Runtime, executable examples and shared catalog wording
-updates for that revised promise are pending design clearance; this docs-only
-revision does not make editor acceptance evidence for the new scope.
+use that revised promise; editor completion/hover and semantic review retain
+the authored messages and stable source identities. Tooling consistency alone
+does not supply native or independent acceptance.
 
 Myelin 0.7 tooling highlights and completes the closed `presentation` and
 `attachment` vocabulary. Source maps include attachment contracts and spans;

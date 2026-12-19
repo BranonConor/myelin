@@ -2466,7 +2466,6 @@ function advanceMockScheduler(turns = 1) {
 installBuiltInAdapters();
 const clickHandler = (event) => {
   if (!startupReady) return;
-  pageMotion?.navigation(event);
   const motionControl = event.target.closest?.("[data-motion-control]");
   if (motionControl) {
     if (event.isTrusted !== true) return;
@@ -2519,7 +2518,6 @@ const popstateHandler = () => {
 const pagehideHandler = () => shutdownRuntime();
 function attachRuntimeListeners() {
   document.addEventListener("click", clickHandler);
-  if (pageMotion) document.addEventListener("scrollend", pageMotion.scrollEnd);
   document.addEventListener("keydown", keydownHandler);
   document.addEventListener("submit", submitHandler);
   globalThis.addEventListener?.("pagehide", pagehideHandler, { once: true });
@@ -2579,7 +2577,6 @@ function shutdownRuntime() {
   logicalWakeups.length = 0;
   cleanupReveal();
   document.removeEventListener?.("click", clickHandler);
-  if (pageMotion) document.removeEventListener("scrollend", pageMotion.scrollEnd);
   document.removeEventListener?.("keydown", keydownHandler);
   document.removeEventListener?.("submit", submitHandler);
   document.removeEventListener?.("visibilitychange", revealVisibilityHandler);

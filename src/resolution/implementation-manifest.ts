@@ -47,14 +47,14 @@ export const IMPLEMENTATION_MANIFEST = {
     compiler: {
       id: "myelin-compiler",
       artifacts: {
-        "src/accessible-controls.ts": "sha256:c3404f73079d786887db2ffac2e3ec85786ea04492fa0b2e624e1e8735c7b32a",
+        "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/build.ts": "sha256:12555bf19ee264e57438bd3875f702b17c75d992a81c23d7ed9d7f1fe57dde52",
         "src/cli.ts": "sha256:ee991ac0f40a53651123a7a62bc699280a9e0c90dc8d62ff11a2717837f72f7d",
         "src/compiler.ts": "sha256:be724a338e0833d9580770e63e4e575e1c55f3417123d0810706a1c55a3e9495",
         "src/formatter.ts": "sha256:7c9f655ba9b8f64bbb4b2a22d80ec2506a6a5bd9e16b4bda18a0773843e2198b",
         "src/index.ts": "sha256:419deeb951e7201d200b08e9ded274ceddb4bda33d06fcdaf3396f472b5531f1",
-        "src/language.ts": "sha256:13478f9ccaefeacc8329bc9b79ca083eb32e476378617e7af0a811b3eb53604a",
+        "src/language.ts": "sha256:e1d312441d97565f323e621699fd2bcee3344f796784e88d08fe203f4bf62e86",
         "src/migration.ts": "sha256:2555970baf81c767e365ee1a48eee8e141c094977967f04ad424e18304c5fd8f",
         "src/parser.ts": "sha256:00ded9a8d27167a7750468c76959075efdd0b08b15e733a0cf1b17ed52a1cdc2",
         "src/presentation-attachments.ts": "sha256:48ed63fac284abe97723561eff327ab7968041cb35a5752bfb13f97df4ef7557",
@@ -68,7 +68,7 @@ export const IMPLEMENTATION_MANIFEST = {
     checker: {
       id: "myelin-checker",
       artifacts: {
-        "src/accessible-controls.ts": "sha256:c3404f73079d786887db2ffac2e3ec85786ea04492fa0b2e624e1e8735c7b32a",
+        "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/capability-checker.ts": "sha256:93bf93866ee391673dab83e3c89db84cc033b32f16b51ccc1834b0302e6b5a55",
         "src/component-checker.ts": "sha256:131712eb309e07ba2f6230fad6a4447bd8033bd27ba4c45ccb59e97fdc666b58",
@@ -105,21 +105,21 @@ export const IMPLEMENTATION_MANIFEST = {
     targetRuntime: {
       id: "myelin-runtime",
       artifacts: {
-        "src/accessible-controls.ts": "sha256:c3404f73079d786887db2ffac2e3ec85786ea04492fa0b2e624e1e8735c7b32a",
-        "src/targets/vanilla-motion-runtime.ts": "sha256:f59f41b775e933d5f9e9527918bc973322ea4b031a74365050842bb6012de788",
+        "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
+        "src/targets/vanilla-motion-runtime.ts": "sha256:e62da5e9b47c853a38b5bf6a020e43a8891799258ea37156f68230a45f26653c",
         "src/presentation-attachments.ts": "sha256:48ed63fac284abe97723561eff327ab7968041cb35a5752bfb13f97df4ef7557",
-        "src/targets/vanilla-component-runtime.ts": "sha256:a85959cfa1f7ea278a47546046a46f24ec49c07b62830a1955d2811e261534de",
+        "src/targets/vanilla-component-runtime.ts": "sha256:cf985f0638ad8c68dc8432a14ed8965043f6f58927b56af30fc8ef77c0bd9451",
       },
     },
     targetBackend: {
       id: "myelin-vanilla",
       artifacts: {
-        "src/accessible-controls.ts": "sha256:c3404f73079d786887db2ffac2e3ec85786ea04492fa0b2e624e1e8735c7b32a",
-        "src/targets/vanilla-motion-runtime.ts": "sha256:f59f41b775e933d5f9e9527918bc973322ea4b031a74365050842bb6012de788",
+        "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
+        "src/targets/vanilla-motion-runtime.ts": "sha256:e62da5e9b47c853a38b5bf6a020e43a8891799258ea37156f68230a45f26653c",
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/targets/types.ts": "sha256:cc3a999b2786b99a6e956b5c8fca5976efa7c3064ec3ad371dc441d86046c717",
         "src/targets/vanilla-prerender.ts": "sha256:2fef2eb5beff22b4871b3bee066daa17d7a328c7e7d08e2c2c2f552d1c2d83e2",
-        "src/targets/vanilla.ts": "sha256:dd4767a8bae4246d447f39910f5809247cefea1e16019fde6fa1e4e8d5e0fabe",
+        "src/targets/vanilla.ts": "sha256:6e6730c7728b5e8ae0b5ad2b3470a363195d5b4c140c2a40bad1ac3d9bd90831",
       },
     },
   },
