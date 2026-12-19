@@ -45,11 +45,11 @@ const semanticDiffPath = path.join(reportDirectory, semanticDiffName);
 const layoutDiffName = "visual-layout-diff.json";
 assert.match(layoutDiffName, /^visual-layout-diff(?:-[a-z0-9-]+)?\.json$/u, "Visual layout diff name must be a safe parity artifact basename.");
 const layoutDiffPath = path.join(reportDirectory, layoutDiffName);
-let ledger, preflightOracleServer, preflightCandidateServer;
+let config, ledger, preflightOracleServer, preflightCandidateServer;
 let reportWritten = false;
 try {
 const configBytes = await readFile(configPath);
-const config = JSON.parse(configBytes);
+config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
 assert.equal(config.profile, "myelin-web-visual-conformance/1");
 assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
