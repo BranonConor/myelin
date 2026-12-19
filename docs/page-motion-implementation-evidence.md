@@ -17,6 +17,122 @@ Clipboard status, enhanced-site integration and the two actual reusable-
 composition gaps remain future work. Manual AT, designer, separate security
 and full independent product acceptance remain pending.
 
+## Revised implementation: measured source `7be1480`
+
+The revised source is `7be14804badc2e5109e6cbef1474a278fa5189a2`,
+tree `7ba6ad0b5e8100c420f3459a74283e985316b5c5`, parent
+`3a0ef3b103e4ee47f7f784db891db8eb5b524195`. Copied GitHub HEAD matched
+that source; the base remained `f63a19cb31637a21dbb02c7843626cec5e610ebf`.
+This later report-only commit is not the measured source. Its own final-head
+certificate must be retained separately rather than replacing source attribution.
+
+The runtime delta removes fragment interception/adoption, owned-scroll tracking,
+scrollend registration and cancellation writes. CSS removes the gated descendant
+`scroll-behavior: auto !important` override and the redundant new-policy
+reduced-media scrolling rule; only the ungated emitted auto default remains.
+The legacy policy's CSS is unchanged. Authored example messages, shared
+catalog/diagnostic wording, semantic-review expectations and the existing
+manifest preference description now state the compiler-animation boundary.
+No new source syntax, arbitrary event mechanism, worker authority or schema
+version was introduced.
+
+### Exact native source receipt
+
+`animation-native-source-7be1480.json` records `cleanCheckout: true`, the source
+above and explicit executor `implementing-session-1bcf9083`. The revised runner
+requires `MYELIN_EVIDENCE_EXECUTOR`; reviewer runs cannot silently claim author
+execution. It uses profile `myelin-compiler-animation-evidence/1` and
+`scopeRevision: "2026-12-18"`, separate from the retired cancellation probe.
+
+| Input | SHA256 |
+|---|---|
+| Native receipt | `1702ad2b8225e9ad5627817b16e818e0bf2abc901c9934a5fe877c9b02f050e5` |
+| Revised native runner | `e0c6d459eecee8bb975025f85b095055cf33e06701f1a41b3664e871235c4e2b` |
+| Runtime generator | `e62da5e9b47c853a38b5bf6a020e43a8891799258ea37156f68230a45f26653c` |
+| Alternate generated source | `8d258026c60bf867e3dccaa849f815378484b835020f239c7b7bd8cdb1281c4b` |
+| Alternate generated `app.js` | `926d374620796f597d9b4e9d109a4290281cc400ddee5e283e01f12ad81cbfb0` |
+| Runtime delta from cleared docs head | `0570d0a13ec6d5d04e9687073c50703d1054aefe26838c3b03efb4c204730a4c` |
+
+The receipt completed seven native animation/lifecycle groups, thirteen
+explicitly controlled groups and 109 navigation observation records. These
+are not 129 independent tests: navigation records include paired native
+references and repeated observations across the four manual/system states.
+The actual CDP product is Chrome/159.0.8154.59, with live executable SHA256
+`5cece4d8ec2b7cbd8234951dfb3cc15010a31b51e24dd2710db11e22d4e9e315`.
+WebGL uses SwiftShader, not hardware GPU evidence.
+
+Observed native behavior includes actual CSS transform advancement and stopped
+CSS/reveal/transition motion, actual worker submissions before/after gating,
+pointer/Enter/Space activation with retained name/node/focus, live CDP
+reduced-media changes, renderer-status independence and no repeated unchanged
+live-status mutation. Controlled visibility, held ready delivery, throwing
+transport, DOM/lifetime faults, missing observers/media and tampered hydration
+are labeled as such; no simulated AT evidence is claimed.
+
+The navigation reference serves the same generated HTML/CSS without `app.js`,
+not an oracle implementation copied into the candidate. Unsupported source
+surfaces are explicitly CDP-injected host fixtures with a same-origin external
+stylesheet obeying the existing CSP. Native pointer/keyboard inputs cover
+focusable/nonfocusable skips and next Tab, literal/encoded/named/missing/top
+fragments, cancelled clicks, initial/repeated hashes and history restoration.
+Middle/right button, platform Meta/Shift, `_blank`, effective base targets,
+actual completed download bytes and external navigation retain browser behavior.
+Nested/viewport history matches the native reference. Actual nested, host,
+focus-driven and wheel scrolling remain available in every manual/system state.
+Live pause/system changes during host scrolling issue no cancellation writes
+and leave host smooth CSS effective; their positions are observations, not
+current-position cancellation passes.
+
+Early probe-development failures remain in `animation-native-iteration*.json`
+and `animation-native-precommit.json`: fixed-time startup sampling, the
+browser's capped history length, a non-moving selected fragment, CSP-blocked
+inline host fixture geometry, and reading download bytes before browser
+completion. The probe now uses bounded actual-animation observation, native
+history entry identities, meaningful host targets, a permitted external host
+stylesheet and the browser's download-completion event. No production workaround,
+CSP relaxation, visual threshold change or retired-assertion conversion resulted.
+
+### Revised-source coherent and legacy evidence
+
+`animation-coherent-validation.log` records 240 compiler tests, 25 language-
+server tests, three extension tests and 22 site tests; compiler/type checks,
+examples and the 20 agent-authoring tasks again conform at 117/140.
+Restricted site build was followed by canonical compiler build before executable
+verification/packaging. Local VSIX identities passed; VSIX SHA256 is
+`bb99750f9dc6d78cb015b8d801883be08e632be6fed859e118386b83e6244262`.
+Local `/myelin/` handcrafted/compiled smoke passed. No package/version/lockfile
+change or dependency churn was needed.
+
+`animation-legacy-native-7be1480.log` passed the unchanged 60 native matrix
+cases, pointer/resize/pagehide lifecycle, nine adversarial focus fixtures,
+clipboard native/lifetime regressions and attachment current-content/lifetime
+coverage. Unsuppressed normal focus still reports oracle 664px versus candidate
+636px: the same explicit 28px residual. Reduced preference remains 636/636.
+No normalization or scrolling correction was applied.
+
+The exact clean-detached npm-pack / isolated installed-compiler certificate
+completed for source `7be1480`, with unchanged frozen inputs and gates:
+
+| Legacy certificate | Source result |
+|---|---|
+| Region / focus / total cases | 288/288 + 12/12 = 300/300 |
+| Semantic gates | Four gates, each 288/288 |
+| Actual raster comparisons | 144, unchanged region and WebGL exclusions |
+| Package version | `myelin@0.1.0`, unpublished |
+| Package SHA256 | `79c1f4c89ad20ef9163f8b80f03ad9c32f8869e6d13ff95453590f1e994a9082` |
+| Candidate build digest | `a20e5d494f0d4f7afd585e59a92e3adc6c4ed04e940823cec5c88c8b4e849104` |
+| Oracle build digest | `77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9` |
+| Frozen config digest | `1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49` |
+
+The checked-in visual report names measured source `7be1480`; its legacy-only
+`replacementReady: true` is not broader product or animation approval.
+Source receipt copies use the `animation-source-*-7be1480.json` names alongside
+`animation-legacy-cert-source-7be1480.log` in the implementing session's
+persistent artifacts. Final report-only successor identity, copied GitHub
+HEAD/base, package hash and complete final certificate belong in a separate
+immutable handoff receipt after that commit is measured. Do not attribute the
+source package hash to that successor.
+
 ## Docs-only design decision at `3a0ef3b` (historical)
 
 This section records the cleared documentation-only stage before implementation.
@@ -58,7 +174,7 @@ has not yet been implemented or certified. No synthetic native-event emulation,
 new full certificate, frozen-input change, build-mode integration or broader
 acceptance is claimed.
 
-## Measured source identity
+## Original measured source identity: `d69ef23`
 
 These results describe the implementation commit, **not this later report's
 commit**:
@@ -160,7 +276,7 @@ pinned environment. The original strict fixture and negative results remain
 intact. Only the prospective contract is revised by the explicit hub decision
 above; these observations did not satisfy the retired original requirement.
 
-## Coherent validation
+## Original coherent validation
 
 The source tree passed:
 
@@ -180,7 +296,7 @@ included, and the existing dogfood updater changed only three generated
 `app.js` hashes. Existing compiled-site config changed only its exact
 attachment toolchain digest; its source and semantics were not enhanced.
 
-## Legacy native baseline and comparator
+## Original legacy native baseline and comparator
 
 An initial pre-commit candidate native run failed at compiled wheel reentry.
 That failure is retained as unexplained; unchanged CSS alone was not used to
@@ -221,12 +337,13 @@ Manifesto, layers, dogfood and footer remain raster-excluded; WebGL remains
 pixel-excluded contract evidence. No frozen input, profile, baseline,
 exclusion, threshold or capture rule changed.
 
-The report-only successor `a36142d8975a047c8a609dd3a2925f8e02da05ec`
+At the historical docs-review stage, report-only successor
+`a36142d8975a047c8a609dd3a2925f8e02da05ec`
 (tree `465719bc5070c1aaa245ca6c777c3f144e2283a0`) did **not** receive a separate
-exact-head legacy certificate. This subsequent docs-only scope revision also
-has no new package or full certificate; the package and candidate hashes above
-still name measured source `d69ef23`, not either successor. Further full
-certificates are deferred during corrected-design review. The completed source
-certificate is retained separately and cannot establish revised runtime
-behavior or close the historical failure. No merge, publication, deployment
-or route replacement is authorized.
+exact-head legacy certificate. Docs-only `3a0ef3b` also had no new package/full
+certificate. The original package and candidate hashes in this historical
+section name `d69ef23`, not those successors or the revised implementation.
+Full certificates were deferred during corrected-design review. That original
+certificate cannot establish revised behavior or close the historical failure.
+The revised-source evidence above is separate. No merge, publication,
+deployment or route replacement is authorized.
