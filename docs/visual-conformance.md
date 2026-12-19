@@ -145,3 +145,48 @@ worker messages and replacement/reconnect ownership; they are not native GPU
 or assistive-technology evidence. Normal-preference pause controls, dedicated
 visible/live clipboard outcomes, manual accessibility, and independent security
 acceptance remain pending separately.
+
+## Named artifact evidence
+
+`site/scripts/artifacts.mjs` selects only `legacy-parity` (default) or
+`enhanced-local`. Selection controls the source/config, output served and
+digested, installed-package build, mounted native probes and report directory,
+not merely the report name. Enhanced output is local-only at
+`site/local/dist/enhanced`, never under the Pages upload tree. Legacy report
+paths remain compatible; enhanced reports live under
+`site/parity/enhanced-local`.
+
+Verification preserves this profile's capture rules, selectors, setup,
+baseline checks, algorithms, thresholds and exclusions for both artifacts.
+The enhanced result intentionally does not pass frozen parity. Status/control
+text, order, no-JavaScript state, clipboard outcomes and resulting geometry
+are recorded as raw mismatches, not exemptions. Missing selectors, setup or
+capture errors are evidence failures, never completed comparisons.
+
+An additive `myelin-case-ledger/1` records every planned region/focus ID,
+attempted/completed/passed/mismatched/error/not-attempted counts, and separate
+raster counts. Passing cases retain comparison metrics; full mismatch/error
+records are referenced by path and SHA-256. Individual files retain the
+existing size cap; oversized raw diagnostics remain explicitly failed rather
+than truncated. The full matrix is 288 regions plus 12 focus cases, with 144
+actual rasters; semantic gates overlap those same regions. A failed global
+setup cannot manufacture 300 completed cases.
+
+Versioned artifact provenance supplements, rather than redefines, existing
+receipt fields. It binds descriptor and input bytes, source graph, source
+commit/tree and clean-at-start scope, lockfile, exact tarball and installed
+compiler, assets/attachment/output, harness/contract/config/baseline hashes,
+and explicit executor attribution. Browser identity includes live CDP product
+and the actual executable SHA-256, not merely a launcher version. Report and
+case hashes are recorded outside the files they hash. Historical receipts
+retain their original revision/executor; a later evidence commit does not
+retroactively certify its own final head.
+
+The separate checked-in `myelin-accessible-enhancement-acceptance/1` contract
+defines positive enhanced behavior and pending human obligations. Its native
+runner checks the actual enhanced source and local dependency mounts; controlled
+faults are explicitly labeled. It is not a new frozen baseline. Certification
+retains separate `legacyComparison` and `enhancementAcceptance` outcomes and
+propagates the comparator's nonzero status even when positive enhanced checks
+pass. The latter cannot borrow legacy readiness. Manual AT, designer, security,
+independent acceptance and explicit route authorization remain separate gates.

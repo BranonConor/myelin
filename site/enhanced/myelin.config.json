@@ -1,0 +1,102 @@
+{
+  "languageVersion": "0.7",
+  "entries": ["app.myl"],
+  "targets": [
+    {
+      "id": "marketing-enhanced-local",
+      "type": "vanilla",
+      "outDir": "../local/dist/enhanced",
+      "styling": "css-files",
+      "script": "module"
+    }
+  ],
+  "resolution": {
+    "provider": { "adapter": "mock" },
+    "harness": { "mode": "cli" }
+  },
+  "assets": {
+    "favicon": "favicon",
+    "bindings": {
+      "myelin-icon": {
+        "source": {
+          "authority": "package",
+          "path": "brand/assets/myelin-icon.svg",
+          "integrity": "sha256-xhadxs9SnzefDHxqUJPtS93zsV+Ws9+gS+yo+jSZ9iY=",
+          "mediaType": "image/svg+xml",
+          "dimensions": { "width": 64, "height": 64 }
+        },
+        "roles": ["decorative", "content"],
+        "fit": "fill"
+      },
+      "favicon": {
+        "source": {
+          "authority": "package",
+          "path": "brand/assets/favicon.svg",
+          "integrity": "sha256-w5aQegPWChTaYKJI9w1pu2Y+a/pTH1vnatE19QVLlRI=",
+          "mediaType": "image/svg+xml",
+          "dimensions": { "width": 32, "height": 32 }
+        },
+        "roles": ["decorative"],
+        "fit": "contain"
+      }
+    }
+  },
+  "presentation": {
+    "profiles": {
+      "contourField": {
+        "kind": "decorative-canvas",
+        "inputs": ["viewport", "pointer", "time", "visibility", "motion", "data-saving", "capability"],
+        "lifecycle": ["initialize", "resize", "render", "pause", "resume", "destroy"],
+        "fallback": ["webgpu", "webgl", "css"],
+        "limitsProfile": "contourFieldBudget",
+        "accessibility": "hidden",
+        "resourceProfile": "decorativeGpu",
+        "statusLabels": {
+          "static": "Static contour system",
+          "css": "CSS contour field",
+          "webgl": "WebGL contour field",
+          "webgpu": "WebGPU contour field",
+          "reducedMotion": "Reduced-motion contour"
+        }
+      }
+    },
+    "limits": {
+      "contourFieldBudget": {
+        "maxCssPixels": 5000000,
+        "maxDprDesktop": 1.8,
+        "maxDprMobile": 1.35,
+        "maxFpsDesktop": 60,
+        "maxFpsMobile": 30,
+        "initializationTimeoutMs": 3000,
+        "renderTimeoutMs": 500,
+        "maxMessagesPerSecond": 120,
+        "maxMessageBytes": 4096
+      }
+    },
+    "resources": {
+      "decorativeGpu": {
+        "allowed": ["webgpu", "webgl", "offscreen-canvas", "animation-frame"]
+      }
+    },
+    "bindings": {
+      "signalField": {
+        "profile": "contourField",
+        "contract": {
+          "module": "app.myl",
+          "name": "signalField",
+          "digest": "87ea269066dcc714df5e98e362c0e0da25c474a85c0b6b4258233f52f42d6b38"
+        },
+        "implementation": {
+          "module": "presentation/contour.mjs",
+          "export": "createContourAttachment",
+          "integrity": "sha256-5w3fOLTbvqKAdS80yj1YAbiLApE/ObHV4Nx1pmF+VVI=",
+          "toolchain": {
+            "id": "myelin-vanilla-presentation-worker",
+            "version": "1",
+            "buildDigest": "sha256:5803a9ab3db9deef5d1b143b82de3e31babc61b7903dc35108b056b97e48abe1"
+          }
+        }
+      }
+    }
+  }
+}

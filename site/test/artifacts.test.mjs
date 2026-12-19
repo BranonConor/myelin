@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+import { fileDigests, root, selectArtifact } from "../scripts/artifacts.mjs";
+import { createCaseLedger } from "../scripts/case-ledger.mjs";
+
+test("artifact selection is closed and defaults only to legacy", () => {
+  assert.equal(selectArtifact([]).id, "legacy-parity");
+  assert.equal(selectArtifact(["--artifact", "enhanced-local"]).output, "site/local/dist/enhanced");
+  for (const args of [["enhanced-local"], ["--artifact", "../compiled"], ["--artifact", "Enhanced-local"],
+    ["--artifact", "enhanced-local", "--artifact", "legacy-parity"], ["--outDir", "site/dist"]]) {
+    assert.throws(() => selectArtifact(args));
+  }
+});
+
+test("case ledger preserves incomplete errors and full raw records", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-case-ledger-test-"));
+  try {
+    const config = { viewports: [{ width: 390, height: 844 }], modes: [{ id: "css", pixelGate: true }],
+      regions: [{ id: "hero" }, { id: "missing" }], focusCases: [{ id: "copy", candidate: "#copy" }],
+      thresholds: { maxArtifactBytes: 1_000_000 } };
+    const ledger = await createCaseLedger(directory, config, selectArtifact([]));
+    await ledger.record("390x844/css/hero", { outcome: "mismatch", comparison: { failures: ["text", "pixels"] } });
+    const errors = [{ stage: "candidate-prepare", message: "missing selector", stack: "full stack\n".repeat(200) }];
+    await ledger.record("390x844/css/missing", { outcome: "error", errors });
+    await ledger.fail(new Error("browser stopped"), "focus-launch");
+    assert.deepEqual(ledger.counts(), {
+      planned: 3, attempted: 2, completed: 1, passed: 0, mismatched: 1, errored: 1, notAttempted: 1,
+      rasters: { planned: 2, attempted: 2, completed: 1 },
+    });
+    const record = JSON.parse(await readFile(path.join(directory, "cases/001.json"), "utf8"));
+    assert.deepEqual(record.errors, errors);
+    const index = JSON.parse(await readFile(path.join(directory, "case-ledger.json"), "utf8"));
+    assert.equal(index.cases[2].outcome, "not-attempted");
+    assert.match(index.globalErrors[0].message, /browser stopped/);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("real restricted builds isolate artifact source, outputs, grants and installed compiler", async () => {
+  const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "myelin-artifact-test-")));
+  const fixture = path.join(temporary, "checkout");
+  const run = (args = [], env = {}) => spawnSync(process.execPath, ["site/scripts/build-compiled.mjs", ...args], {
+    cwd: fixture, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env },
+  });
+  const good = (result) => assert.equal(result.status, 0, result.stderr || result.stdout);
+  const bad = (result) => assert.notEqual(result.status, 0, "Invalid artifact build succeeded.");
+  try {
+    await mkdir(fixture);
+    for (const name of ["src", "brand", "package.json", "tsconfig.json",
+      "site/compiled", "site/enhanced", "site/scripts/artifacts.mjs", "site/scripts/build-compiled.mjs",
+      "node_modules/typescript", "node_modules/@types/node", "node_modules/undici-types"]) {
+      await mkdir(path.dirname(path.join(fixture, name)), { recursive: true });
+      await cp(path.join(root, name), path.join(fixture, name), { recursive: true });
+    }
+    await mkdir(path.join(fixture, "site/src"), { recursive: true });
+    await writeFile(path.join(fixture, "site/src/index.html"), "fixture oracle, not production input");
+    good(run());
+    const legacy = await fileDigests(path.join(fixture, "site/dist/myelin-compiled"));
+    good(run(["--artifact", "enhanced-local"]));
+    const enhanced = await fileDigests(path.join(fixture, "site/local/dist/enhanced"));
+    assert.deepEqual(await fileDigests(path.join(fixture, "site/dist/myelin-compiled")), legacy);
+    await writeFile(path.join(fixture, "site/src/index.html"), "poisoned disposable fixture");
+    good(run(["--artifact", "enhanced-local"], { MYELIN_COMPILED_TEMPLATE: "poisoned" }));
+    assert.deepEqual(await fileDigests(path.join(fixture, "site/local/dist/enhanced")), enhanced);
+    good(run());
+    assert.deepEqual(await fileDigests(path.join(fixture, "site/local/dist/enhanced")), enhanced);
+    bad(run(["--artifact", "elsewhere"]));
+    bad(run([], { MYELIN_COMPILED_BUILD_POLICY: "1" }));
+    const configPath = path.join(fixture, "site/enhanced/myelin.config.json");
+    const original = await readFile(configPath);
+    for (const mutate of [
+      (c) => { c.targets[0].outDir = "../dist/myelin-compiled"; },
+      (c) => { c.targets.push(c.targets[0]); },
+      (c) => { c.assets.bindings.favicon.source.path = "../../../site/src/index.html"; },
+      (c) => { c.presentation.bindings.signalField.implementation.module = "../compiled/presentation/contour.mjs"; },
+      (c) => { c.presentation.limits.contourFieldBudget.maxFpsDesktop = 600; },
+    ]) {
+      const config = JSON.parse(original); mutate(config);
+      await writeFile(configPath, JSON.stringify(config));
+      bad(run(["--artifact", "enhanced-local"]));
+    }
+    await writeFile(configPath, original);
+    for (const name of ["components.myl", "presentation/contour.mjs"]) {
+      const file = path.join(fixture, "site/enhanced", name), bytes = await readFile(file);
+      await writeFile(file, Buffer.concat([bytes, Buffer.from("\n")]));
+      bad(run(["--artifact", "enhanced-local"]));
+      await writeFile(file, bytes);
+    }
+    const extra = path.join(fixture, "site/enhanced/unlisted.myl");
+    await writeFile(extra, "module\n");
+    bad(run(["--artifact", "enhanced-local"]));
+    await rm(extra);
+    const component = path.join(fixture, "site/enhanced/components.myl"), bytes = await readFile(component);
+    await rm(component);
+    await symlink(path.join(fixture, "site/compiled/components.myl"), component);
+    bad(run(["--artifact", "enhanced-local"]));
+    await rm(component); await writeFile(component, bytes);
+    const app = path.join(fixture, "site/enhanced/app.myl"), source = await readFile(app, "utf8");
+    for (const replacement of ["./Components.myl", "../compiled/components.myl", "../src/index.html"]) {
+      await writeFile(app, source.replace("./components.myl", replacement));
+      bad(run(["--artifact", "enhanced-local"]));
+    }
+    await writeFile(app, source);
+    const outputDirectory = path.join(fixture, "site/local/dist/enhanced");
+    await rm(outputDirectory, { recursive: true, force: true });
+    await symlink(path.join(fixture, "site/dist/myelin-compiled"), outputDirectory);
+    bad(run(["--artifact", "enhanced-local"]));
+    await rm(outputDirectory);
+    const installed = path.join(temporary, "installed/node_modules/myelin");
+    await mkdir(installed, { recursive: true });
+    for (const name of ["dist", "brand", "package.json"]) await cp(path.join(fixture, name), path.join(installed, name), { recursive: true });
+    await cp(path.join(fixture, "node_modules/typescript"), path.join(temporary, "installed/node_modules/typescript"), { recursive: true });
+    good(run(["--artifact", "enhanced-local"], { MYELIN_COMPILER_PACKAGE_ROOT: installed }));
+    assert.deepEqual(await fileDigests(outputDirectory), enhanced);
+    await rm(path.join(installed, "dist/cli.js"));
+    bad(run(["--artifact", "enhanced-local"], { MYELIN_COMPILER_PACKAGE_ROOT: installed }));
+    assert.deepEqual(await fileDigests(path.join(fixture, "site/dist/myelin-compiled")), legacy);
+  } finally { await rm(temporary, { recursive: true, force: true }); }
+});
