@@ -54,7 +54,8 @@ test("direct provenance preflight supersedes all old reports and preserves failu
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-for (const fault of ["setup", "early-copy", "late-copy", "early-publication", "late-publication", "cleanup"]) {
+for (const fault of ["setup", "early-copy", "late-copy", "early-publication", "late-publication", "cleanup",
+  "alias-copy", "persistent-certificate", "persistent-index"]) {
   test(`certifier ${fault} failure is durable and never leaves historical success current`, async () => {
     const { directory, reports } = await fixture();
     let index;
@@ -73,21 +74,32 @@ for (const fault of ["setup", "early-copy", "late-copy", "early-publication", "l
         path.join(root, "site/test/fixtures/finalization-faults.mjs"),
         "site/scripts/visual-certify.mjs", "--artifact", "enhanced-local"], {
         MYELIN_EVIDENCE_EXECUTOR: "controlled-finalization-test", MYELIN_EVIDENCE_ROLE: "author",
-        ...(["copy", "publication"].some((stage) => fault.endsWith(stage)) ? {
+        ...(["early-copy", "late-copy", "early-publication", "late-publication"].includes(fault) ? {
           FAULT_COPY: fault.startsWith("early") ? "visual-report.json" : "enhancement-acceptance.json",
           FAULT_STAGE: fault.endsWith("publication") ? "published" : "raw",
         } : {}),
         ...(fault === "cleanup" ? { FAULT_CLEANUP: "1" } : {}),
+        ...(fault === "alias-copy" ? { FAULT_ALIAS: "1" } : {}),
+        ...(fault === "persistent-certificate" ? { FAULT_CERTIFICATE: "1" } : {}),
+        ...(fault === "persistent-index" ? { FAULT_INDEX: "1" } : {}),
       });
       assert.notEqual(result.status, 0, result.stdout);
       index = await json(path.join(reports, "current-run.json"));
       assert.equal(index.success, false);
-      assert.equal(index.publication, fault === "setup" ? "complete" : "failed");
+      assert.equal(index.publication, fault === "setup" ? "complete" : fault === "persistent-index" ? "in-progress" : "failed");
       assert.equal(index.reportsCurrent, fault === "setup");
-      const receipt = await json(path.join(index.recovery[0], "certification.json"));
-      assert.match(receipt.failure.message, /Controlled dependency setup failure/);
-      assert.equal(receipt.completed, false);
-      if (fault.endsWith("copy")) {
+      let receipt;
+      if (fault === "persistent-certificate") {
+        await assert.rejects(json(path.join(index.recovery[0], "certification.json")), { code: "ENOENT" });
+        assert.ok(index.errors.some(({ message }) => message.includes("Controlled dependency setup failure")));
+        assert.ok(index.errors.some(({ message }) => message.includes("Controlled persistent certificate failure")));
+        assert.equal(index.recovery.length, 2);
+      } else {
+        receipt = await json(path.join(index.recovery[0], "certification.json"));
+        assert.match(receipt.failure.message, /Controlled dependency setup failure/);
+        assert.equal(receipt.completed, false);
+      }
+      if (["early-copy", "late-copy"].includes(fault)) {
         assert.equal(receipt.cleanup.state, "retained-for-recovery");
         assert.ok(index.errors.some(({ message }) => message.includes("Controlled evidence copy failure")));
       }
@@ -99,6 +111,16 @@ for (const fault of ["setup", "early-copy", "late-copy", "early-publication", "l
         assert.equal(receipt.cleanup.state, "complete");
         assert.equal(index.recovery.length, 1);
         assert.ok(index.errors.some(({ message }) => message.includes("Controlled evidence copy failure")));
+      }
+      if (fault === "alias-copy") {
+        assert.equal(receipt.cleanup.state, "complete");
+        assert.ok(index.errors.some(({ message }) => message.includes("Controlled alias copy failure")));
+      }
+      if (fault === "persistent-index") {
+        const retained = await json(path.join(reports, "runs", index.runId, "run.json"));
+        assert.equal(retained.publication, "failed");
+        assert.ok(retained.errors.some(({ message }) => message.includes("Controlled dependency setup failure")));
+        assert.match(result.stderr, /persistent terminal index failure/);
       }
       for (const name of names) {
         assert.notEqual(await readFile(path.join(reports, name), "utf8"), old);

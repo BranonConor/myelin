@@ -2,31 +2,33 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { fileDigests, inspectArtifact, inspectOutput, root, selectArtifact, sha } from "./artifacts.mjs";
+import { fileDigests, inspectArtifact, inspectOutput, reportFiles, root, selectArtifact, sha } from "./artifacts.mjs";
 import { launchNativeBrowser, mountedServer } from "./local-harness.mjs";
 import { enhancedDispositions, errorRecord } from "./case-ledger.mjs";
-import { supersedeReportClaims } from "./evidence-run.mjs";
+import { beginEvidenceRun, readCurrentComparison, supersedeReportClaims } from "./evidence-run.mjs";
 
 const artifact = selectArtifact();
 assert.equal(artifact.id, "enhanced-local", "This contract accepts only enhanced-local.");
-await supersedeReportClaims(path.join(root, artifact.reports), ["certification.json", "enhancement-acceptance.json"]);
+const directory = path.join(root, artifact.reports);
+let contractBytes, contract, input, output, provenance, plannedCases, receipt;
+try {
 assert.ok(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Explicit evidence executor is required.");
 assert.ok(["author", "independent"].includes(process.env.MYELIN_EVIDENCE_ROLE), "Explicit executor role is required.");
-const contractBytes = await readFile(path.join(root, "site/parity/enhancement-acceptance.json"));
-const contract = JSON.parse(contractBytes);
+const accompanying = await readCurrentComparison(directory, artifact);
+contractBytes = await readFile(path.join(root, "site/parity/enhancement-acceptance.json"));
+contract = JSON.parse(contractBytes);
 assert.equal(contract.profile, "myelin-accessible-enhancement-acceptance/1");
-const input = await inspectArtifact(artifact);
-const output = await inspectOutput(artifact);
-const provenance = process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE
+input = await inspectArtifact(artifact);
+output = await inspectOutput(artifact);
+provenance = process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE
   ? JSON.parse(await readFile(process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE, "utf8")) : null;
 if (provenance) {
   assert.deepEqual(provenance.artifact, input);
   assert.deepEqual(provenance.output.files, output.files);
   assert.equal(provenance.contracts.enhancement, sha(contractBytes));
 }
-const directory = path.join(root, artifact.reports);
 await mkdir(directory, { recursive: true });
-const plannedCases = [
+plannedCases = [
   "source-and-static-contract", "mounted-dependencies",
   ...contract.widths.flatMap((width) => [false, true].map((reduced) => `responsive-reading/${width}/${reduced}`)),
   ...[false, true].map((reduced) => `native-pause-system-matrix/${reduced}`),
@@ -35,7 +37,7 @@ const plannedCases = [
   "clipboard-latest-settlement", "worker-pause-lifecycle", "native-navigation", "static-no-javascript",
   "failed-hydration", "native-focus-observations",
 ];
-const receipt = {
+receipt = {
   profile: contract.profile, artifact: input, contractDigest: sha(contractBytes), provenance,
   sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   sourceTree: execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd: root, encoding: "utf8" }).trim(),
@@ -47,25 +49,31 @@ const receipt = {
   output: output.files, cases: [], completed: false, manual: contract.manual,
   limitations: contract.limitations, replacementReady: false, independentAcceptance: "pending", routeReplacementApproved: false,
 };
-try {
-  const bytes = await readFile(path.join(directory, "visual-report.json"));
-  let current;
-  try { current = JSON.parse(await readFile(path.join(directory, "current-run.json"), "utf8")); }
-  catch (error) { if (error.code !== "ENOENT") throw error; }
-  if (current) {
-    assert.equal(current.publication, "complete", "Frozen evidence publication failed or is incomplete.");
-    assert.equal(current.reportsCurrent, true, "Frozen evidence is not current.");
-    assert.equal(current.reports["visual-report.json"], sha(bytes), "Frozen evidence changed after publication.");
-  }
+if (accompanying) {
+  const { bytes, indexRunId } = accompanying;
   const comparison = JSON.parse(bytes);
   assert.equal(comparison.artifact, artifact.id);
   assert.deepEqual(comparison.provenance.artifact, input);
   assert.deepEqual(comparison.provenance.output.files, output.files);
-  receipt.legacyComparison = { status: "recorded", report: "visual-report.json", sha256: sha(bytes),
+  receipt.legacyComparison = { status: "recorded", report: "visual-report.json", sha256: sha(bytes), indexRunId,
     matrix: comparison.matrix, summary: comparison.summary, dispositions: enhancedDispositions(comparison) };
-} catch (error) {
-  if (error.code !== "ENOENT") throw error;
+} else {
   receipt.legacyComparison = { status: "not-run", reason: "No frozen comparison report accompanies this native-only execution." };
+}
+await supersedeReportClaims(directory, ["certification.json", "enhancement-acceptance.json"], artifact);
+} catch (error) {
+  process.stderr.write(`${error.stack}\n`);
+  const failed = await beginEvidenceRun(directory,
+    [...reportFiles, "certification.json", "enhancement-acceptance.json"],
+    { kind: "enhancement-preflight", artifact: artifact.id });
+  await writeFile(path.join(failed.raw, "enhancement-acceptance.json"), JSON.stringify({
+    profile: "myelin-accessible-enhancement-acceptance/1", artifact: artifact.id, runId: failed.runId,
+    completed: false, automatedPass: false, browserStarted: false, cases: [],
+    failure: errorRecord(error, "enhancement-preflight"),
+    replacementReady: false, independentAcceptance: "pending", routeReplacementApproved: false,
+  }, null, 2) + "\n");
+  await failed.fail(error, "enhancement-preflight");
+  throw error;
 }
 const save = () => writeFile(path.join(directory, "enhancement-acceptance.json"), JSON.stringify(receipt, null, 2) + "\n");
 const run = async (id, kind, operation) => {

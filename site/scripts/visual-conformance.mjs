@@ -18,24 +18,16 @@ import { beginEvidenceRun } from "./evidence-run.mjs";
 
 const command = process.argv[2] ?? "verify";
 const artifact = selectArtifact(process.argv.slice(3));
-assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
-if (command === "approve") {
-  assert.equal(artifact.id, "legacy-parity", "Enhanced acceptance cannot replace the frozen baseline.");
-  assert.equal(process.env.MYELIN_APPROVE_VISUAL_BASELINE, "1", "Baseline approval requires MYELIN_APPROVE_VISUAL_BASELINE=1.");
-}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");
 const configPath = path.join(root, "site/parity/visual-conformance.json");
 const baselinePath = path.join(root, "site/parity/visual-baseline.json");
-for (const name of ["MYELIN_VISUAL_REPORT", "MYELIN_SEMANTIC_DIFF", "MYELIN_LAYOUT_DIFF"]) {
-  assert.equal(process.env[name], undefined, "Report paths are selected by the closed artifact descriptor.");
-}
 const reportName = "visual-report.json";
 assert.match(reportName, /^visual-report(?:-[a-z0-9-]+)?\.json$/u, "Visual report name must be a safe parity artifact basename.");
-const reportRun = command === "verify" ? await beginEvidenceRun(path.join(root, artifact.reports),
-  ["visual-report.json", "semantic-diff.json", "visual-layout-diff.json", "case-ledger.json",
-    "certification.json", ...(artifact.id === "enhanced-local" ? ["enhancement-acceptance.json"] : [])],
+const reportNames = ["visual-report.json", "semantic-diff.json", "visual-layout-diff.json", "case-ledger.json",
+  "certification.json", ...(artifact.id === "enhanced-local" ? ["enhancement-acceptance.json"] : [])];
+let reportRun = command !== "approve" ? await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
   { kind: "comparison", artifact: artifact.id }) : null;
 const reportDirectory = reportRun?.raw ?? path.join(root, artifact.reports);
 const reportPath = path.join(reportDirectory, reportName);
@@ -48,6 +40,14 @@ const layoutDiffPath = path.join(reportDirectory, layoutDiffName);
 let config, ledger, preflightOracleServer, preflightCandidateServer;
 let reportWritten = false;
 try {
+assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
+if (command === "approve") {
+  assert.equal(artifact.id, "legacy-parity", "Enhanced acceptance cannot replace the frozen baseline.");
+  assert.equal(process.env.MYELIN_APPROVE_VISUAL_BASELINE, "1", "Baseline approval requires MYELIN_APPROVE_VISUAL_BASELINE=1.");
+}
+for (const name of ["MYELIN_VISUAL_REPORT", "MYELIN_SEMANTIC_DIFF", "MYELIN_LAYOUT_DIFF"]) {
+  assert.equal(process.env[name], undefined, "Report paths are selected by the closed artifact descriptor.");
+}
 const configBytes = await readFile(configPath);
 config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
@@ -578,13 +578,15 @@ try {
 }
 if (reportRun) await reportRun.publish(true);
 } catch (error) {
+  reportRun ??= await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
+    { kind: "comparison-preflight", artifact: artifact.id });
   if (ledger) await ledger.fail(error, "verification-or-preflight");
   if (preflightOracleServer?.listening) await closeServer(preflightOracleServer);
   if (preflightCandidateServer?.listening) await closeServer(preflightCandidateServer);
   if (reportRun) {
     reportRun.state.errors.push(errorRecord(error, "verification-or-preflight"));
     if (!reportWritten) {
-      await writeFile(reportPath, JSON.stringify({
+      await writeFile(path.join(reportRun.raw, reportName), JSON.stringify({
         profile: "myelin-web-visual-conformance/1", runId: reportRun.runId, artifact: artifact.id,
         completed: false, failure: errorRecord(error, "verification-or-preflight"),
         matrix: ledger?.counts() ?? null, caseLedger: ledger ? "case-ledger.json" : null,

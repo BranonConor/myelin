@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
 import { cp, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { errorRecord } from "./case-ledger.mjs";
@@ -10,15 +11,46 @@ async function atomicJson(file, value) {
   await rename(temporary, file);
 }
 
-export async function supersedeReportClaims(destination, names) {
+export async function supersedeReportClaims(destination, names, artifact) {
   const file = path.join(destination, "current-run.json");
+  const supersession = randomUUID();
+  const previous = path.join(destination, "runs", supersession, "previous");
   let state;
   try { state = JSON.parse(await readFile(file, "utf8")); }
-  catch (error) { if (error.code === "ENOENT") return; throw error; }
+  catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    state = { profile: "myelin-evidence-run/1", runId: supersession, kind: "native-only", artifact: artifact.id,
+      publication: "superseded", reportsCurrent: false, success: false,
+      reports: {}, recovery: [previous], errors: [] };
+  }
   for (const name of names) state.reports[name] = null;
   state.success = false;
   state.supersededReports = [...new Set([...(state.supersededReports ?? []), ...names])];
   await atomicJson(file, state);
+  await mkdir(previous, { recursive: true });
+  for (const name of names) {
+    try { await rename(path.join(destination, name), path.join(previous, name)); }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+    await atomicJson(path.join(destination, name), {
+      profile: "myelin-evidence-unavailable/1", runId: state.runId,
+      publication: "superseded", reportsCurrent: false, success: false,
+      currentRun: "current-run.json", recovery: [previous],
+    });
+  }
+}
+
+export async function readCurrentComparison(destination, artifact) {
+  let bytes;
+  try { bytes = await readFile(path.join(destination, "visual-report.json")); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  const current = JSON.parse(await readFile(path.join(destination, "current-run.json"), "utf8"));
+  assert.equal(current.profile, "myelin-evidence-run/1", "Invalid current comparison index profile.");
+  assert.ok(typeof current.runId === "string" && current.runId.length > 0, "Missing comparison run identity.");
+  assert.equal(current.artifact, artifact.id, "Current comparison index selects a different artifact.");
+  assert.equal(current.publication, "complete", "Frozen evidence publication failed or is incomplete.");
+  assert.equal(current.reportsCurrent, true, "Frozen evidence is not current.");
+  assert.equal(current.reports?.["visual-report.json"], sha(bytes), "Frozen evidence changed after publication.");
+  return { bytes, indexRunId: current.runId };
 }
 
 // The index is authoritative. Fixed report aliases are current only after the

@@ -10,33 +10,47 @@ import { beginEvidenceRun } from "./evidence-run.mjs";
 import { errorRecord } from "./case-ledger.mjs";
 
 const artifact = selectArtifact();
-assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
-assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Certification must cover the full renderer matrix.");
-assert.ok(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Explicit evidence executor is required.");
-assert.ok(["author", "independent"].includes(process.env.MYELIN_EVIDENCE_ROLE), "Explicit executor role is required.");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const status = await run("git", ["status", "--porcelain=v1", "--untracked-files=all"], root);
-assert.equal(status.stdout, "", "Visual certification requires a clean checkout.");
-const commit = (await run("git", ["rev-parse", "HEAD"], root)).stdout;
-const tree = (await run("git", ["rev-parse", "HEAD^{tree}"], root)).stdout;
-const temporary = await mkdtemp(path.join(os.tmpdir(), "myelin-visual-certify-"));
-const checkout = path.join(temporary, "checkout");
-const installRoot = path.join(temporary, "compiler");
+const sourceSnapshot = {};
+let sourceError;
+try {
+  sourceSnapshot.status = (await run("git", ["status", "--porcelain=v1", "--untracked-files=all"], root)).stdout;
+  sourceSnapshot.commit = (await run("git", ["rev-parse", "HEAD"], root)).stdout;
+  sourceSnapshot.tree = (await run("git", ["rev-parse", "HEAD^{tree}"], root)).stdout;
+  sourceSnapshot.clean = sourceSnapshot.status === "";
+} catch (error) {
+  sourceError = error;
+  sourceSnapshot.failure = errorRecord(error, "source-identity-snapshot");
+}
+const { commit, tree } = sourceSnapshot;
+let temporary, checkout, installRoot, reportDirectory;
 let worktreeAdded = false;
 let receipt;
 const reportNames = [...reportFiles, "certification.json",
   ...(artifact.id === "enhanced-local" ? ["enhancement-acceptance.json"] : [])];
 assert.ok(reportNames.includes("semantic-diff.json"), "Certification must preserve semantic evidence.");
-const reportDirectory = path.join(checkout, artifact.reports);
 let reportsInitialized = false;
 let reportSourcesInitialized = false;
 const publication = await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
-  { kind: "certification", artifact: artifact.id, commit, tree });
-publication.state.recovery.push(temporary);
-await publication.save();
+  { kind: "certification", artifact: artifact.id, commit, tree, sourceSnapshot });
 
 try {
+  for (const name of ["MYELIN_VISUAL_REPORT", "MYELIN_SEMANTIC_DIFF", "MYELIN_LAYOUT_DIFF"]) {
+    assert.equal(process.env[name], undefined, "Report paths are selected by the closed artifact descriptor.");
+  }
+  assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
+  assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Certification must cover the full renderer matrix.");
+  assert.ok(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Explicit evidence executor is required.");
+  assert.ok(["author", "independent"].includes(process.env.MYELIN_EVIDENCE_ROLE), "Explicit executor role is required.");
+  if (sourceError) throw sourceError;
+  assert.equal(sourceSnapshot.status, "", "Visual certification requires a clean checkout.");
+  temporary = await mkdtemp(path.join(os.tmpdir(), "myelin-visual-certify-"));
+  checkout = path.join(temporary, "checkout");
+  installRoot = path.join(temporary, "compiler");
+  reportDirectory = path.join(checkout, artifact.reports);
+  publication.state.recovery.push(temporary);
+  await publication.save();
   await run("git", ["worktree", "add", "--detach", checkout, commit], root);
   worktreeAdded = true;
   await mkdir(reportDirectory, { recursive: true });
@@ -155,6 +169,7 @@ try {
   const reports = {};
   let preserved = false;
   receipt = { ...receipt, runId: publication.runId, commit, tree,
+    sourceSnapshot, worktreeAdded,
     completed: reportsInitialized && !receipt?.failure };
   const saveCertificate = async () => writeFile(path.join(publication.raw, "certification.json"),
     JSON.stringify({ ...receipt, reports, finalizationErrors: errors,
@@ -193,8 +208,8 @@ try {
         receipt.cleanup = { state: "retained-for-recovery", location: temporary };
       } else {
         if (worktreeAdded) await run("git", ["worktree", "remove", "--force", checkout], root);
-        await rm(temporary, { recursive: true, force: true });
-        receipt.cleanup = { state: "complete" };
+        if (temporary) await rm(temporary, { recursive: true, force: true });
+        receipt.cleanup = { state: temporary ? "complete" : "not-started" };
         publication.state.recovery = [publication.raw];
       }
     } catch (error) {

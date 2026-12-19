@@ -200,6 +200,23 @@ locations. Consumers must require `publication: "complete"` and
 A null report hash means that component was not produced by that run; only
 non-null hashes bind current reports. The final certifier binds both comparison
 and separate acceptance receipts, not the comparison run's acceptance placeholder.
+An existing comparison alias requires an authoritative index with the expected
+profile, artifact, run identity, complete/current state and exact report hash.
+Missing, malformed or unreadable indices are failures, not implicit historical
+references. A complete raw-mismatch comparison remains usable for separate
+positive acceptance: publication completeness does not require parity success.
+Native-only acceptance is available only when the comparison alias is absent;
+it records `legacyComparison.status: "not-run"` and supersedes prior certificate
+and acceptance claims even if no index previously existed. Superseded alias bytes
+are preserved. Admission failures are durable before any native/browser work.
+
+After closed artifact selection, forbidden report paths, narrowed matrices,
+executor errors and dirty-checkout rejection also supersede prior current
+success. Certification snapshots source commit/tree and git cleanliness before
+writing any evidence, and decides the cleanliness gate from that snapshot.
+Unknown artifact selectors still fail without selecting or mutating a report
+destination. The original c65/00b and ae5d36f evidence remains historical;
+this closes the missing-index and early-preflight omissions in ae5d36f.
 Preflight errors publish an explicitly incomplete visual report and ledger.
 Copy/publication failures invalidate aliases and leave a failed index rather
 than a stale certificate. Cleanup is finalized separately; a failed raw copy
