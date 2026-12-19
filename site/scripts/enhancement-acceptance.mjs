@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileDigests, inspectArtifact, inspectOutput, reportFiles, root, selectArtifact, sha } from "./artifacts.mjs";
 import { launchNativeBrowser, mountedServer } from "./local-harness.mjs";
 import { enhancedDispositions, errorRecord } from "./case-ledger.mjs";
-import { beginEvidenceRun, readCurrentComparison, supersedeReportClaims } from "./evidence-run.mjs";
+import { beginEvidenceRun, preserveCurrentIndex, readCurrentComparison, supersedeReportClaims } from "./evidence-run.mjs";
 
 const artifact = selectArtifact();
 assert.equal(artifact.id, "enhanced-local", "This contract accepts only enhanced-local.");
@@ -50,22 +50,25 @@ receipt = {
   limitations: contract.limitations, replacementReady: false, independentAcceptance: "pending", routeReplacementApproved: false,
 };
 if (accompanying) {
-  const { bytes, indexRunId } = accompanying;
+  const { bytes, indexRunId, comparisonRunId, indexKind } = accompanying;
   const comparison = JSON.parse(bytes);
   assert.equal(comparison.artifact, artifact.id);
   assert.deepEqual(comparison.provenance.artifact, input);
   assert.deepEqual(comparison.provenance.output.files, output.files);
-  receipt.legacyComparison = { status: "recorded", report: "visual-report.json", sha256: sha(bytes), indexRunId,
+  receipt.legacyComparison = { status: "recorded", report: "visual-report.json", sha256: sha(bytes),
+    indexRunId, comparisonRunId, indexKind, sourceCommit: comparison.provenance.commit,
     matrix: comparison.matrix, summary: comparison.summary, dispositions: enhancedDispositions(comparison) };
 } else {
   receipt.legacyComparison = { status: "not-run", reason: "No frozen comparison report accompanies this native-only execution." };
 }
-await supersedeReportClaims(directory, ["certification.json", "enhancement-acceptance.json"], artifact);
+receipt.evidenceContext = await supersedeReportClaims(directory,
+  ["certification.json", "enhancement-acceptance.json"], artifact, accompanying);
 } catch (error) {
   process.stderr.write(`${error.stack}\n`);
+  const priorIndex = await preserveCurrentIndex(directory);
   const failed = await beginEvidenceRun(directory,
     [...reportFiles, "certification.json", "enhancement-acceptance.json"],
-    { kind: "enhancement-preflight", artifact: artifact.id });
+    { kind: "enhancement-preflight", artifact: artifact.id, priorIndex });
   await writeFile(path.join(failed.raw, "enhancement-acceptance.json"), JSON.stringify({
     profile: "myelin-accessible-enhancement-acceptance/1", artifact: artifact.id, runId: failed.runId,
     completed: false, automatedPass: false, browserStarted: false, cases: [],

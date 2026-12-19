@@ -28,7 +28,10 @@ async function fixture(id = "enhanced-local") {
     prior[name] = JSON.stringify({ historical: true, success: true, artifact: id, report: name });
     await writeFile(path.join(reports, name), prior[name]);
   }
-  const index = { profile: "myelin-evidence-run/1", artifact: id, runId: "prior-controlled-run",
+  const runId = "11111111-1111-4111-8111-111111111111";
+  prior["visual-report.json"] = JSON.stringify({ profile: "myelin-web-visual-conformance/1", artifact: id, runId });
+  await writeFile(path.join(reports, "visual-report.json"), prior["visual-report.json"]);
+  const index = { profile: "myelin-evidence-run/1", artifact: id, runId, kind: "comparison",
     publication: "complete", reportsCurrent: true, success: true,
     reports: Object.fromEntries(Object.entries(prior).map(([name, bytes]) => [name, sha(bytes)])) };
   await writeFile(path.join(reports, "current-run.json"), JSON.stringify(index));
@@ -142,6 +145,7 @@ for (const fault of ["missing-index", "historical-missing-index", "corrupt-index
       assert.equal(failure.browserStarted, false);
       assert.deepEqual(failure.cases, []);
       assert.match(failure.failure.message, /current-run\.json|JSON|index|publication|not current|changed after|different artifact/);
+      if (!fault.endsWith("missing-index")) assert.ok(current.priorIndex);
       for (const name of f.names) {
         assert.notEqual(await readFile(path.join(f.reports, name), "utf8"), f.prior[name]);
         assert.equal(await readFile(path.join(f.reports, "runs", current.runId, "previous", name), "utf8"), f.prior[name]);
@@ -160,7 +164,7 @@ test("current raw mismatch is usable; absent comparison alone permits native-onl
     await rm(path.join(f.reports, "visual-report.json"));
     await rm(path.join(f.reports, "current-run.json"));
     assert.equal(await readCurrentComparison(f.reports, f.artifact), null);
-    await supersedeReportClaims(f.reports, ["certification.json", "enhancement-acceptance.json"], f.artifact);
+    await supersedeReportClaims(f.reports, ["certification.json", "enhancement-acceptance.json"], f.artifact, null);
     const current = await json(path.join(f.reports, "current-run.json"));
     assert.equal(current.success, false);
     assert.equal(current.reportsCurrent, false);

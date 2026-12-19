@@ -217,6 +217,34 @@ writing any evidence, and decides the cleanliness gate from that snapshot.
 Unknown artifact selectors still fail without selecting or mutating a report
 destination. The original c65/00b and ae5d36f evidence remains historical;
 this closes the missing-index and early-preflight omissions in ae5d36f.
+
+Current comparison admission supports exactly two index relationships.
+A `comparison` index must have the same run identity as the actual visual
+report. A `certification` index instead binds its certificate by hash and run
+identity; that certificate must agree with the report's build provenance and
+bind the hash of its fixed run-local child index. The child must be a current
+comparison index for that report, with a distinct run identity from its parent.
+Unsupported kinds, unrelated IDs, inconsistent references and changed child
+bytes fail before browser work. No equality is imposed between a genuine
+outer certification ID and its child report ID.
+
+Before native acceptance supersedes a valid outer certificate, its validated
+child comparison becomes the current comparison context. The previous index
+and certificate are archived, and new receipts distinguish the index consumed
+at admission from the actual comparison run and the resulting context.
+This preserves repeatable child admission without retaining an incomplete
+outer certification claim.
+
+When the comparison alias is absent, native-only supersession always creates
+a fresh selected-artifact run, clears all comparison-current hashes and moves
+old comparison context and certificate/acceptance aliases to history.
+Readable retained JSON objects are history only, including wrong-artifact or
+unsupported-kind metadata; none of their run/artifact/current claims is reused.
+Malformed JSON, non-object indices and unreadable indices fail explicitly.
+The original index is archived without parsing before failure publication,
+so the diagnostic does not erase the invalid input. Index absence alone is
+allowed only together with comparison absence. These rules supersede the
+retained-index and unrelated-child-ID omissions in the 2ee31c0 consumer.
 Preflight errors publish an explicitly incomplete visual report and ledger.
 Copy/publication failures invalidate aliases and leave a failed index rather
 than a stale certificate. Cleanup is finalized separately; a failed raw copy
