@@ -48,6 +48,67 @@
       "focusOutlineColorChannelMax": 0
     }
   },
+  "artifactSeparation": {
+    "profile": "myelin-site-artifact/1",
+    "legacy": {
+      "id": "legacy-parity",
+      "source": "site/compiled/app.myl",
+      "output": "site/dist/myelin-compiled",
+      "report": "site/parity/visual-report.json",
+      "ledger": "site/parity/case-ledger.json"
+    },
+    "enhanced": {
+      "id": "enhanced-local",
+      "source": "site/enhanced/app.myl",
+      "output": "site/local/dist/enhanced",
+      "published": false,
+      "report": "site/parity/enhanced-local/visual-report.json",
+      "ledger": "site/parity/enhanced-local/case-ledger.json",
+      "acceptanceContract": "site/parity/enhancement-acceptance.json",
+      "acceptanceReport": "site/parity/enhanced-local/enhancement-acceptance.json",
+      "frozenComparison": {
+        "planned": 300,
+        "attempted": 300,
+        "completed": 300,
+        "passed": 246,
+        "mismatched": 54,
+        "caseErrors": 0,
+        "notAttempted": 0,
+        "actualRasters": 144,
+        "exitCode": 1
+      },
+      "executedPositiveAutomation": { "planned": 27, "attempted": 27, "passed": 27, "failed": 0 },
+      "observedDifferences": {
+        "regionCases": 48,
+        "regions": ["hero", "try"],
+        "focusCases": 6,
+        "focusReason": "Added native pause control changes traversal order before review/copy.",
+        "assetPlacementCases": 12,
+        "assetPlacementNote": "Try-logo y placement differs by about 21-56px. Asset bytes, intrinsic dimensions and fitting still match; layout is not human-approved.",
+        "disposition": "Observed consequences consistent with declared source changes, not automatically accepted design. Raw failures and nonzero exit remain."
+      },
+      "manualAT": "pending",
+      "designer": "pending",
+      "security": "pending",
+      "independentAcceptance": "pending",
+      "replacementReady": false,
+      "routeReplacementApproved": false
+    },
+    "recordedEvidenceSource": {
+      "commit": "c65c927baefb244ece645df4614cc5dedfbd8045",
+      "tree": "5d999620665b54aee5fda859526120b842f30d6c",
+      "executor": "Copilot author 0f15133f-7488-4aa7-990e-ac6c1f214562",
+      "role": "author",
+      "scope": "Exact installed-package author evidence at the recorded source, not a certificate for a later evidence commit or independent acceptance."
+    },
+    "nativeFocusObservation": {
+      "viewport": "1440x900",
+      "normal": { "oracle": 664, "legacy": 636, "enhanced": 636 },
+      "reduced": { "oracle": 636, "legacy": 636, "enhanced": 636 },
+      "normalized": false,
+      "scrollEqualityGate": false
+    }
+  },
   "statusScale": {
     "exact": "Covered by deterministic structural or interaction assertions in this slice.",
     "substantial": "Meaningful candidate exists and is measured, but exact visual or lifecycle parity remains.",
@@ -130,7 +191,7 @@
   },
   "orderedGaps": [
     "Candidate reusable heading/action composition is not demonstrated: headings and paired actions are inline, SectionHeading is unused, and ActionLinks does not exist. A separately scoped existing-component/slot composition change could exercise reuse while retaining source-owned headings, links and layout; inline duplication does not satisfy these two items.",
-    "Inherited normal-motion contours have no page-level pause control, and clipboard success/rejection lacks a dedicated visible/live outcome channel. These are pending product/accessibility scope decisions, not failures of the approved clipboard I/O/lifetime contract. Manual assistive-technology evidence remains pending.",
+    "Legacy parity intentionally retains its inherited motion override and transient clipboard label. A separate local enhanced artifact integrates the existing animation-only pause and persistent clipboard outcomes; author automation is not full product/accessibility acceptance. Manual assistive-technology evidence remains pending.",
     "Content, normalized accessibility-tree, semantic-structure, and link projections each pass 288 of 288 required cases.",
     "The responsive geometry and typography slice now reaches 0.8125 px worst geometry and 0.203125 px worst mean geometry; computed typography, border geometry, and color channels have zero drift across the full matrix.",
     "All asset-only, attachment-only, and asset-plus-attachment mismatches pass with exact byte, dimension, placement, renderer, readiness, and stable-frame evidence.",

@@ -73,6 +73,10 @@ export async function inspectArtifact(artifact) {
   await assertRealPath(directory);
   const files = await fileDigests(directory);
   assert.deepEqual(Object.keys(files).sort(), [...sourceFiles].sort(), "Artifact source inventory is closed.");
+  for (const [name, digest] of Object.entries({
+    "components.myl": "eede392417c9781e6b26c4ff6bad0622b8df60b06c4d45dbb33906b3d4a1312a",
+    "presentation/contour.mjs": "e70ddf38b4dbbea280752f34ca3d5801b88b02913f39b1d5e0dc75a6617e5552",
+  })) assert.equal(files[name], digest, `Reviewed integration input changed: ${name}`);
   const config = JSON.parse(await readFile(path.join(directory, artifact.config), "utf8"));
   assert.equal(config.languageVersion, "0.7");
   assert.deepEqual(config.entries, [artifact.entry]);
@@ -117,6 +121,7 @@ export async function inspectArtifact(artifact) {
     }
   }
   return { profile: "myelin-site-artifact/1", ...artifact, files, copies,
+    descriptorFile: "site/scripts/artifacts.mjs", descriptorFileDigest: sha(await readFile(fileURLToPath(import.meta.url))),
     descriptorDigest: sha(JSON.stringify(artifact)), configDigest: files[artifact.config] };
 }
 

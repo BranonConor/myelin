@@ -4,8 +4,8 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { fileDigests, root, selectArtifact } from "../scripts/artifacts.mjs";
-import { createCaseLedger } from "../scripts/case-ledger.mjs";
+import { fileDigests, root, selectArtifact, sha } from "../scripts/artifacts.mjs";
+import { createCaseLedger, enhancedDispositions } from "../scripts/case-ledger.mjs";
 
 test("artifact selection is closed and defaults only to legacy", () => {
   assert.equal(selectArtifact([]).id, "legacy-parity");
@@ -37,6 +37,53 @@ test("case ledger preserves incomplete errors and full raw records", async () =>
     assert.equal(index.cases[2].outcome, "not-attempted");
     assert.match(index.globalErrors[0].message, /browser stopped/);
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("enhanced dispositions cannot waive asset substitutions or unrelated failures", () => {
+  const report = { failures: [
+    { id: "1440x1000/css/try", failures: ["text", "assets"], assetEvidence: { mismatches: [{ field: "placement" }] } },
+    { id: "1440x1000/css/try", failures: ["assets"], assetEvidence: { mismatches: [{ field: "digest" }] } },
+    { id: "1440x1000/css/hero", failures: ["overflow"] },
+    { id: "1440x1000/review-tab", failures: ["focus-keyboard-order"], focus: {} },
+    { id: "1440x1000/css/language", failures: ["text"] },
+  ] };
+  const dispositions = enhancedDispositions(report);
+  assert.deepEqual(dispositions.map(({ matchesDeclaredChange }) => matchesDeclaredChange), [true, false, false, true, false]);
+  assert.ok(dispositions.every(({ humanDisposition, waived }) => humanDisposition === "pending" && waived === false));
+  assert.equal(report.failures.length, 5);
+});
+
+test("recorded evidence keeps artifact identity, raw failures and human gates separate", async () => {
+  const read = async (name) => JSON.parse(await readFile(path.join(root, "site/parity", name), "utf8"));
+  const inventory = await read("inventory.json");
+  const legacy = await read("visual-report.json");
+  const enhanced = await read("enhanced-local/visual-report.json");
+  const acceptance = await read("enhanced-local/enhancement-acceptance.json");
+  assert.equal(legacy.artifact, "legacy-parity");
+  assert.equal(enhanced.artifact, "enhanced-local");
+  assert.equal(legacy.provenance.commit, inventory.artifactSeparation.recordedEvidenceSource.commit);
+  assert.equal(enhanced.provenance.commit, legacy.provenance.commit);
+  assert.equal(enhanced.provenance.package.sha256, legacy.provenance.package.sha256);
+  assert.notEqual(enhanced.candidateBuildDigest, legacy.candidateBuildDigest);
+  assert.notEqual(enhanced.provenance.artifact.configDigest, legacy.provenance.artifact.configDigest);
+  assert.equal(legacy.matrix.completed, 300);
+  assert.equal(legacy.matrix.passed, 300);
+  assert.equal(enhanced.matrix.completed, 300);
+  assert.equal(enhanced.matrix.rasters.completed, 144);
+  assert.equal(enhanced.matrix.mismatched, enhanced.failures.length);
+  assert.equal(enhanced.summary.replacementReady, false);
+  const ledger = await read("enhanced-local/case-ledger.json");
+  for (const entry of ledger.cases.filter(({ file }) => file)) {
+    assert.equal(sha(await readFile(path.join(root, "site/parity/enhanced-local", entry.file))), entry.sha256);
+  }
+  assert.ok(enhancedDispositions(enhanced).every(({ matchesDeclaredChange, waived }) => matchesDeclaredChange && !waived));
+  assert.equal(acceptance.summary.passed, inventory.artifactSeparation.enhanced.executedPositiveAutomation.passed);
+  assert.equal(acceptance.replacementReady, false);
+  assert.equal(acceptance.independentAcceptance, "pending");
+  assert.equal(acceptance.routeReplacementApproved, false);
+  assert.ok(Object.values(acceptance.manual).every(({ status }) => status === "pending"));
+  assert.equal(inventory.summary.exact, 31);
+  assert.equal(inventory.summary.gap, 2);
 });
 
 test("real restricted builds isolate artifact source, outputs, grants and installed compiler", async () => {

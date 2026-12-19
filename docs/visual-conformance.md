@@ -190,3 +190,15 @@ retains separate `legacyComparison` and `enhancementAcceptance` outcomes and
 propagates the comparator's nonzero status even when positive enhanced checks
 pass. The latter cannot borrow legacy readiness. Manual AT, designer, security,
 independent acceptance and explicit route authorization remain separate gates.
+
+The checked-in two-artifact receipts describe author execution at
+`c65c927baefb244ece645df4614cc5dedfbd8045`, not a later evidence commit.
+Legacy completed and passed 300/300 cases and 144 rasters. Enhanced completed
+the same 300 cases and 144 rasters, with 246 passes and 54 raw mismatches and
+nonzero exit: 48 hero/try region cases and six review/copy focus-order cases.
+Twelve region cases additionally flag try-logo placement (roughly 21-56 px
+vertical displacement); their actual image bytes/dimensions/fitting match.
+These consequences remain reviewable layout differences, not automatically
+approved design. There were no per-case setup/capture errors in that run.
+The separate positive inventory executed 27/27 cases; that count is not the
+full RFC, product, manual AT, designer or security acceptance inventory.

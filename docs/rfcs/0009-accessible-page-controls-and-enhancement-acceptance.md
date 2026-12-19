@@ -440,7 +440,7 @@ Keep `site/compiled/app.myl` and its current config as the explicitly named
 output/route. Do not change its semantics or frozen inputs to make tests pass.
 Use **enhanced-local** for a separate proposed `site/enhanced/app.myl` and
 `site/enhanced/myelin.config.json`, target `marketing-enhanced-local`, explicit
-0.7, output `site/local/dist/enhanced`. These paths/identities do not exist yet.
+0.7, output `site/local/dist/enhanced`. These are now implemented local identities.
 The output is outside the Pages upload tree; it must not be copied by
 `site:build`, CI packaging or any preview-route change.
 

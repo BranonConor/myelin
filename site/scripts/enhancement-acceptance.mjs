@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { inspectArtifact, inspectOutput, root, selectArtifact, sha } from "./artifacts.mjs";
+import { fileDigests, inspectArtifact, inspectOutput, root, selectArtifact, sha } from "./artifacts.mjs";
 import { launchNativeBrowser, mountedServer } from "./local-harness.mjs";
-import { errorRecord } from "./case-ledger.mjs";
+import { enhancedDispositions, errorRecord } from "./case-ledger.mjs";
 
 const artifact = selectArtifact();
 assert.equal(artifact.id, "enhanced-local", "This contract accepts only enhanced-local.");
 assert.ok(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Explicit evidence executor is required.");
+assert.ok(["author", "independent"].includes(process.env.MYELIN_EVIDENCE_ROLE), "Explicit executor role is required.");
 const contractBytes = await readFile(path.join(root, "site/parity/enhancement-acceptance.json"));
 const contract = JSON.parse(contractBytes);
 assert.equal(contract.profile, "myelin-accessible-enhancement-acceptance/1");
@@ -37,10 +38,25 @@ const receipt = {
   sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   sourceTree: execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd: root, encoding: "utf8" }).trim(),
   cleanCheckout: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim() === "",
-  executor: { name: process.env.MYELIN_EVIDENCE_EXECUTOR.trim(), role: process.env.MYELIN_EVIDENCE_ROLE ?? "author" },
+  executor: { name: process.env.MYELIN_EVIDENCE_EXECUTOR.trim(), role: process.env.MYELIN_EVIDENCE_ROLE },
+  certifiedBuild: Boolean(provenance),
+  harness: await fileDigests(path.join(root, "site/scripts")),
+  lockfileDigest: sha(await readFile(path.join(root, "package-lock.json"))),
   output: output.files, cases: [], completed: false, manual: contract.manual,
   limitations: contract.limitations, replacementReady: false, independentAcceptance: "pending", routeReplacementApproved: false,
 };
+try {
+  const bytes = await readFile(path.join(directory, "visual-report.json"));
+  const comparison = JSON.parse(bytes);
+  assert.equal(comparison.artifact, artifact.id);
+  assert.deepEqual(comparison.provenance.artifact, input);
+  assert.deepEqual(comparison.provenance.output.files, output.files);
+  receipt.legacyComparison = { status: "recorded", report: "visual-report.json", sha256: sha(bytes),
+    matrix: comparison.matrix, summary: comparison.summary, dispositions: enhancedDispositions(comparison) };
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+  receipt.legacyComparison = { status: "not-run", reason: "No frozen comparison report accompanies this native-only execution." };
+}
 const save = () => writeFile(path.join(directory, "enhancement-acceptance.json"), JSON.stringify(receipt, null, 2) + "\n");
 const run = async (id, kind, operation) => {
   assert.ok(plannedCases.includes(id), `Undeclared acceptance case: ${id}`);
@@ -350,6 +366,8 @@ try {
     failed: receipt.cases.filter(({ pass }) => !pass).length,
     notAttempted: plannedCases.filter((id) => !receipt.cases.some((entry) => entry.id === id)) };
   receipt.automatedPass = receipt.completed && receipt.summary.failed === 0 && receipt.summary.notAttempted.length === 0;
+  receipt.unexplainedDifferences = receipt.legacyComparison.dispositions?.filter(({ matchesDeclaredChange }) => !matchesDeclaredChange) ?? [];
+  receipt.automatedPass &&= receipt.unexplainedDifferences.length === 0;
   await save();
   console.log(JSON.stringify({ ...receipt.summary, completed: receipt.completed, automatedPass: receipt.automatedPass }));
   if (!receipt.automatedPass) process.exitCode = 1;

@@ -47,8 +47,8 @@ the broader product inventory remains false. Bounded clipboard success feedback
 is implemented and verified; candidate heading/action component reuse remains
 two explicit gaps. The selected design in
 [draft RFC 0009](../docs/rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
-keeps this source as a named legacy parity fixture and proposes a distinct
-local-only enhanced candidate with page pause and persistent clipboard outcomes.
+keeps this source as a named legacy parity fixture and defines a distinct
+local-only enhanced candidate with animation pause and persistent clipboard outcomes.
 The 0.7 controls are implemented. Separate `enhanced-local` source/build and
 acceptance harnesses now integrate them locally; component reuse remains
 unimplemented. No extra public preview route is authorized. Manual

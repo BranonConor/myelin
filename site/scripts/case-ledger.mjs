@@ -34,6 +34,25 @@ export function caseCounts(cases) {
   };
 }
 
+export function enhancedDispositions(report) {
+  return report.failures.map((failure) => {
+    const focus = Boolean(failure.focus);
+    const allowed = focus ? ["focus-keyboard-order"] : ["text", "accessibility", "semantics", "geometry", "assets"];
+    const sourceRegion = failure.id.split("/").at(-1);
+    const regionMatches = focus ? ["review-tab", "copy"].includes(sourceRegion) : ["hero", "try"].includes(sourceRegion);
+    const assetPlacementOnly = !failure.failures.includes("assets")
+      || (failure.assetEvidence?.mismatches.length > 0
+        && failure.assetEvidence.mismatches.every(({ field }) => field === "placement"));
+    return {
+      id: failure.id, rawFailures: failure.failures,
+      matchesDeclaredChange: regionMatches && assetPlacementOnly && failure.failures.every((value) => allowed.includes(value)),
+      explanation: focus ? "The new native pause control adds a keyboard traversal step."
+        : "Authored motion/clipboard text, controls and status guidance change this region and its geometry.",
+      assetPlacementOnly, humanDisposition: "pending", waived: false,
+    };
+  });
+}
+
 export async function createCaseLedger(directory, config, artifact) {
   const cases = config.viewports.flatMap((viewport) => config.modes.flatMap((mode) =>
     config.regions.map((region) => ({
