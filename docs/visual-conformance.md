@@ -7,6 +7,38 @@ routes, semantic regions, interaction setup, focus cases, viewports, renderer
 modes, and thresholds. Product generation never reads the oracle or any
 conformance artifact.
 
+## Proof-of-concept scope and known limitations
+
+PR83 demonstrates separate legacy and local-only enhanced artifacts, existing
+authored accessibility controls, and trustworthy evidence boundaries. The POC
+prioritizes growing Myelin's intent-driven, deterministic language capabilities,
+not exhaustive parity certification. Reusable authored components are a
+subsequent language-capability demonstration, not part of this change.
+
+Native integration at `083a554` remains unresolved. The wrong-artifact
+native-only control completed 26/27 cases: the controlled clipboard rejection
+timed out waiting for failure guidance. Its one authorized observation-only
+repeat reproduced that failure, also 26/27. The valid-child comparison control
+separately completed 26/27 with a normal-motion pause pressed-state assertion
+failure; it was not repeated. No-index, retained-index and valid-outer controls
+each passed 27/27. Admission/supersession checks succeeded separately, including
+eight invalid-evidence configurations rejected before browser work.
+
+The user accepts these unresolved interactions as nonblocking **POC
+limitations**, not as fixed, passed, flaky or proven unrelated to the change.
+Historical failed receipts remain intact. Later independent diagnostic prefixes
+were incomplete, had an observer-timing limitation, and establish neither cause
+nor acceptance. No assertions, input gestures, waits, CI checks or frozen
+comparison rules are disabled or relaxed for this closeout.
+
+The full legacy and enhanced matrices remain attributed to their original
+runs, including the later `2ee31c0` evidence; they are not new-head raster
+certifications. All 54 enhanced raw mismatches remain unwaived. Broad
+`replacementReady: false`, `independentAcceptance: pending` and
+`routeReplacementApproved: false` remain unchanged, as do the two reuse gaps
+and manual AT, designer and security obligations. This POC disposition grants
+no production route swap, new public enhanced route or package release.
+
 ## Deterministic capture contract
 
 - Google Chrome 159 in `--headless=new`, with sRGB output, SwiftShader ANGLE,
@@ -100,7 +132,7 @@ evidence size, and records the oracle build digest. Baseline changes therefore
 remain small, source-reviewable, and tied to an intentional oracle/source
 change. Candidate bytes are never baseline inputs.
 
-The current pinned Chrome 159.0.8154.59 detached-package certification passes
+The historical pinned Chrome 159.0.8154.59 legacy detached-package certification passes
 288/288 region cases and 12/12 focus cases with the profile and oracle baseline
 unchanged. All 18 former hero pixel failures pass, including 1440×1000 in CSS,
 reduced-motion, and static modes. Maximum geometry/mean drift is
@@ -109,8 +141,8 @@ zero. Pixel mismatch beyond 12/255 is zero, maximum normalized MAE is
 0.00103427, and minimum luma similarity is 0.99992096. Nonzero MAE means the
 images are not byte-identical.
 
-`visual-report.json` derives `summary.replacementReady` only from the complete
-automated matrix and now reports true. It does not certify every product
+That legacy `visual-report.json` derives `summary.replacementReady` only from the complete
+automated matrix and reports true. It does not certify every product
 interaction or authorize deployment. The broader inventory remains false
 pending two candidate component-reuse gaps and independent acceptance. The clipboard implementation gap is closed by
 the checked 0.7 `clipboard-success` policy, verified through native clipboard
