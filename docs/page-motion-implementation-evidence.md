@@ -59,13 +59,62 @@ three extension tests and 22 site tests; compiler/server/extension types, exampl
 identity checks and mounted `/myelin/` smoke. Canonical build followed the
 restricted site build. VSIX SHA256:
 `24490cc9b3960f14d64af7ebf6335588ba42c98d55cb5754b7c197ac43600709`.
-Clean source/final installed-package receipts for this revision are pending.
 
 The first focused iteration corrected a misplaced test declaration and a probe
 assumption that offscreen opacity would already be zero immediately at startup.
 The positive probe now waits for real compositor preparation and still requires
 first entry before the original fallback deadline. No production timing,
 geometry, fallback duration or comparison threshold was changed.
+
+### Exact measured revision source `3948ace`
+
+Source `3948acebf11e0b7b8af60cc11a5b191e28c81a80`, tree
+`2079be9c6e057ffdaa5cc04bdb02373ea5b4cb08`, parent `cad12f2`, is clean and
+pushed to the same OPEN/DRAFT PR81. Copied GitHub REST HEAD matches this source;
+base remains `f63a19cb31637a21dbb02c7843626cec5e610ebf`. The immediate
+post-push GraphQL read briefly returned the prior head; that snapshot is retained
+separately and is not used as the source identity.
+
+The author packed this source, installed it in isolation and ran
+`revision-native-source-3948ace.json` using the runner's explicit package-root
+input. It records clean source identity, resolved installed compiler path,
+runtime hashes and actual Chrome/159.0.8154.59 binary/CDP identity. All seven
+native groups, thirteen controlled groups, 109 navigation records and three
+asserted reveal scenarios pass. The first once entrance is observed at
+1923.8ms, opacity 0.0279756, translateY 22.9609px, before the unchanged
+three-second fallback. The completed once node does not replay. Synchronized
+viewport exit reaches opacity zero and reentry reaches opacity 0.112625,
+translateY 15.7798px. Exposed initial/reduced/manual-resume once content stays
+visible. The measurements are author-executed, not independent clearance.
+
+The unchanged installed legacy native matrix passes 60 cases, lifecycle,
+nine adversarial focus fixtures, clipboard and attachment current-content/
+lifetime coverage. Unsuppressed normal scroll remains 664px versus 636px
+(28px residual); reduced remains 636/636. No suppression or correction occurred.
+
+The full clean-detached npm-pack / isolated installed-compiler certificate
+also passes 300/300 (288 regions + 12 focus), four semantic gates each 288/288,
+and 144 actual raster comparisons with the original exclusions and thresholds.
+Its package hash matches the separately packed installed native compiler.
+
+| Revision source evidence | SHA256 |
+|---|---|
+| Source package | `77055bad6ea4e7f51a6d28ac8b8a68f5ed9ed1d37202b206041c2b7ce3007452` |
+| Installed native receipt | `fca10fc69ccf439290f5b7fb0b870437021aa7247fcf1e37a73bcd842e01bb28` |
+| Native runner | `3bdcce970f70a33abbc3b433eeee42978ed2c2b17c1398b606ea88f951517a45` |
+| Alternate source fixture | `1652fe2e33af49afb86bbe4bcb72794b10e0e621fe98e95ea260fa086fdb542d` |
+| Alternate generated `app.js` | `2478e9c51a765f81003bf0b099449ed52ce0152725dc4568242be05cbc6c744d` |
+| Full source visual receipt | `8786ab3341b6bf06dbde89b93b9f3d4d29eeabd6769dc53a76033fef7fbb7e7b` |
+| Legacy candidate digest | `fc0901f9f8def881d80ffc98440cf6ca5c9a565861c26d9f880f40f00561b694` |
+
+The oracle digest `77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9`,
+frozen config digest `1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49`
+and lockfile digest `dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f`
+remain unchanged. The checked-in report now names measured source `3948ace`;
+its legacy-only readiness result does not change broader false/pending/false.
+This report-only successor is not the measured source. Its separate final
+package/native/full certificate and copied GitHub identities must be retained
+in the final handoff rather than relabeling these source measurements.
 
 ## Previous scope implementation: measured source `7be1480`
 
