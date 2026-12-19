@@ -163,14 +163,55 @@ text, order, no-JavaScript state, clipboard outcomes and resulting geometry
 are recorded as raw mismatches, not exemptions. Missing selectors, setup or
 capture errors are evidence failures, never completed comparisons.
 
-An additive `myelin-case-ledger/1` records every planned region/focus ID,
-attempted/completed/passed/mismatched/error/not-attempted counts, and separate
-raster counts. Passing cases retain comparison metrics; full mismatch/error
+The corrected `myelin-case-ledger/2` records every planned region/focus ID.
+Attempted means at least one actual oracle/candidate capture invocation;
+completed means a comparison returned, independently of its outcome or a later
+lifecycle error. Separate per-side capture and screenshot starts/completions
+and actual pixel-comparison starts/completions have explicit planned
+denominators. A raster attempt requires an actual `Page.captureScreenshot`
+call; raster completion requires `comparePixels` to return. Shared preparation
+and lifecycle operations retain their errors and affected-case links without
+inventing individual attempts. Thus errored and not-attempted can overlap;
+`unresolved` separately counts cases without a recorded outcome. Passing cases retain comparison metrics; full mismatch/error
 records are referenced by path and SHA-256. Individual files retain the
 existing size cap; oversized raw diagnostics remain explicitly failed rather
 than truncated. The full matrix is 288 regions plus 12 focus cases, with 144
 actual rasters; semantic gates overlap those same regions. A failed global
 setup cannot manufacture 300 completed cases.
+
+The layout, semantic and visual matrices are final full-matrix snapshots, not
+unmarked intermediate region-only counts. Frozen capture/comparison functions,
+selectors, thresholds and exclusions remain unchanged.
+
+**Superseded diagnostics:** original c65/00b receipts retain their original
+`/1` accounting and attribution. Independent review at `00b9660` demonstrated
+49 shared preparation calls and zero region captures incorrectly reported as
+300 attempts/144 raster attempts. The author's earlier one-sided missing-selector
+probe did execute oracle captures; it did not prove zero attempts. Neither
+historical failure nor its original receipt is rewritten by the `/2` correction.
+
+Each new comparator/certifier invocation first supersedes fixed report aliases
+through `current-run.json` (`myelin-evidence-run/1`). The index identifies the
+run, publication state, success, report hashes, errors and exact recovery
+locations. Consumers must require `publication: "complete"` and
+`reportsCurrent: true` before using the aliases as a coherent current set;
+`success` separately preserves raw comparison failure. Prior bytes remain in
+`runs/<id>/previous`; new raw evidence remains in `runs/<id>/raw`.
+A null report hash means that component was not produced by that run; only
+non-null hashes bind current reports. The final certifier binds both comparison
+and separate acceptance receipts, not the comparison run's acceptance placeholder.
+Preflight errors publish an explicitly incomplete visual report and ledger.
+Copy/publication failures invalidate aliases and leave a failed index rather
+than a stale certificate. Cleanup is finalized separately; a failed raw copy
+retains the temporary checkout, and a cleanup failure records its location.
+Non-ENOENT I/O errors remain failures. These retained histories are local
+evidence, not Pages output or a new acceptance baseline.
+
+Restricted builder admission checks the exact real Node argument/grant list
+before source inspection or output mutation and rejects inherited Node options.
+Directory-only permission probes are defense in depth, not proof against an
+extra descendant-file grant. The reviewed admission defect was not evidence
+of oracle consumption by the already-narrow compiler child.
 
 Versioned artifact provenance supplements, rather than redefines, existing
 receipt fields. It binds descriptor and input bytes, source graph, source

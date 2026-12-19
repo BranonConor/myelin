@@ -5,9 +5,11 @@ import path from "node:path";
 import { fileDigests, inspectArtifact, inspectOutput, root, selectArtifact, sha } from "./artifacts.mjs";
 import { launchNativeBrowser, mountedServer } from "./local-harness.mjs";
 import { enhancedDispositions, errorRecord } from "./case-ledger.mjs";
+import { supersedeReportClaims } from "./evidence-run.mjs";
 
 const artifact = selectArtifact();
 assert.equal(artifact.id, "enhanced-local", "This contract accepts only enhanced-local.");
+await supersedeReportClaims(path.join(root, artifact.reports), ["certification.json", "enhancement-acceptance.json"]);
 assert.ok(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Explicit evidence executor is required.");
 assert.ok(["author", "independent"].includes(process.env.MYELIN_EVIDENCE_ROLE), "Explicit executor role is required.");
 const contractBytes = await readFile(path.join(root, "site/parity/enhancement-acceptance.json"));
@@ -47,6 +49,14 @@ const receipt = {
 };
 try {
   const bytes = await readFile(path.join(directory, "visual-report.json"));
+  let current;
+  try { current = JSON.parse(await readFile(path.join(directory, "current-run.json"), "utf8")); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  if (current) {
+    assert.equal(current.publication, "complete", "Frozen evidence publication failed or is incomplete.");
+    assert.equal(current.reportsCurrent, true, "Frozen evidence is not current.");
+    assert.equal(current.reports["visual-report.json"], sha(bytes), "Frozen evidence changed after publication.");
+  }
   const comparison = JSON.parse(bytes);
   assert.equal(comparison.artifact, artifact.id);
   assert.deepEqual(comparison.provenance.artifact, input);

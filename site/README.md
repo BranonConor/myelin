@@ -95,6 +95,15 @@ Automated evidence cannot establish screen-reader speech or designer approval.
 Broad replacement readiness remains false and independent/manual acceptance
 remains pending.
 
+For newly generated evidence, consult `current-run.json` before fixed report
+aliases: only a complete publication with `reportsCurrent: true` is a coherent
+current set, and its separate `success` can still be false. Raw diagnostics and
+superseded receipts remain under the indexed `runs/` directory. Publication or
+cleanup failures explicitly identify recovery locations. Historical checked-in
+c65 receipts are unchanged; their outcome-derived attempt counters are
+superseded by operation-based `/2` accounting in new runs. See
+[`docs/visual-conformance.md`](../docs/visual-conformance.md#named-artifact-evidence).
+
 **Running the complete site suite:** one retained adversarial test temporarily
 overwrites three oracle source files and restores them. Run the full suite only
 in a dedicated disposable exact-revision copy with independent backups and

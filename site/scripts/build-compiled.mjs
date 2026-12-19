@@ -29,35 +29,38 @@ const buildEnvironment = {
   [policyMarker]: "1",
   ...(compilerPackageRoot ? { MYELIN_COMPILER_PACKAGE_ROOT: compilerPackageRoot } : {}),
 };
+const orchestrationReads = [
+  fileURLToPath(import.meta.url),
+  path.join(root, "site/scripts/artifacts.mjs"),
+  path.join(root, "package.json"),
+  path.join(root, "tsconfig.json"),
+  compiledRoot, output,
+  ...assetFiles.map((entry) => path.join(packageRoot, entry)),
+  ...(artifact.id === "enhanced-local"
+    ? ["site/compiled/components.myl", "site/compiled/presentation/contour.mjs"].map((entry) => path.join(root, entry))
+    : []),
+  ...(compilerPackageRoot
+    ? [compilerOutput, path.join(packageRoot, "package.json"), typescriptRoot]
+    : [path.join(root, "node_modules"), path.join(root, "src"), path.join(root, "dist")]),
+];
+const orchestrationFlags = [
+  "--permission", "--allow-child-process",
+  ...orchestrationReads.map((entry) => `--allow-fs-read=${entry}`),
+  ...(compilerPackageRoot ? [] : [`--allow-fs-write=${path.join(root, "dist")}`]),
+  `--allow-fs-write=${output}`,
+];
+assert.ok(!process.env.NODE_OPTIONS, "Inherited Node options are not an admitted build invocation.");
 
 if (!process.permission) {
+  assert.deepEqual(process.execArgv, [], "Build bootstrap does not admit extra Node options.");
   assert.notEqual(process.env[policyMarker], "1", "Build policy marker is not a permission boundary.");
   await assertRealPath(output, true);
   await assertRealPath(compiledRoot);
   await assertRealPath(packageRoot);
   if (!compilerPackageRoot) await mkdir(path.join(root, "dist"), { recursive: true });
   await mkdir(output, { recursive: true });
-  const readable = [
-    fileURLToPath(import.meta.url),
-    path.join(root, "site/scripts/artifacts.mjs"),
-    path.join(root, "package.json"),
-    path.join(root, "tsconfig.json"),
-    compiledRoot,
-    output,
-    ...assetFiles.map((entry) => path.join(packageRoot, entry)),
-    ...(artifact.id === "enhanced-local"
-      ? ["site/compiled/components.myl", "site/compiled/presentation/contour.mjs"].map((entry) => path.join(root, entry))
-      : []),
-    ...(compilerPackageRoot
-      ? [compilerOutput, path.join(packageRoot, "package.json"), typescriptRoot]
-      : [path.join(root, "node_modules"), path.join(root, "src"), path.join(root, "dist")]),
-  ];
   const restricted = spawnSync(process.execPath, [
-    "--permission",
-    "--allow-child-process",
-    ...readable.map((entry) => `--allow-fs-read=${entry}`),
-    ...(compilerPackageRoot ? [] : [`--allow-fs-write=${path.join(root, "dist")}`]),
-    `--allow-fs-write=${output}`,
+    ...orchestrationFlags,
     fileURLToPath(import.meta.url),
     ...artifactArgs(artifact),
   ], {
@@ -71,6 +74,8 @@ if (!process.permission) {
 }
 
 assert.equal(process.env[policyMarker], "1", "Restricted build requires the bootstrap policy.");
+assert.deepEqual(process.execArgv, orchestrationFlags,
+  "Restricted orchestration requires exactly the descriptor grants; surplus or inherited options are forbidden.");
 for (const denied of ["site/src", "site/ARCHITECTURE.md", "site/parity"]) {
   assert.equal(process.permission.has("fs.read", path.join(root, denied)), false, `Forbidden grant: ${denied}`);
 }

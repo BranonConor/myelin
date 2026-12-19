@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { artifactArgs, fileDigests, reportFiles, selectArtifact } from "./artifacts.mjs";
+import { beginEvidenceRun } from "./evidence-run.mjs";
+import { errorRecord } from "./case-ledger.mjs";
 
 const artifact = selectArtifact();
 assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
@@ -28,10 +30,20 @@ const reportNames = [...reportFiles, "certification.json",
 assert.ok(reportNames.includes("semantic-diff.json"), "Certification must preserve semantic evidence.");
 const reportDirectory = path.join(checkout, artifact.reports);
 let reportsInitialized = false;
+let reportSourcesInitialized = false;
+const publication = await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
+  { kind: "certification", artifact: artifact.id, commit, tree });
+publication.state.recovery.push(temporary);
+await publication.save();
 
 try {
   await run("git", ["worktree", "add", "--detach", checkout, commit], root);
   worktreeAdded = true;
+  await mkdir(reportDirectory, { recursive: true });
+  for (const name of reportNames) await writeFile(path.join(reportDirectory, name),
+    JSON.stringify(publication.unavailable(), null, 2) + "\n");
+  await rm(path.join(reportDirectory, "cases"), { recursive: true, force: true });
+  reportSourcesInitialized = true;
   const dependencyProbe = await run(process.execPath, ["node_modules/typescript/bin/tsc", "--version"], checkout, { allowFailure: true });
   assert.notEqual(dependencyProbe.code, 0, "Fresh detached checkout unexpectedly has dependencies.");
   await run("npm", ["ci", "--quiet"], checkout, { echo: true });
@@ -44,6 +56,7 @@ try {
   assert.ok(packageResult.files.every(({ path: name }) => !name.startsWith("site/")), "Local artifacts must not be packaged.");
   const tarball = path.join(checkout, packageResult.filename);
   const tarballDigest = sha(await readFile(tarball));
+  await cp(tarball, path.join(publication.raw, packageResult.filename));
 
   await mkdir(installRoot);
   await writeFile(path.join(installRoot, "package.json"), `${JSON.stringify({
@@ -137,30 +150,67 @@ try {
   process.exitCode = 1;
   process.stderr.write(`${error.stack}\n`);
 } finally {
-  if (worktreeAdded) {
-    await mkdir(reportDirectory, { recursive: true });
-    if (!reportsInitialized) {
-      for (const name of reportNames) await rm(path.join(reportDirectory, name), { force: true });
-      await rm(path.join(reportDirectory, "cases"), { recursive: true, force: true });
+  const errors = [];
+  const reports = {};
+  let preserved = false;
+  receipt = { ...receipt, runId: publication.runId, commit, tree,
+    completed: reportsInitialized && !receipt?.failure };
+  const saveCertificate = async () => writeFile(path.join(publication.raw, "certification.json"),
+    JSON.stringify({ ...receipt, reports, finalizationErrors: errors,
+      publicationIndex: "current-run.json", recovery: publication.state.recovery }, null, 2) + "\n");
+  try {
+    await saveCertificate();
+    if (reportSourcesInitialized) {
+      for (const name of [...reportNames.filter((name) => name !== "certification.json"), "cases",
+        "current-run.json", "runs"]) {
+        const source = path.join(reportDirectory, name);
+        try {
+          await stat(source);
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          reports[name] = null;
+          continue;
+        }
+        await cp(source, path.join(publication.raw, name), { recursive: true });
+        if (!["cases", "runs"].includes(name)) reports[name] = sha(await readFile(path.join(publication.raw, name)));
+      }
     }
-    const reports = {};
-    for (const name of reportNames.filter((name) => name !== "certification.json")) {
-      try { reports[name] = sha(await readFile(path.join(reportDirectory, name))); }
-      catch (error) { if (error.code !== "ENOENT") throw error; reports[name] = null; }
-    }
-    await writeFile(path.join(reportDirectory, "certification.json"), JSON.stringify({ ...receipt, reports }, null, 2) + "\n");
-    const destination = path.join(root, artifact.reports);
-    await mkdir(destination, { recursive: true });
-    for (const name of [...reportNames, "cases"]) {
-      await rm(path.join(destination, name), { recursive: true, force: true });
-      try { await cp(path.join(reportDirectory, name), path.join(destination, name), { recursive: true }); }
-      catch (error) { if (error.code !== "ENOENT") throw error; }
+    await saveCertificate();
+    preserved = true;
+  } catch (error) {
+    errors.push(errorRecord(error, "preserve-evidence"));
+    process.exitCode = 1;
+  } finally {
+    try {
+      if (!preserved) {
+        receipt.cleanup = { state: "retained-for-recovery", location: temporary };
+      } else {
+        if (worktreeAdded) await run("git", ["worktree", "remove", "--force", checkout], root);
+        await rm(temporary, { recursive: true, force: true });
+        receipt.cleanup = { state: "complete" };
+        publication.state.recovery = [publication.raw];
+      }
+    } catch (error) {
+      errors.push(errorRecord(error, "cleanup"));
+      receipt.cleanup = { state: "failed", location: temporary };
+      process.exitCode = 1;
     }
   }
-  if (worktreeAdded) {
-    await run("git", ["worktree", "remove", "--force", checkout], root, { allowFailure: true });
+  try {
+    await saveCertificate();
+    if (errors.length) {
+      publication.state.errors.push(...errors);
+      await publication.fail(new Error("Certification finalization failed; recover raw evidence at the indexed locations."),
+        "certification-finalization");
+    } else {
+      await publication.publish(process.exitCode === undefined || process.exitCode === 0);
+    }
+  } catch (error) {
+    process.exitCode = 1;
+    process.stderr.write(`${error.stack}\nRecovery: ${publication.raw}\n`);
+    if (publication.state.publication !== "failed") await publication.fail(error, "certification-finalization");
   }
-  await rm(temporary, { recursive: true, force: true });
+  if (errors.length) process.stderr.write(`${JSON.stringify(errors)}\nRecovery: ${publication.state.recovery.join(", ")}\n`);
 }
 
 async function run(executable, args, cwd, options = {}) {

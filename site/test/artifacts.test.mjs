@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { fileDigests, root, selectArtifact, sha } from "../scripts/artifacts.mjs";
+import { assetFiles, fileDigests, root, selectArtifact, sha } from "../scripts/artifacts.mjs";
 import { createCaseLedger, enhancedDispositions } from "../scripts/case-ledger.mjs";
 
 test("artifact selection is closed and defaults only to legacy", () => {
@@ -23,14 +23,19 @@ test("case ledger preserves incomplete errors and full raw records", async () =>
       regions: [{ id: "hero" }, { id: "missing" }], focusCases: [{ id: "copy", candidate: "#copy" }],
       thresholds: { maxArtifactBytes: 1_000_000 } };
     const ledger = await createCaseLedger(directory, config, selectArtifact([]));
+    await ledger.operation("390x844/css/hero", "oracleCapture", async () => {});
+    await ledger.operation("390x844/css/hero", "candidateCapture", async () => {});
+    await ledger.operation("390x844/css/hero", "comparison", async () => {});
     await ledger.record("390x844/css/hero", { outcome: "mismatch", comparison: { failures: ["text", "pixels"] } });
     const errors = [{ stage: "candidate-prepare", message: "missing selector", stack: "full stack\n".repeat(200) }];
     await ledger.record("390x844/css/missing", { outcome: "error", errors });
     await ledger.fail(new Error("browser stopped"), "focus-launch");
-    assert.deepEqual(ledger.counts(), {
-      planned: 3, attempted: 2, completed: 1, passed: 0, mismatched: 1, errored: 1, notAttempted: 1,
-      rasters: { planned: 2, attempted: 2, completed: 1 },
+    const { operations, ...counts } = ledger.counts();
+    assert.deepEqual(counts, {
+      planned: 3, attempted: 1, completed: 1, passed: 0, mismatched: 1, errored: 1, notAttempted: 2, unresolved: 1,
+      rasters: { planned: 2, attempted: 0, completed: 0 },
     });
+    assert.equal(operations.oracleCapture.started, 1);
     const record = JSON.parse(await readFile(path.join(directory, "cases/001.json"), "utf8"));
     assert.deepEqual(record.errors, errors);
     const index = JSON.parse(await readFile(path.join(directory, "case-ledger.json"), "utf8"));
@@ -162,6 +167,37 @@ test("real restricted builds isolate artifact source, outputs, grants and instal
     await cp(path.join(fixture, "node_modules/typescript"), path.join(temporary, "installed/node_modules/typescript"), { recursive: true });
     good(run(["--artifact", "enhanced-local"], { MYELIN_COMPILER_PACKAGE_ROOT: installed }));
     assert.deepEqual(await fileDigests(outputDirectory), enhanced);
+    const reads = ["site/scripts/build-compiled.mjs", "site/scripts/artifacts.mjs", "package.json", "tsconfig.json",
+      "site/enhanced", "site/local/dist/enhanced"].map((name) => path.join(fixture, name));
+    reads.push(...assetFiles.map((name) => path.join(installed, name)),
+      path.join(fixture, "site/compiled/components.myl"), path.join(fixture, "site/compiled/presentation/contour.mjs"),
+      path.join(installed, "dist"), path.join(installed, "package.json"), path.join(path.dirname(installed), "typescript"));
+    const flags = ["--permission", "--allow-child-process", ...reads.map((name) => `--allow-fs-read=${name}`),
+      `--allow-fs-write=${outputDirectory}`];
+    const direct = (extra, env = {}) => spawnSync(process.execPath, [...flags, ...extra,
+      "site/scripts/build-compiled.mjs", "--artifact", "enhanced-local"], {
+      cwd: fixture, encoding: "utf8",
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, MYELIN_COMPILED_BUILD_POLICY: "1",
+        MYELIN_COMPILER_PACKAGE_ROOT: installed, ...env },
+    });
+    good(direct([]));
+    for (const extra of [
+      `--allow-fs-read=${fixture}/site/src/index.html`,
+      `--allow-fs-read=${fixture}/site/parity/visual-report.json`,
+      `--allow-fs-write=${fixture}/site/dist/myelin-compiled/index.html`,
+      `--allow-fs-read=${temporary}/unrelated.txt`,
+      `--allow-fs-write=${temporary}/unrelated.txt`,
+      `--allow-fs-read=${fixture}`, `--allow-fs-write=${fixture}`,
+    ]) {
+      const result = direct([extra]);
+      bad(result);
+      assert.match(result.stderr, /exactly the descriptor grants/);
+      assert.deepEqual(await fileDigests(outputDirectory), enhanced);
+      assert.deepEqual(await fileDigests(path.join(fixture, "site/dist/myelin-compiled")), legacy);
+    }
+    const inherited = direct([], { NODE_OPTIONS: `--allow-fs-read=${fixture}/site/src/index.html` });
+    bad(inherited);
+    assert.match(inherited.stderr, /Inherited Node options/);
     await rm(path.join(installed, "dist/cli.js"));
     bad(run(["--artifact", "enhanced-local"], { MYELIN_COMPILER_PACKAGE_ROOT: installed }));
     assert.deepEqual(await fileDigests(path.join(fixture, "site/dist/myelin-compiled")), legacy);

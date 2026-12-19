@@ -18,18 +18,27 @@ export async function attempt(operation, stage) {
 
 export function caseCounts(cases) {
   const count = (predicate) => cases.filter(predicate).length;
+  const stageCount = (stage, field) => count(({ stages }) => stages?.[stage]?.[field]);
+  const operations = Object.fromEntries(["oracleCapture", "candidateCapture", "comparison",
+    "oracleRaster", "candidateRaster", "rasterComparison"].map((stage) => [stage, {
+    planned: count(({ raster }) => !stage.includes("Raster") && stage !== "rasterComparison" || raster),
+    started: stageCount(stage, "started"), completed: stageCount(stage, "completed"),
+  }]));
+  const started = ({ stages }) => stages?.oracleCapture?.started || stages?.candidateCapture?.started;
   return {
     planned: cases.length,
-    attempted: count(({ outcome }) => outcome !== "not-attempted"),
-    completed: count(({ outcome }) => outcome === "passed" || outcome === "mismatch"),
+    attempted: count(started),
+    completed: stageCount("comparison", "completed"),
     passed: count(({ outcome }) => outcome === "passed"),
     mismatched: count(({ outcome }) => outcome === "mismatch"),
     errored: count(({ outcome }) => outcome === "error"),
-    notAttempted: count(({ outcome }) => outcome === "not-attempted"),
+    notAttempted: count((entry) => !started(entry)),
+    unresolved: count(({ outcome }) => outcome === "not-attempted"),
+    operations,
     rasters: {
       planned: count(({ raster }) => raster),
-      attempted: count(({ raster, outcome }) => raster && outcome !== "not-attempted"),
-      completed: count(({ raster, outcome }) => raster && ["passed", "mismatch"].includes(outcome)),
+      attempted: count(({ stages }) => stages?.oracleRaster?.started || stages?.candidateRaster?.started),
+      completed: stageCount("rasterComparison", "completed"),
     },
   };
 }
@@ -66,9 +75,58 @@ export async function createCaseLedger(directory, config, artifact) {
       selector: focus.candidate, raster: false, outcome: "not-attempted",
     }))));
   const globalErrors = [];
+  const sharedOperations = [];
   const caseDirectory = path.join(directory, "cases");
   await mkdir(caseDirectory, { recursive: true });
   const ledger = {
+    async operation(id, stage, operation) {
+      const state = ledger.start(id, stage);
+      try {
+        const value = await operation();
+        state.completed = true;
+        return value;
+      } finally {
+        await ledger.save();
+      }
+    },
+    start(id, stage) {
+      const entry = cases.find((entry) => entry.id === id);
+      assert.ok(entry, `Unknown case ${id}`);
+      entry.stages ??= {};
+      assert.equal(entry.stages[stage], undefined, `Duplicate operation ${id}/${stage}`);
+      return entry.stages[stage] = { started: true, completed: false };
+    },
+    synchronous(id, stage, operation) {
+      const state = ledger.start(id, stage);
+      const value = operation();
+      state.completed = true;
+      return value;
+    },
+    async shared(id, stage, affectedCases, operation) {
+      const record = { id, stage, affectedCases, started: true, completed: false };
+      sharedOperations.push(record);
+      try {
+        const value = await operation();
+        record.completed = true;
+        return value;
+      } catch (error) {
+        record.error = errorRecord(error, stage);
+        throw error;
+      } finally {
+        await ledger.save();
+      }
+    },
+    captureCdp(id, side, cdp) {
+      return new Proxy(cdp, {
+        get(target, key) {
+          if (key === "send") return (method, ...args) => method === "Page.captureScreenshot"
+            ? ledger.operation(id, `${side}Raster`, () => target.send(method, ...args))
+            : target.send(method, ...args);
+          const value = Reflect.get(target, key);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    },
     async record(id, evidence) {
       const index = cases.findIndex((entry) => entry.id === id);
       assert.notEqual(index, -1, `Unknown case ${id}`);
@@ -92,8 +150,14 @@ export async function createCaseLedger(directory, config, artifact) {
     },
     async save() {
       await writeFile(path.join(directory, "case-ledger.json"), JSON.stringify({
-        profile: "myelin-case-ledger/1", artifact: artifact.id,
-        summary: caseCounts(cases), globalErrors, cases,
+        profile: "myelin-case-ledger/2", artifact: artifact.id,
+        accounting: {
+          attempted: "At least one actual oracle/candidate capture invocation, independent of outcome.",
+          completed: "Comparison invocation returned, including mismatches and later lifecycle errors.",
+          rasters: "Attempted: at least one Page.captureScreenshot call; completed: comparePixels returned.",
+          sharedOperations: "Preparation and lifecycle calls are separate; affected links are not case attempts.",
+        },
+        summary: caseCounts(cases), globalErrors, sharedOperations, cases,
       }, null, 2) + "\n");
     },
   };
