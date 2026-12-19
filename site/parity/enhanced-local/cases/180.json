@@ -1,0 +1,848 @@
+{
+  "id": "768x1024/webgl-contract/hero",
+  "kind": "region",
+  "viewport": {
+    "width": 768,
+    "height": 1024,
+    "deviceScaleFactor": 2
+  },
+  "mode": "webgl-contract",
+  "region": "hero",
+  "raster": false,
+  "outcome": "mismatch",
+  "oracle": {
+    "snapshot": {
+      "url": "/?myelin-presentation=webgl&myelin-conformance-mode=webgl-contract",
+      "title": "Myelin — Executable product intent",
+      "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD",
+      "target": {
+        "tag": "section",
+        "role": "",
+        "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD",
+        "rect": {
+          "x": 34.5625,
+          "y": 0,
+          "width": 698.875,
+          "height": 1075.53125
+        },
+        "style": {
+          "display": "flex",
+          "position": "relative",
+          "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "23.2px",
+          "letterSpacing": "normal",
+          "color": "rgb(245, 245, 242)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderTopColor": "rgb(245, 245, 242)",
+          "borderTopWidth": "0px",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "outlineColor": "rgb(245, 245, 242)",
+          "outlineWidth": "3px",
+          "opacity": "1",
+          "transform": "none"
+        },
+        "asset": null,
+        "semantics": {
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "hero-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      },
+      "descendants": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD",
+          "rect": {
+            "x": 34.5625,
+            "y": 0,
+            "width": 698.875,
+            "height": 1075.53125
+          },
+          "style": {
+            "display": "flex",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "hero-title",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        },
+        {
+          "tag": "h1",
+          "role": "",
+          "text": "Program the intent. Compile the implementation.",
+          "rect": {
+            "x": 34.5625,
+            "y": 241.03125,
+            "width": 698.875,
+            "height": 333.125
+          },
+          "style": {
+            "display": "block",
+            "position": "static",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "111.36px",
+            "fontWeight": "500",
+            "lineHeight": "81.2928px",
+            "letterSpacing": "-9.4656px",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "assets": [],
+      "semantics": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "hero-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "h1",
+          "role": "",
+          "text": "Program the intent. Compile the implementation.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "em",
+          "role": "",
+          "text": "Compile the implementation.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "SEE HOW IT WORKS ↓",
+          "href": "#review",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "EXPLORE THE LANGUAGE ↗",
+          "href": "#language",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "strong",
+          "role": "",
+          "text": "VANILLA HTML · CSS · JS",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      ],
+      "overflow": false,
+      "documentSize": {
+        "width": 768,
+        "height": 10502
+      },
+      "renderer": "WebGL contour field",
+      "attachment": {
+        "hidden": true,
+        "role": "",
+        "active": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 768,
+          "height": 1024
+        },
+        "pixelWidth": 1382,
+        "pixelHeight": 1843,
+        "dpr": 2,
+        "state": "active",
+        "renderer": "WebGL contour field",
+        "frame": 0,
+        "frameDigest": "",
+        "paintedPixels": 0,
+        "fallback": ""
+      },
+      "accessibility": [
+        {
+          "path": "0",
+          "role": "region",
+          "name": "Program the intent. Compile the implementation.",
+          "description": "",
+          "childCount": 4,
+          "properties": {}
+        },
+        {
+          "path": "0.0",
+          "role": "heading",
+          "name": "Program the intent. Compile the implementation.",
+          "description": "",
+          "childCount": 1,
+          "properties": {
+            "level": 1
+          }
+        },
+        {
+          "path": "0.0.0",
+          "role": "emphasis",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.1",
+          "role": "link",
+          "name": "SEE HOW IT WORKS",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.2",
+          "role": "link",
+          "name": "EXPLORE THE LANGUAGE",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.3",
+          "role": "strong",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        }
+      ]
+    }
+  },
+  "candidate": {
+    "snapshot": {
+      "url": "/?myelin-presentation=webgl&myelin-conformance-mode=webgl-contract&myelin-conformance-token=240ea65bbb1e35147fe8ee3d1676c20b4d8bc7e88063003cca0a9aabb09426e7",
+      "title": "Myelin — Executable product intent",
+      "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD PAUSE ANIMATIONS DECORATIVE ANIMATIONS FOLLOW YOUR SYSTEM SETTING. NAVIGATION AND SCROLLING REMAIN AVAILABLE.",
+      "target": {
+        "tag": "section",
+        "role": "",
+        "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD PAUSE ANIMATIONS DECORATIVE ANIMATIONS FOLLOW YOUR SYSTEM SETTING. NAVIGATION AND SCROLLING REMAIN AVAILABLE.",
+        "rect": {
+          "x": 34.5625,
+          "y": 0,
+          "width": 698.875,
+          "height": 1135.34375
+        },
+        "style": {
+          "display": "flex",
+          "position": "relative",
+          "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "23.2px",
+          "letterSpacing": "normal",
+          "color": "rgb(245, 245, 242)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderTopColor": "rgb(245, 245, 242)",
+          "borderTopWidth": "0px",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "outlineColor": "rgb(245, 245, 242)",
+          "outlineWidth": "3px",
+          "opacity": "1",
+          "transform": "none"
+        },
+        "asset": null,
+        "semantics": {
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "hero-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      },
+      "descendants": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD PAUSE ANIMATIONS DECORATIVE ANIMATIONS FOLLOW YOUR SYSTEM SETTING. NAVIGATION AND SCROLLING REMAIN AVAILABLE.",
+          "rect": {
+            "x": 34.5625,
+            "y": 0,
+            "width": 698.875,
+            "height": 1135.34375
+          },
+          "style": {
+            "display": "flex",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "hero-title",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        },
+        {
+          "tag": "h1",
+          "role": "",
+          "text": "Program the intent. Compile the implementation.",
+          "rect": {
+            "x": 34.5625,
+            "y": 241.03125,
+            "width": 698.875,
+            "height": 333.125
+          },
+          "style": {
+            "display": "block",
+            "position": "static",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "111.36px",
+            "fontWeight": "500",
+            "lineHeight": "81.2928px",
+            "letterSpacing": "-9.4656px",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "assets": [],
+      "semantics": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "MYELIN / EXPERIMENTAL LANGUAGE FOR EXECUTABLE PRODUCT INTENT Program the intent. Compile the implementation. Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required. SEE HOW IT WORKS ↓ EXPLORE THE LANGUAGE ↗ COMPILES TO VANILLA HTML · CSS · JS WEBGL CONTOUR FIELD PAUSE ANIMATIONS DECORATIVE ANIMATIONS FOLLOW YOUR SYSTEM SETTING. NAVIGATION AND SCROLLING REMAIN AVAILABLE.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "hero-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "h1",
+          "role": "",
+          "text": "Program the intent. Compile the implementation.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "em",
+          "role": "",
+          "text": "Compile the implementation.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "Author and review what the product shows, knows or remembers, does, and guarantees. Then compile stateful interfaces to portable HTML, CSS, and JavaScript—no framework runtime required.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "SEE HOW IT WORKS ↓",
+          "href": "#review",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "EXPLORE THE LANGUAGE ↗",
+          "href": "#language",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "strong",
+          "role": "",
+          "text": "VANILLA HTML · CSS · JS",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "button",
+          "role": "",
+          "text": "PAUSE ANIMATIONS",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "false",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "DECORATIVE ANIMATIONS FOLLOW YOUR SYSTEM SETTING. NAVIGATION AND SCROLLING REMAIN AVAILABLE.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      ],
+      "overflow": false,
+      "documentSize": {
+        "width": 768,
+        "height": 10562
+      },
+      "renderer": "",
+      "attachment": {
+        "hidden": true,
+        "role": "presentation",
+        "active": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 768,
+          "height": 1024
+        },
+        "pixelWidth": 1382,
+        "pixelHeight": 1843,
+        "dpr": 1.8,
+        "state": "stable-frame",
+        "renderer": "WebGL contour field",
+        "frame": 1,
+        "frameDigest": "sha256:0ce191cc6f12d2e556f97d77e7f2668af56d0392ca3a0dd49f25e3eeb141cf10",
+        "paintedPixels": 33861,
+        "fallback": ""
+      },
+      "accessibility": [
+        {
+          "path": "0",
+          "role": "region",
+          "name": "Program the intent. Compile the implementation.",
+          "description": "",
+          "childCount": 5,
+          "properties": {}
+        },
+        {
+          "path": "0.0",
+          "role": "heading",
+          "name": "Program the intent. Compile the implementation.",
+          "description": "",
+          "childCount": 1,
+          "properties": {
+            "level": 1
+          }
+        },
+        {
+          "path": "0.0.0",
+          "role": "emphasis",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.1",
+          "role": "link",
+          "name": "SEE HOW IT WORKS",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.2",
+          "role": "link",
+          "name": "EXPLORE THE LANGUAGE",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.3",
+          "role": "strong",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.4",
+          "role": "button",
+          "name": "PAUSE ANIMATIONS",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true,
+            "invalid": "false",
+            "pressed": "false"
+          }
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "pass": false,
+    "failures": [
+      "text",
+      "accessibility",
+      "semantics",
+      "geometry"
+    ],
+    "geometry": {
+      "max": 59.8125,
+      "mean": 7.4765625
+    },
+    "typography": {
+      "maxTypography": 0,
+      "maxBorderGeometry": 0,
+      "maxColor": 0,
+      "exactMismatch": false
+    },
+    "assetEvidence": {
+      "pass": true,
+      "oracle": [],
+      "candidate": [],
+      "mismatches": []
+    },
+    "attachmentEvidence": {
+      "pass": true,
+      "required": true,
+      "oracle": {
+        "hidden": true,
+        "role": "",
+        "active": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 768,
+          "height": 1024
+        },
+        "pixelWidth": 1382,
+        "pixelHeight": 1843,
+        "dpr": 2,
+        "state": "active",
+        "renderer": "WebGL contour field",
+        "frame": 0,
+        "frameDigest": "",
+        "paintedPixels": 0,
+        "fallback": ""
+      },
+      "candidate": {
+        "hidden": true,
+        "role": "presentation",
+        "active": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 768,
+          "height": 1024
+        },
+        "pixelWidth": 1382,
+        "pixelHeight": 1843,
+        "dpr": 1.8,
+        "state": "stable-frame",
+        "renderer": "WebGL contour field",
+        "frame": 1,
+        "frameDigest": "sha256:0ce191cc6f12d2e556f97d77e7f2668af56d0392ca3a0dd49f25e3eeb141cf10",
+        "paintedPixels": 33861,
+        "fallback": ""
+      },
+      "mismatches": []
+    },
+    "pixels": null
+  }
+}

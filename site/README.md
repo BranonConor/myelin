@@ -47,15 +47,71 @@ the broader product inventory remains false. Bounded clipboard success feedback
 is implemented and verified; candidate heading/action component reuse remains
 two explicit gaps. The selected design in
 [draft RFC 0009](../docs/rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
-keeps this source as a named legacy parity fixture and proposes a distinct
-local-only enhanced candidate with page pause and persistent clipboard outcomes.
-The new syntax, separate build paths, acceptance reports and component reuse
-are not implemented yet; no extra public preview route is authorized. Manual
+keeps this source as a named legacy parity fixture and defines a distinct
+local-only enhanced candidate with animation pause and persistent clipboard outcomes.
+The 0.7 controls are implemented. Separate `enhanced-local` source/build and
+acceptance harnesses now integrate them locally; component reuse remains
+unimplemented. No extra public preview route is authorized. Manual
 assistive-technology evidence remains pending. Independent final visual/product/security
 review and explicit user route-swap approval remain separate requirements.
 `npm run site:visual:check` certifies only a clean detached checkout
 built from an exact packed `myelin` package; baseline replacement requires the
 separate explicit `npm run site:visual:baseline` command.
+
+## Local enhancement artifact
+
+The default `legacy-parity` descriptor retains `site/compiled`, target
+`marketing-compiled-candidate`, and `site/dist/myelin-compiled`. Its source
+semantics and frozen comparison remain unchanged. The explicit `enhanced-local`
+descriptor builds `site/enhanced` to `site/local/dist/enhanced`, target
+`marketing-enhanced-local`, outside the entire Pages upload tree.
+
+```bash
+node site/scripts/build-compiled.mjs --artifact enhanced-local
+node site/scripts/smoke.mjs --artifact enhanced-local
+# Set CHROME_BIN, MYELIN_EVIDENCE_EXECUTOR and MYELIN_EVIDENCE_ROLE explicitly:
+node site/scripts/browser-matrix.mjs --artifact enhanced-local
+node site/scripts/visual-certify.mjs --artifact enhanced-local
+```
+
+Build the ordinary site first for mounted local dependencies. The enhanced
+harness alone mounts `/myelin/enhanced-local/`, alongside the existing legacy
+and semantic companion routes. `site:build`, `site:preview`, Pages packaging
+and the npm package do not publish enhanced output.
+
+The enhanced source uses the existing animation-only pause and persistent
+clipboard policies. Renderer and motion status are separate; native scrolling
+remains available. Its components and contour module are deliberately copied
+ordinary authored inputs, byte-checked against the legacy originals for this
+integration slice. This is not component reuse, and the two reuse gaps remain.
+Package-owned icon/favicon and typed attachment integrity checks are unchanged.
+
+Reports under `site/parity/enhanced-local/` do not replace the legacy reports.
+The unchanged frozen comparator is expected to return nonzero for enhanced
+text, controls, focus order, clipboard state and layout differences. Full
+case-error accounting and raw mismatches are retained; a separate
+`myelin-accessible-enhancement-acceptance/1` contract checks positive behavior.
+Automated evidence cannot establish screen-reader speech or designer approval.
+Broad replacement readiness remains false and independent/manual acceptance
+remains pending.
+
+For newly generated evidence, consult `current-run.json` before fixed report
+aliases: only a complete publication with `reportsCurrent: true` is a coherent
+current set, and its separate `success` can still be false. Raw diagnostics and
+superseded receipts remain under the indexed `runs/` directory. Publication or
+cleanup failures explicitly identify recovery locations. Historical checked-in
+c65 receipts are unchanged; their outcome-derived attempt counters are
+superseded by operation-based `/2` accounting in new runs. See
+[`docs/visual-conformance.md`](../docs/visual-conformance.md#named-artifact-evidence).
+
+**Running the complete site suite:** one retained adversarial test temporarily
+overwrites three oracle source files and restores them. Run the full suite only
+in a dedicated disposable exact-revision copy with independent backups and
+before/after hashes of all `site/src` files plus `ARCHITECTURE.md`, local
+dependencies, and no concurrent browser/certification work. Preserve failures
+and restoration checks. Do not run it in an author, reviewer or primary checkout.
+Run canonical `npm run build` after site builds/tests before packing or checking
+compiled executable identities.
 
 `ARCHITECTURE.md` is also shipped as the oracle's `architecture.txt`, so its
 historical status paragraphs remain byte-frozen with the approved baseline.

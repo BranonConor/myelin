@@ -9,6 +9,16 @@ import { fileURLToPath } from "node:url";
 import { captureFocus } from "./focus-capture.mjs";
 import { compareFocusSnapshots } from "./focus-certification.mjs";
 import { buildPresentationFixture, certifyProductParity } from "./product-parity.mjs";
+import { selectArtifact } from "./artifacts.mjs";
+
+const artifact = selectArtifact();
+if (artifact.id === "enhanced-local") {
+  assert.equal(process.env.MYELIN_MATRIX_WIDTH, undefined, "Enhanced acceptance requires the full width matrix.");
+  assert.equal(process.env.MYELIN_MATRIX_MODE, undefined, "Enhanced acceptance requires every declared state.");
+  assert.equal(process.env.MYELIN_MATRIX_ROUTE, undefined, "Enhanced routes come from the artifact descriptor.");
+  await import("./enhancement-acceptance.mjs");
+  process.exit(process.exitCode ?? 0);
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");

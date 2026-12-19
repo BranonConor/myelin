@@ -4642,5 +4642,20 @@
       }
     }
   ],
-  "mismatchGroups": []
+  "mismatchGroups": [],
+  "matrix": {
+    "planned": 300,
+    "attempted": 300,
+    "completed": 300,
+    "passed": 300,
+    "mismatched": 0,
+    "errored": 0,
+    "notAttempted": 0,
+    "rasters": {
+      "planned": 144,
+      "attempted": 144,
+      "completed": 144
+    }
+  },
+  "caseLedger": "case-ledger.json"
 }
