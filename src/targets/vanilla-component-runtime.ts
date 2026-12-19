@@ -972,6 +972,8 @@ function enhanceDocument() {
     const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
     if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
   }
+  // Static safety CSS keeps content readable without completing unseen reveals.
+  if (pageMotion?.pending()) return;
   const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
   for (const element of observedReveals) {
     if (!root.contains?.(element)) {

@@ -1,31 +1,39 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { loadProject } from "../dist/project.js";
-import { buildDocument } from "../dist/build.js";
-import { presentationAttachmentDigest, presentationAttachmentToolchainIdentity } from "../dist/presentation-attachments.js";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const compilerRoot = await realpath(process.env.MYELIN_COMPILER_PACKAGE_ROOT ?? root);
+const { loadProject } = await import(pathToFileURL(path.join(compilerRoot, "dist/project.js")).href);
+const { buildDocument } = await import(pathToFileURL(path.join(compilerRoot, "dist/build.js")).href);
+const { presentationAttachmentDigest, presentationAttachmentToolchainIdentity } =
+  await import(pathToFileURL(path.join(compilerRoot, "dist/presentation-attachments.js")).href);
 const chrome = process.env.CHROME_BIN;
 assert(chrome, "Set CHROME_BIN to the approved native Chrome executable.");
 assert(process.env.MYELIN_EVIDENCE_EXECUTOR?.trim(), "Set MYELIN_EVIDENCE_EXECUTOR to the actual executor; no author attribution is inferred.");
 const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-animation-browser-"));
 const profile = await mkdtemp(path.join(os.tmpdir(), "myelin-animation-chrome-"));
 const sha = (value) => createHash("sha256").update(value).digest("hex");
+const compilerPackage = JSON.parse(await readFile(path.join(compilerRoot, "package.json"), "utf8"));
+assert.equal(compilerPackage.name, "myelin");
 const receipt = {
   profile: "myelin-compiler-animation-evidence/1", scopeRevision: "2026-12-18",
   executor: process.env.MYELIN_EVIDENCE_EXECUTOR.trim(),
+  compiler: { root: compilerRoot, input: process.env.MYELIN_COMPILER_PACKAGE_ROOT ? "explicit-package-root" : "checkout-build",
+    name: compilerPackage.name, version: compilerPackage.version,
+    runtimeSha256: sha(await readFile(path.join(compilerRoot, "dist/targets/vanilla-component-runtime.js"))),
+    motionSha256: sha(await readFile(path.join(compilerRoot, "dist/targets/vanilla-motion-runtime.js"))) },
   sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   cleanCheckout: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim() === "",
   historicalFailure: { source: "d69ef2340ae3f4b4a82e6888cbbb3a25968cf278", requirement: "retired, not fixed",
     harnessSha256: sha(await readFile(new URL("./page-motion-browser.mjs", import.meta.url))) },
-  native: [], controlled: [], navigation: [], completed: false,
+  native: [], controlled: [], navigation: [], reveals: [], completed: false,
   limitations: [
     "Chrome 159.0.8154.59 on this host only; no manual AT, other browsers or device certification.",
     "Actual WebGL uses SwiftShader, not a hardware GPU claim.",
@@ -48,7 +56,7 @@ const source = (await readFile(path.join(root, "examples/page-motion/app.myl"), 
       accessibility hidden
       requires resources decorative
   structure`)
-  .replace("      section observations", '      text rendering "Awaiting renderer" live "polite"\n      section observations')
+  .replace("      section observations", '      text initial-once "Visible initial once content" reveal "once"\n      text rendering "Awaiting renderer" live "polite"\n      section observations')
   .replace("      section details", Array.from({ length: 50 }, (_, index) =>
     `      text observation${index} "Observation ${index}: sky conditions remain suitable."`).join("\n") + "\n      section details");
 await writeFile(path.join(directory, "app.myl"), source);
@@ -142,6 +150,25 @@ try {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: `
     globalThis.probe = { render:0, resume:0, pause:0, terminated:0, failures:[], ready:[], calls:[], hashes:[] };
+    probe.reveals=[];probe.observed=[];probe.unobserved=[];
+    const NativeIntersectionObserver=IntersectionObserver;
+    globalThis.IntersectionObserver=class extends NativeIntersectionObserver {
+      constructor(callback,options) {
+        super((entries,observer)=>{
+          for(const entry of entries) if(entry.target.matches("[data-reveal]"))
+            probe.reveals.push({id:entry.target.id,intersecting:entry.isIntersecting,time:performance.now()});
+          callback.call(observer,entries,observer);
+        },options);
+      }
+      observe(element) { probe.observed.push(element.id); return super.observe(element); }
+      unobserve(element) { probe.unobserved.push(element.id); return super.unobserve(element); }
+    };
+    globalThis.revealSample=(id)=>{
+      const element=document.getElementById(id),style=getComputedStyle(element),rect=element.getBoundingClientRect();
+      return {id,time:performance.now(),top:rect.top,bottom:rect.bottom,height:innerHeight,
+        visible:element.classList.contains("is-visible"),opacity:Number(style.opacity),
+        transform:style.transform,transition:style.transitionDuration};
+    };
     for (const object of [globalThis, Element.prototype]) for (const name of ["scroll","scrollTo","scrollBy","scrollIntoView"]) {
       const original = object[name]; if (typeof original !== "function") continue;
       object[name] = function(...args) { probe.calls.push(name); return original.apply(this,args); };
@@ -202,6 +229,67 @@ try {
       opacity:getComputedStyle(document.querySelector("#schedule")).opacity
     })`), { contour: "none", transition: "0s", reveal: "none", opacity: "1" });
   };
+  for (const scenario of ["normal", "reduced-resume", "manual-resume"]) {
+    await navigate({ reduced: scenario === "reduced-resume" });
+    const initial = await evaluate('[revealSample("initial-once"),revealSample("detail")]');
+    assert(initial[0].top < initial[0].height && initial[0].bottom > 0);
+    assert.equal(initial[0].visible, true);
+    assert.equal(initial[0].opacity, 1, "Initially exposed once content stays visible");
+    assert(initial[1].top > initial[1].height, "The once target must genuinely start offscreen");
+    const evidence = { scenario, initial };
+    if (scenario === "normal") {
+      assert.equal(initial[1].visible, false, "Pending static safety must not complete an unseen once reveal");
+      assert.equal(await evaluate('probe.observed.includes("detail")'), true);
+      await until('revealSample("detail").opacity===0');
+      evidence.prepared = await evaluate('revealSample("detail")');
+      await evaluate('document.querySelector("#detail").scrollIntoView({behavior:"instant",block:"center"})');
+      await until('probe.reveals.some(entry=>entry.id==="detail" && entry.intersecting)');
+      await until('(globalThis.firstEntry=revealSample("detail")).opacity>0 && firstEntry.opacity<1');
+      evidence.firstEntry = await evaluate("firstEntry");
+      assert(evidence.firstEntry.time < 3000, "Positive first entry must precede the existing 3-second fallback");
+      assert.equal(evidence.firstEntry.visible, true);
+      assert.notEqual(evidence.firstEntry.transform, "none");
+      assert.equal(await evaluate('probe.unobserved.includes("detail")'), true);
+      await until('revealSample("detail").opacity===1');
+      const entries = await evaluate('probe.reveals.filter(entry=>entry.id==="detail").length');
+      await evaluate('scrollTo({top:0,behavior:"instant"})');
+      await until('revealSample("detail").top>innerHeight');
+      await evaluate('document.querySelector("#detail").scrollIntoView({behavior:"instant",block:"center"})');
+      await wait();
+      evidence.noReplay = await evaluate('revealSample("detail")');
+      assert.equal(evidence.noReplay.opacity, 1);
+      assert.equal(evidence.noReplay.visible, true);
+      assert.equal(await evaluate('probe.reveals.filter(entry=>entry.id==="detail").length'), entries);
+
+      evidence.onceEvents = await evaluate("probe.reveals");
+      await navigate();
+      await evaluate('document.querySelector("#schedule").scrollIntoView({behavior:"instant",block:"center"})');
+      await until('probe.reveals.filter(entry=>entry.id==="schedule").at(-1)?.intersecting && revealSample("schedule").opacity===1');
+      await evaluate('document.querySelector("#detail").scrollIntoView({behavior:"instant",block:"center"})');
+      await until('probe.reveals.filter(entry=>entry.id==="schedule").at(-1)?.intersecting===false && !revealSample("schedule").visible && revealSample("schedule").opacity===0');
+      evidence.viewportExit = await evaluate('revealSample("schedule")');
+      await evaluate('document.querySelector("#schedule").scrollIntoView({behavior:"instant",block:"center"})');
+      await until('probe.reveals.filter(entry=>entry.id==="schedule").at(-1)?.intersecting && (globalThis.reentry=revealSample("schedule")).opacity>0 && reentry.opacity<1');
+      evidence.viewportReentry = await evaluate("reentry");
+      assert.equal(evidence.viewportReentry.visible, true);
+      assert.notEqual(evidence.viewportReentry.transform, "none");
+    } else {
+      if (scenario === "manual-resume") await click("#pause");
+      evidence.paused = await evaluate('[revealSample("initial-once"),revealSample("detail")]');
+      assert(evidence.paused.every((sample) => sample.visible && sample.opacity === 1));
+      if (scenario === "reduced-resume") {
+        await media(false);
+        await until('document.querySelector("#motion-guidance").textContent.includes("follow your system")');
+      } else await key("Enter");
+      assert.equal(await evaluate('document.querySelector("#pause").getAttribute("aria-pressed")'), "false");
+      await evaluate('document.querySelector("#detail").scrollIntoView({behavior:"instant",block:"center"})');
+      await wait();
+      evidence.resumed = await evaluate('[revealSample("initial-once"),revealSample("detail")]');
+      assert(evidence.resumed.every((sample) => sample.visible && sample.opacity === 1));
+    }
+    evidence.events = await evaluate("probe.reveals");
+    receipt.reveals.push(evidence);
+  }
   for (const renderer of ["css", "webgl"]) for (const reduced of [false, true]) {
     await navigate({ query: `?myelin-presentation=${renderer}`, reduced });
     if (!reduced && renderer === "webgl") await until("probe.render>1");
@@ -511,7 +599,7 @@ try {
     await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: injected.identifier });
   }
   receipt.completed = true;
-  console.log(JSON.stringify({ browser: receipt.browser.product, native: receipt.native.length, controlled: receipt.controlled.length, navigation: receipt.navigation.length, completed: true }));
+  console.log(JSON.stringify({ browser: receipt.browser.product, native: receipt.native.length, controlled: receipt.controlled.length, navigation: receipt.navigation.length, reveals: receipt.reveals.length, completed: true }));
 } catch (error) {
   receipt.error = error.stack;
   throw error;

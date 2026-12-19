@@ -127,6 +127,7 @@ test("controlled DOM lifecycle: system changes, action reconciliation, teardown 
         matchMedia: failure ? () => { throw new Error("private detail"); } : () => media,
         setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {},
       });
+
       vm.runInContext(script!, context);
       const control = window.document.querySelector<HTMLButtonElement>("#pause")!;
       const target = window.document.querySelector("#motion-guidance")!;
@@ -162,6 +163,61 @@ test("controlled DOM lifecycle: system changes, action reconciliation, teardown 
         assert.equal(control.getAttribute("aria-pressed"), "false");
       }
       api.destroy();
+      await window.happyDOM.close();
+    }
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("controlled reveal initialization distinguishes static safety from completed once content", async () => {
+  const { directory, project } = await fixture(source.replace("      section observations",
+    '      text initial-once "Initially exposed" reveal "once"\n      section observations'));
+  try {
+    await buildDocument(project.entry, undefined, config, directory, true, project);
+    const [html, script, css] = await Promise.all(["index.html", "app.js", "styles.css"].map((file) =>
+      readFile(path.join(directory, "dist", file), "utf8")));
+    for (const reduced of [false, true]) {
+      const window = new Window({ url: "https://motion.test/" });
+      window.document.write(html!);
+      const style = window.document.createElement("style");
+      style.textContent = css!;
+      window.document.head.append(style);
+      const initial = window.document.querySelector("#initial-once")!;
+      const detail = window.document.querySelector("#detail")!;
+      const rect = new window.DOMRect(0, 2500, 300, 50);
+      detail.getBoundingClientRect = () => rect;
+      const observed = new Set<unknown>();
+      let delivery: (entries: Array<{ target: typeof detail; isIntersecting: boolean }>) => void = () => assert.fail("Observer not initialized");
+      class Observer {
+        constructor(callback: typeof delivery) { delivery = callback; }
+        observe(element: unknown) { observed.add(element); }
+        unobserve(element: unknown) { observed.delete(element); }
+        disconnect() { observed.clear(); }
+      }
+      const changes = new Set<() => void>();
+      const media = { matches: reduced, addEventListener: (_: string, callback: () => void) => changes.add(callback),
+        removeEventListener: (_: string, callback: () => void) => changes.delete(callback) };
+      const context = vm.createContext({
+        document: window.document, navigator: {}, CustomEvent: window.CustomEvent,
+        MutationObserver: window.MutationObserver, IntersectionObserver: Observer, innerHeight: 900,
+        matchMedia: () => media, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {},
+      });
+      vm.runInContext(script!, context);
+      assert.equal(initial.classList.contains("is-visible"), true);
+      assert.equal(detail.classList.contains("is-visible"), reduced);
+      assert.equal(observed.has(detail), !reduced);
+      if (!reduced) {
+        delivery([{ target: detail, isIntersecting: true }]);
+        assert.equal(detail.classList.contains("is-visible"), true);
+        assert.equal(observed.has(detail), false);
+      }
+      media.matches = !reduced;
+      for (const change of changes) change();
+      media.matches = false;
+      for (const change of changes) change();
+      assert.equal(initial.classList.contains("is-visible"), true);
+      assert.equal(detail.classList.contains("is-visible"), true);
+      assert.equal(observed.has(detail), false, "Completed or reduction-exposed once content cannot replay");
+      (context.myelin as { destroy(): void }).destroy();
       await window.happyDOM.close();
     }
   } finally { await rm(directory, { recursive: true, force: true }); }

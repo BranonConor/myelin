@@ -4,11 +4,12 @@
 implementation has a reproducible native current-position scroll-cancellation
 failure; its strict assertion remains nonzero. A 2026-12-18 hub decision now
 retires that guarantee in favor of compiler-animation pause with native
-navigation preserved. This is a docs-only design revision, not a runtime fix or
-a retrospective pass. Exact docs `3a0ef3b` were independently reviewed CLEAN,
+navigation preserved, not a retrospective cancellation pass.
+Exact docs `3a0ef3b` were independently reviewed CLEAN,
 then the hub authorized revised implementation. The new runtime removes
 JavaScript navigation intervention and pause-gated scroll CSS; code-scope
-independent review remains pending. No corrective scrolling, geometry
+independent review at `cad12f2` found R1/R2 below, with no implementation
+clearance. No corrective scrolling, geometry
 workaround or public route has been introduced.
 
 Broader product status remains `replacementReady: false`,
@@ -17,7 +18,56 @@ Clipboard status, enhanced-site integration and the two actual reusable-
 composition gaps remain future work. Manual AT, designer, separate security
 and full independent product acceptance remain pending.
 
-## Revised implementation: measured source `7be1480`
+## Review-driven R1/R2 revision
+
+The hub authorized one bounded revision of `cad12f20558b71cb4bda99cace108ad3630ab2a4`.
+The independent report `independent-pr81-implementation-review-cad12f2.md`
+has SHA256 `74a937315e71cf5cc50e967cba9578be92913a4cb052464b382660d732042af2`.
+Its original native captures and incorrect rename edits remain unchanged.
+Previous passing suites/certificates did not cover or close these findings.
+
+R1 distinguishes private pending initialization from effective pause. Pending
+rendering retains static safety CSS without marking unseen once nodes complete.
+Valid normal initialization preserves actually visible once nodes and observes
+offscreen ones. Reduction, manual pause and failed initialization still expose
+content safely; completed or pause-exposed once nodes do not re-hide or replay.
+The repeatable viewport observer algorithm is unchanged.
+
+R2 uses a shared cursor-range and document-owner lookup for motion-status
+definition/references/rename. It selects only the status target's declaration ID
+or the control's literal reference value, excluding component/private/projected
+owners. Legal same-spelled actions remain legal and retain their own declaration,
+button references and component event handlers. State/component/private-element
+and caption collisions are compared against older tooling behavior; this is not
+a general expansion of otherwise unsupported symbol navigation.
+
+Focused author checks pass: 32 compiler-motion/server feature tests plus test
+and server type checks. The revised native probe asserts three reveal scenarios
+alongside the existing seven native groups, thirteen controlled groups and 109
+navigation records. In the pre-commit native run, the offscreen once target at
+top 2699.5px/900px was uncompleted and observed; first entry at 2219.6ms had
+opacity 0.245049 and translateY 10.2802px, before the unchanged three-second
+fallback. It completed without replay. Synchronized repeatable viewport exit
+reached opacity zero; reentry had opacity 0.19701 and translateY 11.8738px.
+Reduced and manual resume retained exposed once content at opacity one.
+These are author measurements of a dirty implementation checkout, not an
+exact-head certificate or independent clearance.
+
+Coherent author validation passes: 241 compiler tests, 27 language-server tests,
+three extension tests and 22 site tests; compiler/server/extension types, examples,
+20/20 conforming authoring tasks with score 117/140, canonical/bundled/local VSIX
+identity checks and mounted `/myelin/` smoke. Canonical build followed the
+restricted site build. VSIX SHA256:
+`24490cc9b3960f14d64af7ebf6335588ba42c98d55cb5754b7c197ac43600709`.
+Clean source/final installed-package receipts for this revision are pending.
+
+The first focused iteration corrected a misplaced test declaration and a probe
+assumption that offscreen opacity would already be zero immediately at startup.
+The positive probe now waits for real compositor preparation and still requires
+first entry before the original fallback deadline. No production timing,
+geometry, fallback duration or comparison threshold was changed.
+
+## Previous scope implementation: measured source `7be1480`
 
 The revised source is `7be14804badc2e5109e6cbef1474a278fa5189a2`,
 tree `7ba6ad0b5e8100c420f3459a74283e985316b5c5`, parent
@@ -96,7 +146,8 @@ CSP relaxation, visual threshold change or retired-assertion conversion resulted
 
 `animation-coherent-validation.log` records 240 compiler tests, 25 language-
 server tests, three extension tests and 22 site tests; compiler/type checks,
-examples and the 20 agent-authoring tasks again conform at 117/140.
+examples and 20/20 conforming agent-authoring tasks, score 117/140.
+That score is not 117 passing tests.
 Restricted site build was followed by canonical compiler build before executable
 verification/packaging. Local VSIX identities passed; VSIX SHA256 is
 `bb99750f9dc6d78cb015b8d801883be08e632be6fed859e118386b83e6244262`.
@@ -124,7 +175,7 @@ completed for source `7be1480`, with unchanged frozen inputs and gates:
 | Oracle build digest | `77bf0319159ccdb6a1e84cec0d4fca1f9522e2b9e30410a5b258093024b50ef9` |
 | Frozen config digest | `1497c1f4c674193051271fb76b8e5fade4d995aa879d250b2bc5d303d2c01a49` |
 
-The checked-in visual report names measured source `7be1480`; its legacy-only
+At that stage the checked-in visual report named measured source `7be1480`; its legacy-only
 `replacementReady: true` is not broader product or animation approval.
 Source receipt copies use the `animation-source-*-7be1480.json` names alongside
 `animation-legacy-cert-source-7be1480.log` in the implementing session's

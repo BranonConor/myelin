@@ -38,6 +38,14 @@ node scripts/page-animation-browser.mjs
 Run that command from the repository root. The probe records actual Chrome
 159.0.8154.59 binary/CDP provenance, CSS and real WebGL scheduling, trusted
 controls, live system changes, preserved status/focus and fail-closed cases.
+Three asserted reveal scenarios distinguish initial static safety from completed
+once content: normal offscreen first entrance before the three-second fallback
+and no replay, reduced startup/resume, and manual pause/resume. Native observer
+callbacks and intermediate opacity/transform values also verify synchronized
+repeatable viewport exit/reentry. These are positive assertions, not merely
+successful capture. Set `MYELIN_COMPILER_PACKAGE_ROOT` to an isolated installed
+`myelin` package root to exercise that compiler; the receipt identifies its
+resolved path and runtime hashes separately from the runner's source commit.
 Native navigation is compared with the same generated HTML/CSS without the
 runtime. Labeled CDP-injected host fixtures cover unsupported source surfaces;
 their same-origin stylesheet obeys the existing CSP. Nothing is emitted as

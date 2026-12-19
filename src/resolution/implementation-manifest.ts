@@ -7,7 +7,7 @@ export const IMPLEMENTATION_MANIFEST = {
       "package-lock.json": "sha256:dac6c4841c684453b121d40633ba42da3f08b9e7ef94e66328af0c9d92c7564f",
       "package.json": "sha256:214b0377d58e4e4dc67b862b3e90da7f61bc38d875ca0ad9ced5cfc0dfe2a3ce",
       "packages/language-server/package.json": "sha256:32150648a4bf1e0b137331c00ecbc107f2e247a68d065d73f46077bbd53fb2a0",
-      "packages/language-server/src/features.ts": "sha256:8d853c5b7866fb1e7175ca1eeab47f7320f8a86b7e6d5e912995314bc116fcb1",
+      "packages/language-server/src/features.ts": "sha256:cccb76713a384a5a3b4128bde3e43bc37bd7099f665e3e957f30704af8ec393e",
       "packages/language-server/src/runtime-server.ts": "sha256:31abe1b247ff38a4d3d01a2c1221106c19c70bbc307bca6087b7afc202180f39",
       "packages/language-server/src/server.ts": "sha256:bef5e67b43f9d60db146812a4b9ee736a8b9d29c04f2bca6f245f7a5f56e3143",
       "packages/language-server/tsconfig.json": "sha256:fa433ed6888fe43cfc83dcf2b66322f7d693d4ded9134d48da02b6a0322b00bd",
@@ -106,16 +106,16 @@ export const IMPLEMENTATION_MANIFEST = {
       id: "myelin-runtime",
       artifacts: {
         "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
-        "src/targets/vanilla-motion-runtime.ts": "sha256:e62da5e9b47c853a38b5bf6a020e43a8891799258ea37156f68230a45f26653c",
+        "src/targets/vanilla-motion-runtime.ts": "sha256:77d9ce0b71464f93a1b9862b286dc07d2ac92feba8e2cf5f2c76d4c7994f8364",
         "src/presentation-attachments.ts": "sha256:48ed63fac284abe97723561eff327ab7968041cb35a5752bfb13f97df4ef7557",
-        "src/targets/vanilla-component-runtime.ts": "sha256:cf985f0638ad8c68dc8432a14ed8965043f6f58927b56af30fc8ef77c0bd9451",
+        "src/targets/vanilla-component-runtime.ts": "sha256:0c213e54889696fdcd50478a1f90e6ee7573377483558d849a931cb7cfa1cdb1",
       },
     },
     targetBackend: {
       id: "myelin-vanilla",
       artifacts: {
         "src/accessible-controls.ts": "sha256:15dbe9f4e2063b885e505c952a1018c111d7cdeffe3d80ff5ccd5ca5bf1328ad",
-        "src/targets/vanilla-motion-runtime.ts": "sha256:e62da5e9b47c853a38b5bf6a020e43a8891799258ea37156f68230a45f26653c",
+        "src/targets/vanilla-motion-runtime.ts": "sha256:77d9ce0b71464f93a1b9862b286dc07d2ac92feba8e2cf5f2c76d4c7994f8364",
         "src/assets.ts": "sha256:2c57eda1740d44a26259e338a0213e1d009ac629e2b03960a83f5676fa22a1fd",
         "src/targets/types.ts": "sha256:cc3a999b2786b99a6e956b5c8fca5976efa7c3064ec3ad371dc441d86046c717",
         "src/targets/vanilla-prerender.ts": "sha256:2fef2eb5beff22b4871b3bee066daa17d7a328c7e7d08e2c2c2f552d1c2d83e2",

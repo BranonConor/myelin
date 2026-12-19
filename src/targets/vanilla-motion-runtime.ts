@@ -125,6 +125,7 @@ export function renderPageMotionRuntime(enabled: boolean): string {
         fail("initialize", "motion-state-unavailable");
       }
     },
+    pending() { return !available && !revoked; },
     allowed() { return available && !revoked && synchronize() && allowed; },
     systemReduced() { return media?.matches === true; },
     activate(element) {

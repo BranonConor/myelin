@@ -289,16 +289,11 @@ export async function getDefinition(
         && intent.idSpan.start.offset <= document.offsetAt(position) && document.offsetAt(position) <= intent.idSpan.end.offset);
       if (intent?.idSpan) return [{ uri: document.uri, range: spanToRange(intent.idSpan) }];
     }
+    const motion = await motionStatusLocations(document, position, languageVersion);
+    if (motion) return motion.definitions;
     const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
     const current = project.documents.get(currentFile);
-    if (languageVersion === "0.7" && current) {
-      const elements = flattenStructure(current.structure).filter((node) => node.nodeKind === "element");
-      if (elements.some((node) => node.properties.some((property) => property.name === "motionStatus" && property.value === token))) {
-        const targets = elements.filter((node) => node.id === token);
-        return Promise.all(targets.map((node) => spanLocationForToken(projectRoot, currentFile, node.span, token, document)));
-      }
-    }
     const imported = current?.imports.flatMap((declaration) => declaration.items)
       .find((item) => item.local === token);
     const declarationName = imported?.imported ?? token;
@@ -331,17 +326,8 @@ export async function getReferences(
     languageVersion: LanguageVersion = "0.4",
     sources?: ReadonlyMap<string, string>,
   ): Promise<Location[]> {
-    if (languageVersion === "0.7") {
-      const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
-      const token = tokenTextAt(document, position);
-      const elements = current ? flattenStructure(current.structure).filter((node) => node.nodeKind === "element") : [];
-      const references = elements.flatMap((node) => node.properties.filter((property) => property.name === "motionStatus" && property.value === token));
-      if (token && references.length) {
-        const spans = [...elements.filter((node) => node.id === token).map((node) => node.span), ...references.map((reference) => reference.span)];
-        const modulePath = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
-        return Promise.all(spans.map((span) => spanLocationForToken(projectRoot, modulePath, span, token, document)));
-      }
-    }
+    const motion = await motionStatusLocations(document, position, languageVersion);
+    if (motion) return motion.references;
     const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
     const token = tokenTextAt(document, position);
     if (!token) return definitions;
@@ -453,6 +439,43 @@ export async function getRenameEdits(
       references.filter((location) => location.uri === uri).map((location) => ({ range: location.range, newText: newName })),
     ])),
   };
+}
+
+async function motionStatusLocations(
+  document: TextDocument,
+  position: Position,
+  languageVersion: LanguageVersion,
+): Promise<{ definitions: Location[]; references: Location[] } | undefined> {
+  if (languageVersion !== "0.7") return undefined;
+  const token = tokenTextAt(document, position);
+  if (!token) return undefined;
+  const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
+  if (!current) return undefined;
+  const offset = document.offsetAt(position);
+  const identifierLocation = async (span: SourceSpan, keywordLength: number): Promise<Location> =>
+    narrowLocationToToken({
+      uri: document.uri,
+      range: { start: document.positionAt(span.start.offset + keywordLength), end: spanToRange(span).end },
+    }, token, document);
+  for (const owner of flattenStructure(current.structure, true)) {
+    if (owner.nodeKind !== "element" || owner.kind !== "screen"
+      || !owner.properties.some((property) => property.name === "motion" && property.value === "user-pause")) continue;
+    const elements = flattenStructure(owner.children, true).filter((node) => node.nodeKind === "element");
+    const properties = elements.flatMap((node) => node.kind === "button"
+      && node.properties.some((property) => property.name === "motionControl" && property.value === true)
+      ? node.properties.filter((property) => property.name === "motionStatus" && !property.expression && property.value === token)
+      : []);
+    if (!properties.length) continue;
+    const definitions = await Promise.all(elements.filter((node) => node.id === token)
+      .map((node) => identifierLocation(node.span, node.kind.length)));
+    const references = [...definitions, ...await Promise.all(properties.map((property) =>
+      identifierLocation(property.span, property.name.length)))];
+    if (references.some(({ range }) => document.getText(range) === token
+      && document.offsetAt(range.start) <= offset && offset <= document.offsetAt(range.end))) {
+      return { definitions, references };
+    }
+  }
+  return undefined;
 }
 
 export function getCompletions(
@@ -808,10 +831,10 @@ function expressionReferences(expression: Expression, token: string): SourceSpan
   }
 }
 
-function flattenStructure(nodes: import("myelin").StructuralNode[]): import("myelin").StructuralNode[] {
-  return nodes.flatMap((node) => [
+function flattenStructure(nodes: import("myelin").StructuralNode[], documentOwned = false): import("myelin").StructuralNode[] {
+  return nodes.flatMap((node) => documentOwned && node.nodeKind !== "element" ? [] : [
     node,
-    ...flattenStructure(node.children),
+    ...flattenStructure(node.children, documentOwned),
     ...(node.nodeKind === "use" ? node.slots.flatMap((slot) => flattenStructure(slot.children)) : []),
   ]);
 }
