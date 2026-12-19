@@ -20,6 +20,229 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import type { MyelinConfig } from "myelin";
 
+test("clipboard action rename retains product rules and full-project validity like the no-policy baseline", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-rule-rename-"));
+  const policy = ' feedback "clipboard-status" feedbackTarget "outcome" feedbackPending "Copying" feedbackSuccess "Copied" feedbackFailure "Failed" feedbackRecovery "Select manually"';
+  try {
+    for (const [version, feedback] of [["0.7", policy], ["0.7", ""], ["0.6", ""]] as const) {
+      const source = `app "Rule rename"
+  structure
+    screen main
+      button copy "Copy reference" action "copyReference"${feedback}
+      text outcome content = caption live "polite"
+      use Emitter emitter
+        on fired action copyReference
+  state
+    caption: string = "Select manually."
+    count: number = 0
+  behavior
+    action copyReference
+      copy "VALUE"
+  rules
+    cannot copyReference unless count >= 0
+    after copyReference
+      count = before.count
+  component Emitter
+    events
+      fired
+    structure
+      text message "Emitter"
+`;
+      await assertRuleNavigation(root, source, version, [[
+        "\n    action copyReference", 'action "copyReference', "on fired action copyReference",
+        "cannot copyReference", "after copyReference",
+      ]], "copyReference");
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("clipboard action rules retain lexical owners, projections, status namespaces and async phase targets", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-rule-owners-"));
+  const policy = 'feedback "clipboard-status" feedbackTarget "copyReference" feedbackPending "Copying" feedbackSuccess "Copied" feedbackFailure "Failed" feedbackRecovery "Select manually"';
+  const body = `  state
+    count: number = 0
+    loaded: boolean = false
+  structure
+    group contents
+      button copy "copyReference" action "copyReference" ${policy}
+      text copyReference "copyReference" live "polite"
+      button fetch "Fetch" action "fetchData"
+      use Emitter emitter
+        on copyReference action copyReference
+        on fetched action fetchData
+      use Frame projected
+        slot body
+          button projectedCopy "Copy" action "copyReference" ${policy.replace('feedbackTarget "copyReference"', 'feedbackTarget "projectedOutcome"')}
+          text projectedOutcome "Select manually" live "polite"
+  behavior
+    action copyReference
+      copy "VALUE"
+    action fetchData
+      load people from directory using {}
+        keep only newest
+        when loaded matches
+          set loaded = true
+        when unavailable
+          set loaded = false
+        when cancelled
+          set loaded = false
+  rules
+    cannot copyReference unless count >= 0
+    after copyReference
+      count = before.count
+    cannot fetchData unless count >= 0
+    after fetchData phase people.success
+      loaded = true
+`;
+  const source = `app "Rule owners"
+  integration directory
+    class network
+    requires authority directoryRead
+    load people
+      accepts record {}
+      returns list<string>
+      may be unavailable
+${body}  component Local
+${body.split("\n").filter(Boolean).map((line) => `  ${line}`).join("\n")}
+  component Emitter
+    events
+      copyReference
+      fetched
+    structure
+      text message "Emitter"
+  component Frame
+    slots
+      body: structure many
+    structure
+      group frame
+        slot body
+`;
+  try {
+    await assertRuleNavigation(root, source, "0.7", [
+      ["\n    action copyReference", 'action "copyReference', "on copyReference action copyReference",
+        'action "copyReference', "cannot copyReference", "after copyReference"],
+      ["\n      action copyReference", 'action "copyReference', "on copyReference action copyReference",
+        'action "copyReference', "cannot copyReference", "after copyReference"],
+      ["\n      text copyReference", 'feedbackTarget "copyReference'],
+      ["\n        text copyReference", 'feedbackTarget "copyReference'],
+    ], "copyReference", [0, source.indexOf("  component Local"), 0, source.indexOf("  component Local")]);
+    await assertRuleNavigation(root, source, "0.7", [
+      ["\n    action fetchData", 'action "fetchData', "on fetched action fetchData", "cannot fetchData", "after fetchData"],
+      ["\n      action fetchData", 'action "fetchData', "on fetched action fetchData", "cannot fetchData", "after fetchData"],
+    ], "fetchData", [0, source.indexOf("  component Local")]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+async function assertRuleNavigation(
+  root: string, source: string, version: "0.6" | "0.7", groups: string[][], name: string,
+  ownerStarts = groups.map(() => 0),
+): Promise<void> {
+  const file = path.join(root, "app.myl");
+  await writeFile(file, source);
+  const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+  const diagnostics = async (text: string) => [...(await getProjectDiagnostics(
+    "app.myl", root, version, undefined, new Map([["app.myl", text]]),
+  )).values()].flat();
+  assert.deepEqual(await diagnostics(source), []);
+  for (const [index, patterns] of groups.entries()) {
+    const seen = new Map<string, number>();
+    const locations = patterns.map((pattern) => {
+      const found = source.indexOf(pattern, seen.get(pattern) ?? ownerStarts[index]);
+      assert.ok(found >= 0, pattern);
+      seen.set(pattern, found + pattern.length);
+      const start = found + pattern.lastIndexOf(name);
+      return { uri: document.uri, range: { start: document.positionAt(start), end: document.positionAt(start + name.length) } };
+    });
+    const sorted = (values: typeof locations) => values.toSorted((a, b) => document.offsetAt(a.range.start) - document.offsetAt(b.range.start));
+    for (const { range } of locations) {
+      const position = { ...range.start, character: range.start.character + 2 };
+      assert.deepEqual(await getDefinition(document, position, "app.myl", root, version), [locations[0]]);
+      const references = await getReferences(document, position, "app.myl", root, version);
+      assert.deepEqual(sorted(references), sorted(locations));
+      const rename = await getRenameEdits(document, position, "renamedValue", "app.myl", root, version);
+      assert.deepEqual(rename, { changes: { [document.uri]: references.map(({ range }) => ({ range, newText: "renamedValue" })) } });
+      const changed = TextDocument.applyEdits(document, rename!.changes![document.uri]!);
+      assert.deepEqual(await diagnostics(changed), []);
+    }
+  }
+}
+
+test("clipboard-status catalog and navigation use cursor spans and lexical/projection owners, never token-global names", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-status-editor-"));
+  const policy = 'feedback "clipboard-status" feedbackTarget "update" feedbackPending "Copying" feedbackSuccess "Copied" feedbackFailure "Failed" feedbackRecovery "Select manually"';
+  const source = `app "Status collision"
+  structure
+    screen main
+      button copy "update" action "update" ${policy}
+      text update "Manual copy" live "polite"
+      use Local first
+      use Local second
+      use Frame projected
+        slot body
+          button projected "Copy" action "update" ${policy.replace('feedbackTarget "update"', 'feedbackTarget "projectedUpdate"')}
+          text projectedUpdate "Manual projected copy" live "polite"
+  behavior
+    action update
+      copy "Root"
+  component Local
+    structure
+      group card
+        button copy "Copy" action "update" ${policy}
+        label update "Manual component copy" live "polite"
+    behavior
+      action update
+        copy "Component"
+  component Frame
+    slots
+      body: structure many
+    structure
+      group frame
+        slot body
+`;
+  try {
+    const file = path.join(root, "app.myl");
+    await writeFile(file, source);
+    const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+    assert.deepEqual(getDiagnostics(document, "0.7"), []);
+    assert.ok(getDiagnostics(document, "0.6").some(({ code }) => code === "MYL3018"));
+    const group = (prefix: string, search: string, from = 0) => {
+      const start = source.indexOf(prefix, from) + prefix.length;
+      assert.equal(source.slice(start, start + search.length), search);
+      return { uri: document.uri, range: { start: document.positionAt(start), end: document.positionAt(start + search.length) } };
+    };
+    const rootRef = group('feedbackTarget "', "update");
+    const projectionStart = source.indexOf("      use Frame");
+    const componentStart = source.indexOf("  component Local");
+    const statusGroups = [
+      [group("      text ", "update"), rootRef],
+      [group("          text ", "projectedUpdate", projectionStart), group('feedbackTarget "', "projectedUpdate", projectionStart)],
+      [group("        label ", "update", componentStart), group('feedbackTarget "', "update", componentStart)],
+    ];
+    const actionGroups = [
+      [group("    action ", "update"), group('action "', "update"), group('action "', "update", projectionStart)],
+      [group("      action ", "update", componentStart), group('action "', "update", componentStart)],
+    ];
+    for (const locations of [...statusGroups, ...actionGroups]) {
+      for (const location of locations) {
+        assert.deepEqual(await getDefinition(document, location.range.start, "app.myl", root, "0.7"), [locations[0]]);
+        const references = await getReferences(document, location.range.start, "app.myl", root, "0.7");
+        assert.deepEqual(new Set(references.map((value) => JSON.stringify(value))), new Set(locations.map((value) => JSON.stringify(value))));
+        const rename = await getRenameEdits(document, location.range.start, "new-update", "app.myl", root, "0.7");
+        assert.deepEqual(new Set(rename?.changes?.[document.uri]?.map((edit) => JSON.stringify(edit.range))),
+          new Set(locations.map((value) => JSON.stringify(value.range))));
+      }
+    }
+    for (const name of ["feedbackTarget", "feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery"]) {
+      const position = document.positionAt(source.indexOf(name) + 2);
+      assert.ok(getCompletions(document, position, "0.7").some(({ label }) => label === name));
+      assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
+      assert.ok(getHover(document, position, "0.7"));
+    }
+    const malformed = TextDocument.create(document.uri, "myelin", 2, source.replaceAll('feedbackRecovery "Select manually"', ""));
+    assert.ok(getDiagnostics(malformed, "0.7").some(({ code }) => code === "MYL2047"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("page motion property catalogs, diagnostics and target navigation share explicit 0.7", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-editor-"));
   try {

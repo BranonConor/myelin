@@ -60,10 +60,21 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   })),
   {
     label: "feedback",
-    detail: "Clipboard success presentation (0.7)",
-    documentation: 'The closed "clipboard-success" policy temporarily changes the activating button only after its single direct copy succeeds. Requires feedbackLabel and feedbackDuration; no aggregate action success, state mutation, or general timer is implied.',
+    detail: "Clipboard outcome presentation (0.7)",
+    documentation: 'The closed "clipboard-success" policy temporarily changes the activating button after its single direct copy succeeds (feedbackLabel/Duration). "clipboard-status" instead keeps its literal name stable and publishes persistent authored pending/success/failure/recovery to an owned polite atomic target. No aggregate action success or general async authority is implied.',
     snippet: 'feedback "clipboard-success" feedbackLabel "${1:Copied}" feedbackDuration ${2:1600}',
   },
+  {
+    label: "feedbackTarget",
+    detail: "Persistent clipboard status target (0.7)",
+    documentation: 'With feedback "clipboard-status", names one leaf text/label with live "polite" in the same lexical component, keyed body or caller slot fill. Exactly one presentation owner; never a selector or cross-instance lookup.',
+    snippet: 'feedbackTarget "${1:copyStatus}" feedbackPending "${2:Copying...}" feedbackSuccess "${3:Copied.}" feedbackFailure "${4:Could not copy.}" feedbackRecovery "${5:Try again, or select the text and copy manually.}"',
+  },
+  ...["feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery"].map((label) => ({
+    label,
+    detail: "Authored persistent clipboard outcome (0.7)",
+    documentation: "Required nonempty literal message for clipboard-status. A committed trusted attempt publishes pending before native clipboard access, then its actual latest live settlement. Failure and recovery are joined by one space. No timer, raw browser error, name change or promise of exactly-once speech.",
+  })),
   {
     label: "feedbackLabel",
     detail: "Transient clipboard success text (0.7)",

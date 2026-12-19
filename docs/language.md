@@ -60,8 +60,7 @@ The earlier owned-scroll cancellation requirement failed and is explicitly
 retired by this design decision, not recorded as fixed. See the
 [alternate observatory product](../examples/page-motion/README.md) and
 [normative contract](specification.md#document-page-pause-explicit-07).
-Persistent clipboard status, enhanced-site integration and component reuse in
-RFC0009 remain proposed.
+Enhanced-site integration and component reuse in RFC0009 remain proposed.
 
 Language version 0.6 includes closed semantic-document primitives:
 `header`, `nav`, `article`, `aside`, `footer`, safe `link`, `code`,
@@ -84,6 +83,18 @@ per-control latest-activation/timer ownership, and exposes no general timer or
 arbitrary action-success inference. Unsupported or rejected writes retain the
 explicit failure event. All three properties are literals; duration is an
 integer number of milliseconds from 1 to 2147483647.
+
+Explicit 0.7 also supports `feedback "clipboard-status"` with the required
+`feedbackTarget`, `feedbackPending`, `feedbackSuccess`, `feedbackFailure` and
+`feedbackRecovery` literal strings. The button keeps its name and focus while
+one locally owned polite/atomic text or label publishes pending and the actual
+latest live clipboard settlement. Failure joins its message and recovery with
+one space; terminal output persists, with no reset timer. Static output disables
+the button and preserves authored manual-copy guidance and selectable content.
+Component instances and caller slot fills remain independently qualified; there
+is no global target fallback. See the [parcel reference example](../examples/clipboard-status/README.md)
+and [normative contract](specification.md#persistent-clipboard-status-explicit-07).
+Manual AT/designer acceptance remains pending.
 
 ## Goals and non-goals
 

@@ -54,10 +54,11 @@ const config = {
   resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" as const } },
 };
 
-async function compile(text = source) {
+async function compile(text = source, modules: Record<string, string> = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-feedback-"));
   try {
     await writeFile(path.join(root, "app.myl"), text);
+    for (const [name, contents] of Object.entries(modules)) await writeFile(path.join(root, name), contents);
     const project = await loadProject("app.myl", root, "0.7");
     assert.deepEqual(project.diagnostics, []);
     assert.deepEqual(validateProject(project).diagnostics, []);
@@ -164,6 +165,368 @@ function deferred() {
   return { promise, resolve, reject };
 }
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+const statusSource = await readFile(new URL("../../examples/clipboard-status/app.myl", import.meta.url), "utf8");
+const statusCompiled = compile(statusSource);
+const pendingStatus = "Copying reference...";
+const successStatus = "Reference copied.";
+const failedStatus = "Could not copy the reference. Try again, or select the reference and copy it manually.";
+const initialStatus = "Select the reference to copy it manually.";
+const currentStatus = "The current reference can also be selected and copied manually.";
+
+test("clipboard-status validates literal shape, lexical targets, lifetime boundaries and exclusive owners", async () => {
+  const diagnostics = (text: string, version: "0.7" | "0.6" = "0.7") => {
+    const parsed = parseMyelin(text, "app.myl", version);
+    assert.deepEqual(parsed.diagnostics, []);
+    return validateDocument(parsed.document!, { allowUnresolved: true }).diagnostics;
+  };
+  assert.deepEqual(diagnostics(statusSource), []);
+  assert.ok(diagnostics(statusSource, "0.6").some(({ code }) => code === "MYL3018"));
+  for (const [before, after, code] of [
+    ['feedbackPending "Copying reference..."', 'feedbackPending ""', "MYL2047"],
+    ['feedbackSuccess "Reference copied."', "", "MYL2047"],
+    ['feedbackFailure "Could not copy the reference."', 'feedbackFailure = caption', "MYL2047"],
+    ['feedback "clipboard-status"', 'feedback "clipboard-status" feedbackDuration 10', "MYL2047"],
+    ['feedback "clipboard-status"', 'feedback "clipboard-success"', "MYL2047"],
+    ['button copy "Copy reference"', 'button copy content = caption', "MYL2047"],
+    ['button copy "Copy reference"', 'button copy "Copy reference" label = caption', "MYL2047"],
+    ['button copy "Copy reference"', 'button copy "Copy reference" submit true', "MYL2048"],
+    ['copy "ORDER-1"', 'copy "ORDER-1"\n      copy "duplicate"', "MYL2048"],
+    ['feedbackTarget "outcome"', 'feedbackTarget "missing"', "MYL2049"],
+    ['text outcome content = caption live "polite"', 'text outcome content = caption live "assertive"', "MYL2049"],
+    ['text outcome content = caption live "polite"', 'text outcome content = caption live "polite" staticHidden true', "MYL2049"],
+    ['text outcome content = caption live "polite"', 'text outcome content = caption live "polite"\n        button child "Child" action "copyReference"', "MYL2049"],
+    ['feedbackTarget "projected-outcome"', 'feedbackTarget "outcome"', "MYL2052"],
+    ["group frame", "panel frame hidden true", "MYL2049"],
+  ]) {
+    assert.ok(diagnostics(statusSource.replaceAll(before!, after!)).some((item) => item.code === code), `${before}: ${code}`);
+  }
+  const duplicate = statusSource.replace('      text outcome content', `${statusSource.split("\n").find((line) => line.startsWith("      button copy "))!.replace("button copy ", "button duplicate ")}\n      text outcome content`);
+  assert.ok(diagnostics(duplicate).some(({ code }) => code === "MYL2050"));
+  const motionConflict = statusSource.replace("screen main", 'screen main motion "user-pause"')
+    .replace("      text guidance", '      button pause "Pause animations" motionControl true motionStatus "outcome" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"\n      text guidance');
+  assert.ok(diagnostics(motionConflict).some(({ code }) => code === "MYL2050"));
+  const project = structuredClone((await statusCompiled).project);
+  project.entry.presentationAttachments.push({
+    ...project.entry.presentationAttachments[0]!, status: "outcome",
+  });
+  assert.ok(validateProject(project).diagnostics.some(({ code }) => code === "MYL2050"));
+  assert.equal(formatMyelin(formatMyelin(statusSource, "app.myl", "0.7").formatted!, "app.myl", "0.7").changed, false);
+});
+
+test("clipboard-status emits deterministic disabled static controls, qualified edges and semantic messages", async () => {
+  const output = await statusCompiled;
+  assert.deepEqual(output.files, (await compile(statusSource)).files);
+  const staticWindow = new Window();
+  try {
+    staticWindow.document.write(output.html);
+    assert.ok([...staticWindow.document.querySelectorAll("button")].every((button) => button.disabled));
+    assert.equal(staticWindow.document.querySelector("#outcome")?.getAttribute("aria-atomic"), "true");
+    assert.equal(staticWindow.document.querySelector("#commands")?.textContent, "ORDER-1");
+    const manifest = JSON.parse(output.files[3]!);
+    assert.equal(manifest.semantics.accessibleControls.clipboard.length, 3);
+    assert.equal(manifest.semantics.accessibleControls.motion, null);
+    assert.equal(manifest.semantics.prerender.staticProjection.controls.length, 4);
+    const sourceMap = JSON.parse(output.files[2]!);
+    assert.deepEqual(sourceMap.accessibleControls.clipboard, manifest.semantics.accessibleControls.clipboard);
+    const proposed = statusSource.replaceAll("Reference copied.", "The reference was copied.");
+    const review = createSemanticReview({
+      base: { source: statusSource, sourceFile: "app.myl", config, project: output.project },
+      proposed: { source: proposed, sourceFile: "app.myl", config, project: (await compile(proposed)).project },
+    });
+
+    test("clipboard-status imported templates retain module source and action identities across independent uses", async () => {
+      const start = statusSource.indexOf("  component Reference");
+      const end = statusSource.indexOf("  component Frame");
+      const module = 'module\n' + statusSource.slice(start, end).replace("  component Reference", "  export component Reference");
+      const app = statusSource.slice(0, start) + '  import { Reference } from "./references.myl"\n' + statusSource.slice(end);
+      const output = await compile(app, { "references.myl": module });
+      const manifest = JSON.parse(output.files[3]!);
+      assert.ok(manifest.semantics.accessibleControls.clipboard.some((pair: { control: { instance: string } }) =>
+        pair.control.instance.includes("references.myl#Reference")));
+      const runtime = mount(output, { clipboard: { writeText: async () => undefined } });
+      try {
+        runtime.activate(runtime.root.querySelectorAll<HTMLElement>("button")[1]);
+        await flush();
+        assert.deepEqual([...runtime.root.querySelectorAll("[aria-atomic]")].map((node) => node.textContent),
+          [initialStatus, successStatus, initialStatus, "Select the projected reference to copy it manually."]);
+      } finally { runtime.close(); }
+    });
+    assert.ok(review.changes.some((change) => change.category === "structure"));
+    assert.match(JSON.stringify(review), /accessibleClipboard/);
+  } finally { staticWindow.close(); }
+});
+
+test("controlled clipboard-status publishes pending and persistent actual settlement without changing name node or focus", async () => {
+  const write = deferred();
+  const values: string[] = [];
+  const runtime = mount(await statusCompiled, { clipboard: { writeText(value: string) {
+    assert.equal(runtime.root.querySelector("#outcome")?.textContent, pendingStatus);
+    values.push(value);
+    return write.promise;
+  } } });
+  try {
+    const target = runtime.root.querySelector<HTMLElement>("#outcome")!;
+    runtime.button.focus();
+    runtime.activate();
+    assert.deepEqual(values, ["ORDER-1"]);
+    assert.equal(runtime.api.getState().count, 1);
+    assert.equal(target.textContent, pendingStatus);
+    runtime.api.invoke("rename");
+    assert.equal(target.textContent, pendingStatus);
+    write.resolve();
+    await flush();
+    assert.equal(target.textContent, successStatus);
+    const observer = new runtime.window.MutationObserver(() => {});
+    observer.observe(target, { childList: true, subtree: true, characterData: true });
+    runtime.api.invoke("rename");
+    runtime.api.invoke("hide");
+    runtime.api.invoke("show");
+    runtime.tick(1_000_000);
+    assert.equal(target.textContent, successStatus);
+    assert.equal(observer.takeRecords().length, 0, "ordinary reconciliation must not republish identical outcomes");
+    observer.disconnect();
+    assert.equal(runtime.root.querySelector("#copy"), runtime.button);
+    assert.equal(runtime.button.textContent, "Copy reference");
+    assert.equal(runtime.button.getAttribute("aria-label"), "Copy order reference");
+    assert.equal(runtime.window.document.activeElement, runtime.button);
+    assert.equal(runtime.timers.size, 0);
+    runtime.api.cancelOwner("$app");
+    assert.equal(target.textContent, currentStatus);
+  } finally { runtime.close(); }
+});
+
+test("controlled unavailable, getter/call throws and rejection publish exactly authored failure plus recovery", async () => {
+  for (const [index, host] of [
+    {}, { clipboard: {} }, { get clipboard() { throw new Error("private"); } },
+    { clipboard: { writeText() { throw new Error("private"); } } },
+    { clipboard: { writeText: () => Promise.reject(new Error("private")) } },
+  ].entries()) {
+    const runtime = mount(await statusCompiled, host);
+    try {
+      runtime.activate();
+      await flush();
+      assert.equal(runtime.root.querySelector("#outcome")?.textContent, failedStatus);
+      assert.deepEqual(runtime.failures, [index < 2 ? "unavailable" : "rejected"]);
+      runtime.api.invoke("copyReference");
+      runtime.activate(runtime.button, false);
+      await flush();
+      assert.equal(runtime.root.querySelector("#outcome")?.textContent, failedStatus);
+      assert.deepEqual(runtime.failures.slice(1), ["user-activation-required", "user-activation-required"]);
+      assert.equal(runtime.timers.size, 0);
+    } finally { runtime.close(); }
+  }
+});
+
+test("clipboard-status latest attempts and independent component/projection pairs retain caller action ownership", async () => {
+  const writes: ReturnType<typeof deferred>[] = [];
+  const values: string[] = [];
+  const runtime = mount(await statusCompiled, { clipboard: { writeText(value: string) {
+    values.push(value); const write = deferred(); writes.push(write); return write.promise;
+  } } });
+  try {
+    const buttons = [...runtime.root.querySelectorAll<HTMLElement>("button")];
+    const statuses = [...runtime.root.querySelectorAll<HTMLElement>('[aria-atomic="true"]')];
+    for (const button of buttons) runtime.activate(button);
+    assert.deepEqual(values, ["ORDER-1", "ORDER-2", "ORDER-3", "ORDER-1"]);
+    assert.equal(runtime.api.getState().count, 2, "projection invokes caller action, components keep their local action");
+    runtime.activate(buttons[0]);
+    writes[4]!.reject();
+    await flush();
+    writes[0]!.resolve();
+    writes[1]!.resolve();
+    writes[3]!.resolve();
+    await flush();
+    assert.deepEqual(statuses.map((target) => target.textContent),
+      [failedStatus, successStatus, pendingStatus, "Projected reference copied."]);
+    runtime.api.invoke("hide");
+    runtime.api.invoke("show");
+    assert.equal(statuses[1]!.textContent, initialStatus);
+    runtime.api.cancelOwner(buttons[2]!.dataset.myelinInstance!);
+    writes[2]!.resolve();
+    await flush();
+    assert.equal(statuses[2]!.textContent, initialStatus);
+    assert.equal(statuses[0]!.textContent, failedStatus);
+  } finally { runtime.close(); }
+});
+
+test("clipboard-status drains same-batch removals and cannot revive pending results on reconnect or replacement", async () => {
+  for (const removedKind of ["root", "ancestor", "control", "target", "replacement"]) {
+    for (const delivered of [false, true]) {
+      const writes: ReturnType<typeof deferred>[] = [];
+      const runtime = mount(await statusCompiled, { clipboard: { writeText() {
+        const write = deferred(); writes.push(write); return write.promise;
+      } } });
+      try {
+        const target = runtime.root.querySelector<HTMLElement>("#outcome")!;
+        runtime.activate();
+        const removed = removedKind === "root" ? runtime.root : removedKind === "ancestor" ? runtime.root.parentElement!
+          : removedKind === "control" ? runtime.button : target;
+        const parent = removed.parentNode!;
+        const next = removed.nextSibling;
+        removed.remove();
+        if (delivered) await runtime.window.happyDOM.waitUntilComplete();
+        const replacement = removedKind === "replacement" ? removed.cloneNode(true) : removed;
+        parent.insertBefore(replacement, next);
+        writes[0]!.resolve();
+        await flush();
+        assert.equal(target.textContent, initialStatus, `${removedKind}/${delivered}`);
+        assert.notEqual(replacement.textContent, successStatus);
+        runtime.activate();
+        writes[1]!.resolve();
+        await flush();
+        assert.equal(runtime.root.querySelector("#outcome")?.textContent, successStatus);
+      } finally { runtime.close(); }
+    }
+  }
+});
+
+test("clipboard-status restores latest authored content after detached updates and fails closed without observation or handshake", async () => {
+  const write = deferred();
+  const runtime = mount(await statusCompiled, { clipboard: { writeText: () => write.promise } });
+  try {
+    const target = runtime.root.querySelector("#outcome")!;
+    runtime.activate();
+    const parent = runtime.root.parentNode!;
+    runtime.root.remove();
+    await runtime.window.happyDOM.waitUntilComplete();
+    runtime.api.invoke("rename");
+    assert.equal(target.textContent, currentStatus);
+    parent.appendChild(runtime.root);
+    write.resolve();
+    await flush();
+    assert.equal(target.textContent, currentStatus);
+  } finally { runtime.close(); }
+  const noObserver = mount(await statusCompiled, {}, false);
+  try {
+    assert.equal(noObserver.button.hasAttribute("disabled"), true);
+    assert.ok(noObserver.feedbackFailures.includes("mutation-observer-unavailable"));
+    noObserver.activate();
+    await flush();
+    assert.equal(noObserver.root.querySelector("#outcome")?.textContent, initialStatus);
+  } finally { noObserver.close(); }
+  for (const html of [
+    (await statusCompiled).html.replace(/data-myelin-prerender="[^"]*"/, 'data-myelin-unprerendered'),
+    (await statusCompiled).html.replace('aria-atomic="true"', 'aria-atomic="false"'),
+  ]) {
+    const mismatch = mount({ ...(await statusCompiled), html }, {});
+    try {
+      assert.equal(mismatch.root.dataset.myelinHydration, "mismatch");
+      assert.equal(mismatch.button.hasAttribute("disabled"), true);
+      assert.equal(mismatch.root.querySelector("#outcome")?.textContent, initialStatus);
+    } finally { mismatch.close(); }
+  }
+});
+
+test("clipboard-status guard rollback disabled binding and emitted handler preserve synchronous action semantics", async () => {
+  for (const text of [
+    statusSource.replace('    action copyReference\n      copy "ORDER-1"', '    action copyReference when false\n      copy "ORDER-1"'),
+    statusSource + '  invariant "rollback" after copyReference assert false\n',
+  ]) {
+    let writes = 0;
+    const runtime = mount(await compile(text), { clipboard: { writeText: async () => { writes++; } } });
+    try {
+      runtime.activate();
+      await flush();
+      assert.equal(writes, 0);
+      assert.equal(runtime.api.getState().count, 0);
+      assert.equal(runtime.root.querySelector("#outcome")?.textContent, initialStatus);
+    } finally { runtime.close(); }
+  }
+  const disabled = mount(await compile(statusSource.replace('button copy "Copy reference"', 'button copy "Copy reference" disabled = visible')), {});
+  try { assert.equal(disabled.button.hasAttribute("disabled"), true); } finally { disabled.close(); }
+  const emitted = statusSource.replace("    inputs", "    events\n      copied\n    inputs")
+    .replace("        copy reference", "        copy reference\n        emit copied")
+    .replace('          input reference = "ORDER-2"', '          input reference = "ORDER-2"\n          on copied action rename');
+  const pending = deferred();
+  const runtime = mount(await compile(emitted), { clipboard: { writeText: () => pending.promise } });
+  try {
+    const button = runtime.root.querySelectorAll<HTMLElement>("button")[1]!;
+    runtime.activate(button);
+    assert.equal(runtime.api.getState().caption, currentStatus);
+    assert.equal(runtime.root.querySelectorAll('[aria-atomic="true"]')[1]?.textContent, pendingStatus);
+    pending.resolve();
+    await flush();
+    assert.equal(runtime.root.querySelectorAll('[aria-atomic="true"]')[1]?.textContent, successStatus);
+  } finally { runtime.close(); }
+});
+
+test("clipboard-status keyed moves retain outcomes but removed keys and conditional targets revoke generations", async () => {
+  const keyed = statusSource.replace(`      when visible
+        use Reference first
+          input reference = "ORDER-2"`, `      for reference in references key reference
+        use Reference first
+          input reference = reference`)
+    .replace("    count: number = 0", '    count: number = 0\n    references: list<string> = ["A", "B"]')
+    .replace("    action rename", '    action reorder\n      set references = ["B", "A"]\n    action remove\n      set references = ["B"]\n    action rename');
+  const pending: ReturnType<typeof deferred>[] = [];
+  const runtime = mount(await compile(keyed), { clipboard: { writeText() {
+    const write = deferred(); pending.push(write); return write.promise;
+  } } });
+  try {
+    const card = [...runtime.root.querySelectorAll("code")].find((node) => node.textContent === "A")!.parentElement!;
+    const button = card.querySelector<HTMLElement>("button")!;
+    const target = card.querySelector('[aria-atomic="true"]')!;
+    runtime.activate(button);
+    pending[0]!.resolve();
+    await flush();
+    runtime.api.invoke("reorder");
+    assert.equal(target.textContent, successStatus);
+    runtime.activate(button);
+    runtime.api.invoke("remove");
+    runtime.api.invoke("reorder");
+    pending[1]!.resolve();
+    await flush();
+    assert.equal(target.textContent, initialStatus);
+    assert.equal(button.isConnected, false);
+  } finally { runtime.close(); }
+  const conditional = statusSource.replace('      text outcome content = caption live "polite"',
+    '      when visible\n        text outcome content = caption live "polite"')
+    .replace("      set visible = false", `      set caption = "${currentStatus}"\n      set visible = false`);
+  const write = deferred();
+  const hidden = mount(await compile(conditional), { clipboard: { writeText: () => write.promise } });
+  try {
+    const target = hidden.root.querySelector("#outcome")!;
+    hidden.activate();
+    hidden.api.invoke("hide");
+    assert.equal(target.textContent, currentStatus, "disposal restores the latest bound value even when the target stops rendering");
+    hidden.activate();
+    assert.ok(hidden.feedbackFailures.includes("target-missing"));
+    hidden.api.invoke("show");
+    write.resolve();
+    await flush();
+    assert.equal(hidden.root.querySelector("#outcome")?.textContent, currentStatus);
+  } finally { hidden.close(); }
+});
+
+test("clipboard-status shutdown and hidden/tampered ownership revoke pending and persistent outcomes", async () => {
+  for (const cleanup of ["destroy", "pagehide", "replacement", "hidden", "identity", "ambiguous"]) {
+    for (const terminal of [true, false]) {
+      const write = deferred();
+      const runtime = mount(await statusCompiled, { clipboard: { writeText: () => write.promise } });
+      try {
+        const target = runtime.root.querySelector<HTMLElement>("#outcome")!;
+        runtime.activate();
+        runtime.api.invoke("rename");
+        if (terminal) { write.resolve(); await flush(); }
+        if (cleanup === "destroy") runtime.api.destroy();
+        else if (cleanup === "pagehide") runtime.lifecycle.get("pagehide")?.({});
+        else if (cleanup === "replacement") runtime.reload();
+        else if (cleanup === "hidden") target.parentElement!.setAttribute("hidden", "");
+        else if (cleanup === "identity") target.dataset.myelinProjection = "foreign";
+        else target.parentNode!.appendChild(target.cloneNode(true));
+        write.resolve();
+        await flush();
+        await runtime.window.happyDOM.waitUntilComplete();
+        if (cleanup !== "identity") assert.equal(target.textContent, currentStatus, `${cleanup}/${terminal}`);
+        else assert.equal(target.textContent, terminal ? successStatus : pendingStatus, "never overwrite a node whose ownership was changed");
+        if (cleanup === "ambiguous") {
+          runtime.activate();
+          assert.ok(runtime.feedbackFailures.includes("target-ambiguous"));
+        }
+      } finally { runtime.close(); }
+    }
+  }
+});
 
 test("clipboard feedback is versioned, bounded, formatted and semantically reviewable", async () => {
   const document = parseMyelin(source, "app.myl", "0.7").document!;

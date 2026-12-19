@@ -357,7 +357,9 @@ remain applicable, and earlier language versions reject this family with
 `MYL3018`. The additive `semantics.accessibleControls` profile is
 `myelin-accessible-controls/1`; the motion record resolves source/instance/
 projection identities, messages, document lifetime and system-reduction priority.
-Its `clipboard` list is empty: persistent clipboard outcomes are not implemented.
+Its `clipboard` list contains resolved persistent clipboard pairs when opted in,
+including source and instance/projection templates, local action identity and
+four literal messages. It is empty for motion-only programs.
 Existing output schema versions and the prerender handshake are unchanged.
 
 Unknown properties are preserved by the parser but are not portable semantics
@@ -630,6 +632,68 @@ observation is unavailable, feedback MUST fail closed with
 `myelin:feedback-failure` (`MYLR6003`, `mutation-observer-unavailable`) rather
 than silently dropping the ownership guarantee; ordinary copy is unaffected.
 See RFC 0006 for the complete lifecycle and compatibility contract.
+
+#### Persistent clipboard status (explicit 0.7)
+
+A regular button MAY instead declare `feedback "clipboard-status"` and all
+five literal nonempty properties: `feedbackTarget`, `feedbackPending`,
+`feedbackSuccess`, `feedbackFailure`, `feedbackRecovery`. It MUST retain the
+single direct-copy, parameterless local-action restriction above. It MUST NOT
+mix legacy feedback properties, submit or motion-control properties. Caption
+and any explicit accessible name MUST be nonempty literals and remain stable;
+the same native button node and focus MUST survive ordinary reconciliation.
+
+The target MUST be one leaf `text` or `label` with explicit `live "polite"` and
+authored manual-copy guidance. The policy emits `aria-atomic="true"`.
+Targets MUST NOT declare hidden/staticHidden, contain child content, have a
+statically hidden ancestor, or share ownership with another clipboard pair,
+motion status or an attachment. The control/action/target MUST share a lexical
+document or component owner. Caller-projected pairs MUST share the same slot
+fill and projection identity, using the caller's local action. Same-owner
+conditions and keyed lifetimes remain supported; references MUST NOT cross
+keyed bodies, component instances, slots or roots or fall back to global IDs.
+
+A committed trusted activation MUST publish pending before native clipboard
+access. Guard skips, rollback and programmatic calls MUST NOT start or clear an
+outcome generation. Only the latest still-live native write settlement may
+publish its terminal message: success after fulfillment, or failure plus recovery
+joined by one space after unavailable/throw/reject. Existing clipboard failure
+events remain; browser exception text MUST NOT be rendered. Outcomes persist
+without timers until another accepted attempt or revocation. They describe the
+direct copy, not emitted-handler or aggregate action success.
+
+Queued removal records MUST be drained before activation, reconciliation and
+settlement. Root/ancestor/control/target removal or replacement, hidden
+presentation, component/key/conditional teardown, cancellation, pagehide and
+runtime replacement/shutdown revoke old generations, including remove/reconnect
+in one batch. Compiler-owned retained-key moves preserve identity. Reconnection
+permits a fresh validated activation, not revival. Revocation restores the latest
+authored bound target value on the safely identified original node, including a
+detached original, never a foreign replacement. Ordinary reconciliation MUST
+NOT rewrite identical outcomes or reset the region.
+
+Both static and initial interactive projections MUST declare opt-in controls
+disabled. Validated `myelin-prerender/1` hydration and mutation observation are
+additional enabling gates, never overrides of authored disabled bindings or
+guards. Missing/tampered handshake stays static and visibly diagnosed; missing
+observation reports `MYLR6003` / `mutation-observer-unavailable`. Runtime target
+absence, ambiguity or ownership loss report `myelin:feedback-failure` with
+`target-missing`, `target-ambiguous` or `ownership-unavailable`. Clipboard I/O
+retains its checked trust/commit semantics when presentation ownership fails,
+but MUST NOT publish to an unowned target. Selectable source content and authored
+manual-copy guidance remain the fallback.
+
+`MYL2047` covers new-policy shape/name/messages, `MYL2048` action shape,
+`MYL2049` target suitability, `MYL2050` presentation conflicts, `MYL2052`
+ownership boundaries, and `MYL3018` the explicit version gate. Existing legacy
+programs keep their contracts. The additive
+`semantics.accessibleControls` profile remains `myelin-accessible-controls/1`;
+vanilla/source-map/prerender schema versions remain unchanged. Static projection
+metadata lists actual emitted disabled controls, including qualified instances.
+See [RFC0009](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md)
+for the acceptance boundary. DOM/AX correctness is not proof of screen-reader
+speech; fast/repeated outcome announcements and human design acceptance remain
+manual gates.
 
 An element with an `action` property invokes the named action for the reference
 target's click activation. All operations complete before the current runtime's

@@ -1,5 +1,6 @@
 export * from "./build.js";
 export * from "./assets.js";
+export { clipboardEntries, clipboardPairs } from "./accessible-controls.js";
 export * from "./browser-adapters.js";
 export * from "./capability-checker.js";
 export * from "./component-checker.js";

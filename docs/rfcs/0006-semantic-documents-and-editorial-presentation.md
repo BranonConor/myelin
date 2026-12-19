@@ -253,6 +253,14 @@ DOM, navigation, network, storage, or arbitrary script authority.
 
 ### Transient success feedback (0.7)
 
+This policy remains unchanged. The additive persistent
+[`clipboard-status` policy](../specification.md#persistent-clipboard-status-explicit-07)
+uses five different required properties and a separate locally owned
+polite/atomic status target. It preserves direct-copy trust and atomic action
+semantics while keeping the native button name stable and rendering persistent
+literal pending/outcome/recovery. The policies cannot be mixed. RFC0009
+defines lifecycle, static safety and pending human-acceptance obligations.
+
 A regular button may opt into the closed clipboard outcome policy using
 existing structural properties:
 

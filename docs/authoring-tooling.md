@@ -4,7 +4,7 @@ Explicit 0.7 page-motion pause shares checker diagnostics with CLI and editor.
 `motionStatus` and the four `motion*Label` messages have completion and hover
 documentation; target navigation/rename stays within the document's semantic
 identities. The formatter preserves hyphenated element names in this property
-grammar. Persistent clipboard-status syntax is not enabled by this addition.
+grammar.
 The hub-approved animation-only scope revision does not rename these
 properties or add syntax/version support. Intended default/example wording is
 "Pause animations", with authored guidance that navigation and scrolling
@@ -26,6 +26,23 @@ clipboard-success policy is visible in structural semantic review, including
 label and duration changes. Formatting and source correspondence use the
 existing property grammar; tooling does not imply aggregate action success or
 grant clipboard authority.
+
+Persistent `feedback "clipboard-status"` adds required `feedbackTarget`,
+`feedbackPending`, `feedbackSuccess`, `feedbackFailure`, `feedbackRecovery`.
+The same checker diagnoses version, literal shape, local action, target and
+one-owner conflicts in the CLI and editor, including imported components and
+caller projections. Catalog/hover/completion and VS Code grammar expose these
+properties only as explicit 0.7 authoring constructs. Definition, references
+and rename select the reference value or declaration identifier by cursor span
+and lexical/projection owner, not a token-global name. Same-spelled actions
+and component-private targets retain separate navigation. Action references
+include same-owner button/event bindings and `cannot`/`after` product-rule
+targets, including phase-qualified `after` rules; renames preserve full-project
+rule validation without renaming the phase or a same-spelled status target.
+Structural review
+includes message changes and resolved source/instance/projection edges; source
+maps include property spans. None of this grants DOM authority or proves AT
+announcements.
 
 Myelin's first authoring layer consists of a deterministic formatter, a language server, and a development-installable VS Code extension. These tools consume the same parser, checker, formatter, and shared construct metadata as the CLI.
 

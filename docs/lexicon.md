@@ -54,6 +54,11 @@ product-facing starting point.
   "Pause animations" with explicit continued navigation/scrolling guidance;
   copy remains source-authored, not hardcoded by the compiler.
 - `copy <string-expression>`: a bounded post-commit clipboard action.
+- `feedback "clipboard-status"` (explicit 0.7): persistent authored outcome of
+  one direct copy, with required literal `feedbackTarget`, `feedbackPending`,
+  `feedbackSuccess`, `feedbackFailure`, `feedbackRecovery`. The target is a
+  same-owner polite/atomic leaf text or label; the native button name stays
+  stable. No generic async, DOM, timer or screen-reader speech authority.
 
 See [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md)
 for exact lowering and security boundaries.
