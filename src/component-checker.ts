@@ -1,5 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
-import { validateAccessibleMotion } from "./accessible-controls.js";
+import { validateAccessibleClipboard, validateAccessibleMotion, validateClipboardPlacement } from "./accessible-controls.js";
 import { validateCapabilityProject } from "./capability-checker.js";
 import { validateClipboardFeedback } from "./validate.js";
 import {
@@ -75,16 +75,24 @@ export function validateProject(project: MyelinProject): ValidationResult {
   const diagnostics: Diagnostic[] = [];
   const symbols = createSymbols(project, diagnostics);
   const componentEdges = new Map<string, Set<string>>();
+  const visible = new Map<string, Map<string, ComponentSymbol>>();
 
   for (const modulePath of project.graph.order) {
     const document = project.documents.get(modulePath);
     if (!document) continue;
     validateAccessibleMotion(document, document.languageVersion ?? "0.1", diagnostics);
+    validateAccessibleClipboard(document, document.languageVersion ?? "0.1", diagnostics);
     const components = visibleComponents(project, modulePath, symbols, diagnostics);
+    visible.set(modulePath, components);
     validateRoot(document, components, diagnostics, componentEdges);
     for (const component of document.components) {
       validateComponent(document, component, components, diagnostics, componentEdges);
     }
+    validateClipboardPlacement(project.entry, diagnostics, (module, name) => {
+      const symbol = visible.get(module)?.get(name);
+      const document = symbol && project.documents.get(symbol.path);
+      return symbol && document ? { module: symbol.path, component: symbol.declaration, document } : undefined;
+    });
   }
   validateCompositionCycles(symbols, componentEdges, diagnostics);
   diagnostics.push(...validateCapabilityProject(project).diagnostics);

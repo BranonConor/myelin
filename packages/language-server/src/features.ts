@@ -1,5 +1,7 @@
 import {
   validateProject,
+  clipboardEntries,
+  clipboardPairs,
   findMyelinConstruct,
   formatMyelin,
   getTargetConfigs,
@@ -289,6 +291,8 @@ export async function getDefinition(
         && intent.idSpan.start.offset <= document.offsetAt(position) && document.offsetAt(position) <= intent.idSpan.end.offset);
       if (intent?.idSpan) return [{ uri: document.uri, range: spanToRange(intent.idSpan) }];
     }
+    const clipboard = await clipboardLocations(document, position, languageVersion);
+    if (clipboard) return clipboard.definitions;
     const motion = await motionStatusLocations(document, position, languageVersion);
     if (motion) return motion.definitions;
     const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
@@ -326,6 +330,8 @@ export async function getReferences(
     languageVersion: LanguageVersion = "0.4",
     sources?: ReadonlyMap<string, string>,
   ): Promise<Location[]> {
+    const clipboard = await clipboardLocations(document, position, languageVersion);
+    if (clipboard) return clipboard.references;
     const motion = await motionStatusLocations(document, position, languageVersion);
     if (motion) return motion.references;
     const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
@@ -424,7 +430,8 @@ export async function getRenameEdits(
   languageVersion: LanguageVersion = "0.4",
   sources?: ReadonlyMap<string, string>,
 ): Promise<WorkspaceEdit | null> {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(newName)) return null;
+  const clipboard = await clipboardLocations(document, position, languageVersion);
+  if (!(clipboard ? /^[A-Za-z_][A-Za-z0-9_-]*$/u : /^[A-Za-z_][A-Za-z0-9_]*$/u).test(newName)) return null;
   const token = tokenTextAt(document, position);
   if (!token || token === newName || findMyelinConstruct(token)) return null;
   const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
@@ -439,6 +446,48 @@ export async function getRenameEdits(
       references.filter((location) => location.uri === uri).map((location) => ({ range: location.range, newText: newName })),
     ])),
   };
+}
+
+async function clipboardLocations(
+  document: TextDocument, position: Position, languageVersion: LanguageVersion,
+): Promise<{ definitions: Location[]; references: Location[] } | undefined> {
+  if (languageVersion !== "0.7") return undefined;
+  const token = tokenTextAt(document, position);
+  const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
+  if (!token || !current) return undefined;
+  const offset = document.offsetAt(position);
+  const location = (span: SourceSpan, skip: number) => narrowLocationToToken({
+    uri: document.uri, range: { start: document.positionAt(span.start.offset + skip), end: spanToRange(span).end },
+  }, token, document);
+  const selected = (locations: Location[]) => locations.some(({ range }) => document.getText(range) === token
+    && document.offsetAt(range.start) <= offset && offset <= document.offsetAt(range.end));
+  const pairs = clipboardPairs(current);
+  for (const { control, targets } of pairs) {
+    const reference = control.element.properties.find((property) => property.name === "feedbackTarget");
+    if (reference?.value !== token || reference.expression) continue;
+    const definitions = await Promise.all(targets.map(({ element }) => location(element.span, element.kind.length)));
+    const references = [...definitions, ...await Promise.all(pairs.filter((pair) =>
+      pair.control.boundary === control.boundary).flatMap((pair) => pair.control.element.properties
+        .filter((property) => property.name === "feedbackTarget" && property.value === token && !property.expression)
+        .map((property) => location(property.span, property.name.length))))];
+    if (selected(references)) return { definitions, references: dedupeLocations(references) };
+  }
+  const entries = clipboardEntries(current);
+  for (const owner of new Set(pairs.map((pair) => pair.control.owner))) {
+    const component = current.components.find((item) => item.name === owner);
+    const actions = component?.actions ?? current.actions;
+    const action = actions.find((item) => item.name === token);
+    if (!action) continue;
+    const definitions = [await location(action.span, "action".length)];
+    const references = [...definitions, ...await Promise.all(entries.filter((entry) => entry.owner === owner)
+      .flatMap(({ element }) => element.properties.filter((property) => property.name === "action" && property.value === token)
+        .map((property) => location(property.span, property.name.length)))),
+      ...await Promise.all(flattenStructure(component?.structure ?? current.structure).flatMap((node) =>
+        node.nodeKind === "use" ? node.handlers.filter((handler) => handler.action === token)
+          .map((handler) => location(handler.span, ("on " + handler.event + " action").length)) : []))];
+    if (selected(references)) return { definitions, references: dedupeLocations(references) };
+  }
+  return undefined;
 }
 
 async function motionStatusLocations(
@@ -490,7 +539,7 @@ export function getCompletions(
   ]);
   const presentationConstructs = new Set([
     "motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel",
-    "feedback", "feedbackLabel", "feedbackDuration",
+    "feedback", "feedbackLabel", "feedbackDuration", "feedbackTarget", "feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery",
     "presentation", "attachment", "decorative-canvas", "viewport", "pointer", "time", "visibility",
     "data-saving", "initialize", "resize", "render", "pause", "resume",
     "destroy", "webgpu", "webgl", "css", "hidden", "resources", "limits", "fallback", "profile", "region",
@@ -609,6 +658,7 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
   const presentationConstructs = new Set(["typography", "variant", "feedback", "feedbackLabel", "feedbackDuration",
+    "feedbackTarget", "feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery",
     "motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"]);
   if (
     construct

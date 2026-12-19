@@ -1,5 +1,5 @@
 import { hashValue } from "../hash.js";
-import { accessibleMotion } from "../accessible-controls.js";
+import { accessibleClipboard, accessibleMotion } from "../accessible-controls.js";
 import { evaluateExpression } from "../semantic.js";
 import type {
   ComponentDeclaration,
@@ -40,6 +40,7 @@ export interface VanillaPrerender {
   interactiveHtml: string;
   staticHtml: string;
   staticHiddenElements: string[];
+  staticClipboardControls: Array<{ id: string; disabled: true }>;
   state: Record<string, RuntimeValue>;
 }
 
@@ -57,18 +58,22 @@ export function createVanillaPrerender(
     interactiveHtml,
     staticHtml,
   });
-  return { profile: prerenderProfile, digest, interactiveHtml, staticHtml, staticHiddenElements: renderer.staticHiddenElements, state };
+  return { profile: prerenderProfile, digest, interactiveHtml, staticHtml, staticHiddenElements: renderer.staticHiddenElements,
+    staticClipboardControls: renderer.staticClipboardControls, state };
 }
 
 class PrerenderRenderer {
   readonly staticHiddenElements: string[] = [];
+  readonly staticClipboardControls: Array<{ id: string; disabled: true }> = [];
   private readonly documents: Map<string, ResolvedMyelin["document"]>;
   private readonly imports = new Map<string, Map<string, { module: string; name: string }>>();
   private readonly motion;
+  private readonly clipboard;
 
   constructor(private readonly program: ResolvedMyelin) {
     this.motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
     this.documents = program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]);
+    this.clipboard = [...this.documents].flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
     for (const record of program.project?.graph.modules ?? []) {
       this.imports.set(record.path, new Map(record.imports.flatMap((edge) =>
         edge.names.map((item) => [item.local, { module: edge.resolvedPath, name: item.imported }]))));
@@ -159,6 +164,14 @@ class PrerenderRenderer {
       `data-myelin-source="${sourceId}"`,
       `data-myelin-instance="${escapeHtml(scope.ownerId)}"`,
     ];
+    const clipboardPair = this.clipboard.find((pair) => pair.control.source === sourceId);
+    const clipboardTarget = this.clipboard.some((pair) => pair.target.source === sourceId);
+    if (clipboardPair || clipboardTarget) attributes.push(`data-myelin-projection="${escapeHtml(scope.identityParent)}"`);
+    if (clipboardPair) {
+      if (properties.disabled !== true && !context.inertForm) attributes.push("disabled");
+      if (context.staticFallback) this.staticClipboardControls.push({ id: domId, disabled: true });
+    }
+    if (clipboardTarget) attributes.push('aria-atomic="true"');
     if (properties.action) attributes.push(`data-action="${escapeHtml(String(properties.action))}"`);
     if (properties.disabled === true || (context.inertForm && (element.kind === "button" || element.kind === "input"))) {
       attributes.push("disabled");

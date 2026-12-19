@@ -1,0 +1,49 @@
+app "Parcel reference desk"
+  component Reference
+    inputs
+      reference: string
+    structure
+      group reference-card
+        code reference-text content = reference
+        button copyReference "Copy reference" action "copyReference" feedback "clipboard-status" feedbackTarget "outcome" feedbackPending "Copying reference..." feedbackSuccess "Reference copied." feedbackFailure "Could not copy the reference." feedbackRecovery "Try again, or select the reference and copy it manually."
+        text outcome "Select the reference to copy it manually." live "polite"
+    behavior
+      action copyReference
+        copy reference
+  component Frame
+    slots
+      body: structure many
+    structure
+      group frame
+        slot body
+  structure
+    screen main
+      heading title "Parcel reference desk" level 1
+      code commands "ORDER-1"
+      button copy "Copy reference" action "copyReference" label "Copy order reference" feedback "clipboard-status" feedbackTarget "outcome" feedbackPending "Copying reference..." feedbackSuccess "Reference copied." feedbackFailure "Could not copy the reference." feedbackRecovery "Try again, or select the reference and copy it manually."
+      text outcome content = caption live "polite"
+      text guidance "You can select any reference and copy it manually."
+      when visible
+        use Reference first
+          input reference = "ORDER-2"
+      use Reference second
+        input reference = "ORDER-3"
+      use Frame projected
+        slot body
+          code projected-text "ORDER-1"
+          button projected-copy "Copy projected reference" action "copyReference" feedback "clipboard-status" feedbackTarget "projected-outcome" feedbackPending "Copying projected reference..." feedbackSuccess "Projected reference copied." feedbackFailure "Could not copy the reference." feedbackRecovery "Select the reference and copy it manually."
+          label projected-outcome "Select the projected reference to copy it manually." live "polite"
+  state
+    caption: string = "Select the reference to copy it manually."
+    visible: boolean = true
+    count: number = 0
+  behavior
+    action copyReference
+      copy "ORDER-1"
+      set count = count + 1
+    action rename
+      set caption = "The current reference can also be selected and copied manually."
+    action hide
+      set visible = false
+    action show
+      set visible = true

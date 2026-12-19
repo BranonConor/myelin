@@ -1,6 +1,7 @@
 import { hashValue } from "../hash.js";
-import { accessibleMotion } from "../accessible-controls.js";
+import { accessibleClipboard, accessibleMotion } from "../accessible-controls.js";
 import { renderPageMotionRuntime } from "./vanilla-motion-runtime.js";
+import { renderClipboardStatusRuntime } from "./vanilla-clipboard-runtime.js";
 import {
   capabilityContractDigest,
   type CapabilityManifest,
@@ -52,9 +53,11 @@ export function renderComponentRuntime(
     ])));
   const entryModule = program.project?.graph.entry ?? program.document.sourceFile;
   const motion = accessibleMotion(program.document, entryModule);
+  const clipboard = documents.flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
   const runtimeProgram = {
     entryModule,
     ...(motion ? { accessibleMotion: motion } : {}),
+    ...(clipboard.length ? { accessibleClipboard: clipboard } : {}),
     motionStorageKey: `myelin-motion:${hashValue(program.document.project?.sourceGraphHash ?? program.document.sourceHash)}`,
     modules,
     components,
@@ -327,6 +330,20 @@ function renderElement(node, scope, runtime, context) {
     'data-myelin-source="' + node.sourceId + '"',
     'data-myelin-instance="' + escapeHtml(scope.ownerId) + '"',
   ];
+  const clipboardPair = program.accessibleClipboard?.find((pair) => pair.control.source === node.sourceId);
+  const clipboardTarget = program.accessibleClipboard?.some((pair) => pair.target.source === node.sourceId);
+  if (clipboardPair || clipboardTarget) attributes.push('data-myelin-projection="' + escapeHtml(scope.identityParent) + '"');
+  if (clipboardPair) {
+    if (properties.disabled !== true) attributes.push("disabled");
+    context.clipboard.controls.push({ contract: clipboardPair, domId, source: node.sourceId,
+      owner: scope.ownerId, projection: scope.identityParent, disabled: properties.disabled === true });
+  }
+  if (clipboardTarget) {
+    attributes.push('aria-atomic="true"');
+    context.clipboard.targets.push({ domId, source: node.sourceId, owner: scope.ownerId,
+      projection: scope.identityParent, content: String(properties.content ?? node.content ?? ""),
+      expression: node.properties.find((property) => property.name === "content")?.expression, scope });
+  }
   if (properties.action) attributes.push('data-action="' + escapeHtml(properties.action) + '"');
   if (properties.disabled === true) attributes.push("disabled");
   if (properties.label && node.kind !== "input") attributes.push('aria-label="' + escapeHtml(properties.label) + '"');
@@ -590,6 +607,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     slots: undefined,
     panelLabels: new Map(),
     feedback: [],
+    clipboard: { controls: [], targets: [] },
   };
   const appCapabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
   const appScope = createScope("$app", program.entryModule, program.app, "$app", appCapabilities);
@@ -604,7 +622,7 @@ function renderRuntime(runtime, beforeRuntime, actionName) {
     if (!context.seenLoops.has(identity)) delete runtime.keyed[identity];
   }
   evaluateAlwaysInvariants(runtime, beforeRuntime, actionName);
-  return { html, keyedOps: context.keyedOps, removedOwners: context.removedOwners, feedback: context.feedback };
+  return { html, keyedOps: context.keyedOps, removedOwners: context.removedOwners, feedback: context.feedback, clipboard: context.clipboard };
 }
 function dispatch(type, detail) {
   if (typeof root.dispatchEvent !== "function") return;
@@ -630,6 +648,7 @@ function reconcileNode(current, desired) {
     return;
   }
   pageMotion?.reconcile(current, desired);
+  clipboardStatus?.reconcileNode(current, desired);
   syncAttributes(current, desired);
   const status = presentationStatuses.get(current);
   if (status?.isCurrent()) {
@@ -653,7 +672,9 @@ function reconcileChildren(currentParent, desiredParent) {
       const retained = [...currentParent.children].find((candidate) =>
         (candidate.id || candidate.getAttribute("data-myelin-list-identity")) === desiredId);
       if (retained) {
+        synchronizeFeedbackRoot();
         currentParent.insertBefore(retained, current ?? null);
+        clipboardStatus?.retainedMove(retained);
         current = retained;
       } else {
         currentParent.insertBefore(desired.cloneNode(true), current ?? null);
@@ -665,7 +686,8 @@ function reconcileChildren(currentParent, desiredParent) {
   }
   while (currentParent.childNodes.length > desiredChildren.length) currentParent.lastChild.remove();
 }
-function applyRender(html, feedback = []) {
+function applyRender(html, feedback = [], clipboard = { controls: [], targets: [] }) {
+  clipboardStatus?.prepare(clipboard);
   synchronizeFeedbackRoot();
   const active = document.activeElement;
   const activeId = active?.id;
@@ -690,6 +712,7 @@ function applyRender(html, feedback = []) {
   applyFormErrors();
   enhanceDocument();
   reconcileFeedback(feedback);
+  clipboardStatus?.reconcile();
   if (active && !document.contains?.(active)) {
     const replacement = activeId ? document.getElementById?.(activeId) : undefined;
     const ancestor = focusAncestors
@@ -726,6 +749,7 @@ function feedbackNow() {
 }
 function synchronizeFeedbackRoot(records = feedbackRootObserver?.takeRecords() ?? []) {
   if (!feedbackRootObserver || destroyed) return;
+  clipboardStatus?.synchronize(records);
   const removed = records.some((record) =>
     [...record.removedNodes].some((node) => feedbackRootAncestors.includes(node)));
   if (removed || !root.isConnected) {
@@ -737,7 +761,10 @@ function synchronizeFeedbackRoot(records = feedbackRootObserver?.takeRecords() ?
     && ancestors.every((node, index) => node === feedbackRootAncestors[index])) return;
   feedbackRootObserver.disconnect();
   feedbackRootAncestors = ancestors;
-  for (const ancestor of ancestors.slice(1)) feedbackRootObserver.observe(ancestor, { childList: true });
+  if (program.accessibleClipboard?.length) feedbackRootObserver.observe(root, { childList: true, subtree: true,
+    attributes: true, attributeFilter: ["id", "data-myelin-root", "data-myelin-source", "data-myelin-instance", "data-myelin-projection", "hidden", "aria-live", "aria-atomic", "type"] });
+  for (const ancestor of ancestors.slice(1)) feedbackRootObserver.observe(ancestor, { childList: true,
+    ...(program.accessibleClipboard?.length ? { attributes: true, attributeFilter: ["hidden"] } : {}) });
 }
 function observeFeedbackRoot() {
   if (feedbackRootObserver || feedbackObservationUnavailable) return;
@@ -821,8 +848,10 @@ function settleClipboard(request) {
   }
   if (failure) {
     dispatch("myelin:clipboard-failure", { action: operation.action, reason: failure });
+    clipboardStatus?.settle(operation.status, failure);
     return;
   }
+  clipboardStatus?.settle(operation.status);
   if (!token) return;
   const { record, generation } = token;
   record.until = feedbackNow() + record.duration;
@@ -836,7 +865,8 @@ function writeClipboard(value, request) {
   const operation = {
     owner: request.ownerId, action: request.name,
     ownerGeneration: request.ownerId === "$app" ? null : committed.instances[request.ownerId]?.generation,
-    feedback: beginFeedback(request.trigger),
+    feedback: request.userInitiated === true ? beginFeedback(request.trigger) : undefined,
+    status: request.userInitiated === true ? clipboardStatus?.begin(request.clipboard) : undefined,
   };
   const complete = (failure) => {
     enqueueExternal({ kind: "clipboard-terminal", operation, failure });
@@ -861,7 +891,7 @@ function writeClipboard(value, request) {
 function validatePrerender() {
   if (!prerenderContract) return false;
   const profile = root.getAttribute?.("data-myelin-prerender");
-  if (!program.accessibleMotion && profile !== prerenderContract.profile && root.hasAttribute?.("data-myelin-unprerendered")) return false;
+  if (!program.accessibleMotion && !program.accessibleClipboard?.length && profile !== prerenderContract.profile && root.hasAttribute?.("data-myelin-unprerendered")) return false;
   const reason = profile !== prerenderContract.profile
     ? "profile"
     : root.getAttribute("data-myelin-prerender-digest") !== prerenderContract.digest
@@ -911,6 +941,7 @@ let motionTraceRecorded = false;
 const observedReveals = new Set();
 const reducedMotionQuery = ${motion ? "undefined" : 'globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")'};
 ${renderPageMotionRuntime(Boolean(motion))}
+${renderClipboardStatusRuntime(clipboard.length > 0)}
 function setRevealVisible(element, visible = true) {
   if (typeof root.contains === "function" && !root.contains(element)) {
     revealObserver?.unobserve?.(element);
@@ -1197,9 +1228,10 @@ function execute(request) {
         throw new InvariantFailure("MYLR3002", invariant.id, name);
       }
     }
+    clipboardStatus?.refresh(working);
     for (const removedOwner of rendered.removedOwners) revokeOwner(removedOwner, "owner-teardown");
     committed = working;
-    applyRender(rendered.html, rendered.feedback);
+    applyRender(rendered.html, rendered.feedback, rendered.clipboard);
     for (const value of clipboardWrites) {
       writeClipboard(value, request);
     }
@@ -1405,6 +1437,7 @@ function cancelSlot(ownerId, action, site, reason, runBranch) {
   }
 }
 function revokeOwner(ownerId, reason) {
+  clipboardStatus?.revokeOwner(ownerId);
   for (const [element, record] of feedbackControls) {
     if (ownerId !== "$app" && record.owner !== ownerId) continue;
     clearFeedback(record);
@@ -1749,7 +1782,8 @@ function pump() {
 }
 function invoke(name, ownerId = "$app", payload, trigger) {
   if (!startupReady) throw new HydrationFailure("startup");
-  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated: Boolean(trigger), trigger });
+  enqueueExternal({ kind: "action", ownerId, name, payload: clone(payload), userInitiated: Boolean(trigger), trigger,
+    clipboard: trigger ? clipboardStatus?.capture(trigger) : undefined });
   pump();
 }
 function installAdapter(alias, adapter) {
@@ -2537,7 +2571,7 @@ try {
     root.dataset.myelinHydration = "validated";
     recordTrace({ type: "hydrate", profile: prerenderContract.profile, digest: prerenderContract.digest });
   }
-  applyRender(rendered.html, rendered.feedback);
+  applyRender(rendered.html, rendered.feedback, rendered.clipboard);
   startupReady = true;
   attachRuntimeListeners();
   for (const operation of rendered.keyedOps) recordTrace(operation);
@@ -2561,6 +2595,7 @@ try {
 function shutdownRuntime() {
   if (destroyed) return;
   pageMotion?.destroy();
+  clipboardStatus?.destroy();
   destroyed = true;
   startupReady = false;
   for (const cleanup of presentationCleanups) cleanup();

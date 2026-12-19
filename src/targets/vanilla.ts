@@ -6,7 +6,7 @@ import {
 } from "../capability-checker.js";
 import type { VanillaTargetConfig } from "../config.js";
 import { hashValue } from "../hash.js";
-import { accessibleMotion } from "../accessible-controls.js";
+import { accessibleClipboard, accessibleMotion } from "../accessible-controls.js";
 import { pageMotionSafetyCss } from "./vanilla-motion-runtime.js";
 import { evaluateExpression } from "../semantic.js";
 import type {
@@ -74,6 +74,8 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
     const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
+    const clipboard = [...(program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]))]
+      .flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
     const prerender = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? createVanillaPrerender(program, initialState)
       : undefined;
@@ -207,7 +209,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           assetManifest: assetManifest ?? null,
           semantics: {
             ...semantics,
-            ...(motion ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard: [] } } : {}),
+            ...(motion || clipboard.length ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard } } : {}),
             ...(prerender ? {
               prerender: {
                 profile: prerender.profile,
@@ -220,7 +222,11 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                   content: "initial-state",
                   hiddenElements: prerender.staticHiddenElements,
                   interactions: "require-javascript",
-                  ...(motion ? { motion: "static", controls: [{ id: motion.control.identity, disabled: true, pressed: false }] } : {}),
+                  ...(motion ? { motion: "static" } : {}),
+                  ...(motion || clipboard.length ? { controls: [
+                    ...(motion ? [{ id: motion.control.identity, disabled: true, pressed: false }] : []),
+                    ...prerender.staticClipboardControls,
+                  ] } : {}),
                 },
                 ownership: "source-entity-and-runtime-instance",
               },
@@ -1067,12 +1073,14 @@ function collectPresentationDeclarations(program: ResolvedMyelin): object[] {
 
 function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
   const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
+  const clipboard = [...(program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]))]
+    .flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
   if (["0.3", "0.4", "0.5", "0.6", "0.7"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
     const mapped = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? {
           ...sourceMap,
-          ...(motion ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard: [] } } : {}),
+          ...(motion || clipboard.length ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard } } : {}),
           version: program.document.languageVersion === "0.7" ? 8 : 7,
           domOwnership: {
             profile: prerenderProfile,

@@ -6,6 +6,12 @@
 
 **Depends on:** RFC 0005 integration authority and exact trusted binding
 
+RFC0009's additive `clipboard-status` policy cannot share a target with an
+attachment or motion status. The shared checker reports `MYL2050` for new-policy
+conflicts; runtime presentation ownership remains private and single-owner.
+This does not tighten valid legacy attachment programs, expand worker authority,
+change `myelin-presentation/1`, or weaken isolation/CSP or resource limits.
+
 ## Summary
 
 Myelin 0.7 adds one closed product-facing declaration for specialized visual

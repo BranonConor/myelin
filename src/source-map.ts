@@ -177,6 +177,7 @@ export interface ProjectSourceMapNode {
   instancePathTemplate?: string;
   span: SourceSpan;
   motionProperties?: Array<{ name: string; span: SourceSpan; value: unknown }>;
+  feedbackProperties?: Array<{ name: string; span: SourceSpan; value: unknown }>;
   keySpan?: SourceSpan;
   inputs?: Array<{ name: string; span: SourceSpan }>;
   handlers?: Array<{ event: string; action: string; span: SourceSpan }>;
@@ -450,6 +451,9 @@ function mapNode(node: StructuralNode, modulePath: string, parentTemplate: strin
   switch (node.nodeKind) {
     case "element":
       return { ...base, identity: node.id,
+        ...(node.properties.some((property) => property.name === "feedback" && property.value === "clipboard-status")
+          ? { feedbackProperties: node.properties.filter((property) => property.name.startsWith("feedback")).map(({ name, span, value }) => ({ name, span, value })) }
+          : {}),
         ...(node.properties.some((property) => property.name === "motionStatus" || property.value === "user-pause")
           ? { motionProperties: node.properties.filter((property) => property.name.startsWith("motion")).map(({ name, span, value }) => ({ name, span, value })) }
           : {}),

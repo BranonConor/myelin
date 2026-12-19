@@ -5,7 +5,7 @@
   "patterns": [
     {
       "name": "keyword.control.myelin",
-      "match": "\\b(feedback|feedbackLabel|feedbackDuration|motionStatus|motionFollowLabel|motionPausedLabel|motionReducedLabel|motionPausedReducedLabel)\\b"
+      "match": "\\b(feedback|feedbackLabel|feedbackDuration|feedbackTarget|feedbackPending|feedbackSuccess|feedbackFailure|feedbackRecovery|motionStatus|motionFollowLabel|motionPausedLabel|motionReducedLabel|motionPausedReducedLabel)\\b"
     },
     {
       "name": "meta.intent.identity.myelin",

@@ -20,6 +20,82 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import type { MyelinConfig } from "myelin";
 
+test("clipboard-status catalog and navigation use cursor spans and lexical/projection owners, never token-global names", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-status-editor-"));
+  const policy = 'feedback "clipboard-status" feedbackTarget "update" feedbackPending "Copying" feedbackSuccess "Copied" feedbackFailure "Failed" feedbackRecovery "Select manually"';
+  const source = `app "Status collision"
+  structure
+    screen main
+      button copy "update" action "update" ${policy}
+      text update "Manual copy" live "polite"
+      use Local first
+      use Local second
+      use Frame projected
+        slot body
+          button projected "Copy" action "update" ${policy.replace('feedbackTarget "update"', 'feedbackTarget "projectedUpdate"')}
+          text projectedUpdate "Manual projected copy" live "polite"
+  behavior
+    action update
+      copy "Root"
+  component Local
+    structure
+      group card
+        button copy "Copy" action "update" ${policy}
+        label update "Manual component copy" live "polite"
+    behavior
+      action update
+        copy "Component"
+  component Frame
+    slots
+      body: structure many
+    structure
+      group frame
+        slot body
+`;
+  try {
+    const file = path.join(root, "app.myl");
+    await writeFile(file, source);
+    const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+    assert.deepEqual(getDiagnostics(document, "0.7"), []);
+    assert.ok(getDiagnostics(document, "0.6").some(({ code }) => code === "MYL3018"));
+    const group = (prefix: string, search: string, from = 0) => {
+      const start = source.indexOf(prefix, from) + prefix.length;
+      assert.equal(source.slice(start, start + search.length), search);
+      return { uri: document.uri, range: { start: document.positionAt(start), end: document.positionAt(start + search.length) } };
+    };
+    const rootRef = group('feedbackTarget "', "update");
+    const projectionStart = source.indexOf("      use Frame");
+    const componentStart = source.indexOf("  component Local");
+    const statusGroups = [
+      [group("      text ", "update"), rootRef],
+      [group("          text ", "projectedUpdate", projectionStart), group('feedbackTarget "', "projectedUpdate", projectionStart)],
+      [group("        label ", "update", componentStart), group('feedbackTarget "', "update", componentStart)],
+    ];
+    const actionGroups = [
+      [group("    action ", "update"), group('action "', "update"), group('action "', "update", projectionStart)],
+      [group("      action ", "update", componentStart), group('action "', "update", componentStart)],
+    ];
+    for (const locations of [...statusGroups, ...actionGroups]) {
+      for (const location of locations) {
+        assert.deepEqual(await getDefinition(document, location.range.start, "app.myl", root, "0.7"), [locations[0]]);
+        const references = await getReferences(document, location.range.start, "app.myl", root, "0.7");
+        assert.deepEqual(new Set(references.map((value) => JSON.stringify(value))), new Set(locations.map((value) => JSON.stringify(value))));
+        const rename = await getRenameEdits(document, location.range.start, "new-update", "app.myl", root, "0.7");
+        assert.deepEqual(new Set(rename?.changes?.[document.uri]?.map((edit) => JSON.stringify(edit.range))),
+          new Set(locations.map((value) => JSON.stringify(value.range))));
+      }
+    }
+    for (const name of ["feedbackTarget", "feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery"]) {
+      const position = document.positionAt(source.indexOf(name) + 2);
+      assert.ok(getCompletions(document, position, "0.7").some(({ label }) => label === name));
+      assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
+      assert.ok(getHover(document, position, "0.7"));
+    }
+    const malformed = TextDocument.create(document.uri, "myelin", 2, source.replaceAll('feedbackRecovery "Select manually"', ""));
+    assert.ok(getDiagnostics(malformed, "0.7").some(({ code }) => code === "MYL2047"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("page motion property catalogs, diagnostics and target navigation share explicit 0.7", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-editor-"));
   try {

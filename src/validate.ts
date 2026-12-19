@@ -1,5 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
-import { validateAccessibleMotion } from "./accessible-controls.js";
+import { clipboardStatusProperties, validateAccessibleClipboard, validateAccessibleMotion, validateClipboardPlacement } from "./accessible-controls.js";
 import { validateAuthoredIntents } from "./resolution/identity.js";
 import { ArtifactError } from "./resolution/canonical.js";
 import { artifactDiagnostic, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "./resolution/artifact.js";
@@ -503,6 +503,8 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   }
   validateMotionOwnership(document, diagnostics);
   validateAccessibleMotion(document, languageVersion, diagnostics);
+  validateAccessibleClipboard(document, languageVersion, diagnostics);
+  validateClipboardPlacement(document, diagnostics);
   validateHeadingOrder(document.structure, diagnostics);
   visitStructure(document.structure, (element) => {
     if (element.kind !== "tab") return;
@@ -1338,7 +1340,7 @@ export function validateClipboardFeedback(
   languageVersion: LanguageVersion,
   diagnostics: Diagnostic[],
 ): void {
-  const properties = ["feedback", "feedbackLabel", "feedbackDuration"].map((name) =>
+  const properties = ["feedback", "feedbackLabel", "feedbackDuration", ...clipboardStatusProperties].map((name) =>
     element.properties.find((property) => property.name === name));
   const present = properties.find((property) => property !== undefined);
   if (!present) return;
@@ -1346,17 +1348,29 @@ export function validateClipboardFeedback(
     diagnostics.push(errorDiagnostic("MYL3018", "Clipboard feedback requires languageVersion 0.7.", present.span));
   }
   const [policy, label, duration] = properties;
-  if (policy?.expression || policy?.value !== "clipboard-success"
+  const persistent = policy?.value === "clipboard-status" && !policy.expression;
+  if (persistent ? (label || duration || properties.slice(3).some((item) =>
+    item?.expression || typeof item?.value !== "string" || !item.value.trim()))
+    : (policy?.expression || policy?.value !== "clipboard-success"
     || label?.expression || typeof label?.value !== "string" || !label.value.trim()
     || duration?.expression || typeof duration?.value !== "number"
-    || !Number.isInteger(duration.value) || duration.value < 1 || duration.value > 2147483647) {
+    || !Number.isInteger(duration.value) || duration.value < 1 || duration.value > 2147483647
+    || properties.slice(3).some(Boolean))) {
     diagnostics.push(errorDiagnostic("MYL2047",
-      'Clipboard feedback requires feedback "clipboard-success", a non-empty literal feedbackLabel, and an integer feedbackDuration from 1 to 2147483647 milliseconds.',
+      'Clipboard feedback requires either clipboard-success with literal feedbackLabel and integer feedbackDuration (1..2147483647), or clipboard-status with literal nonempty feedbackTarget/Pending/Success/Failure/Recovery; policies cannot be mixed.',
       present.span));
+  }
+  if (persistent && (element.children.length > 0
+    || (element.properties.some((item) => item.name === "content")
+      ? !element.properties.some((item) => item.name === "content" && !item.expression && typeof item.value === "string" && item.value.trim())
+      : !element.content?.trim())
+    || element.properties.some((item) => item.name === "label" && (item.expression || typeof item.value !== "string" || !item.value.trim())))) {
+    diagnostics.push(errorDiagnostic("MYL2047", "Clipboard status requires a stable nonempty literal button caption and accessible name.", present.span));
   }
   const actionName = element.properties.find((property) => property.name === "action")?.value;
   const action = actions.find((candidate) => candidate.name === actionName);
   if (element.kind !== "button"
+    || (persistent && element.properties.some((property) => ["submit", "motionControl"].includes(property.name)))
     || element.properties.some((property) => ["submit", "motionControl"].includes(property.name)
       && (property.expression !== undefined || property.value !== false))
     || !action || action.parameter

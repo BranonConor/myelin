@@ -1,0 +1,8 @@
+{
+  "languageVersion": "0.7",
+  "entries": ["app.myl"],
+  "targets": [
+    { "id": "parcel-reference", "type": "vanilla", "outDir": "dist", "styling": "css-files", "script": "module" }
+  ],
+  "resolution": { "provider": { "adapter": "mock" }, "harness": { "mode": "cli" } }
+}

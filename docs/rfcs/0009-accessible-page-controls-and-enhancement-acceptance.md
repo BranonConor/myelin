@@ -4,7 +4,8 @@
 exact docs `3a0ef3b` independently reviewed CLEAN and revised implementation
 authorized. Native-scroll intervention is removed; implementation review remains
 pending. The original scroll-cancellation failure remains historical evidence.
-Clipboard status, enhanced-artifact integration, component reuse and human
+Clipboard status is now implemented in a bounded slice pending independent
+review; enhanced-artifact integration, component reuse and human
 acceptance remain proposed/pending. This decision is not runtime acceptance
 or permission to merge.
 
@@ -79,7 +80,7 @@ needed. Design clearance is not implementation or merge acceptance.
 
 The following property spellings were **not supported syntax on the baseline**.
 The section 2.1 property family and revised scope/copy are implemented under
-review; section 2.2 remains proposed. They use the
+review; section 2.2 is implemented pending independent review. They use the
 existing literal property grammar; there is no new parser production, event
 handler, or continuation form.
 
@@ -175,9 +176,8 @@ Existing attachment and legacy-feedback contracts continue unchanged.
 ### 2.4 Diagnostic contract
 
 Use the shared CLI/checker/editor diagnostics, not editor-only acceptance.
-Existing codes keep their old meaning for old inputs. Motion now emits the
-applicable 3018/2049/2050/2051/2052 diagnostics; clipboard-status additions remain
-reserved.
+Existing codes keep their old meaning for old inputs. Motion emits the applicable 3018/2049/2050/2051/2052 diagnostics;
+clipboard-status uses the diagnostic family below through the shared checker.
 
 | Code | Proposed diagnostic |
 |---|---|
@@ -671,8 +671,10 @@ The shared effective-motion gate and document motion-pair lifetime validation
 remain implemented. Revised animation-only scope, native-navigation preservation
 and updated executable example copy are implemented under review; the original
 owned cancellation requirement was retired by the hub decision, not fulfilled.
-Clipboard status-pair validation, separate restricted
-build/certifier plumbing and enhanced identity mapping remain unimplemented.
+Clipboard status-pair validation, persistent runtime outcomes, static projection,
+review/source-map and editor tooling are implemented pending independent review.
+Separate restricted build/certifier plumbing and enhanced identity mapping
+remain unimplemented.
 Rendered reuse equivalence and
 repeat-outcome speech remain unproved. Do not report these as completed or as
 new failures of the already accepted legacy contracts.

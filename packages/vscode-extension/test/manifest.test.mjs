@@ -25,6 +25,9 @@ test("syntax grammar covers comments, strings, keywords, and element kinds", asy
   }
   assert.match(serialized, /meta.intent.identity.myelin/);
   assert.match(serialized, /entity.name.label.myelin/);
+  for (const property of ["feedbackTarget", "feedbackPending", "feedbackSuccess", "feedbackFailure", "feedbackRecovery"]) {
+    assert.ok(grammar.patterns.some((pattern) => pattern.match && new RegExp(pattern.match).test(property)));
+  }
 });
 
 test("language configuration uses hash comments and two-space-compatible indentation", async () => {
