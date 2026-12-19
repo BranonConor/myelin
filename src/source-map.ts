@@ -176,6 +176,7 @@ export interface ProjectSourceMapNode {
   generatedEntityId: string;
   instancePathTemplate?: string;
   span: SourceSpan;
+  motionProperties?: Array<{ name: string; span: SourceSpan; value: unknown }>;
   keySpan?: SourceSpan;
   inputs?: Array<{ name: string; span: SourceSpan }>;
   handlers?: Array<{ event: string; action: string; span: SourceSpan }>;
@@ -448,7 +449,11 @@ function mapNode(node: StructuralNode, modulePath: string, parentTemplate: strin
   };
   switch (node.nodeKind) {
     case "element":
-      return { ...base, identity: node.id };
+      return { ...base, identity: node.id,
+        ...(node.properties.some((property) => property.name === "motionStatus" || property.value === "user-pause")
+          ? { motionProperties: node.properties.filter((property) => property.name.startsWith("motion")).map(({ name, span, value }) => ({ name, span, value })) }
+          : {}),
+      };
     case "condition":
       return base;
     case "slot":
@@ -472,7 +477,7 @@ function mapNode(node: StructuralNode, modulePath: string, parentTemplate: strin
   }
 }
 
-function sourceIdentity(node: StructuralNode, modulePath: string): string {
+export function sourceIdentity(node: StructuralNode, modulePath: string): string {
   return hashValue({
     module: modulePath,
     kind: node.nodeKind,

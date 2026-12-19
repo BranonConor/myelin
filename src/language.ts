@@ -49,6 +49,16 @@ export const UI_ELEMENT_KIND_SET = new Set<UiElementKind>(UI_ELEMENT_KINDS);
 
 export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
+    label: "motionStatus",
+    detail: "Animation pause explanation target (0.7)",
+    documentation: 'With motion "user-pause", names one unconditional document-owned leaf text/label with live "polite" and authored unavailable guidance. Attachment status must use a different target.',
+  },
+  ...["motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"].map((label) => ({
+    label,
+    detail: "Animation pause explanation (0.7)",
+    documentation: "Required source-authored nonempty literal explanation for follow-system, manual pause, system reduction, or both. Explain that decorative animations pause while navigation and scrolling remain available. The native button name stays stable; system reduction always wins and manual choice lasts only for this document.",
+  })),
+  {
     label: "feedback",
     detail: "Clipboard success presentation (0.7)",
     documentation: 'The closed "clipboard-success" policy temporarily changes the activating button only after its single direct copy succeeds. Requires feedbackLabel and feedbackDuration; no aggregate action success, state mutation, or general timer is implied.',
@@ -441,13 +451,13 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
     label: "motion",
     detail: "Reduced-motion lifecycle policy (0.6)",
-    documentation: "The `user-toggle` policy respects system reduced motion and permits only a compiler-owned ambient-decoration override. Reveals and interaction transitions remain reduced.",
+    documentation: "The legacy `user-toggle` policy permits an ambient-decoration override under system reduction. Explicit 0.7 `user-pause` instead pauses compiler-owned decorative CSS, reveals, transitions and worker scheduling in memory; system reduction always wins. Native navigation and scrolling remain available, including host-smooth fragments. Requires one native control, motionStatus and four source-authored literal explanations.",
     snippet: 'motion "user-toggle"',
   },
   {
     label: "motionControl",
     detail: "Generated motion-policy control (0.6)",
-    documentation: "Marks a button as the compiler-owned control for the nearest generated `user-toggle` motion policy. Storage identity, events, labels, and failure reporting remain compiler owned.",
+    documentation: "Marks the compiler-owned native motion control. For 0.7 user-pause its source-authored literal name remains stable (for example, Pause animations), aria-pressed represents manual choice, and only trusted activation changes that choice. It is disabled until validated initialization; native navigation and scrolling remain available.",
     snippet: "motionControl true",
   },
   {

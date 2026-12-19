@@ -1,4 +1,6 @@
 import { hashValue } from "../hash.js";
+import { accessibleMotion } from "../accessible-controls.js";
+import { renderPageMotionRuntime } from "./vanilla-motion-runtime.js";
 import {
   capabilityContractDigest,
   type CapabilityManifest,
@@ -49,8 +51,10 @@ export function renderComponentRuntime(
       serializeCapability(capability, modulePath),
     ])));
   const entryModule = program.project?.graph.entry ?? program.document.sourceFile;
+  const motion = accessibleMotion(program.document, entryModule);
   const runtimeProgram = {
     entryModule,
+    ...(motion ? { accessibleMotion: motion } : {}),
     motionStorageKey: `myelin-motion:${hashValue(program.document.project?.sourceGraphHash ?? program.document.sourceHash)}`,
     modules,
     components,
@@ -334,7 +338,7 @@ function renderElement(node, scope, runtime, context) {
   }
   if (typeof properties.transition === "string") attributes.push('data-transition="' + escapeHtml(properties.transition) + '"');
   if (typeof properties.motion === "string") attributes.push('data-motion-policy="' + escapeHtml(properties.motion) + '"');
-  if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
+  if (properties.motionControl === true) attributes.push("data-motion-control", ...(program.accessibleMotion ? ["disabled", 'aria-pressed="false"'] : ["hidden"]));
   if (properties.motionControl === true && typeof properties.enabledLabel === "string") attributes.push('data-motion-enabled-label="' + escapeHtml(properties.enabledLabel) + '"');
   if (properties.motionControl === true && typeof properties.disabledLabel === "string") attributes.push('data-motion-disabled-label="' + escapeHtml(properties.disabledLabel) + '"');
   if (properties.live) attributes.push('aria-live="' + escapeHtml(properties.live) + '"');
@@ -625,6 +629,7 @@ function reconcileNode(current, desired) {
     if (current.nodeValue !== desired.nodeValue) current.nodeValue = desired.nodeValue;
     return;
   }
+  pageMotion?.reconcile(current, desired);
   syncAttributes(current, desired);
   const status = presentationStatuses.get(current);
   if (status?.isCurrent()) {
@@ -856,7 +861,7 @@ function writeClipboard(value, request) {
 function validatePrerender() {
   if (!prerenderContract) return false;
   const profile = root.getAttribute?.("data-myelin-prerender");
-  if (profile !== prerenderContract.profile && root.hasAttribute?.("data-myelin-unprerendered")) return false;
+  if (!program.accessibleMotion && profile !== prerenderContract.profile && root.hasAttribute?.("data-myelin-unprerendered")) return false;
   const reason = profile !== prerenderContract.profile
     ? "profile"
     : root.getAttribute("data-myelin-prerender-digest") !== prerenderContract.digest
@@ -904,7 +909,8 @@ let destroyed = false;
 let revealTraceActive = false;
 let motionTraceRecorded = false;
 const observedReveals = new Set();
-const reducedMotionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+const reducedMotionQuery = ${motion ? "undefined" : 'globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")'};
+${renderPageMotionRuntime(Boolean(motion))}
 function setRevealVisible(element, visible = true) {
   if (typeof root.contains === "function" && !root.contains(element)) {
     revealObserver?.unobserve?.(element);
@@ -936,6 +942,7 @@ function pauseReveal() {
   observedReveals.clear();
 }
 function applyMotionPolicy() {
+  if (pageMotion) return;
   const policy = root.querySelector?.('[data-motion-policy="user-toggle"]');
   if (!policy) return;
   let forced = false;
@@ -965,6 +972,8 @@ function enhanceDocument() {
     const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
     if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
   }
+  // Static safety CSS keeps content readable without completing unseen reveals.
+  if (pageMotion?.pending()) return;
   const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
   for (const element of observedReveals) {
     if (!root.contains?.(element)) {
@@ -972,9 +981,9 @@ function enhanceDocument() {
       observedReveals.delete(element);
     }
   }
-  if (reducedMotionQuery?.matches === true || typeof IntersectionObserver !== "function") {
+  if ((pageMotion && !pageMotion.allowed()) || reducedMotionQuery?.matches === true || typeof IntersectionObserver !== "function") {
     for (const element of revealElements) showRevealElement(element);
-    document.documentElement?.classList?.add("myelin-reveal-ready");
+    (pageMotion ? root : document.documentElement)?.classList?.add("myelin-reveal-ready");
     applyMotionPolicy();
     if (!revealTraceActive) {
       revealTraceActive = true;
@@ -983,9 +992,10 @@ function enhanceDocument() {
     return;
   }
   revealObserver ??= new IntersectionObserver((entries) => {
-    if (destroyed || document.hidden) return;
+    if (destroyed || document.hidden || (pageMotion && !pageMotion.allowed())) return;
     for (const entry of entries) {
       const policy = entry.target.dataset.reveal;
+      if (pageMotion && policy === "viewport" && !pageMotion.revealEntry(entry)) continue;
       if (policy === "viewport") setRevealVisible(entry.target, entry.isIntersecting);
       else if (entry.isIntersecting) showRevealElement(entry.target);
     }
@@ -1006,7 +1016,7 @@ function enhanceDocument() {
     revealFallback = undefined;
     showAllRevealElements();
   }, 3000);
-  document.documentElement?.classList?.add("myelin-reveal-ready");
+  (pageMotion ? root : document.documentElement)?.classList?.add("myelin-reveal-ready");
   applyMotionPolicy();
   if (!revealTraceActive) {
     revealTraceActive = true;
@@ -1014,6 +1024,7 @@ function enhanceDocument() {
   }
 }
 const revealVisibilityHandler = () => {
+  pageMotion?.refresh();
   if (document.hidden) {
     pauseReveal();
     recordTrace({ type: "reveal-visibility", state: "paused" });
@@ -2460,6 +2471,7 @@ const clickHandler = (event) => {
   const motionControl = event.target.closest?.("[data-motion-control]");
   if (motionControl) {
     if (event.isTrusted !== true) return;
+    if (pageMotion) { pageMotion.activate(motionControl); return; }
     try {
       const forced = globalThis.localStorage?.getItem(program.motionStorageKey) === "on";
       if (forced) globalThis.localStorage?.removeItem(program.motionStorageKey);
@@ -2548,6 +2560,7 @@ try {
 }
 function shutdownRuntime() {
   if (destroyed) return;
+  pageMotion?.destroy();
   destroyed = true;
   startupReady = false;
   for (const cleanup of presentationCleanups) cleanup();
@@ -2580,6 +2593,7 @@ function shutdownRuntime() {
 const runtimeApi = {
   invoke(name, ownerId, payload) { invoke(name, ownerId, payload); },
   cancelOwner(ownerId = "$app", reason = "target-shutdown") {
+    if (ownerId === "$app") pageMotion?.destroy();
     const classification = ["navigation", "owner-teardown", "target-shutdown"].includes(reason)
       ? reason
       : "target-shutdown";
@@ -2600,6 +2614,7 @@ const runtimeApi = {
 };
 root[runtimeOwnerKey] = runtimeApi;
 globalThis.myelin = runtimeApi;
+if (startupReady) pageMotion?.initialize();
 `;
 }
 

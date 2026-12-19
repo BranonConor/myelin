@@ -1,5 +1,18 @@
 # Authoring tooling
 
+Explicit 0.7 page-motion pause shares checker diagnostics with CLI and editor.
+`motionStatus` and the four `motion*Label` messages have completion and hover
+documentation; target navigation/rename stays within the document's semantic
+identities. The formatter preserves hyphenated element names in this property
+grammar. Persistent clipboard-status syntax is not enabled by this addition.
+The hub-approved animation-only scope revision does not rename these
+properties or add syntax/version support. Intended default/example wording is
+"Pause animations", with authored guidance that navigation and scrolling
+remain available. Runtime, executable examples and shared catalog wording
+use that revised promise; editor completion/hover and semantic review retain
+the authored messages and stable source identities. Tooling consistency alone
+does not supply native or independent acceptance.
+
 Myelin 0.7 tooling highlights and completes the closed `presentation` and
 `attachment` vocabulary. Source maps include attachment contracts and spans;
 semantic review shows the source request beside the trusted profile, exact

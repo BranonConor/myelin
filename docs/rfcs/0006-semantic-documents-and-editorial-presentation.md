@@ -140,6 +140,19 @@ strict design tokens with compiler-owned fallbacks rather than authored CSS.
 
 ## 4. Reveal, transition, and motion semantics
 
+The legacy policy below is unchanged. Explicit 0.7 also supports RFC0009's
+independent `user-pause` document policy: stable native name, memory-only manual
+pause, system reduction always winning, static disabled no-JS projection and
+private gates shared with attachment scheduling. See the
+[normative page-pause contract](../specification.md#document-page-pause-explicit-07).
+Clipboard-status outcomes from RFC0009 remain proposed.
+RFC0009's 2026-12-18 hub-approved revision narrows that new policy's visible
+promise to "Pause animations": compiler decorative CSS, reveals/transitions and
+worker scheduling. Native fragments, focus/history/user/host scrolling remain
+exceptions, including host-smooth same-root fragments. Revised implementation
+is under review; the old adopted-scroll cancellation failure is retained, not fixed.
+The legacy policy and presentation rules below are not redefined.
+
 `reveal true` remains the compatible one-time entrance declaration.
 `reveal "once"` states that policy explicitly, while `reveal "viewport"`
 declares repeatable viewport entry and exit. The vanilla runtime uses one

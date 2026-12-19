@@ -270,6 +270,96 @@ fragment, or colon-free relative URL form. Protocol-relative URLs, backslashes,
 encoded character references, control characters, and unsupported schemes are
 rejected.
 
+### Document page pause (explicit 0.7)
+
+**Revision status:** the hub approved the following compiler-animation scope
+on 2026-12-18; exact docs `3a0ef3b` passed independent corrected-design review.
+The revised implementation removes native-scroll intervention and is under
+independent implementation review, not approved for merge. Original `d69ef23`
+failed its owned current-position cancellation requirement. See
+[RFC0009 section 1.1](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#11-approved-scope-revision-and-retained-failure)
+for the explicit retirement decision and retained negative evidence.
+
+`motion "user-pause"` is an independent opt-in, not a change to `user-toggle`.
+It requires one screen owner and exactly one unconditional document-owned
+regular button with `motionControl true`, `motionStatus "<identity>"`,
+`motionFollowLabel`, `motionPausedLabel`, `motionReducedLabel`, and
+`motionPausedReducedLabel`. The four messages and button caption (and any
+explicit accessible label) MUST be nonempty stable literals. The button MUST
+NOT declare `action`, `submit`, `feedback`, `enabledLabel`, `disabledLabel`,
+or `disabled`. The compiler owns disabled/pressed state, not the name.
+The revised default/example caption is the stable "Pause animations", with
+guidance such as "Decorative animations paused. Navigation and scrolling remain
+available." Caption and messages remain source-authored and configurable;
+the compiler MUST NOT hardcode these strings. They describe compiler animation,
+not universal page/viewport immobility. Property names and language versions
+are unchanged by this wording/scope revision.
+
+The status reference MUST resolve within that screen to one unconditional
+leaf `text` or `label` with `live "polite"` and authored unavailable guidance.
+An existing portable content binding is allowed; restoration uses its current
+authored value. Control/target MUST be outside components, slots, loops and
+structural conditions. Hidden targets, statically hidden ancestors and shared
+motion/attachment presentation ownership are invalid. Dynamic disappearance,
+node/root/ancestor removal (including same-batch reconnection), owner cancellation,
+replacement, pagehide and destruction revoke the old controller.
+
+Only trusted native activation may change the in-memory manual choice.
+`aria-pressed` means manual pause, not renderer readiness. System reduction
+always wins; clearing pause follows the current system preference. There is
+no storage, migration, tab synchronization or reload. Normal/unpaused,
+normal/paused, reduced/unpaused and reduced/paused select the four messages
+in the order listed above. Attachment outcome text remains separately owned.
+
+Static output and failed hydration MUST have no compiler animation, with a
+disabled, unpressed control and authored guidance. Native navigation and
+scrolling remain available, including without JavaScript. Valid initialization
+installs one private effective-motion controller; visibility and resource gates cannot
+override manual/system reduction. CSS contours, reveals, transitions and
+worker submissions stop while gated. Already submitted work may finish but
+cannot schedule new work. Exposed content MUST NOT re-hide on resume;
+repeatable reveals may animate after a later genuine exit/entry.
+The opt-in's generated stylesheet requests `scroll-behavior: auto` from startup
+in every manual/system state. It MUST preserve native link/fragment navigation,
+URL/hash/history/back-forward behavior, target focus and sequential-focus
+starting points. Native fragments, focus-driven scrolling (including around
+compiler-authored controls), history restoration, user scrolling and host
+scrolling are explicit exceptions to animation pause. This includes nested
+scroll containers and same-root fragments made smooth by host CSS. The emitted
+auto default MUST NOT be described as overriding host smooth behavior.
+
+The revised controller MUST NOT adopt, track, intercept or cancel native
+scrolling. The implementation removes the original fragment
+interception/adoption, owned-scroll state, scrollend listener and cancellation
+write and the gated descendant `scroll-behavior: auto !important` override.
+It MUST NOT pre-scroll, prevent link defaults, change `location.hash`,
+synthesize navigation/focus events, or expand into a router for this policy.
+Modified/non-primary activation, cancelled/default-prevented clicks, effective
+targets, `_blank`, downloads and repeated/initial fragments remain native.
+Existing route adapters and legacy policies are unchanged. No host-wide CSS
+suppression, delayed-rAF cancellation, corrective scrolling or geometry hack
+is permitted.
+
+This expressly retires the original current-position guarantee; it does not
+repair or retroactively reclassify the owned `d69ef23` failure. Its strict
+negative fixture and provenance MUST remain historical failed evidence.
+Revised navigation coverage is specified in
+[RFC0009 section 8](rfcs/0009-accessible-page-controls-and-enhancement-acceptance.md#revised-native-navigation-regression-matrix);
+it MUST NOT silently convert those failures into passes or change frozen
+baselines, thresholds or exclusions.
+
+Initialization/application failures disable the control, restore safely owned
+guidance and stop owned work. `myelin:motion-policy-failure` uses `MYLR6002`,
+operation `initialize` or `apply`, and closed reasons
+`motion-state-unavailable`, `ownership-unavailable`, or `pause-failed`.
+Shape/lifetime diagnostics use `MYL2049`-`MYL2052`, existing ownership diagnostics
+remain applicable, and earlier language versions reject this family with
+`MYL3018`. The additive `semantics.accessibleControls` profile is
+`myelin-accessible-controls/1`; the motion record resolves source/instance/
+projection identities, messages, document lifetime and system-reduction priority.
+Its `clipboard` list is empty: persistent clipboard outcomes are not implemented.
+Existing output schema versions and the prerender handshake are unchanged.
+
 Unknown properties are preserved by the parser but are not portable semantics
 and MAY be ignored by the current target. Authors MUST NOT rely on them.
 

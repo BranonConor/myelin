@@ -20,6 +20,119 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import type { MyelinConfig } from "myelin";
 
+test("page motion property catalogs, diagnostics and target navigation share explicit 0.7", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-editor-"));
+  try {
+    const source = `app "Motion"
+  structure
+    screen main motion "user-pause"
+      button pause "Pause animations" motionControl true motionStatus "explanation" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
+      text explanation "Unavailable" live "polite"
+`;
+    const file = path.join(root, "app.myl");
+    await writeFile(file, source);
+    const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+    const position = document.positionAt(source.indexOf("motionStatus") + 2);
+    assert.deepEqual(getDiagnostics(document, "0.7"), []);
+    assert.ok(getDiagnostics(document, "0.6").some(({ code }) => code === "MYL3018"));
+    for (const name of ["motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"]) {
+      assert.ok(getCompletions(document, position, "0.7").some(({ label }) => label === name));
+      assert.ok(!getCompletions(document, position, "0.6").some(({ label }) => label === name));
+      assert.ok(getHover(document, document.positionAt(source.indexOf(name) + 2), "0.7"));
+    }
+    const policyHover = getHover(document, document.positionAt(source.indexOf('motion "user-pause"') + 2), "0.7");
+    assert.match(String(policyHover && "value" in policyHover.contents ? policyHover.contents.value : ""), /Native navigation and scrolling remain available/);
+    const target = document.positionAt(source.indexOf('"explanation"') + 3);
+    const definitions = await getDefinition(document, target, "app.myl", root, "0.7");
+    assert.equal(definitions.length, 1);
+    assert.equal(definitions[0]?.range.start.line, 4);
+    assert.equal((await getReferences(document, target, "app.myl", root, "0.7")).length, 2);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("motion status and same-spelled actions resolve and rename only their own namespace", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-collision-"));
+  try {
+    const source = `app "Collision"
+  structure
+    screen main motion "user-pause"
+      button pause "Pause animations" motionControl true motionStatus "update" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
+      text update "Unavailable" live "polite"
+      button refresh "Refresh" action "update"
+      use Emitter emitter
+        on fired action update
+  state
+    count: number = 0
+  behavior
+    action update
+      set count = count + 1
+  component Emitter
+    events
+      fired
+    structure
+      text message "Emitter"
+`;
+    const file = path.join(root, "app.myl");
+    await writeFile(file, source);
+    const document = TextDocument.create(pathToFileURL(file).href, "myelin", 1, source);
+    assert.deepEqual(getDiagnostics(document, "0.7"), []);
+    const offset = (prefix: string) => source.indexOf(prefix) + prefix.length;
+    const status = [offset("text "), offset('motionStatus "')];
+    const action = [offset("\n    action "), offset('action "'), offset("on fired action ")];
+    for (const [name, offsets] of [["statusChanged", status], ["changedAction", action]] as const) {
+      const locations = offsets.map((start) => ({
+        uri: document.uri, range: { start: document.positionAt(start), end: document.positionAt(start + "update".length) },
+      }));
+      for (const start of offsets) {
+        const position = document.positionAt(start + 2);
+        assert.deepEqual(await getDefinition(document, position, "app.myl", root, "0.7"), [locations[0]]);
+        const references = await getReferences(document, position, "app.myl", root, "0.7");
+        const byOffset = (items: typeof locations) => items.toSorted((a, b) => document.offsetAt(a.range.start) - document.offsetAt(b.range.start));
+        assert.deepEqual(byOffset(references), byOffset(locations));
+        const rename = await getRenameEdits(document, position, name, "app.myl", root, "0.7");
+        assert.deepEqual(rename, { changes: { [document.uri]: references.map(({ range }) => ({ range, newText: name })) } });
+        const changed = TextDocument.applyEdits(document, rename!.changes![document.uri]!);
+        assert.deepEqual(getDiagnostics(TextDocument.create(document.uri, "myelin", 2, changed), "0.7"), []);
+      }
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("motion status does not capture state, component, private element or caption tokens", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "myelin-motion-owners-"));
+  try {
+    const prefix = `app "Namespaces"
+  structure
+    screen main motion "user-pause"
+      button pause "Pause animations" motionControl true motionStatus "update" motionFollowLabel "System" motionPausedLabel "Paused" motionReducedLabel "Reduced" motionPausedReducedLabel "Both"
+      text update "update" live "polite"
+`;
+    for (const [suffix, cursor] of [
+      ["  state\n    update: number = 0\n", "update:"],
+      ['  component update\n    structure\n      text message "Private"\n', "component update"],
+      ['  component Widget\n    structure\n      text update "Private"\n', 'text update "Private"'],
+      ["", '"update" live'],
+    ]) {
+      const source = prefix + suffix;
+      const document = TextDocument.create(pathToFileURL(path.join(root, "app.myl")).href, "myelin", 1, source);
+      await writeFile(path.join(root, "app.myl"), source);
+      assert.deepEqual(getDiagnostics(document, "0.7"), []);
+      const start = source.indexOf(cursor) + cursor.indexOf("update");
+      const position = document.positionAt(start + 2);
+      const baseline = source.replace('motion "user-pause"', (value) => " ".repeat(value.length))
+        .replace(/^.*button pause.*$/mu, (value) => " ".repeat(value.length));
+      const older = TextDocument.create(document.uri, "myelin", 1, baseline);
+      assert.deepEqual(getDiagnostics(older, "0.6"), []);
+      for (const operation of [getDefinition, getReferences]) {
+        assert.deepEqual(await operation(document, position, "app.myl", root, "0.7"),
+          await operation(older, position, "app.myl", root, "0.6", new Map([["app.myl", baseline]])));
+      }
+      assert.deepEqual(await getRenameEdits(document, position, "renamed", "app.myl", root, "0.7"),
+        await getRenameEdits(older, position, "renamed", "app.myl", root, "0.6", new Map([["app.myl", baseline]])));
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("clipboard feedback completion, hover and diagnostics are bounded to 0.7", () => {
   const source = `app "Reference"
   structure

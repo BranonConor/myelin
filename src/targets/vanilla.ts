@@ -6,6 +6,8 @@ import {
 } from "../capability-checker.js";
 import type { VanillaTargetConfig } from "../config.js";
 import { hashValue } from "../hash.js";
+import { accessibleMotion } from "../accessible-controls.js";
+import { pageMotionSafetyCss } from "./vanilla-motion-runtime.js";
 import { evaluateExpression } from "../semantic.js";
 import type {
   Expression,
@@ -71,13 +73,14 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
         || (program.resolution && "artifactVersion" in program.resolution))) refuseV2("generation");
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
+    const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
     const prerender = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? createVanillaPrerender(program, initialState)
       : undefined;
     const initialBody = prerender?.staticHtml ?? (program.document.languageVersion === "0.1"
       ? renderNodes(program.document.structure, createBuildEnvironment(program, initialState))
       : "");
-    const css = renderCss(program, tokens, presentationManifest);
+    const css = renderCss(program, tokens, presentationManifest, Boolean(motion));
     const js = renderScript(program, initialState, capabilityManifest, prerender, presentationManifest);
     const inline = config.styling === "inline";
     const csp = createContentSecurityPolicy(capabilityManifest, presentationManifest, inline);
@@ -204,6 +207,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           assetManifest: assetManifest ?? null,
           semantics: {
             ...semantics,
+            ...(motion ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard: [] } } : {}),
             ...(prerender ? {
               prerender: {
                 profile: prerender.profile,
@@ -216,6 +220,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                   content: "initial-state",
                   hiddenElements: prerender.staticHiddenElements,
                   interactions: "require-javascript",
+                  ...(motion ? { motion: "static", controls: [{ id: motion.control.identity, disabled: true, pressed: false }] } : {}),
                 },
                 ownership: "source-entity-and-runtime-instance",
               },
@@ -223,7 +228,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
                 experience: {
                   reveal: "closed-once-or-repeatable-viewport-policy",
                   transitions: ["lift", "surface", "selection"],
-                  motionPreference: "system-reduced-motion-with-declared-user-ambient-override",
+                  motionPreference: motion ? "system-reduction-wins-with-document-compiler-animation-pause-native-scrolling-preserved" : "system-reduced-motion-with-declared-user-ambient-override",
                   lifecycle: "single-owner-observer-listeners-bounded-fallback-visibility-pause-pagehide-cleanup",
                 },
               } : {}),
@@ -477,6 +482,7 @@ function renderCss(
   program: ResolvedMyelin,
   tokens: Record<string, Literal>,
   presentationManifest?: PresentationAttachmentManifest,
+  pagePause = false,
 ): string {
   const customProperties = Object.entries(tokens)
     .sort(([left], [right]) => left.localeCompare(right))
@@ -507,16 +513,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--myelin-colo
 .myelin-field { display: grid; gap: 0.35rem; }
 .myelin-field input { padding: 0.65rem; border: 1px solid color-mix(in srgb, var(--myelin-color-text) 30%, transparent); }
 
-${renderEditorialCss()}
+${renderEditorialCss(pagePause)}
 ${renderPresentationAttachmentCss(presentationManifest)}
 
 ${responsive}
-`;
+${pagePause ? pageMotionSafetyCss() : ""}`;
 }
 
-function renderEditorialCss(): string {
+function renderEditorialCss(pagePause = false): string {
+  const revealOwner = pagePause ? "#myelin-app.myelin-reveal-ready" : ".myelin-reveal-ready";
   return `
-html { width: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; color-scheme: dark; }
+html { width: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: ${pagePause ? "auto" : "smooth"}; color-scheme: dark; }
 body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-myelin-root] { position: relative; isolation: isolate; --editorial-line: var(--myelin-color-line, rgba(245,245,242,.16)); --editorial-muted: var(--myelin-color-subtle, #a7a7af); --editorial-muted-label: var(--myelin-color-muted, #77777f); --editorial-page: min(91vw, 93.75rem); }
 [data-myelin-root]::before { position: fixed; z-index: -1; inset: 0; pointer-events: none; opacity: .42; background: repeating-radial-gradient(ellipse at 70% 22%, transparent 0 12px, color-mix(in srgb, var(--myelin-color-text) 10%, transparent) 12px 24px), radial-gradient(circle at 70% 22%, color-mix(in srgb, var(--myelin-color-text) 9%, transparent), transparent 36%); transform-origin: 70% 22%; animation: myelin-contour-drift 4.8s ease-in-out infinite; content: ""; }
@@ -674,8 +681,8 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-role="site-footer"] > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 1.5rem; }
 [data-role="site-footer"] a { text-decoration: none; }
 [data-myelin-root] [data-role="footer-attribution"] { color: var(--myelin-color-text); }
-.myelin-reveal-ready [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .75s ease, transform .75s cubic-bezier(.2,.8,.2,1); }
-.myelin-reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+${revealOwner} [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .75s ease, transform .75s cubic-bezier(.2,.8,.2,1); }
+${revealOwner} [data-reveal].is-visible { opacity: 1; transform: none; }
 [data-transition="lift"] { transition: transform .25s, background .25s, color .25s; }
 [data-transition="lift"]:hover { transform: translateY(-3px); }
 [data-transition="lift"]:active { transform: translateY(-1px); }
@@ -683,8 +690,8 @@ body { width: 100%; max-width: 100%; overflow-x: hidden; }
 [data-transition="surface"]:hover, [data-transition="surface"]:focus-within { padding-inline: 1.4rem; background: color-mix(in srgb, var(--myelin-color-text) 8%, transparent); }
 [data-transition="selection"] { transition: color .25s, background .25s, box-shadow .25s; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .myelin-reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+${pagePause ? "" : "  html { scroll-behavior: auto; }"}
+  ${revealOwner} [data-reveal] { opacity: 1; transform: none; transition: none; }
   [data-myelin-root]::before { opacity: .2; animation: none; }
   [data-transition] { transition: none; }
   [data-transition="lift"]:hover, [data-transition="lift"]:active { transform: none; }
@@ -1059,11 +1066,13 @@ function collectPresentationDeclarations(program: ResolvedMyelin): object[] {
 }
 
 function createSourceMap(program: ResolvedMyelin, capabilityManifest?: CapabilityManifest): object {
+  const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
   if (["0.3", "0.4", "0.5", "0.6", "0.7"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
     const mapped = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
       ? {
           ...sourceMap,
+          ...(motion ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard: [] } } : {}),
           version: program.document.languageVersion === "0.7" ? 8 : 7,
           domOwnership: {
             profile: prerenderProfile,

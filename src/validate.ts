@@ -1,4 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { validateAccessibleMotion } from "./accessible-controls.js";
 import { validateAuthoredIntents } from "./resolution/identity.js";
 import { ArtifactError } from "./resolution/canonical.js";
 import { artifactDiagnostic, validateResolutionArtifact, v2Unavailable, type ResolutionArtifact } from "./resolution/artifact.js";
@@ -156,7 +157,7 @@ const typographyRoles = new Set([
 
 const revealPolicies = new Set(["once", "viewport"]);
 const transitionPolicies = new Set(["lift", "surface", "selection"]);
-const motionPolicies = new Set(["user-toggle"]);
+const motionPolicies = new Set(["user-toggle", "user-pause"]);
 const symbolNames = new Set(["external", "down", "flow", "separator", "brand", "diamond", "ellipsis"]);
 
 export function validateDocument(document: MyelinDocument, options: ValidationOptions = {}): ValidationResult {
@@ -501,6 +502,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     }
   }
   validateMotionOwnership(document, diagnostics);
+  validateAccessibleMotion(document, languageVersion, diagnostics);
   validateHeadingOrder(document.structure, diagnostics);
   visitStructure(document.structure, (element) => {
     if (element.kind !== "tab") return;

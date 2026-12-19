@@ -41,6 +41,18 @@ product-facing starting point.
 - `motion "user-toggle"`: system reduced-motion policy with a compiler-owned
   ambient-motion override.
 - `motionControl true`: generated button control for that motion policy.
+- `motion "user-pause"` (0.7): document-only manual pause of compiler decorative
+  animations, reveals/transitions and worker scheduling; system reduction
+  always wins. No storage or ambient override. The hub-approved scope revision
+  leaves native fragments/focus/history/user/host scrolling available, including
+  host-smooth same-root fragments; revised implementation is under review.
+- `motionStatus` (0.7): owned leaf polite explanation target, separate from
+  attachment renderer status.
+- `motionFollowLabel`, `motionPausedLabel`, `motionReducedLabel`,
+  `motionPausedReducedLabel` (0.7): required literal system/manual explanations;
+  the native control's caption stays stable. Revised default/example wording is
+  "Pause animations" with explicit continued navigation/scrolling guidance;
+  copy remains source-authored, not hardcoded by the compiler.
 - `copy <string-expression>`: a bounded post-commit clipboard action.
 
 See [RFC 0006](rfcs/0006-semantic-documents-and-editorial-presentation.md)

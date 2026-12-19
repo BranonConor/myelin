@@ -1,4 +1,5 @@
 import { hashValue } from "../hash.js";
+import { accessibleMotion } from "../accessible-controls.js";
 import { evaluateExpression } from "../semantic.js";
 import type {
   ComponentDeclaration,
@@ -63,8 +64,10 @@ class PrerenderRenderer {
   readonly staticHiddenElements: string[] = [];
   private readonly documents: Map<string, ResolvedMyelin["document"]>;
   private readonly imports = new Map<string, Map<string, { module: string; name: string }>>();
+  private readonly motion;
 
   constructor(private readonly program: ResolvedMyelin) {
+    this.motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
     this.documents = program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]);
     for (const record of program.project?.graph.modules ?? []) {
       this.imports.set(record.path, new Map(record.imports.flatMap((edge) =>
@@ -169,7 +172,7 @@ class PrerenderRenderer {
     }
     if (typeof properties.transition === "string") attributes.push(`data-transition="${escapeHtml(properties.transition)}"`);
     if (typeof properties.motion === "string") attributes.push(`data-motion-policy="${escapeHtml(properties.motion)}"`);
-    if (properties.motionControl === true) attributes.push("data-motion-control", "hidden");
+    if (properties.motionControl === true) attributes.push("data-motion-control", ...(this.motion ? ["disabled", 'aria-pressed="false"'] : ["hidden"]));
     if (properties.motionControl === true && typeof properties.enabledLabel === "string") {
       attributes.push(`data-motion-enabled-label="${escapeHtml(properties.enabledLabel)}"`);
     }

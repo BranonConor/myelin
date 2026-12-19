@@ -1,4 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { validateAccessibleMotion } from "./accessible-controls.js";
 import { validateCapabilityProject } from "./capability-checker.js";
 import { validateClipboardFeedback } from "./validate.js";
 import {
@@ -78,6 +79,7 @@ export function validateProject(project: MyelinProject): ValidationResult {
   for (const modulePath of project.graph.order) {
     const document = project.documents.get(modulePath);
     if (!document) continue;
+    validateAccessibleMotion(document, document.languageVersion ?? "0.1", diagnostics);
     const components = visibleComponents(project, modulePath, symbols, diagnostics);
     validateRoot(document, components, diagnostics, componentEdges);
     for (const component of document.components) {

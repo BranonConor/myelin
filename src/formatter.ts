@@ -1,5 +1,6 @@
 import { errorDiagnostic } from "./diagnostics.js";
 import { parseMyelin } from "./parser.js";
+import { UI_ELEMENT_KINDS } from "./language.js";
 import type { Diagnostic, LanguageVersion } from "./types.js";
 
 export interface FormatResult {
@@ -186,6 +187,13 @@ function tokenize(code: string): string[] {
       continue;
     }
     const start = index;
+    const structuralName = /^[A-Za-z][A-Za-z0-9_-]*/u.exec(code.slice(index))?.[0];
+    if (structuralName && ((tokens.length === 0 && UI_ELEMENT_KINDS.some((kind) => kind === structuralName))
+      || (tokens.length === 1 && UI_ELEMENT_KINDS.some((kind) => kind === tokens[0])))) {
+      tokens.push(structuralName);
+      index += structuralName.length;
+      continue;
+    }
     if ((tokens[0] === "feel" || tokens[0] === "prefer") && tokens.at(-1) === "id") {
       const authoredId = /^[A-Za-z][A-Za-z0-9_-]*/u.exec(code.slice(index));
       if (authoredId) {
