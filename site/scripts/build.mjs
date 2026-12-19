@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+if (process.argv.length > 2) throw new Error("Published site build has no artifact selector; use build-compiled.mjs for enhanced-local.");
 const site = path.join(root, "site");
 const out = path.join(site, "dist");
 

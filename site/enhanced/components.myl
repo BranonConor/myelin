@@ -1,0 +1,11 @@
+module
+  export component SectionHeading
+    inputs
+      index: string
+      title: string
+      introduction: string
+    structure
+      group heading role "section-heading"
+        text sectionIndex content = index role "section-index"
+        heading sectionTitle content = title level 2 reveal "viewport"
+        text sectionIntroduction content = introduction reveal "viewport"

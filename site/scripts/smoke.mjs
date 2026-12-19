@@ -4,6 +4,34 @@ import { readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { selectArtifact } from "./artifacts.mjs";
+import { mountedServer } from "./local-harness.mjs";
+
+const artifact = selectArtifact();
+if (artifact.id === "enhanced-local") {
+  const harness = await mountedServer(artifact);
+  try {
+    const base = `${harness.origin}/myelin/${artifact.route}`;
+    const response = await fetch(base);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /id="pause-motion"/);
+    for (const [, reference] of html.matchAll(/\b(?:href|src)="([^"]+)"/gu)) {
+      if (reference.startsWith("#") || /^[a-z]+:/iu.test(reference)) continue;
+      const url = new URL(reference, base);
+      assert.ok(url.pathname.startsWith("/myelin/"));
+      assert.equal((await fetch(url)).status, 200, url.href);
+    }
+    const manifest = await (await fetch(new URL("myelin.manifest.json", base))).json();
+    assert.equal(manifest.target, artifact.target);
+    const publicHarness = await mountedServer(selectArtifact([]));
+    try {
+      assert.equal((await fetch(`${publicHarness.origin}/myelin/enhanced-local/`)).status, 404);
+    } finally { await publicHarness.close(); }
+    console.log(JSON.stringify({ artifact: artifact.id, mounts: harness.mounts, published: false }));
+  } finally { await harness.close(); }
+  process.exit(0);
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");

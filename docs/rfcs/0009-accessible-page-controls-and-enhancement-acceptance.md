@@ -406,9 +406,20 @@ implementation; this design is not a vulnerability audit.
 
 ## 6. Two artifacts and two acceptance claims
 
-### 6.1 Minimal real separation (future integration PR)
+### 6.1 Minimal real separation
 
-The current build does not provide an enhanced mode:
+The integration implementation provides the closed `legacy-parity` and
+`enhanced-local` descriptors in `site/scripts/artifacts.mjs`. The latter is
+explicitly local at `site/local/dist/enhanced`; it is not built or published by
+the default site/Pages pipeline. Its four-file source root deliberately copies
+ordinary `components.myl` and the exact authored contour module, with
+slice-scoped byte-equality checks and copied-source provenance. This avoids
+widening project-root authority and does not close the two reuse gaps.
+The separate positive contract is
+`site/parity/enhancement-acceptance.json`. Implementation and author evidence
+remain subject to independent/human acceptance.
+
+Before this integration, the build did not provide an enhanced mode:
 
 - `site/scripts/build-compiled.mjs` hardcodes `site/compiled`, its four input
   files, `app.myl`, `myelin.config.json`, and `site/dist/myelin-compiled`.
@@ -429,7 +440,7 @@ Keep `site/compiled/app.myl` and its current config as the explicitly named
 output/route. Do not change its semantics or frozen inputs to make tests pass.
 Use **enhanced-local** for a separate proposed `site/enhanced/app.myl` and
 `site/enhanced/myelin.config.json`, target `marketing-enhanced-local`, explicit
-0.7, output `site/local/dist/enhanced`. These paths/identities do not exist yet.
+0.7, output `site/local/dist/enhanced`. These are now implemented local identities.
 The output is outside the Pages upload tree; it must not be copied by
 `site:build`, CI packaging or any preview-route change.
 
@@ -673,8 +684,8 @@ and updated executable example copy are implemented under review; the original
 owned cancellation requirement was retired by the hub decision, not fulfilled.
 Clipboard status-pair validation, persistent runtime outcomes, static projection,
 review/source-map and editor tooling are implemented pending independent review.
-Separate restricted build/certifier plumbing and enhanced identity mapping
-remain unimplemented.
+Separate restricted build/certifier plumbing and enhanced acceptance are now
+implemented for the local integration slice, pending independent review.
 Rendered reuse equivalence and
 repeat-outcome speech remain unproved. Do not report these as completed or as
 new failures of the already accepted legacy contracts.

@@ -1,0 +1,47 @@
+{
+  "profile": "myelin-accessible-enhancement-acceptance/1",
+  "artifact": "enhanced-local",
+  "source": "site/enhanced/app.myl",
+  "replacementBaseline": false,
+  "sourceMap": {
+    "motion": { "region": "hero-status", "owner": "main", "control": "pause-motion", "target": "motion-status" },
+    "renderer": { "region": "top", "attachment": "signalField", "target": "renderer-status" },
+    "clipboard": { "region": "try-local", "control": "copy-commands", "action": "copyCommands", "target": "copy-status", "guidance": "copy-guidance", "commands": "commands" }
+  },
+  "states": {
+    "motion": ["follow-system", "manual-pause", "system-reduced", "manual-and-system-reduced", "unavailable-static"],
+    "clipboard": ["authored", "pending", "success", "failure-with-recovery", "revoked"]
+  },
+  "intendedDifferences": [
+    "Visible normal-preference Pause animations control and separate authored motion explanation; renderer status retains its own ownership.",
+    "System reduction wins; no reduced-motion override. Manual preference lasts only in the current document.",
+    "No-JavaScript static compiler animation and disabled opt-in controls.",
+    "Stable COPY caption/name with persistent adjacent pending, success or failure/recovery and selectable manual-copy guidance.",
+    "Consequent text, accessibility, focus order, native geometry and raster differences remain raw frozen comparison failures.",
+    "The enhanced local comparison link reaches the existing legacy candidate, not the enhanced self-route."
+  ],
+  "automatedCriteria": [
+    "source-and-static-contract", "mounted-dependencies",
+    "responsive-reading", "native-pause-system-matrix", "document-memory-reset",
+    "clipboard-native-write-read", "clipboard-controlled-failures", "clipboard-latest-settlement",
+    "independent-status-ownership", "worker-pause-lifecycle", "native-navigation",
+    "static-no-javascript", "failed-hydration", "native-focus-observations"
+  ],
+  "widths": [320, 375, 390, 768, 1024, 1440],
+  "manual": {
+    "assistiveTechnology": { "status": "pending", "plannedPairing": "macOS VoiceOver + Chrome 159.0.8154.59", "required": ["actual OS/AT/browser versions and settings", "tester and date", "artifact/commit identity", "first and repeated rapid copy outcome speech", "failure/recovery/retry/manual selection", "animation/system/manual understanding", "focus/heading/landmark/fragment navigation"] },
+    "designer": { "status": "pending", "required": ["actual enhanced layout", "raster-excluded regions", "live motion", "keyboard-only usability", "enlarged text and narrow reflow"] },
+    "security": { "status": "pending" },
+    "independentProductReview": { "status": "pending" }
+  },
+  "limitations": [
+    "DOM, AX and live-region mutations do not prove screen-reader speech or human visual approval.",
+    "SwiftShader is not hardware GPU coverage; other browsers/devices remain untested.",
+    "Pause concerns compiler animation, not native, user or host scrolling. The retired native smooth-cancellation failure remains historical.",
+    "Legacy normal native focus scroll was 664/636px; reduced was 636/636px. Re-observe without normalization or a new equality gate.",
+    "Integration duplication does not close reusable headings/actions: legacy inventory remains 31 exact / 0 substantial / 2 gaps."
+  ],
+  "replacementReady": false,
+  "independentAcceptance": "pending",
+  "routeReplacementApproved": false
+}

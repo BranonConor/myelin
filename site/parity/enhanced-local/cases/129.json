@@ -1,0 +1,1114 @@
+{
+  "id": "390x844/static/try",
+  "kind": "region",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3
+  },
+  "mode": "static",
+  "region": "try",
+  "raster": true,
+  "outcome": "mismatch",
+  "oracle": {
+    "snapshot": {
+      "url": "/?myelin-conformance-mode=static",
+      "title": "Myelin — Executable product intent",
+      "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY VIEW ON GITHUB ↗ READ THE TUTORIAL",
+      "target": {
+        "tag": "section",
+        "role": "",
+        "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY VIEW ON GITHUB ↗ READ THE TUTORIAL",
+        "rect": {
+          "x": 0,
+          "y": 41.890625,
+          "width": 390,
+          "height": 877.734375
+        },
+        "style": {
+          "display": "flex",
+          "position": "relative",
+          "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "23.2px",
+          "letterSpacing": "normal",
+          "color": "rgb(245, 245, 242)",
+          "backgroundColor": "rgb(3, 3, 4)",
+          "borderTopColor": "rgb(245, 245, 242)",
+          "borderTopWidth": "0px",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "outlineColor": "rgb(245, 245, 242)",
+          "outlineWidth": "3px",
+          "opacity": "1",
+          "transform": "none"
+        },
+        "asset": null,
+        "semantics": {
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "try-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      },
+      "descendants": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY VIEW ON GITHUB ↗ READ THE TUTORIAL",
+          "rect": {
+            "x": 0,
+            "y": 41.890625,
+            "width": 390,
+            "height": 877.734375
+          },
+          "style": {
+            "display": "flex",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgb(3, 3, 4)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "try-title",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        },
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "rect": {
+            "x": 159,
+            "y": 121.890625,
+            "width": 72,
+            "height": 72
+          },
+          "style": {
+            "display": "block",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "18px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": {
+            "sourceUrl": "http://127.0.0.1:57410/assets/myelin-icon.svg",
+            "complete": true,
+            "decoded": true,
+            "naturalWidth": 150,
+            "naturalHeight": 150,
+            "intrinsicRatio": 1,
+            "renderedRatio": 1,
+            "authoredWidth": "72",
+            "authoredHeight": "72",
+            "objectFit": "fill",
+            "objectPosition": "50% 50%",
+            "devicePixelRatio": 3
+          },
+          "semantics": {
+            "href": "",
+            "alt": "Myelin",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "assets": [
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "rect": {
+            "x": 159,
+            "y": 121.890625,
+            "width": 72,
+            "height": 72
+          },
+          "style": {
+            "display": "block",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "18px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": {
+            "complete": true,
+            "decoded": true,
+            "naturalWidth": 150,
+            "naturalHeight": 150,
+            "intrinsicRatio": 1,
+            "renderedRatio": 1,
+            "authoredWidth": "72",
+            "authoredHeight": "72",
+            "objectFit": "fill",
+            "objectPosition": "50% 50%",
+            "devicePixelRatio": 3,
+            "source": "/assets/myelin-icon.svg",
+            "mediaType": "image/svg+xml",
+            "bytes": 4515,
+            "digest": "c6169dc6cf529f379f0c7c6a5093ed4bddf3b15f96b3dfa04beca8fa3499f626"
+          },
+          "semantics": {
+            "href": "",
+            "alt": "Myelin",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "semantics": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY VIEW ON GITHUB ↗ READ THE TUTORIAL",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "try-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "href": "",
+          "alt": "Myelin",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "08 / RUN IT",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "h2",
+          "role": "",
+          "text": "Try Myelin locally. See what it builds.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "em",
+          "role": "",
+          "text": "See what it builds.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "code",
+          "role": "",
+          "text": "$ git clone https://github.com/BranonConor/myelin.git\n$ cd myelin && npm install\n$ npm run policy:review",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "button",
+          "role": "",
+          "text": "COPY",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "VIEW ON GITHUB ↗",
+          "href": "https://github.com/BranonConor/myelin",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "READ THE TUTORIAL",
+          "href": "https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        }
+      ],
+      "overflow": false,
+      "documentSize": {
+        "width": 390,
+        "height": 11998
+      },
+      "renderer": "Static contour system",
+      "attachment": {
+        "hidden": true,
+        "role": "",
+        "active": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "pixelWidth": 300,
+        "pixelHeight": 150,
+        "dpr": 3,
+        "state": "fallback",
+        "renderer": "Static contour system",
+        "frame": 0,
+        "frameDigest": "",
+        "paintedPixels": 0,
+        "fallback": ""
+      },
+      "accessibility": [
+        {
+          "path": "0",
+          "role": "region",
+          "name": "Try Myelin locally. See what it builds.",
+          "description": "",
+          "childCount": 6,
+          "properties": {}
+        },
+        {
+          "path": "0.0",
+          "role": "image",
+          "name": "Myelin",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.1",
+          "role": "heading",
+          "name": "Try Myelin locally. See what it builds.",
+          "description": "",
+          "childCount": 1,
+          "properties": {
+            "level": 2
+          }
+        },
+        {
+          "path": "0.1.0",
+          "role": "emphasis",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.2",
+          "role": "code",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.3",
+          "role": "button",
+          "name": "Copy local try commands",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true,
+            "invalid": "false"
+          }
+        },
+        {
+          "path": "0.4",
+          "role": "link",
+          "name": "VIEW ON GITHUB",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.5",
+          "role": "link",
+          "name": "READ THE TUTORIAL",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        }
+      ]
+    },
+    "pixelDigest": "62c1b03e5160f810e0b4a381f748faf0f49e89e1a03280d3b71919d97f4bab04"
+  },
+  "candidate": {
+    "snapshot": {
+      "url": "/?myelin-conformance-mode=static&myelin-conformance-token=240ea65bbb1e35147fe8ee3d1676c20b4d8bc7e88063003cca0a9aabb09426e7",
+      "title": "Myelin — Executable product intent",
+      "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY Copy these commands, or select the text and copy it manually. You can select the commands and copy them manually. VIEW ON GITHUB ↗ READ THE TUTORIAL",
+      "target": {
+        "tag": "section",
+        "role": "",
+        "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY Copy these commands, or select the text and copy it manually. You can select the commands and copy them manually. VIEW ON GITHUB ↗ READ THE TUTORIAL",
+        "rect": {
+          "x": 0,
+          "y": 42.140625,
+          "width": 390,
+          "height": 1034.484375
+        },
+        "style": {
+          "display": "flex",
+          "position": "relative",
+          "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "23.2px",
+          "letterSpacing": "normal",
+          "color": "rgb(245, 245, 242)",
+          "backgroundColor": "rgb(3, 3, 4)",
+          "borderTopColor": "rgb(245, 245, 242)",
+          "borderTopWidth": "0px",
+          "borderRadius": "0px",
+          "boxShadow": "none",
+          "outlineColor": "rgb(245, 245, 242)",
+          "outlineWidth": "3px",
+          "opacity": "1",
+          "transform": "none"
+        },
+        "asset": null,
+        "semantics": {
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "try-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        }
+      },
+      "descendants": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY Copy these commands, or select the text and copy it manually. You can select the commands and copy them manually. VIEW ON GITHUB ↗ READ THE TUTORIAL",
+          "rect": {
+            "x": 0,
+            "y": 42.140625,
+            "width": 390,
+            "height": 1034.484375
+          },
+          "style": {
+            "display": "flex",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgb(3, 3, 4)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "0px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": null,
+          "semantics": {
+            "href": "",
+            "alt": "",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "try-title",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        },
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "rect": {
+            "x": 159,
+            "y": 122.140625,
+            "width": 72,
+            "height": 72
+          },
+          "style": {
+            "display": "block",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "18px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": {
+            "sourceUrl": "http://127.0.0.1:57411/assets/myelin-icon-c6169dc6cf529f37.svg",
+            "complete": true,
+            "decoded": true,
+            "naturalWidth": 150,
+            "naturalHeight": 150,
+            "intrinsicRatio": 1,
+            "renderedRatio": 1,
+            "authoredWidth": "72",
+            "authoredHeight": "72",
+            "objectFit": "fill",
+            "objectPosition": "50% 50%",
+            "devicePixelRatio": 3
+          },
+          "semantics": {
+            "href": "",
+            "alt": "Myelin",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "assets": [
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "rect": {
+            "x": 159,
+            "y": 122.140625,
+            "width": 72,
+            "height": 72
+          },
+          "style": {
+            "display": "block",
+            "position": "relative",
+            "fontFamily": "\"Helvetica Neue\", Inter, \"Segoe UI\", sans-serif",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "lineHeight": "23.2px",
+            "letterSpacing": "normal",
+            "color": "rgb(245, 245, 242)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderTopColor": "rgb(245, 245, 242)",
+            "borderTopWidth": "0px",
+            "borderRadius": "18px",
+            "boxShadow": "none",
+            "outlineColor": "rgb(245, 245, 242)",
+            "outlineWidth": "3px",
+            "opacity": "1",
+            "transform": "none"
+          },
+          "asset": {
+            "complete": true,
+            "decoded": true,
+            "naturalWidth": 150,
+            "naturalHeight": 150,
+            "intrinsicRatio": 1,
+            "renderedRatio": 1,
+            "authoredWidth": "72",
+            "authoredHeight": "72",
+            "objectFit": "fill",
+            "objectPosition": "50% 50%",
+            "devicePixelRatio": 3,
+            "source": "/assets/myelin-icon-c6169dc6cf529f37.svg",
+            "mediaType": "image/svg+xml",
+            "bytes": 4515,
+            "digest": "c6169dc6cf529f379f0c7c6a5093ed4bddf3b15f96b3dfa04beca8fa3499f626"
+          },
+          "semantics": {
+            "href": "",
+            "alt": "Myelin",
+            "disabled": false,
+            "selected": "",
+            "controls": "",
+            "labelledBy": "",
+            "describedBy": "",
+            "expanded": "",
+            "pressed": "",
+            "current": "",
+            "target": "",
+            "rel": "",
+            "tabIndex": -1
+          }
+        }
+      ],
+      "semantics": [
+        {
+          "tag": "section",
+          "role": "",
+          "text": "08 / RUN IT Try Myelin locally. See what it builds. $ git clone https://github.com/BranonConor/myelin.git $ cd myelin && npm install $ npm run policy:review COPY Copy these commands, or select the text and copy it manually. You can select the commands and copy them manually. VIEW ON GITHUB ↗ READ THE TUTORIAL",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "try-title",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "img",
+          "role": "",
+          "text": "",
+          "href": "",
+          "alt": "Myelin",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "08 / RUN IT",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "h2",
+          "role": "",
+          "text": "Try Myelin locally. See what it builds.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "em",
+          "role": "",
+          "text": "See what it builds.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "code",
+          "role": "",
+          "text": "$ git clone https://github.com/BranonConor/myelin.git\n$ cd myelin && npm install\n$ npm run policy:review",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "button",
+          "role": "",
+          "text": "COPY",
+          "href": "",
+          "alt": "",
+          "disabled": true,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "Copy these commands, or select the text and copy it manually.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "p",
+          "role": "",
+          "text": "You can select the commands and copy them manually.",
+          "href": "",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": -1
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "VIEW ON GITHUB ↗",
+          "href": "https://github.com/BranonConor/myelin",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "text": "READ THE TUTORIAL",
+          "href": "https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md",
+          "alt": "",
+          "disabled": false,
+          "selected": "",
+          "controls": "",
+          "labelledBy": "",
+          "describedBy": "",
+          "expanded": "",
+          "pressed": "",
+          "current": "",
+          "target": "",
+          "rel": "",
+          "tabIndex": 0
+        }
+      ],
+      "overflow": false,
+      "documentSize": {
+        "width": 390,
+        "height": 12142
+      },
+      "renderer": "",
+      "attachment": null,
+      "accessibility": [
+        {
+          "path": "0",
+          "role": "region",
+          "name": "Try Myelin locally. See what it builds.",
+          "description": "",
+          "childCount": 6,
+          "properties": {}
+        },
+        {
+          "path": "0.0",
+          "role": "image",
+          "name": "Myelin",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.1",
+          "role": "heading",
+          "name": "Try Myelin locally. See what it builds.",
+          "description": "",
+          "childCount": 1,
+          "properties": {
+            "level": 2
+          }
+        },
+        {
+          "path": "0.1.0",
+          "role": "emphasis",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.2",
+          "role": "code",
+          "name": "",
+          "description": "",
+          "childCount": 0,
+          "properties": {}
+        },
+        {
+          "path": "0.3",
+          "role": "button",
+          "name": "Copy local try commands",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "disabled": true,
+            "invalid": "false"
+          }
+        },
+        {
+          "path": "0.4",
+          "role": "link",
+          "name": "VIEW ON GITHUB",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        },
+        {
+          "path": "0.5",
+          "role": "link",
+          "name": "READ THE TUTORIAL",
+          "description": "",
+          "childCount": 0,
+          "properties": {
+            "focusable": true
+          }
+        }
+      ]
+    },
+    "pixelDigest": "62c1b03e5160f810e0b4a381f748faf0f49e89e1a03280d3b71919d97f4bab04"
+  },
+  "comparison": {
+    "pass": false,
+    "failures": [
+      "text",
+      "accessibility",
+      "semantics",
+      "geometry"
+    ],
+    "geometry": {
+      "max": 156.75,
+      "mean": 19.65625
+    },
+    "typography": {
+      "maxTypography": 0,
+      "maxBorderGeometry": 0,
+      "maxColor": 0,
+      "exactMismatch": false
+    },
+    "assetEvidence": {
+      "pass": true,
+      "oracle": [
+        {
+          "complete": true,
+          "decoded": true,
+          "naturalWidth": 150,
+          "naturalHeight": 150,
+          "intrinsicRatio": 1,
+          "renderedRatio": 1,
+          "authoredWidth": "72",
+          "authoredHeight": "72",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "devicePixelRatio": 3,
+          "source": "/assets/myelin-icon.svg",
+          "mediaType": "image/svg+xml",
+          "bytes": 4515,
+          "digest": "c6169dc6cf529f379f0c7c6a5093ed4bddf3b15f96b3dfa04beca8fa3499f626",
+          "rect": {
+            "x": 159,
+            "y": 121.890625,
+            "width": 72,
+            "height": 72
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "complete": true,
+          "decoded": true,
+          "naturalWidth": 150,
+          "naturalHeight": 150,
+          "intrinsicRatio": 1,
+          "renderedRatio": 1,
+          "authoredWidth": "72",
+          "authoredHeight": "72",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "devicePixelRatio": 3,
+          "source": "/assets/myelin-icon-c6169dc6cf529f37.svg",
+          "mediaType": "image/svg+xml",
+          "bytes": 4515,
+          "digest": "c6169dc6cf529f379f0c7c6a5093ed4bddf3b15f96b3dfa04beca8fa3499f626",
+          "rect": {
+            "x": 159,
+            "y": 122.140625,
+            "width": 72,
+            "height": 72
+          }
+        }
+      ],
+      "mismatches": []
+    },
+    "attachmentEvidence": {
+      "pass": true,
+      "required": false,
+      "oracle": {
+        "hidden": true,
+        "role": "",
+        "active": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "pixelWidth": 300,
+        "pixelHeight": 150,
+        "dpr": 3,
+        "state": "fallback",
+        "renderer": "Static contour system",
+        "frame": 0,
+        "frameDigest": "",
+        "paintedPixels": 0,
+        "fallback": ""
+      },
+      "candidate": null,
+      "mismatches": []
+    },
+    "pixels": {
+      "mismatchRatio": 0,
+      "meanAbsoluteError": 0,
+      "lumaSimilarity": 1
+    }
+  }
+}

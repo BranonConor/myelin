@@ -1,0 +1,785 @@
+{
+  "id": "390x844/review-tab",
+  "kind": "focus",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3
+  },
+  "selector": "#semantic-tab",
+  "raster": false,
+  "outcome": "mismatch",
+  "oracle": {
+    "keyboard": {
+      "steps": 6,
+      "sequence": [
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "button",
+          "role": "tab",
+          "type": "button"
+        }
+      ]
+    },
+    "native": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6522.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.1875,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6121,
+        "targetX": 17,
+        "targetY": 401.1875
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.085694,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 41.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        41.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    },
+    "before": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6522.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.1875,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6121,
+        "targetX": 17,
+        "targetY": 401.1875
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.085694,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 41.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        41.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    },
+    "pressed": {
+      "tested": true,
+      "active": true
+    },
+    "after": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6522.1875,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.1875,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6121,
+        "targetX": 17,
+        "targetY": 401.1875
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.085694,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 41.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        41.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    }
+  },
+  "candidate": {
+    "keyboard": {
+      "steps": 7,
+      "sequence": [
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "button",
+          "role": "",
+          "type": "button"
+        },
+        {
+          "tag": "a",
+          "role": "",
+          "type": ""
+        },
+        {
+          "tag": "button",
+          "role": "tab",
+          "type": "button"
+        }
+      ]
+    },
+    "native": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6494.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.125,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6093,
+        "targetX": 17,
+        "targetY": 401.125
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.087745,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 42.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        42.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "review-tabs",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "review-console",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    },
+    "before": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6494.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.125,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6093,
+        "targetX": 17,
+        "targetY": 401.125
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.087745,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 42.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        42.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "review-tabs",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "review-console",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    },
+    "pressed": {
+      "tested": true,
+      "active": true
+    },
+    "after": {
+      "current": true,
+      "active": true,
+      "visible": true,
+      "paintVisible": true,
+      "outlineVisible": true,
+      "rect": {
+        "x": 17,
+        "y": 401.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "documentRect": {
+        "x": 17,
+        "y": 6494.125,
+        "width": 178,
+        "height": 41.78125
+      },
+      "outlineBounds": {
+        "x": 10,
+        "y": 394.125,
+        "width": 192,
+        "height": 55.78125
+      },
+      "outline": {
+        "color": "#f5f5f2",
+        "style": "solid",
+        "width": "2px",
+        "offset": "5px",
+        "boxShadow": "none"
+      },
+      "surface": "#18181c",
+      "scroll": {
+        "x": 0,
+        "y": 6093,
+        "targetX": 17,
+        "targetY": 401.125
+      },
+      "clipped": true,
+      "viewportClipped": false,
+      "ringCoverage": 0.087745,
+      "ringCoverageKnown": true,
+      "ringSegments": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "x": 183,
+          "y": 0,
+          "width": 2,
+          "height": 42.78125
+        }
+      ],
+      "ringVisibleLengths": [
+        0,
+        0,
+        0,
+        42.78125
+      ],
+      "ringSpatialRuns": [],
+      "clippingAncestors": [
+        {
+          "tag": "div",
+          "id": "review-tabs",
+          "overflowX": "auto",
+          "overflowY": "auto",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        },
+        {
+          "tag": "div",
+          "id": "review-console",
+          "overflowX": "hidden",
+          "overflowY": "hidden",
+          "clipPath": "none",
+          "clipPathBounds": null,
+          "clipPathRadii": null,
+          "clippedX": true,
+          "clippedY": true
+        }
+      ],
+      "state": {
+        "selected": "true",
+        "pressed": null,
+        "expanded": null,
+        "current": null,
+        "tabIndex": 0
+      },
+      "activatable": true
+    }
+  },
+  "comparison": {
+    "pass": false,
+    "failures": [
+      "focus-keyboard-order"
+    ],
+    "nativeGeometry": {
+      "max": 0.0625,
+      "mean": 0.015625
+    },
+    "nativeScroll": 0.0625,
+    "geometry": {
+      "max": 0.0625,
+      "mean": 0.015625
+    },
+    "postGeometry": {
+      "max": 0.0625,
+      "mean": 0.015625
+    },
+    "outlineGeometry": 0,
+    "outlineColor": 0,
+    "surfaceColor": 0,
+    "postOutlineGeometry": 0,
+    "postOutlineColor": 0,
+    "postSurfaceColor": 0,
+    "ringCoverageDelta": 0.0020509999999999973,
+    "ringSegmentDelta": 1,
+    "ringLengthDelta": 1,
+    "ringSpatialDelta": 0,
+    "ringEvidenceComplete": true,
+    "ringPresenceMatches": true,
+    "clippingMatches": true,
+    "keyboard": {
+      "oracleSteps": 6,
+      "candidateSteps": 7,
+      "sequenceMatches": false
+    }
+  },
+  "pass": false
+}

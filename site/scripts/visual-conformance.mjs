@@ -11,33 +11,45 @@ import { PNG } from "pngjs";
 import { compareFocusSnapshots } from "./focus-certification.mjs";
 import { captureFocus } from "./focus-capture.mjs";
 import { projectSemanticTextSource } from "./semantic-text.mjs";
+import { inspectArtifact, inspectOutput, selectArtifact } from "./artifacts.mjs";
+import { attempt, createCaseLedger, errorRecord } from "./case-ledger.mjs";
+import { browserIdentity } from "./browser-identity.mjs";
+import { beginEvidenceRun } from "./evidence-run.mjs";
 
 const command = process.argv[2] ?? "verify";
-assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
-if (command === "approve") {
-  assert.equal(process.env.MYELIN_APPROVE_VISUAL_BASELINE, "1", "Baseline approval requires MYELIN_APPROVE_VISUAL_BASELINE=1.");
-} else {
-  assert.ok(
-    process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE,
-    "Certifying verification must run through `npm run site:visual:check`.",
-  );
-}
+const artifact = selectArtifact(process.argv.slice(3));
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const output = path.join(root, "site/dist");
 const configPath = path.join(root, "site/parity/visual-conformance.json");
 const baselinePath = path.join(root, "site/parity/visual-baseline.json");
-const reportName = process.env.MYELIN_VISUAL_REPORT ?? "visual-report.json";
+const reportName = "visual-report.json";
 assert.match(reportName, /^visual-report(?:-[a-z0-9-]+)?\.json$/u, "Visual report name must be a safe parity artifact basename.");
-const reportPath = path.join(root, "site/parity", reportName);
-const semanticDiffName = process.env.MYELIN_SEMANTIC_DIFF ?? "semantic-diff.json";
+const reportNames = ["visual-report.json", "semantic-diff.json", "visual-layout-diff.json", "case-ledger.json",
+  "certification.json", ...(artifact.id === "enhanced-local" ? ["enhancement-acceptance.json"] : [])];
+let reportRun = command !== "approve" ? await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
+  { kind: "comparison", artifact: artifact.id }) : null;
+const reportDirectory = reportRun?.raw ?? path.join(root, artifact.reports);
+const reportPath = path.join(reportDirectory, reportName);
+const semanticDiffName = "semantic-diff.json";
 assert.match(semanticDiffName, /^semantic-diff(?:-[a-z0-9-]+)?\.json$/u, "Semantic diff name must be a safe parity artifact basename.");
-const semanticDiffPath = path.join(root, "site/parity", semanticDiffName);
-const layoutDiffName = process.env.MYELIN_LAYOUT_DIFF ?? "visual-layout-diff.json";
+const semanticDiffPath = path.join(reportDirectory, semanticDiffName);
+const layoutDiffName = "visual-layout-diff.json";
 assert.match(layoutDiffName, /^visual-layout-diff(?:-[a-z0-9-]+)?\.json$/u, "Visual layout diff name must be a safe parity artifact basename.");
-const layoutDiffPath = path.join(root, "site/parity", layoutDiffName);
+const layoutDiffPath = path.join(reportDirectory, layoutDiffName);
+let config, ledger, preflightOracleServer, preflightCandidateServer;
+let reportWritten = false;
+try {
+assert.ok(["approve", "verify"].includes(command), "Usage: visual-conformance.mjs <approve|verify>");
+if (command === "approve") {
+  assert.equal(artifact.id, "legacy-parity", "Enhanced acceptance cannot replace the frozen baseline.");
+  assert.equal(process.env.MYELIN_APPROVE_VISUAL_BASELINE, "1", "Baseline approval requires MYELIN_APPROVE_VISUAL_BASELINE=1.");
+}
+for (const name of ["MYELIN_VISUAL_REPORT", "MYELIN_SEMANTIC_DIFF", "MYELIN_LAYOUT_DIFF"]) {
+  assert.equal(process.env[name], undefined, "Report paths are selected by the closed artifact descriptor.");
+}
 const configBytes = await readFile(configPath);
-const config = JSON.parse(configBytes);
+config = JSON.parse(configBytes);
 assert.equal(config.schemaVersion, 1);
 assert.equal(config.profile, "myelin-web-visual-conformance/1");
 assert.equal(process.env.MYELIN_VISUAL_WIDTH, undefined, "Certification must cover the full viewport matrix.");
@@ -45,23 +57,42 @@ assert.equal(process.env.MYELIN_VISUAL_MODE, undefined, "Certification must cove
 const selectedViewports = config.viewports;
 const selectedModes = config.modes;
 const configDigest = sha(configBytes);
+ledger = command === "verify" ? await createCaseLedger(reportDirectory, config, artifact) : null;
+const caseOperation = (id, stage, operation) => ledger ? ledger.operation(id, stage, operation) : operation();
+const sharedOperation = (id, stage, affected, operation) => ledger
+  ? ledger.shared(id, stage, affected, operation) : operation();
+let comparingCase;
+const uninstrumentedComparePixels = comparePixels;
+comparePixels = (...args) => ledger
+  ? ledger.synchronous(comparingCase, "rasterComparison", () => uninstrumentedComparePixels(...args))
+  : uninstrumentedComparePixels(...args);
+if (command === "verify") assert.ok(process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE,
+  "Certifying verification must run through `npm run site:visual:check`.");
 const visualHarnessToken = command === "verify" ? randomBytes(32).toString("hex") : undefined;
 const provenance = command === "verify"
   ? JSON.parse(await readFile(process.env.MYELIN_VISUAL_CERTIFY_PROVENANCE, "utf8"))
   : null;
+if (provenance) {
+  assert.equal(provenance.artifact.id, artifact.id, "Certification selected a different artifact.");
+  assert.deepEqual(await inspectArtifact(artifact), provenance.artifact, "Source provenance changed.");
+  const built = await inspectOutput(artifact);
+  assert.deepEqual(built.files, provenance.output.files, "Built output provenance changed.");
+}
 const chrome = process.env.CHROME_BIN
   ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
 const chromeVersion = await processOutput(chrome, ["--version"]);
 assert.match(chromeVersion, new RegExp(`^${escapeRegExp(config.browser.product)} ${config.browser.major}\\.`));
 const oracleBuildDigest = await digestDirectory(output, ["myelin-compiled", "myelin-reference"]);
 const candidateBuildDigest = command === "verify"
-  ? await digestDirectory(path.join(output, "myelin-compiled"))
+  ? await digestDirectory(path.join(root, artifact.output))
   : null;
 
 const oracleServer = await startStaticServer(output, config.thresholds.maxServedFileBytes, ["myelin-compiled"]);
+preflightOracleServer = oracleServer;
 const candidateServer = command === "verify"
-  ? await startStaticServer(path.join(output, "myelin-compiled"), config.thresholds.maxServedFileBytes)
+  ? await startStaticServer(path.join(root, artifact.output), config.thresholds.maxServedFileBytes)
   : null;
+preflightCandidateServer = candidateServer;
 const oracleOrigin = serverOrigin(oracleServer);
 const candidateOrigin = candidateServer ? serverOrigin(candidateServer) : null;
 const captureBrowsers = await launchBrowserPair(chrome, config, command === "verify");
@@ -93,6 +124,8 @@ try {
         screenHeight: viewport.height,
       })));
     for (const mode of selectedModes) {
+      const group = `${viewport.width}x${viewport.height}/${mode.id}`;
+      const affected = config.regions.map(({ id }) => `${group}/${id}`);
       process.stdout.write(`capture ${viewport.width}x${viewport.height} ${mode.id}\n`);
       await Promise.all([oracleCdp, candidateCdp].filter(Boolean).map((cdp) =>
         cdp.send("Emulation.setEmulatedMedia", {
@@ -102,63 +135,86 @@ try {
             { name: "prefers-color-scheme", value: "dark" },
           ],
         })));
-      await preparePage(oracleCdp, oracleOrigin, config.oracle, mode, config.regions.map(({ oracle }) => oracle));
+      const oraclePrepared = await attempt(() => sharedOperation(group, "oracle-prepare", affected, () =>
+        preparePage(oracleCdp, oracleOrigin, config.oracle, mode, config.regions.map(({ oracle }) => oracle))), "oracle-prepare");
       const oracleCaptures = [];
       for (const region of config.regions) {
         process.stdout.write(`  oracle ${region.id}\n`);
-        oracleCaptures.push(await captureRegion(
-          oracleCdp,
+        const id = `${group}/${region.id}`;
+        oracleCaptures.push(oraclePrepared.error ? oraclePrepared : await attempt(() => caseOperation(id, "oracleCapture", () => captureRegion(
+          ledger ? ledger.captureCdp(id, "oracle", oracleCdp) : oracleCdp,
           region.oracle,
           region.oracleSetup,
           command === "verify" && mode.pixelGate && region.pixelGate !== false,
           viewport,
           config.oracle,
           mode.javaScript,
-        ));
+        )), "oracle-capture"));
       }
       const candidateCaptures = [];
       if (command === "verify") {
-        await preparePage(
+        const candidatePrepared = await attempt(() => sharedOperation(group, "candidate-prepare", affected, () => preparePage(
           candidateCdp,
           candidateOrigin,
           "",
           mode,
           config.regions.map(({ candidate }) => candidate),
           visualHarnessToken,
-        );
+        )), "candidate-prepare");
         for (const region of config.regions) {
-          candidateCaptures.push(await captureRegion(
-            candidateCdp,
+          const id = `${group}/${region.id}`;
+          candidateCaptures.push(candidatePrepared.error ? candidatePrepared : await attempt(() => caseOperation(id, "candidateCapture", () => captureRegion(
+            ledger.captureCdp(id, "candidate", candidateCdp),
             region.candidate,
             region.candidateSetup,
             mode.pixelGate && region.pixelGate !== false,
             viewport,
             config.candidate,
             mode.javaScript,
-          ));
+          )), "candidate-capture"));
         }
       }
       for (let regionIndex = 0; regionIndex < config.regions.length; regionIndex += 1) {
         const region = config.regions[regionIndex];
-        const oracle = oracleCaptures[regionIndex];
-        const candidate = candidateCaptures[regionIndex];
-        const comparison = candidate
-          ? compareCaptures(
+        const id = `${viewport.width}x${viewport.height}/${mode.id}/${region.id}`;
+        const oracleAttempt = oracleCaptures[regionIndex];
+        const candidateAttempt = candidateCaptures[regionIndex];
+        const errors = [oracleAttempt?.error, candidateAttempt?.error].filter(Boolean);
+        if (errors.length) {
+          if (!ledger) throw new Error(JSON.stringify(errors));
+          await ledger.record(id, { outcome: "error", errors,
+            ...(oracleAttempt.value ? { oracle: summarizeCapture(oracleAttempt.value) } : {}),
+            ...(candidateAttempt?.value ? { candidate: summarizeCapture(candidateAttempt.value) } : {}) });
+          continue;
+        }
+        const oracle = oracleAttempt.value;
+        const candidate = candidateAttempt?.value;
+        comparingCase = id;
+        const compared = candidate
+          ? await attempt(() => caseOperation(id, "comparison", () => compareCaptures(
               oracle,
               candidate,
               config.thresholds,
               mode.pixelGate && region.pixelGate !== false,
               Boolean(mode.attachmentRequired),
-            )
-          : undefined;
-        evidence.push({
-          id: `${viewport.width}x${viewport.height}/${mode.id}/${region.id}`,
+            )), "compare")
+          : {};
+        if (compared.error) {
+          await ledger.record(id, { outcome: "error", errors: [compared.error],
+            oracle: summarizeCapture(oracle), candidate: summarizeCapture(candidate) });
+          continue;
+        }
+        const comparison = compared.value;
+        const item = {
+          id,
           viewport,
           mode: mode.id,
           region: region.id,
           oracle: summarizeCapture(oracle),
           ...(candidate ? { candidate: summarizeCapture(candidate), comparison } : {}),
-        });
+        };
+        evidence.push(item);
+        if (ledger) await ledger.record(id, { ...item, outcome: comparison.pass ? "passed" : "mismatch" });
       }
     }
   }
@@ -166,12 +222,6 @@ try {
   if (candidateBrowser) await closeBrowser(candidateBrowser);
   captureBrowsersClosed = true;
   if (command === "verify") {
-    const layoutDiff = `${JSON.stringify(createLayoutDiff(evidence, config.thresholds))}\n`;
-    assert.ok(
-      Buffer.byteLength(layoutDiff) <= config.thresholds.maxArtifactBytes,
-      "Visual layout diff exceeds configured artifact size cap.",
-    );
-    await writeFile(layoutDiffPath, layoutDiff);
     const lifecycleMode = config.modes.find(({ attachmentLifecycle }) => attachmentLifecycle);
     if (lifecycleMode) {
       process.stdout.write("capture attachment lifecycle\n");
@@ -193,20 +243,30 @@ try {
             { name: "prefers-color-scheme", value: "dark" },
           ],
         });
-        await preparePage(
+        const affected = evidence.filter(({ mode }) => mode === lifecycleMode.id).map(({ id }) => id);
+        await ledger.shared("attachment-lifecycle", "candidate-prepare", affected, () => preparePage(
           lifecycleCdp,
           candidateOrigin,
           "",
           lifecycleMode,
           config.regions.map(({ candidate }) => candidate),
           visualHarnessToken,
-        );
-        const lifecyclePass = await captureAttachmentTeardown(lifecycleCdp);
+        ));
+        const lifecyclePass = await ledger.shared("attachment-lifecycle", "teardown", affected,
+          () => captureAttachmentTeardown(lifecycleCdp));
         if (!lifecyclePass) {
           for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
             item.comparison.failures.push("attachment-lifecycle");
             item.comparison.pass = false;
+            await ledger.record(item.id, { ...item, outcome: "mismatch" });
           }
+        }
+      } catch (error) {
+        await ledger.fail(error, "attachment-lifecycle");
+        for (const item of evidence.filter(({ mode }) => mode === lifecycleMode.id)) {
+          item.comparison.failures.push("attachment-lifecycle");
+          item.comparison.pass = false;
+          await ledger.record(item.id, { ...item, outcome: "error", errors: [{ stage: "attachment-lifecycle", message: error.message, stack: error.stack }] });
         }
       } finally {
         await closeBrowser(lifecycleBrowser);
@@ -240,16 +300,34 @@ try {
           })));
         for (const focusCase of config.focusCases) {
           process.stdout.write(`  focus ${viewport.width}x${viewport.height} ${focusCase.id}\n`);
-          const oracle = await captureFocus(focusOracleCdp, oracleOrigin, config.oracle, focusCase.oracle);
-          const candidate = await captureFocus(focusCandidateCdp, candidateOrigin, "", focusCase.candidate);
-          const comparison = compareFocusSnapshots(oracle, candidate, config.thresholds);
-          focusEvidence.push({
-            id: `${viewport.width}x${viewport.height}/${focusCase.id}`,
+          const id = `${viewport.width}x${viewport.height}/${focusCase.id}`;
+          const oracleAttempt = await attempt(() => ledger.operation(id, "oracleCapture",
+            () => captureFocus(focusOracleCdp, oracleOrigin, config.oracle, focusCase.oracle)), "oracle-focus");
+          const candidateAttempt = await attempt(() => ledger.operation(id, "candidateCapture",
+            () => captureFocus(focusCandidateCdp, candidateOrigin, "", focusCase.candidate)), "candidate-focus");
+          if (oracleAttempt.error || candidateAttempt.error) {
+            await ledger.record(id, { outcome: "error", errors: [oracleAttempt.error, candidateAttempt.error].filter(Boolean),
+              oracle: oracleAttempt.value, candidate: candidateAttempt.value });
+            continue;
+          }
+          const oracle = oracleAttempt.value;
+          const candidate = candidateAttempt.value;
+          const compared = await attempt(() => ledger.operation(id, "comparison",
+            () => compareFocusSnapshots(oracle, candidate, config.thresholds)), "focus-compare");
+          if (compared.error) {
+            await ledger.record(id, { outcome: "error", errors: [compared.error], oracle, candidate });
+            continue;
+          }
+          const comparison = compared.value;
+          const item = {
+            id,
             oracle,
             candidate,
             comparison,
             pass: comparison.pass,
-          });
+          };
+          focusEvidence.push(item);
+          await ledger.record(id, { ...item, outcome: comparison.pass ? "passed" : "mismatch" });
         }
       } finally {
         await closeBrowser(focusOracleBrowser);
@@ -312,7 +390,13 @@ try {
       },
     })));
     const regionFailures = evidence.filter((item) => !item.comparison.pass);
-    const semanticDiff = createSemanticDiff(evidence);
+    const layoutDiff = `${JSON.stringify({ ...createLayoutDiff(evidence, config.thresholds), runId: reportRun.runId,
+      matrix: ledger.counts(), matrixScope: "final-full-matrix", caseLedger: "case-ledger.json" })}\n`;
+    assert.ok(Buffer.byteLength(layoutDiff) <= config.thresholds.maxArtifactBytes,
+      "Visual layout diff exceeds configured artifact size cap.");
+    await writeFile(layoutDiffPath, layoutDiff);
+    const semanticDiff = { ...createSemanticDiff(evidence), runId: reportRun.runId,
+      matrix: ledger.counts(), caseLedger: "case-ledger.json" };
     const semanticSerialized = `${JSON.stringify(semanticDiff, null, 2)}\n`;
     assert.ok(
       Buffer.byteLength(semanticSerialized) <= config.thresholds.maxServedFileBytes,
@@ -322,11 +406,16 @@ try {
     const report = {
       schemaVersion: 1,
       profile: config.profile,
+      runId: reportRun.runId,
       configDigest,
       chromeVersion,
       oracleBuildDigest,
       candidateBuildDigest,
+      browser: { oracle: oracleBrowser.identity, candidate: candidateBrowser.identity },
       provenance,
+      artifact: artifact.id,
+      matrix: ledger.counts(),
+      caseLedger: "case-ledger.json",
       summary: {
         cases: evidence.length,
         focusCases: focusEvidence.length,
@@ -340,7 +429,8 @@ try {
           passed: focusEvidence.length - focusFailures.length,
           failed: focusFailures.length,
         },
-        replacementReady: failures.length === 0,
+        replacementReady: artifact.id === "legacy-parity" && failures.length === 0
+          && ledger.counts().completed === ledger.counts().planned && ledger.counts().errored === 0,
         failureClasses: Object.fromEntries([...regionFailures.reduce((counts, item) => {
           const key = item.comparison.failures.filter((failure) => ["assets", "attachment", "pixels"].includes(failure)).sort().join("+")
             || item.comparison.failures.slice().sort().join("+");
@@ -350,7 +440,7 @@ try {
       },
       semanticSummary: semanticDiff.summary,
       maxima: aggregateComparisons(evidence),
-      focusMaxima: {
+      focusMaxima: focusEvidence.length ? {
         nativeGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.nativeGeometry.max))),
         nativeScrollMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.nativeScroll))),
         geometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.geometry.max))),
@@ -364,7 +454,7 @@ try {
         ringSegmentGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSegmentDelta))),
         ringVisibleLengthMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringLengthDelta))),
         ringSpatialGeometryMaxPx: stableMetric(Math.max(0, ...focusEvidence.map(({ comparison }) => comparison.ringSpatialDelta))),
-      },
+      } : null,
       focusEvidence,
       failures: failures.map(({ id, comparison }) => ({
         id,
@@ -380,9 +470,11 @@ try {
     const serialized = `${JSON.stringify(report, null, 2)}\n`;
     assert.ok(Buffer.byteLength(serialized) <= config.thresholds.maxArtifactBytes, "Report exceeds configured size cap.");
     await writeFile(reportPath, serialized);
+    reportWritten = true;
     console.log(JSON.stringify(report.summary));
     console.log(JSON.stringify(report.maxima));
     assert.equal(failures.length, 0, `${failures.length} visual conformance cases failed; see ${path.relative(root, reportPath)}.`);
+    assert.equal(ledger.counts().completed, ledger.counts().planned, "Incomplete comparison; see case-ledger.json.");
   }
 
   function createSemanticDiff(evidence) {
@@ -481,6 +573,30 @@ try {
   }
   await closeServer(oracleServer);
   if (candidateServer) await closeServer(candidateServer);
+  preflightOracleServer = null;
+  preflightCandidateServer = null;
+}
+if (reportRun) await reportRun.publish(true);
+} catch (error) {
+  reportRun ??= await beginEvidenceRun(path.join(root, artifact.reports), reportNames,
+    { kind: "comparison-preflight", artifact: artifact.id });
+  if (ledger) await ledger.fail(error, "verification-or-preflight");
+  if (preflightOracleServer?.listening) await closeServer(preflightOracleServer);
+  if (preflightCandidateServer?.listening) await closeServer(preflightCandidateServer);
+  if (reportRun) {
+    reportRun.state.errors.push(errorRecord(error, "verification-or-preflight"));
+    if (!reportWritten) {
+      await writeFile(path.join(reportRun.raw, reportName), JSON.stringify({
+        profile: "myelin-web-visual-conformance/1", runId: reportRun.runId, artifact: artifact.id,
+        completed: false, failure: errorRecord(error, "verification-or-preflight"),
+        matrix: ledger?.counts() ?? null, caseLedger: ledger ? "case-ledger.json" : null,
+        summary: { replacementReady: false },
+      }, null, 2) + "\n");
+    }
+    if (reportRun.state.publication !== "failed") await reportRun.publish(false);
+    else await reportRun.save();
+  }
+  throw error;
 }
 
 function linkProjection(semantics) {
@@ -1105,6 +1221,7 @@ function baselineProjection(snapshot) {
 
 function aggregateComparisons(evidence) {
   const comparisons = evidence.map(({ comparison }) => comparison).filter(Boolean);
+  if (!comparisons.length) return null;
   return Object.fromEntries(Object.entries({
     geometryMaxPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.max)),
     geometryMeanPx: Math.max(0, ...comparisons.map(({ geometry }) => geometry.mean)),
@@ -1269,6 +1386,7 @@ async function launchBrowser(executable, browserConfig) {
   const profile = await mkdtemp(path.join(os.tmpdir(), "myelin-visual-"));
   const process = spawn(executable, [
     "--headless=new",
+    "--enable-automation",
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "--no-first-run",
@@ -1295,7 +1413,7 @@ async function launchBrowser(executable, browserConfig) {
     const cdp = await openCdp(profile);
     await Promise.all(["Page.enable", "Runtime.enable", "DOM.enable", "CSS.enable", "Accessibility.enable"]
       .map((method) => cdp.send(method)));
-    return { process, profile, cdp };
+    return { process, profile, cdp, identity: await browserIdentity(cdp, executable) };
   } catch (error) {
     process.kill("SIGTERM");
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
