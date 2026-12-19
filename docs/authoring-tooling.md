@@ -35,7 +35,11 @@ caller projections. Catalog/hover/completion and VS Code grammar expose these
 properties only as explicit 0.7 authoring constructs. Definition, references
 and rename select the reference value or declaration identifier by cursor span
 and lexical/projection owner, not a token-global name. Same-spelled actions
-and component-private targets retain separate navigation. Structural review
+and component-private targets retain separate navigation. Action references
+include same-owner button/event bindings and `cannot`/`after` product-rule
+targets, including phase-qualified `after` rules; renames preserve full-project
+rule validation without renaming the phase or a same-spelled status target.
+Structural review
 includes message changes and resolved source/instance/projection edges; source
 maps include property spans. None of this grants DOM authority or proves AT
 announcements.

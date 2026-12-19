@@ -79,7 +79,7 @@ const receipt = {
     .map(async (name) => [name, sha(await readFile(path.join(directory, "dist", name)))]))),
   native: [], controlled: [], static: [], completed: false,
   limitations: [
-    "Author-executed native Chrome 159 on this host only; no independent acceptance or cross-browser/hardware coverage.",
+    "Native Chrome 159 on this host only, attributed to the recorded executor; this receipt alone does not establish independent acceptance or cross-browser/hardware coverage.",
     "DOM mutations, focus and AX name checks do not prove assistive-technology announcements; manual AT/designer acceptance remains pending.",
     "Controlled clipboard branches use explicit doubles; their success strings are not native I/O evidence.",
     "Integrated actual WebGL uses SwiftShader, not a hardware renderer claim.",

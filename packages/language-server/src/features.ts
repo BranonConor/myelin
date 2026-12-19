@@ -1,6 +1,5 @@
 import {
   validateProject,
-  clipboardEntries,
   clipboardPairs,
   findMyelinConstruct,
   formatMyelin,
@@ -389,17 +388,7 @@ export async function getReferences(
           }
         }
         for (const node of flattenStructure(source.structure)) {
-          if (node.nodeKind === "element") {
-            for (const property of node.properties) {
-              if (property.name === "action" && property.value === token) {
-                locations.push(spanLocation(projectRoot, modulePath, property.span));
-              }
-            }
-          }
           if (node.nodeKind === "use") {
-            for (const handler of node.handlers) if (handler.action === token) {
-              locations.push(spanLocation(projectRoot, modulePath, handler.span));
-            }
             for (const supply of node.capabilities) {
               if (supply.requirement === token || supply.capability === token) {
                 locations.push(spanLocation(projectRoot, modulePath, supply.span));
@@ -408,13 +397,15 @@ export async function getReferences(
           }
         }
       }
-      for (const rule of [
+      for (const { span } of structuralActionReferences(source.structure, token)) {
+        locations.push(spanLocation(projectRoot, modulePath, span));
+      }
+      const rules = [
         ...source.rules,
         ...source.components.flatMap((component) => component.rules),
-      ]) {
-        if ((rule.action === token || rule.phase === token) && rule.targetSpan) {
-          locations.push(spanLocation(projectRoot, modulePath, rule.targetSpan));
-        }
+      ];
+      for (const span of [...productRuleTargets(rules, token, "action"), ...productRuleTargets(rules, token, "phase")]) {
+        locations.push(spanLocation(projectRoot, modulePath, span));
       }
     }
     return dedupeLocations(await Promise.all(locations.map((location) =>
@@ -472,22 +463,35 @@ async function clipboardLocations(
         .map((property) => location(property.span, property.name.length))))];
     if (selected(references)) return { definitions, references: dedupeLocations(references) };
   }
-  const entries = clipboardEntries(current);
   for (const owner of new Set(pairs.map((pair) => pair.control.owner))) {
     const component = current.components.find((item) => item.name === owner);
-    const actions = component?.actions ?? current.actions;
-    const action = actions.find((item) => item.name === token);
+    const scope = component ?? current;
+    const action = scope.actions.find((item) => item.name === token);
     if (!action) continue;
     const definitions = [await location(action.span, "action".length)];
-    const references = [...definitions, ...await Promise.all(entries.filter((entry) => entry.owner === owner)
-      .flatMap(({ element }) => element.properties.filter((property) => property.name === "action" && property.value === token)
-        .map((property) => location(property.span, property.name.length)))),
-      ...await Promise.all(flattenStructure(component?.structure ?? current.structure).flatMap((node) =>
-        node.nodeKind === "use" ? node.handlers.filter((handler) => handler.action === token)
-          .map((handler) => location(handler.span, ("on " + handler.event + " action").length)) : []))];
+    const references = [...definitions,
+      ...await Promise.all(structuralActionReferences(scope.structure, token).map(({ span, skip }) => location(span, skip))),
+      ...await Promise.all(productRuleTargets(scope.rules, token, "action").map((span) => location(span, 0)))];
     if (selected(references)) return { definitions, references: dedupeLocations(references) };
   }
   return undefined;
+}
+
+function structuralActionReferences(nodes: import("myelin").StructuralNode[], token: string): Array<{ span: SourceSpan; skip: number }> {
+  return flattenStructure(nodes).flatMap((node) => {
+    if (node.nodeKind === "element") return node.properties
+      .filter((property) => property.name === "action" && property.value === token)
+      .map((property) => ({ span: property.span, skip: property.name.length }));
+    if (node.nodeKind === "use") return node.handlers.filter((handler) => handler.action === token)
+      .map((handler) => ({ span: handler.span, skip: ("on " + handler.event + " action").length }));
+    return [];
+  });
+}
+
+function productRuleTargets(
+  rules: import("myelin").ProductRuleDeclaration[], token: string, namespace: "action" | "phase",
+): SourceSpan[] {
+  return rules.flatMap((rule) => rule[namespace] === token && rule.targetSpan ? [rule.targetSpan] : []);
 }
 
 async function motionStatusLocations(
