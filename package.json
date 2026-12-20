@@ -42,6 +42,9 @@
     "docs"
   ],
   "scripts": {
+    "course:dev": "node course/dev.mjs",
+    "course:test": "npm run build && node --test course/test/*.test.mjs",
+    "course:browser": "node course/browser-check.mjs",
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "build:tooling": "npm run build && npm run build --workspace @myelin/language-server && npm run build --workspace myelin-vscode",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && npm run build && npm run check --workspace @myelin/language-server && npm run check --workspace myelin-vscode",

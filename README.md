@@ -75,6 +75,12 @@ flowchart LR
 
 ## Try Myelin in five minutes
 
+Prefer a guided, editable introduction? The [local interactive course](course/README.md)
+walks through eight small changes to one publishing desk with real compiler
+diagnostics and a working preview. From this checkout, run `npm ci` once, then
+`npm run course:dev` and open <http://127.0.0.1:4176/myelin/learn/>.
+The course is local-only and is not included in the public site or npm package.
+
 ```bash
 npm install
 npm run policy:check

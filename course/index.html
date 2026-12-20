@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn Myelin locally</title>
+  <link rel="icon" href="/myelin/learn/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/myelin/learn/style.css">
+  <script type="module" src="/myelin/learn/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to lesson</a>
+  <header class="masthead">
+    <a href="/myelin/" class="brand"><img src="/myelin/learn/icon.svg" width="36" height="36" alt="">Myelin</a>
+    <span>Learn by changing one small thing.</span>
+    <strong class="badge">Local only</strong>
+  </header>
+  <div id="loading" role="status">Loading your course...</div>
+  <p id="storage-warning" role="alert" hidden></p>
+  <div id="shell" hidden>
+    <aside aria-label="Course navigation">
+      <a href="/myelin/learn/" data-route>Course overview</a>
+      <p id="progress"></p>
+      <nav id="lessons" aria-label="Lessons"></nav>
+      <button id="reset-course" class="quiet">Reset all course progress</button>
+      <p class="small">No account. Drafts stay in this browser. Source is compiled only by your local server.</p>
+    </aside>
+    <main id="main" tabindex="-1">
+      <section id="overview" hidden>
+        <p class="eyebrow">A small working product. Eight small changes.</p>
+        <h1>Get a feel for Myelin.</h1>
+        <p class="lead">You do not need to build an app before you can judge the language. Start with a publishing desk, change a few lines, and see what actually happens.</p>
+        <p>Allow roughly 45-60 minutes for the guided path; exploration may take longer. Every lesson opens independently. You can read ahead, use a hint, or inspect a solution without being locked out.</p>
+        <a class="button" href="/myelin/learn/intent/" data-route>Start with one change</a>
+        <h2>The loop</h2>
+        <p>Predict a result. Edit the source. <strong>Run</strong> uses the real compiler. <strong>Check</strong> also tries the lesson's task against its meaning and working preview. A successful build alone is not completion.</p>
+        <h2>What this is (and is not)</h2>
+        <p>This is a small local course, not an IDE or a new backend. No model calls, credentials, or external services. Myelin emits real HTML, CSS, and JavaScript. Previews have no network or parent-page access.</p>
+        <p>The app grows across lessons, but each lesson starts from a prepared snapshot. Your edits stay with that lesson; they do not silently rewrite later lessons.</p>
+      </section>
+      <article id="lesson" hidden>
+        <p id="lesson-meta" class="eyebrow"></p>
+        <h1 id="lesson-title"></h1>
+        <p id="concept" class="lead"></p>
+        <div class="lesson-intro">
+          <section><h2>Predict, then observe</h2><p id="observe"></p></section>
+          <section class="task"><h2>Your small change</h2><p id="task"></p></section>
+        </div>
+        <div class="workbench">
+          <section class="editor-pane" aria-labelledby="source-title">
+            <h2 id="source-title">Your Myelin source</h2>
+            <label for="source">app.myl - Myelin 0.6</label>
+            <p id="editor-help" class="small">Two spaces per level. Keep the exercise's named IDs so Check can find the product. Tab moves focus normally.</p>
+            <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea>
+            <div class="toolbar">
+              <button id="run">Run</button><button id="check">Check task</button>
+              <button id="reset" class="quiet">Reset lesson</button>
+            </div>
+            <details><summary>Hint</summary><p id="hint"></p></details>
+            <details id="solution-details"><summary>Optional solution</summary><p>This is one answer, not the only spelling that works. Loading it replaces this lesson's editor.</p><button id="solution" class="quiet">Load solution</button></details>
+            <div id="error-example" hidden><p>Try a deliberate type error, then read the diagnostic. This replaces your editor; use Undo example to return.</p><button id="try-error" class="quiet">Try type error</button><button id="undo-error" class="quiet" hidden>Undo example</button></div>
+            <details id="module-details" hidden><summary>Read the approved ReviewCard module</summary><pre id="module-source"></pre></details>
+          </section>
+          <section class="preview-pane" aria-labelledby="preview-title">
+            <h2 id="preview-title">Working preview</h2>
+            <p id="status" role="status" aria-live="polite">Run your source to see its output.</p>
+            <pre id="diagnostics" tabindex="0" hidden></pre>
+            <div class="toolbar"><label for="width">Preview width</label><select id="width"><option value="wide">Wide</option><option value="narrow">Narrow (360px)</option></select></div>
+            <div id="preview-wrap"><p id="preview-empty">No current preview. Run compiles exactly the source in your editor.</p></div>
+            <p id="runtime" role="status" class="small"></p>
+          </section>
+        </div>
+        <details id="output-details">
+          <summary>Inspect real emitted HTML / CSS / JavaScript</summary>
+          <p>These are unmodified compiler files for the source hash below. The preview uses a separately packaged copy with an isolation policy and a small course-check bridge.</p>
+          <p id="identity" class="small"></p>
+          <label for="output-file">Emitted file</label>
+          <select id="output-file"><option>index.html</option><option>styles.css</option><option>app.js</option></select>
+          <pre id="output" tabindex="0">Run your source first.</pre>
+        </details>
+        <section><h2>Take this with you</h2><p id="takeaway"></p></section>
+        <nav class="lesson-footer" aria-label="Lesson navigation"><a id="back" data-route>Back</a><a href="/myelin/learn/" data-route>Overview</a><a id="next" data-route>Next</a></nav>
+      </article>
+      <footer>
+        <p>Keep learning: <a href="https://github.com/BranonConor/myelin/blob/main/docs/tutorial.md">Tutorial</a> · <a href="https://github.com/BranonConor/myelin/blob/main/docs/lexicon.md">Syntax lexicon</a> · <a href="https://github.com/BranonConor/myelin/tree/main/examples/product-dogfood">Product examples (mock integrations)</a></p>
+        <p class="small">Experimental language. Browser-side rules are not server authorization. Accessibility declarations are not certification. No production readiness or marketing replacement claim is made here.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

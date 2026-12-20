@@ -12,6 +12,11 @@ npm run site:dev
 
 Open <http://localhost:4175>. Production output is written to `site/dist/`.
 
+For the local-only [interactive Myelin course](../course/README.md), use
+`npm run course:dev` instead. It serves the unchanged marketing output alongside
+<http://127.0.0.1:4176/myelin/learn/> and supports direct lesson URLs. It does not
+add course files or navigation links to the production build.
+
 The public site is expected at <https://branonconor.github.io/myelin/>. Its
 deployment status is available in the
 [GitHub Pages workflow](https://github.com/BranonConor/myelin/actions/workflows/pages.yml).
