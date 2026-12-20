@@ -1,5 +1,13 @@
 # Myelin tutorial: from an empty file to a running app
 
+Want to learn by making small edits first? Start with the
+[local interactive course](../course/README.md): eight short lessons using
+current 0.6 product vocabulary, real compiler diagnostics, and an isolated
+working preview. From a source checkout with dependencies installed, run
+`npm run course:dev` and open <http://127.0.0.1:4176/myelin/learn/>.
+The course is local-only; the tutorial below remains the from-empty-file and
+soft-intent walkthrough.
+
 ## Optional: add a bounded decorative attachment
 
 In 0.7, product source may request a predeclared decorative canvas profile.
