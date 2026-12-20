@@ -1,0 +1,40 @@
+app "Operations queue"
+  import { QueueRow, Frame } from "./components.myl"
+  information
+    first: information record { id: string, title: string, team: string } = { id: "a", title: "Review deployment", team: "Platform" }
+    second: information record { id: string, title: string, team: string } = { id: "b", title: "Confirm inventory", team: "Operations" }
+    third: information record { id: string, title: string, team: string } = { id: "c", title: "Publish release notes", team: "Support" }
+    reversed: temporary boolean = false
+    items: derived list<record { id: string, title: string, team: string }> = if reversed then [third, second, first] else [first, second, third]
+  structure
+    screen operations layout "stack" density "compact" measure "full"
+      header toolbar layout "row" surface "subtle"
+        heading title "Operations queue" level 1 typography "heading"
+        button reorder "Reverse queue" action reverseQueue
+      group summary layout "grid" columns 3 surface "subtle"
+        text openCount "Open: 12"
+        text waitingCount "Waiting: 3"
+        text closedCount "Closed: 8"
+      use Frame content
+        slot body
+          list queue layout "stack"
+            for item in items key item.id
+              list-item entry
+                use QueueRow row
+                  input item = item
+      footer navigation layout "row"
+        link reading "Field notes" href "../../reading/dist/"
+        link settings "Publishing settings" href "../../settings/dist/"
+  behavior
+    action reverseQueue
+      toggle reversed
+  responsive
+    breakpoint compact max 640
+      stack summary
+      stack toolbar
+  design
+    token color.background = "#f5f7fa"
+    token color.surface = "#e5ebf2"
+    token color.text = "#172635"
+    token color.accent = "#254f85"
+    token space.unit = "0.25rem"

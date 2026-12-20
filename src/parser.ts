@@ -153,14 +153,14 @@ class Parser {
           case "prefer": softIntents.push(this.parsePrefer()); break;
           case "structure": structure.push(...this.parseStructure()); break;
           case "information":
-            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") information.push(...this.parseInformation());
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8") information.push(...this.parseInformation());
             else {
               this.report("MYL1104", "Unknown top-level declaration `information`.", keyword.span);
               this.recoverLine();
             }
             break;
           case "integration":
-            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") integrations.push(this.parseIntegration());
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8") integrations.push(this.parseIntegration());
             else {
               this.report("MYL1104", "Unknown top-level declaration `integration`.", keyword.span);
               this.recoverLine();
@@ -169,12 +169,15 @@ class Parser {
           case "presentation":
             if (this.languageVersion === "0.7") presentationAttachments.push(...this.parsePresentation());
             else {
-              this.report("MYL1104", "Unknown top-level declaration `presentation`.", keyword.span);
+              this.report(this.languageVersion === "0.8" ? "MYL8004" : "MYL1104",
+                this.languageVersion === "0.8"
+                  ? "Decorative attachments await a typed placement/fallback contract; use the exact legacy 0.7 compiler for existing attachments."
+                  : "Unknown top-level declaration `presentation`.", keyword.span);
               this.recoverLine();
             }
             break;
           case "rules":
-            if (this.languageVersion === "0.6" || this.languageVersion === "0.7") {
+            if (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8") {
               rules.push(...this.parseRules());
             } else {
               this.report("MYL1104", `Unknown top-level declaration \`${keyword.value}\`.`, keyword.span);
@@ -684,6 +687,7 @@ class Parser {
     const invariants: InvariantDeclaration[] = [];
     const rules: ProductRuleDeclaration[] = [];
     let accessibility: AccessibilityDeclaration | undefined;
+    const responsive: ResponsiveBreakpoint[] = [];
     while (!this.at("dedent") && !this.at("eof")) {
       this.skipNewlines();
       if (this.at("dedent") || this.at("eof")) break;
@@ -699,7 +703,7 @@ class Parser {
         case "events": events.push(...this.parseEvents()); break;
         case "capabilities": capabilityRequirements.push(...this.parseCapabilities("require")); break;
         case "information":
-          if (this.languageVersion === "0.6" || this.languageVersion === "0.7") information.push(...this.parseInformation());
+          if (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8") information.push(...this.parseInformation());
           else {
             this.report("MYL1104", "Unknown component declaration `information`.", keyword.span);
             this.recoverLine();
@@ -711,13 +715,17 @@ class Parser {
         case "behavior": actions.push(...this.parseBehavior()); break;
         case "invariant": invariants.push(this.parseInvariant()); break;
         case "rules":
-          if (this.languageVersion === "0.6" || this.languageVersion === "0.7") rules.push(...this.parseRules());
+          if (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8") rules.push(...this.parseRules());
           else {
             this.report("MYL1104", "Unknown component declaration `rules`.", keyword.span);
             this.recoverLine();
           }
           break;
         case "accessibility": accessibility = this.parseAccessibility(); break;
+        case "responsive":
+          if (this.languageVersion !== "0.8") this.report("MYL3018", "Component responsive declarations require languageVersion 0.8.", keyword.span);
+          responsive.push(...this.parseResponsive());
+          break;
         default:
           this.report("MYL1104", `Unknown component declaration \`${keyword.value}\`.`, keyword.span);
           this.recoverLine();
@@ -740,6 +748,7 @@ class Parser {
       invariants,
       rules,
       accessibility,
+      ...(this.languageVersion === "0.8" ? { responsive } : {}),
       span: this.spanFrom(start, end),
     };
   }
@@ -1257,7 +1266,7 @@ class Parser {
         continue;
       }
       if (
-        (this.languageVersion === "0.6" || this.languageVersion === "0.7")
+        (this.languageVersion === "0.6" || this.languageVersion === "0.7" || this.languageVersion === "0.8")
         && ["load", "save", "remember", "forget", "go", "sign", "choose", "pay", "submit", "record"].includes(this.peek().value)
       ) {
         steps.push(this.parseProductOperation());
@@ -1265,7 +1274,7 @@ class Parser {
       }
       const operation = this.expect("identifier", "MYL1144", "Expected an action step.") ?? this.peek();
       if (operation.value === "copy") {
-        if (this.languageVersion !== "0.6" && this.languageVersion !== "0.7") {
+        if (this.languageVersion !== "0.6" && this.languageVersion !== "0.7" && this.languageVersion !== "0.8") {
           this.report("MYL3018", "Clipboard actions require languageVersion 0.6.", operation.span);
         }
         const value = this.parseExpression();
@@ -2527,7 +2536,7 @@ export function parseMyelin(source: string, file = "<memory>", languageVersion: 
   const parsed = new Parser(result.tokens, result.diagnostics, source, file, languageVersion).parse();
   if (parsed.document) {
     parsed.document.languageVersion = languageVersion;
-    parsed.document.version = languageVersion === "0.7" ? 7 : languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
+    parsed.document.version = languageVersion === "0.8" ? 8 : languageVersion === "0.7" ? 7 : languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2;
     for (const intent of parsed.document.softIntents) {
       if (languageVersion === "0.5") {
         intent.id = intent.authoredId ?? "";

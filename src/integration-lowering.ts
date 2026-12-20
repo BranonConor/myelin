@@ -98,7 +98,7 @@ export function validateIntegrationBindings(
   target: TargetConfig,
   configFile = "myelin.config",
 ): CapabilityPreflight {
-  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7") return { diagnostics: [] };
+  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7" && project.entry.languageVersion !== "0.8") return { diagnostics: [] };
   const diagnostics: Diagnostic[] = [];
   const declarations = [...project.documents.entries()].flatMap(([modulePath, document]) =>
     document.integrations.map((declaration) => ({ modulePath, declaration })));

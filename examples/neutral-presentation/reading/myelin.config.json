@@ -1,0 +1,6 @@
+{
+  "languageVersion": "0.8",
+  "entries": ["app.myl"],
+  "targets": [{ "id": "web", "type": "vanilla", "outDir": "dist" }],
+  "resolution": { "provider": { "adapter": "mock" }, "harness": { "mode": "cli" } }
+}

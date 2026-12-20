@@ -1,0 +1,23 @@
+app "Field notes"
+  structure
+    screen reading layout "stack" density "spacious" measure "reading"
+      header introduction layout "stack"
+        text issue "FIELD NOTES / DECEMBER" typography "label"
+        heading title "A quieter way to read" level 1 typography "display"
+        text summary "Space, measure and type are authored decisions, not a page template." typography "lede"
+      article story layout "stack" surface "plain"
+        heading observation "Make room for the content" level 2
+        text first "A reading interface values a comfortable line length and a deliberate rhythm. It does not need a full-screen hero, animated backdrop, or disappearing navigation."
+        text second "This page uses the same layout, density, measure and surface vocabulary as the operations queue and settings workflow. The serif font and warm palette belong to this source."
+        heading conclusion "Keep the product in view" level 2
+        text last "Semantic structure stays separate from presentation. Changing the visual hierarchy does not change heading level or behavior."
+      footer navigation layout "row"
+        link operations "Operations queue" href "../../operations/dist/"
+        link settings "Publishing settings" href "../../settings/dist/"
+  design
+    token color.background = "#fffaf2"
+    token color.text = "#26231e"
+    token color.accent = "#805126"
+    token font.body = "system-serif"
+    token font.heading = "system-serif"
+    token measure.reading = "65ch"

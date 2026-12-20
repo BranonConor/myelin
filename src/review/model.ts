@@ -8,6 +8,7 @@ import { validateCapabilityBindings } from "../capability-checker.js";
 import { validateProject } from "../component-checker.js";
 import { loadConfig } from "../config-loader.js";
 import { hashValue } from "../hash.js";
+import { validateNeutralConfig } from "../neutral-presentation.js";
 import { mergeCapabilityManifests, validateIntegrationBindings } from "../integration-lowering.js";
 import { parseMyelin } from "../parser.js";
 import { lowerProductProject, validateProductOperations } from "../product-lowering.js";
@@ -547,16 +548,16 @@ function createSide(
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
   };
   const project = input.project ?? singleDocumentReviewProject(document);
-  const projectDiagnostics = languageVersion === "0.6" || languageVersion === "0.7"
+  const projectDiagnostics = languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8"
     ? [
         ...validateProject(project).diagnostics,
         ...validateProductOperations(project),
       ]
     : [];
-  const capabilityPreflight = languageVersion === "0.6" || languageVersion === "0.7"
+  const capabilityPreflight = languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8"
     ? validateCapabilityBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
-  const integrationPreflight = languageVersion === "0.6" || languageVersion === "0.7"
+  const integrationPreflight = languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8"
     ? validateIntegrationBindings(project, config, reviewTarget, input.configFile ?? "myelin.config")
     : { diagnostics: [], manifest: undefined };
   const missingPresentationPreflight = languageVersion === "0.7"
@@ -564,6 +565,7 @@ function createSide(
     && !input.presentationPreflight;
   const diagnostics = [
     ...parsed.diagnostics,
+    ...validateNeutralConfig(document, config),
     ...(input.project?.diagnostics ?? []),
     ...validation.diagnostics,
     ...projectDiagnostics,
@@ -578,14 +580,14 @@ function createSide(
         )]
       : []),
   ];
-  const capabilityManifest = languageVersion === "0.6" || languageVersion === "0.7"
+  const capabilityManifest = languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8"
     ? mergeCapabilityManifests(
         project,
         reviewTarget,
         [capabilityPreflight.manifest, integrationPreflight.manifest],
       )
     : undefined;
-  const lowered = languageVersion === "0.6" || languageVersion === "0.7" ? lowerProductProject(project, config) : { project, diagnostics: [] };
+  const lowered = languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8" ? lowerProductProject(project, config) : { project, diagnostics: [] };
   diagnostics.push(...lowered.diagnostics);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return {
@@ -609,7 +611,7 @@ function createSide(
   const program = materializeResolvedDocument(
     lowered.project.entry,
     lock,
-    languageVersion === "0.6" || languageVersion === "0.7" ? lowered.project : input.project,
+    languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8" ? lowered.project : input.project,
   );
   const files = [
     ...new VanillaBackend().generate(
@@ -623,7 +625,7 @@ function createSide(
   const previewFiles = Object.fromEntries(files.map((file) => [file.path, file.content]));
   const manifest = JSON.parse(previewFiles["myelin.manifest.json"]!) as GeneratedManifest;
   const sourceMap = JSON.parse(previewFiles["myelin.sources.json"]!) as GeneratedSourceMap;
-  if (languageVersion === "0.6" || languageVersion === "0.7") {
+  if (languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8") {
     const trace = validateTraceEquivalence(project, lowered.project, sourceMap);
     diagnostics.push(...trace.diagnostics);
     if (!trace.valid) {
@@ -674,10 +676,19 @@ function singleDocumentReviewProject(document: MyelinDocument): MyelinProject {
     modules: [{ path: modulePath, sourceHash: document.sourceHash, imports: [] }],
     order: [modulePath],
   };
+  const hash = hashValue(graph);
+  const entry = {
+    ...document,
+    project: document.project ?? {
+      entryFile: modulePath,
+      sourceGraphHash: hash,
+      sources: [{ path: modulePath, sourceHash: document.sourceHash }],
+    },
+  };
   return {
-    entry: document,
-    documents: new Map([[modulePath, document]]),
-    graph: { ...graph, hash: hashValue(graph) },
+    entry,
+    documents: new Map([[modulePath, entry]]),
+    graph: { ...graph, hash },
     diagnostics: [],
   };
 }
@@ -1214,9 +1225,12 @@ function categoryEntities(category: ReviewCategory, side: ReviewSide): Map<strin
           accessibilityEntities(modulePath, module, component.name, component.accessibility)),
       ]));
     case "responsive":
-      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => module.responsive.map((breakpoint) => ({
-        key: scopedKey(modulePath, module, breakpoint.name),
-        title: `breakpoint ${breakpoint.name}`,
+      return mapEntities(projectDocuments.flatMap(([modulePath, module]) => [
+        ...module.responsive.map((breakpoint) => ({ owner: "$app", breakpoint })),
+        ...module.components.flatMap((component) => (component.responsive ?? []).map((breakpoint) => ({ owner: component.name, breakpoint }))),
+      ].map(({ owner, breakpoint }) => ({
+        key: scopedKey(modulePath, module, owner === "$app" ? breakpoint.name : `${owner}:${breakpoint.name}`),
+        title: `${owner === "$app" ? "" : `${owner}: `}breakpoint ${breakpoint.name}`,
         value: {
           maxWidth: breakpoint.maxWidth,
           rules: breakpoint.rules.map(({ element, operation }) => ({ element, operation })),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
@@ -14,12 +15,28 @@ import { loadProject } from "../src/project.js";
 import { createSemanticReview } from "../src/review/model.js";
 import { createProjectSourceMap } from "../src/source-map.js";
 import { validateTraceEquivalence } from "../src/trace-equivalence.js";
+import { compilerIdentity } from "../src/compiler.js";
+import { getResolutionToolchainImplementationIdentities } from "../src/resolution/context.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const examplesRoot = path.join(root, "examples/product-dogfood");
 const apps = ["approval-workflow", "support-directory", "booking-checkout"] as const;
+const expectations: Record<string, string> = { "0.2.0-next.1": "expected-0.2.0-next.1.json" };
+
+async function outputDigests(directory: string, relative = ""): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  for (const entry of (await readdir(path.join(directory, relative), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+    const name = path.posix.join(relative, entry.name);
+    if (entry.isDirectory()) Object.assign(result, await outputDigests(directory, name));
+    else if (entry.isFile()) result[name] = digest(await readFile(path.join(directory, name)));
+    else assert.fail(`Unexpected non-file output: ${name}`);
+  }
+  return result;
+}
 
 test("product dogfood builds, reviews, migrates, and preserves trace equivalence", async () => {
+  const expectation = expectations[compilerIdentity.version];
+  assert.ok(expectation, `No reviewed exact-output fixture for compiler ${compilerIdentity.version}`);
   const buildArtifacts: Record<string, Record<string, string>> = {};
   for (const app of apps) {
     const configPath = path.join(examplesRoot, app, "myelin.config.ts");
@@ -27,6 +44,24 @@ test("product dogfood builds, reviews, migrates, and preserves trace equivalence
     const entry = config.entries[0]!;
     const project = await loadProject(entry, root, "0.6");
     await buildDocument(project.entry, undefined, config, root, true, project);
+    const independentBuilds = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const isolated = await mkdtemp(path.join(os.tmpdir(), "myelin-dogfood-exact-"));
+      try {
+        for (const module of project.graph.modules) {
+          const destination = path.join(isolated, module.path);
+          await mkdir(path.dirname(destination), { recursive: true });
+          await writeFile(destination, await readFile(path.join(root, module.path)));
+        }
+        const isolatedProject = await loadProject(entry, isolated, "0.6");
+        await buildDocument(isolatedProject.entry, undefined, config, isolated, true, isolatedProject);
+        independentBuilds.push(await outputDigests(path.resolve(isolated, config.targets![0]!.outDir)));
+      } finally {
+        await rm(isolated, { recursive: true, force: true });
+      }
+    }
+    assert.deepEqual(independentBuilds[0], independentBuilds[1], `${app}: independent clean builds differ`);
+    buildArtifacts[app] = independentBuilds[0]!;
     const lowered = lowerProductProject(project, config);
     assert.deepEqual(lowered.diagnostics, [], app);
     assert.deepEqual(
@@ -34,20 +69,6 @@ test("product dogfood builds, reviews, migrates, and preserves trace equivalence
       [],
       app,
     );
-    const outDir = path.resolve(root, config.targets![0]!.outDir);
-    buildArtifacts[app] = {};
-    for (const file of [
-      "app.js",
-      "index.html",
-      "styles.css",
-      "myelin.manifest.json",
-      "myelin.sources.json",
-      "myelin.capabilities.json",
-      "myelin.authority.json",
-      "myelin.csp.json",
-    ]) {
-      buildArtifacts[app]![file] = digest(await readFile(path.join(outDir, file)));
-    }
   }
 
   const baseFile = "examples/product-dogfood/review/base.myl";
@@ -80,7 +101,9 @@ test("product dogfood builds, reviews, migrates, and preserves trace equivalence
   );
   const migration = analyzeProductMigration(migrationProject);
   const actual = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    compiler: compilerIdentity,
+    implementations: getResolutionToolchainImplementationIdentities(),
     builds: buildArtifacts,
     review: {
       categories: [...new Set(review.changes.map(({ category }) => category))].sort(),
@@ -93,7 +116,7 @@ test("product dogfood builds, reviews, migrates, and preserves trace equivalence
       constructs: migration.candidates.map(({ construct }) => construct).sort(),
     },
   };
-  const artifactPath = path.join(examplesRoot, "artifacts/expected.json");
+  const artifactPath = path.join(examplesRoot, "artifacts", expectation);
   if (process.env.UPDATE_DOGFOOD_ARTIFACTS === "1") {
     await mkdir(path.dirname(artifactPath), { recursive: true });
     await writeFile(artifactPath, `${JSON.stringify(actual, null, 2)}\n`, "utf8");

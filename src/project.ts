@@ -438,7 +438,7 @@ function emptyDocument(sourceFile: string, languageVersion: LanguageVersion): My
   const point = { file: sourceFile, line: 1, column: 1, offset: 0 };
   return {
     kind: "MyelinDocument",
-    version: languageVersion === "0.7" ? 7 : languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2,
+    version: languageVersion === "0.8" ? 8 : languageVersion === "0.7" ? 7 : languageVersion === "0.6" ? 6 : languageVersion === "0.5" ? 5 : languageVersion === "0.4" ? 4 : languageVersion === "0.3" ? 3 : 2,
     languageVersion,
     moduleKind: "app",
     name: "",

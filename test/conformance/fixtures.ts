@@ -126,7 +126,7 @@ export const conformanceFixtures: ConformanceFixture[] = [
         'state["status"] = "confirmed"',
       ],
       "myelin.manifest.json": [
-        '"semanticBackendVersion": 1',
+        '"semanticBackendVersion": 2',
         '"mode": "declarative-only"',
         '"behaviorGuards": "unsupported"',
       ],
@@ -143,7 +143,7 @@ export const conformanceFixtures: ConformanceFixture[] = [
     json: {
       "myelin.manifest.json": {
         "compiler.name": "myelin",
-        "compiler.version": "0.1.0",
+        "compiler.version": "0.2.0-next.1",
         "semantics.invariants.mode": "declarative-only",
         "semantics.behaviorGuards": "unsupported",
         "semantics.accessibility.standard": "WCAG 2.2 AA",

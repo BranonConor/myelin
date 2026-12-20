@@ -7,6 +7,7 @@ import { lowerProductProject, validateProductOperations } from "./product-loweri
 import { validateProject } from "./component-checker.js";
 import { MyelinError, errorDiagnostic } from "./diagnostics.js";
 import { materializeResolvedDocument } from "./resolved.js";
+import { validateNeutralConfig } from "./neutral-presentation.js";
 import type { GeneratedFile } from "./targets/types.js";
 import { VanillaBackend } from "./targets/vanilla.js";
 import type { MyelinDocument, MyelinProject, ResolutionLock } from "./types.js";
@@ -54,10 +55,10 @@ export async function buildDocument(
         ...validateProject(project).diagnostics,
       ]
     : [];
-  const diagnostics = [...validation.diagnostics, ...projectDiagnostics];
-  if (project && (document.languageVersion === "0.6" || document.languageVersion === "0.7")) diagnostics.push(...validateProductOperations(project));
+  const diagnostics = [...validation.diagnostics, ...projectDiagnostics, ...validateNeutralConfig(document, config)];
+  if (project && (document.languageVersion === "0.6" || document.languageVersion === "0.7" || document.languageVersion === "0.8")) diagnostics.push(...validateProductOperations(project));
   const capabilityManifests = new Map<string, CapabilityManifest>();
-  if ((document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7") && project) {
+  if ((document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7" || document.languageVersion === "0.8") && project) {
     for (const target of getTargetConfigs(config)) {
       const preflight = validateCapabilityBindings(project, config, target);
       const integrationPreflight = validateIntegrationBindings(project, config, target);
@@ -71,7 +72,7 @@ export async function buildDocument(
       }
     }
   }
-  if (document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7") {
+  if (document.languageVersion === "0.4" || document.languageVersion === "0.6" || document.languageVersion === "0.7" || document.languageVersion === "0.8") {
     if (!project) {
       diagnostics.push(errorDiagnostic(
         "MYL5005",
@@ -93,7 +94,7 @@ export async function buildDocument(
       ),
     ]);
   }
-  const productLowering = project && (document.languageVersion === "0.6" || document.languageVersion === "0.7")
+  const productLowering = project && (document.languageVersion === "0.6" || document.languageVersion === "0.7" || document.languageVersion === "0.8")
     ? lowerProductProject(project, config)
     : { project, diagnostics: [] };
   if (productLowering.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
@@ -135,7 +136,7 @@ export async function buildDocument(
   });
 
   for (const { target, files } of prepared) {
-    if (project && loweredProject && (document.languageVersion === "0.6" || document.languageVersion === "0.7")) {
+    if (project && loweredProject && (document.languageVersion === "0.6" || document.languageVersion === "0.7" || document.languageVersion === "0.8")) {
       const sourceMapFile = files.find((file) => file.path === "myelin.sources.json");
       let generated: unknown;
       try {

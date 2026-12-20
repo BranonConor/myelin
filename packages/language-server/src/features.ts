@@ -67,8 +67,8 @@ export async function getProjectDiagnostics(
     ...[...project.documents.values()].flatMap((document) =>
       validateDocument(document, { allowUnresolved: true, languageVersion }).diagnostics),
     ...validateProject(project).diagnostics,
-    ...(["0.6", "0.7"].includes(languageVersion) ? validateProductOperations(project) : []),
-    ...(config && ["0.6", "0.7"].includes(languageVersion)
+    ...(["0.6", "0.7", "0.8"].includes(languageVersion) ? validateProductOperations(project) : []),
+    ...(config && ["0.6", "0.7", "0.8"].includes(languageVersion)
       ? getTargetConfigs(config).flatMap((target) =>
         validateIntegrationBindings(project, config, target).diagnostics)
       : []),
@@ -170,7 +170,7 @@ export async function getProjectCompletions(
       end: position,
     });
     const contextual: CompletionItem[] = [];
-    if (["0.6", "0.7"].includes(languageVersion) && /requires\s+authority\s+\S*$/u.test(linePrefix)) {
+    if (["0.6", "0.7", "0.8"].includes(languageVersion) && /requires\s+authority\s+\S*$/u.test(linePrefix)) {
       const effectClass = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document?.integrations
         .find((integration) =>
           integration.span.start.offset <= document.offsetAt(position)
@@ -190,7 +190,7 @@ export async function getProjectCompletions(
         });
       }
     }
-    if (["0.6", "0.7"].includes(languageVersion) && /\bafter\s+\w+\s+phase\s+\S*$/u.test(linePrefix)) {
+    if (["0.6", "0.7", "0.8"].includes(languageVersion) && /\bafter\s+\w+\s+phase\s+\S*$/u.test(linePrefix)) {
       for (const phase of productPhaseTargets(project)) contextual.push({
         label: phase,
         kind: CompletionItemKind.EnumMember,
@@ -294,6 +294,8 @@ export async function getDefinition(
     if (clipboard) return clipboard.definitions;
     const motion = await motionStatusLocations(document, position, languageVersion);
     if (motion) return motion.definitions;
+    const responsive = await responsiveLocations(document, position, languageVersion);
+    if (responsive) return responsive.definitions;
     const project = await loadProject(entryFile, projectRoot, languageVersion, sources);
     const currentFile = path.relative(projectRoot, uriToFile(document.uri)).replaceAll(path.sep, "/");
     const current = project.documents.get(currentFile);
@@ -333,6 +335,8 @@ export async function getReferences(
     if (clipboard) return clipboard.references;
     const motion = await motionStatusLocations(document, position, languageVersion);
     if (motion) return motion.references;
+    const responsive = await responsiveLocations(document, position, languageVersion);
+    if (responsive) return responsive.references;
     const definitions = await getDefinition(document, position, entryFile, projectRoot, languageVersion, sources);
     const token = tokenTextAt(document, position);
     if (!token) return definitions;
@@ -442,7 +446,7 @@ export async function getRenameEdits(
 async function clipboardLocations(
   document: TextDocument, position: Position, languageVersion: LanguageVersion,
 ): Promise<{ definitions: Location[]; references: Location[] } | undefined> {
-  if (languageVersion !== "0.7") return undefined;
+  if (languageVersion !== "0.7" && languageVersion !== "0.8") return undefined;
   const token = tokenTextAt(document, position);
   const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
   if (!token || !current) return undefined;
@@ -499,7 +503,7 @@ async function motionStatusLocations(
   position: Position,
   languageVersion: LanguageVersion,
 ): Promise<{ definitions: Location[]; references: Location[] } | undefined> {
-  if (languageVersion !== "0.7") return undefined;
+  if (languageVersion !== "0.7" && languageVersion !== "0.8") return undefined;
   const token = tokenTextAt(document, position);
   if (!token) return undefined;
   const current = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion).document;
@@ -531,6 +535,26 @@ async function motionStatusLocations(
   return undefined;
 }
 
+async function responsiveLocations(document: TextDocument, position: Position, version: LanguageVersion):
+Promise<{ definitions: Location[]; references: Location[] } | undefined> {
+  if (version !== "0.8") return undefined;
+  const parsed = parseMyelin(document.getText(), uriToFile(document.uri), version).document;
+  const token = tokenTextAt(document, position);
+  if (!parsed || !token) return undefined;
+  const offset = document.offsetAt(position);
+  const owner = parsed.components.find((component) => component.span.start.offset <= offset && offset <= component.span.end.offset) ?? parsed;
+  const targets = flattenStructure(owner.structure, true).filter((node) => node.nodeKind === "element" && node.id === token);
+  const rules = (owner.responsive ?? []).flatMap((breakpoint) => breakpoint.rules).filter((rule) => rule.element === token);
+  if (!rules.length) return undefined;
+  const location = async (span: SourceSpan, keyword: string) => narrowLocationToToken({
+    uri: document.uri, range: { start: document.positionAt(span.start.offset + keyword.length), end: spanToRange(span).end },
+  }, token, document);
+  const definitions = await Promise.all(targets.map((node) => location(node.span, node.nodeKind === "element" ? node.kind : "")));
+  const references = [...definitions, ...await Promise.all(rules.map((rule) => location(rule.span, rule.operation)))];
+  return references.some(({ range }) => document.offsetAt(range.start) <= offset && offset <= document.offsetAt(range.end))
+    ? { definitions, references } : undefined;
+}
+
 export function getCompletions(
   document?: TextDocument,
   position?: Position,
@@ -554,21 +578,26 @@ export function getCompletions(
     "strong", "italic", "emphasis", "break", "symbol", "cue", "association", "focus", "staticHidden", "copy",
   ]);
   const shared = MYELIN_CONSTRUCTS.filter((construct) => {
+    if (["layout", "columns", "density", "measure", "surface"].includes(construct.label)) return languageVersion === "0.8";
+    if (languageVersion === "0.8" && presentationConstructs.has(construct.label)) {
+      return construct.label === "typography" || construct.label.startsWith("motion") || construct.label.startsWith("feedback");
+    }
     if (construct.label === "id") return languageVersion === "0.5";
     if (presentationConstructs.has(construct.label)) return languageVersion === "0.7";
-    if (productConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7";
-    if (semanticDocumentConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7";
+    if (productConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8";
+    if (semanticDocumentConstructs.has(construct.label)) return languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8";
     return true;
   }).map((construct) => ({
     label: construct.label,
     kind: construct.snippet ? CompletionItemKind.Snippet : CompletionItemKind.Keyword,
     detail: construct.detail,
     documentation: { kind: MarkupKind.Markdown, value: construct.documentation },
-    insertText: languageVersion === "0.5" && (construct.label === "feel" || construct.label === "prefer")
+    insertText: languageVersion === "0.8" && construct.label === "motion" ? 'motion "user-pause"'
+      : languageVersion === "0.5" && (construct.label === "feel" || construct.label === "prefer")
       ? `${construct.snippet} id \${3:intent-name}` : construct.snippet ?? construct.label,
     insertTextFormat: construct.snippet ? InsertTextFormat.Snippet : InsertTextFormat.PlainText,
   }));
-  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7")) return shared;
+  if (!document || !position || (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8")) return shared;
   const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);
   if (!parsed.document) return shared;
   const localComponents = parsed.document.components.map((component) => ({
@@ -666,9 +695,11 @@ export function getHover(document: TextDocument, position: Position, languageVer
     "motionStatus", "motionFollowLabel", "motionPausedLabel", "motionReducedLabel", "motionPausedReducedLabel"]);
   if (
     construct
-    && ((presentationConstructs.has(construct.label) && languageVersion !== "0.7")
+    && ((["layout", "columns", "density", "measure", "surface"].includes(construct.label) && languageVersion !== "0.8")
+      || (construct.label === "variant" && languageVersion === "0.8")
+      || (presentationConstructs.has(construct.label) && languageVersion !== "0.7" && languageVersion !== "0.8")
       || ((productConstructs.has(construct.label) || semanticDocumentConstructs.has(construct.label))
-        && languageVersion !== "0.6" && languageVersion !== "0.7"))
+        && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8"))
   ) return null;
   if (!construct) {
     const parsed = parseMyelin(document.getText(), uriToFile(document.uri), languageVersion);

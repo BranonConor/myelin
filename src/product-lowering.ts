@@ -31,7 +31,7 @@ export interface ResolvedProductOperation {
 }
 
 export function validateProductOperations(project: MyelinProject): Diagnostic[] {
-  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7") return [];
+  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7" && project.entry.languageVersion !== "0.8") return [];
   const diagnostics: Diagnostic[] = [];
   for (const [modulePath, document] of project.documents) {
     validateStatusCaseCollisions(document, diagnostics);
@@ -66,7 +66,7 @@ export function lowerProductProject(
   project: MyelinProject,
   config: MyelinConfig,
 ): { project: MyelinProject; diagnostics: Diagnostic[] } {
-  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7") return { project, diagnostics: [] };
+  if (project.entry.languageVersion !== "0.6" && project.entry.languageVersion !== "0.7" && project.entry.languageVersion !== "0.8") return { project, diagnostics: [] };
   const diagnostics = validateProductOperations(project);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) return { project, diagnostics };
 

@@ -179,9 +179,9 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
   if (!Array.isArray(value.entries) || !value.entries.every((entry) => typeof entry === "string")) {
     throw configError(file, "`entries` must be an array of Myelin file paths.");
   }
-  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7"].includes(String(value.languageVersion))) {
+  if (value.languageVersion !== undefined && !["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8"].includes(String(value.languageVersion))) {
     throw new MyelinError("Invalid Myelin configuration.", [
-      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", \"0.6\", or \"0.7\".`),
+      errorDiagnostic("MYL3019", `${file}: \`languageVersion\` must be \"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", \"0.6\", \"0.7\", or \"0.8\".`),
     ]);
   }
   if (value.targets !== undefined && (!Array.isArray(value.targets) || value.targets.length === 0)) {
@@ -292,7 +292,7 @@ function validateConfig(value: unknown, file: string): MyelinConfig {
       }
     }
   }
-  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6" && value.languageVersion !== "0.7") {
+  if (value.capabilities !== undefined && value.languageVersion !== "0.4" && value.languageVersion !== "0.5" && value.languageVersion !== "0.6" && value.languageVersion !== "0.7" && value.languageVersion !== "0.8") {
     throw new MyelinError("Invalid Myelin configuration.", [
       errorDiagnostic("MYL3018", `${file}: trusted capability bindings require languageVersion 0.4 or a compatible later version.`),
     ]);
@@ -351,6 +351,9 @@ function isAssetSource(value: unknown): boolean {
 
 function validatePresentation(value: unknown, languageVersion: unknown, file: string): void {
   if (value === undefined) return;
+  if (languageVersion === "0.8") throw new MyelinError("Invalid Myelin configuration.", [
+    errorDiagnostic("MYL8004", `${file}: 0.8 does not accept legacy presentation bindings; retain the exact 0.7 compiler until typed attachment migration.`),
+  ]);
   if (languageVersion !== "0.7") throw configError(file, "Trusted presentation attachments require languageVersion 0.7.");
   if (!isRecord(value) || !isRecord(value.profiles) || !isRecord(value.limits)
     || !isRecord(value.resources) || !isRecord(value.bindings)) {

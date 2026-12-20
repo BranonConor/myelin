@@ -170,7 +170,7 @@ export function lex(source: string, file: string, languageVersion: LanguageVersi
       lineHasCode = true;
       continue;
     }
-    if (char === "|" && (languageVersion === "0.6" || languageVersion === "0.7")) {
+    if (char === "|" && (languageVersion === "0.6" || languageVersion === "0.7" || languageVersion === "0.8")) {
       emit("pipe", advance(), start);
       lineHasCode = true;
       continue;

@@ -283,7 +283,8 @@ function isProjectSourceMap(value: unknown): value is ProjectSourceMap {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<ProjectSourceMap>;
   return ((candidate.languageVersion === "0.6" && (candidate.version === 6 || candidate.version === 7))
-      || (candidate.languageVersion === "0.7" && candidate.version === 8))
+      || (candidate.languageVersion === "0.7" && candidate.version === 8)
+      || (candidate.languageVersion === "0.8" && candidate.version === 9))
     && Array.isArray(candidate.modules);
 }
 

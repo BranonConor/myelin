@@ -46,6 +46,16 @@ compile a local interaction and review a proposed rule change. Read the
 [product principles and boundaries](docs/product-principles.md) for what the
 language can and cannot guarantee.
 
+**Development 0.8:** [Neutral typed presentation](docs/rfcs/0010-neutral-typed-presentation.md)
+corrects the legacy compiler's unrequested marketing aesthetics. Explicit
+`languageVersion: "0.8"` uses readable neutral defaults, typed reusable layout,
+hierarchy, appearance and responsive concepts, with opt-in effects. The
+[reading, operations and settings examples](examples/neutral-presentation/README.md)
+use different authored decisions and the same vocabulary. This is a bounded
+development contract, not a release or proof of arbitrary-interface coverage.
+Omitted versions remain 0.1; legacy presentation remains versioned, and exact
+historical bytes require the exact historical compiler and inputs.
+
 The deployed marketing site remains hand-authored under `site/src`;
 `site/app.myl` compiles a separate semantic companion, and `site/compiled`
 produces the isolated `/myelin-compiled/` replacement candidate. The
