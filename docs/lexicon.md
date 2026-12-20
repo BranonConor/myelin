@@ -1,5 +1,19 @@
 # Myelin syntax lexicon
 
+## 0.8 development presentation
+
+Explicit 0.8 adds container properties `layout "stack" | "row" | "grid"`,
+`columns 1..6` (grid only), `density "compact" | "comfortable" | "spacious"`,
+`measure "reading" | "content" | "full"`, and `surface "plain" | "subtle"`.
+These are closed typed concepts, not CSS property bags. Existing `typography`
+categories use neutral metrics, and `responsive` blocks may be component-local.
+See [RFC 0010](rfcs/0010-neutral-typed-presentation.md) for exact placements,
+typed token ranges, inheritance, legal breakpoint overlap and migration.
+
+These forms are development semantics, not supported in earlier versions.
+Legacy editorial `role`/`variant`, `brand` glyph, `user-toggle` and decorative
+attachments are intentionally unavailable in 0.8.
+
 ## Presentation
 
 - **presentation** — top-level 0.7 block for bounded specialized visuals.

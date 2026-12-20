@@ -1,6 +1,6 @@
 {
   "name": "myelin",
-  "version": "0.1.0",
+  "version": "0.2.0-next.1",
   "description": "An experimental language for executable product intent.",
   "repository": {
     "type": "git",
@@ -33,10 +33,14 @@
     "examples/policy-settings/myelin.config.ts",
     "examples/policy-settings/proposed.myl",
     "examples/product-dogfood/README.md",
-    "examples/product-dogfood/artifacts/expected.json",
+    "examples/product-dogfood/artifacts/*.json",
+    "examples/product-dogfood/artifacts/README.md",
     "examples/product-dogfood/*/*.myl",
     "examples/product-dogfood/*/mocks.json",
     "examples/product-dogfood/*/myelin.config.ts",
+    "examples/neutral-presentation/README.md",
+    "examples/neutral-presentation/*/*.myl",
+    "examples/neutral-presentation/*/myelin.config.json",
     "test/agent-conformance/ground-truth.json",
     "README.md",
     "docs"

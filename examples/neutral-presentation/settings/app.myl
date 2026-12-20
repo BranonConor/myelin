@@ -1,0 +1,42 @@
+app "Publishing settings"
+  information
+    reviewStatus: status ReviewStatus = draft | reviewed
+    saveStatus: status SaveStatus = unchanged | saved
+    ownerAssigned: information boolean = true
+  structure
+    screen settings layout "stack" density "comfortable" measure "content"
+      heading title "Publishing settings" level 1 typography "heading"
+      section policy layout "stack" surface "subtle"
+        heading reviewTitle "Review before publishing" level 2
+        text description "This local workflow requires an owner and review before a policy can be saved. It is not server authorization."
+        text reviewState content = reviewStatus
+        text savedState content = saveStatus live "polite"
+        group actions layout "row"
+          button review "Mark reviewed" action reviewChange
+          button save "Save policy" disabled = not (ownerAssigned and reviewStatus == "reviewed") action savePolicy
+          button reset "Reset" action resetReview
+      footer navigation layout "row"
+        link reading "Field notes" href "../../reading/dist/"
+        link operations "Operations queue" href "../../operations/dist/"
+  behavior
+    action reviewChange
+      set reviewStatus = reviewed
+    action savePolicy
+      set saveStatus = saved
+    action resetReview
+      set reviewStatus = draft
+      set saveStatus = unchanged
+  rules
+    cannot savePolicy unless ownerAssigned and reviewStatus = reviewed
+    after savePolicy
+      saveStatus = saved
+  responsive
+    breakpoint narrow max 640
+      stack actions
+  design
+    token color.background = "#ffffff"
+    token color.surface = "#eef5f0"
+    token color.text = "#203b2c"
+    token color.accent = "#285f52"
+    token measure.content = "48rem"
+    token radius.control = "6px"

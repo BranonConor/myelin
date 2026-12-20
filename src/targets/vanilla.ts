@@ -1,5 +1,6 @@
 import path from "node:path";
 import { compilerIdentity } from "../compiler.js";
+import { neutralEffects, neutralPresentationManifest, neutralProperties, renderNeutralCss } from "../neutral-presentation.js";
 import {
   serializeCapabilityManifest,
   type CapabilityManifest,
@@ -45,6 +46,10 @@ const defaultTokens: Record<string, Literal> = {
 const resolutionV2Acceptance = Symbol("resolution-v2-acceptance");
 
 function hasExperiencePolicies(program: ResolvedMyelin): boolean {
+  if (program.document.languageVersion === "0.8") {
+    const effects = neutralEffects(program);
+    return effects.reveal || effects.motion || effects.transitions.length > 0;
+  }
   const documents = program.project?.documents.values() ?? [program.document];
   const visit = (nodes: StructuralNode[]): boolean => nodes.some((node) => {
     if (node.nodeKind === "element" && node.properties.some((property) =>
@@ -74,9 +79,10 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
     const tokens = { ...defaultTokens, ...program.tokens };
     const initialState = evaluateInitialState(program.document);
     const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
+    const requestedEffects = program.document.languageVersion === "0.8" ? neutralEffects(program) : undefined;
     const clipboard = [...(program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]))]
       .flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
-    const prerender = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
+    const prerender = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7" || program.document.languageVersion === "0.8"
       ? createVanillaPrerender(program, initialState)
       : undefined;
     const initialBody = prerender?.staticHtml ?? (program.document.languageVersion === "0.1"
@@ -106,7 +112,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
       "</html>",
       "",
     ].join("\n");
-    const semantics = program.document.languageVersion === "0.4" || program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
+    const semantics = program.document.languageVersion === "0.4" || program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7" || program.document.languageVersion === "0.8"
       ? {
           languageVersion: program.document.languageVersion,
           components: "keyed-runtime",
@@ -190,9 +196,9 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           project: program.document.project ?? null,
           languageVersion: program.document.languageVersion,
           outputSchema: prerender
-            ? { vanilla: 2, prerender: prerender.profile, sourceMap: program.document.languageVersion === "0.7" ? 8 : 7 }
+            ? { vanilla: 2, prerender: prerender.profile, sourceMap: program.document.languageVersion === "0.8" ? 9 : program.document.languageVersion === "0.7" ? 8 : 7 }
             : { vanilla: 1 },
-          semanticSupport: program.document.languageVersion === "0.7"
+          semanticSupport: program.document.languageVersion === "0.8" ? "product-operations-and-neutral-typed-presentation" : program.document.languageVersion === "0.7"
             ? "product-operations-and-typed-presentation-attachments"
             : program.document.languageVersion === "0.6"
             ? "product-operations-over-core-browser-capability-adapters"
@@ -209,6 +215,7 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
           assetManifest: assetManifest ?? null,
           semantics: {
             ...semantics,
+            ...(program.document.languageVersion === "0.8" ? { presentation: neutralPresentationManifest(program) } : {}),
             ...(motion || clipboard.length ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard } } : {}),
             ...(prerender ? {
               prerender: {
@@ -232,14 +239,16 @@ export class VanillaBackend implements TargetBackend<VanillaTargetConfig> {
               },
               ...(hasExperiencePolicies(program) ? {
                 experience: {
-                  reveal: "closed-once-or-repeatable-viewport-policy",
-                  transitions: ["lift", "surface", "selection"],
-                  motionPreference: motion ? "system-reduction-wins-with-document-compiler-animation-pause-native-scrolling-preserved" : "system-reduced-motion-with-declared-user-ambient-override",
-                  lifecycle: "single-owner-observer-listeners-bounded-fallback-visibility-pause-pagehide-cleanup",
+                  ...(!requestedEffects || requestedEffects.reveal ? { reveal: "closed-once-or-repeatable-viewport-policy" } : {}),
+                  transitions: requestedEffects?.transitions ?? ["lift", "surface", "selection"],
+                  motionPreference: motion ? "system-reduction-wins-with-document-compiler-animation-pause-native-scrolling-preserved" : program.document.languageVersion === "0.8" ? "system-reduction-wins-no-ambient-override" : "system-reduced-motion-with-declared-user-ambient-override",
+                  lifecycle: !requestedEffects || requestedEffects.reveal
+                    ? "single-owner-observer-listeners-bounded-fallback-visibility-pause-pagehide-cleanup"
+                    : motion ? "document-motion-controller-listeners-pagehide-cleanup" : "css-only",
                 },
               } : {}),
             } : {}),
-            accessibility: ["0.3", "0.4", "0.6", "0.7"].includes(program.document.languageVersion)
+            accessibility: ["0.3", "0.4", "0.6", "0.7", "0.8"].includes(program.document.languageVersion)
               ? componentAccessibility(program)
               : program.document.accessibility
               ? { standard: program.document.accessibility.standard ?? null, requirements: program.document.accessibility.requirements }
@@ -490,6 +499,9 @@ function renderCss(
   presentationManifest?: PresentationAttachmentManifest,
   pagePause = false,
 ): string {
+  if (program.document.languageVersion === "0.8") {
+    return renderNeutralCss(program) + (pagePause ? pageMotionSafetyCss() : "");
+  }
   const customProperties = Object.entries(tokens)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([name, value]) => `  --myelin-${name.replaceAll(".", "-")}: ${String(value)};`)
@@ -771,7 +783,7 @@ function renderScript(
   prerender?: ReturnType<typeof createVanillaPrerender>,
   presentationManifest?: PresentationAttachmentManifest,
 ): string {
-  if (["0.3", "0.4", "0.6", "0.7"].includes(program.document.languageVersion)) {
+  if (["0.3", "0.4", "0.6", "0.7", "0.8"].includes(program.document.languageVersion)) {
     return `${renderComponentRuntime(program, initialState, capabilityManifest, prerender)}
 ${renderPresentationAttachmentRuntime(presentationManifest)}`;
   }
@@ -1047,7 +1059,8 @@ function collectPresentationDeclarations(program: ResolvedMyelin): object[] {
     for (const node of nodes) {
       if (node.nodeKind === "element") {
         for (const property of node.properties.filter(({ name }) =>
-          name === "role" || name === "typography" || name === "variant")) {
+          name === "role" || name === "typography" || name === "variant"
+          || (program.document.languageVersion === "0.8" && (Object.hasOwn(neutralProperties, name) || name === "columns")))) {
           declarations.push({
             source: portableSourceName(sourceFile),
             element: node.id,
@@ -1075,13 +1088,13 @@ function createSourceMap(program: ResolvedMyelin, capabilityManifest?: Capabilit
   const motion = accessibleMotion(program.document, program.project?.graph.entry ?? program.document.sourceFile);
   const clipboard = [...(program.project?.documents ?? new Map([[program.document.sourceFile, program.document]]))]
     .flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
-  if (["0.3", "0.4", "0.5", "0.6", "0.7"].includes(program.document.languageVersion) && program.project) {
+  if (["0.3", "0.4", "0.5", "0.6", "0.7", "0.8"].includes(program.document.languageVersion) && program.project) {
     const sourceMap = createProjectSourceMap(program.project);
-    const mapped = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7"
+    const mapped = program.document.languageVersion === "0.6" || program.document.languageVersion === "0.7" || program.document.languageVersion === "0.8"
       ? {
           ...sourceMap,
           ...(motion || clipboard.length ? { accessibleControls: { profile: "myelin-accessible-controls/1", motion, clipboard } } : {}),
-          version: program.document.languageVersion === "0.7" ? 8 : 7,
+          version: program.document.languageVersion === "0.8" ? 9 : program.document.languageVersion === "0.7" ? 8 : 7,
           domOwnership: {
             profile: prerenderProfile,
             root: "[data-myelin-root]",
@@ -1089,9 +1102,14 @@ function createSourceMap(program: ResolvedMyelin, capabilityManifest?: Capabilit
             instanceAttribute: "data-myelin-instance",
             mismatch: "myelin:hydration-mismatch",
           },
-          ...(program.document.languageVersion === "0.7"
+          ...(program.document.languageVersion === "0.7" || program.document.languageVersion === "0.8"
             ? { presentationDeclarations: collectPresentationDeclarations(program) }
             : {}),
+          ...(program.document.languageVersion === "0.8" ? {
+            presentation: neutralPresentationManifest(program),
+            componentResponsive: [...program.project.documents].flatMap(([module, document]) =>
+              document.components.map((component) => ({ module, component: component.name, responsive: component.responsive ?? [] }))),
+          } : {}),
         }
       : sourceMap;
     return capabilityManifest

@@ -83,7 +83,7 @@ export function validateAccessibleClipboard(
     const element = control.element;
     const reference = property(element, "feedbackTarget");
     const target = targets[0];
-    if (languageVersion !== "0.7") diagnostics.push(errorDiagnostic("MYL3018", "Clipboard status requires explicit languageVersion 0.7.", reference?.span ?? element.span));
+    if (languageVersion !== "0.7" && languageVersion !== "0.8") diagnostics.push(errorDiagnostic("MYL3018", "Clipboard status requires explicit languageVersion 0.7 or 0.8.", reference?.span ?? element.span));
     if (!target && all.some((entry) => entry.element.id === reference?.value)) {
       diagnostics.push(errorDiagnostic("MYL2052", "Clipboard status cannot cross lexical component, keyed or slot-fill ownership.", reference?.span ?? element.span));
     }
@@ -197,7 +197,7 @@ export function validateAccessibleMotion(
     const element = entry.element;
     const span = element.properties.find((item) => motionStatusProperties.includes(item.name as typeof motionStatusProperties[number])
       || (item.name === "motion" && item.value === "user-pause"))!.span;
-    if (languageVersion !== "0.7") diagnostics.push(errorDiagnostic("MYL3018", "Compiler-animation pause requires explicit languageVersion 0.7.", span));
+    if (languageVersion !== "0.7" && languageVersion !== "0.8") diagnostics.push(errorDiagnostic("MYL3018", "Compiler-animation pause requires explicit languageVersion 0.7 or 0.8.", span));
     if (entry.component || entry.ancestors.some((ancestor) => ancestor.nodeKind !== "element")) {
       diagnostics.push(errorDiagnostic("MYL2052", "Animation pause ownership requires unconditional document structure outside components, slots and loops.", span));
     }

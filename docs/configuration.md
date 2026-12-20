@@ -1,5 +1,20 @@
 # Target and agent configuration
 
+## Neutral presentation (0.8 development)
+
+Set `languageVersion: "0.8"` explicitly to use the neutral presentation
+contract. This does not change the omitted-version default (`0.1`).
+Layout, density, measure, surface and typed design decisions belong in `.myl`,
+not a marketing/theme switch in target configuration. See
+[RFC 0010](rfcs/0010-neutral-typed-presentation.md) for the accepted token types,
+scope and migration rules and
+[the contrasting examples](../examples/neutral-presentation/README.md).
+
+0.8 currently rejects `presentation` attachment configuration. Existing 0.7
+projects may keep their exact pinned compiler and bindings; a new compiler
+identity must not be substituted under an old exact toolchain binding.
+The compiler/backend development identities are not release authorization.
+
 ## Trusted presentation bindings (0.7)
 
 `presentation` is trusted declarative setup with four closed maps: `profiles`,

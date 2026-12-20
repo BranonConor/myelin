@@ -437,12 +437,12 @@ test("semantic review fails closed for missing or stale trusted integration bind
   }
 });
 
-test("product latest, retry, timeout cancellation, and stale suppression use the existing runtime", async () => {
+for (const version of ["0.6", "0.8"] as const) test(`${version} product latest, retry, timeout cancellation, and stale suppression use the existing runtime`, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "myelin-product-runtime-"));
   try {
     const source = await readFile(path.join(fixtures, "directory.myl"), "utf8");
     await writeFile(path.join(root, "app.myl"), source);
-    const project = await loadProject("app.myl", root, "0.6");
+    const project = await loadProject("app.myl", root, version);
     await buildDocument(project.entry, undefined, productConfig(project, root), root, true, project);
     const script = await readFile(path.join(root, "dist/app.js"), "utf8");
     const window = new Window({ url: "https://myelin.test/" });
@@ -564,7 +564,7 @@ function productConfig(
     responseBytes: [4096],
   };
   const config: MyelinConfig = {
-    languageVersion: "0.6",
+    languageVersion: project.entry.languageVersion,
     entries: ["app.myl"],
     targets: [{ id: "web", type: "vanilla", outDir: "dist" }],
     resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },

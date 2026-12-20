@@ -1,5 +1,20 @@
 # Myelin language specification
 
+## 0.8 neutral presentation (development)
+
+Explicit `languageVersion: "0.8"` implements the bounded development contract
+in [RFC 0010](rfcs/0010-neutral-typed-presentation.md): neutral defaults, typed
+container layout/density/measure/surface, neutral typography and component-local
+responsive rules. It deliberately does not inherit legacy editorial roles,
+variants, brand content, ambient contours or decorative attachments. No
+presentation request means no decorative motion or presentation-only observers.
+
+This is a presentation-breaking prerelease, not a published stable language or
+proof of arbitrary-interface completeness. The omitted version default and
+0.1-0.7 behavior are unchanged. Exact historical output requires the exact old
+compiler and inputs. The sections below describe legacy versions unless they
+explicitly refer to 0.8; RFC 0010 governs its changed presentation semantics.
+
 ## 0.7 typed presentation attachments
 
 Language version 0.7 is a strict compatible extension of 0.6. A top-level

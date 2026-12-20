@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "compiler": {
+    "name": "myelin",
+    "version": "0.2.0-next.1",
+    "semanticBackend": "vanilla",
+    "semanticBackendVersion": 2
+  },
+  "implementations": {
+    "compiler": {
+      "id": "myelin-compiler",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:581c342a88c74298bca1fa15502de728e2fc12e16beb972c3eaeb5862c8f6bcf"
+    },
+    "checker": {
+      "id": "myelin-checker",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:0bebabae2d08134a97a615653eb64b204b5843b337e53f908d39fbf6506e90ee"
+    },
+    "materializer": {
+      "id": "myelin-presentation-materializer",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:0245e9e0a983200689011479f7e44d0786ef75d81792fe2cf505328c8d81ee9c"
+    },
+    "contextExtractor": {
+      "id": "myelin-whole-source-context",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:195be8a6ee4e821d08561bca606be0496f7de65455ca93cecb92e6ea58970f2c"
+    },
+    "targetRuntime": {
+      "id": "myelin-runtime",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:55ed723e43bd7f977e2631618e9bf085fa71f6e1efc627cdf53012018ef7b5b6"
+    },
+    "targetBackend": {
+      "id": "myelin-vanilla",
+      "version": "0.2.0-next.1",
+      "contentDigest": "sha256:cfdc5e2ed3371a0871ef31cf79eb23bad81d6128cce577c5fe0ee382976a2f2a"
+    }
+  },
+  "builds": {
+    "approval-workflow": {
+      "app.js": "a3562039e593c100a7126d85302580e0057933f3d7ba0ea55fb2b48143519d5c",
+      "index.html": "d26b0c19a71819095a10399afe026e88cce7a7880ae2d1289a6bacd753f12341",
+      "myelin.authority.json": "4831b0dcaec600880230c867d4c8c78d544f09722da67fc113f44e988a09498a",
+      "myelin.capabilities.json": "2436e4e8f0e0327fceffdf5e480fe4910a06be96588acb955d2c0fd2337fb189",
+      "myelin.csp.json": "a0183a37ff1ed00c57f7b0afcb683f25e9457e0902d5b0c0636ce8e9d18b7932",
+      "myelin.manifest.json": "53f3f9867d73446ea3491a280847f4d0f3b490c6f26c5b7298d58ced88a3ebf4",
+      "myelin.sources.json": "bef5e3986033076aef19e5031b43b0cb3deb4ade40e45122337abf7861e4b692",
+      "styles.css": "1053e7ce48bd9383fce357bb16c2f8d0e0360d3b6b47a41a8a58e8d2ebdb1f40"
+    },
+    "support-directory": {
+      "app.js": "431bdc7ac1e16ac0120148f8ccf4d002dbea741b4590cec51861d4cc863beeff",
+      "index.html": "f395b36bf3fc91f8833f2ee8018a243ff11a51584073f90dad82b1eb1f5033a2",
+      "myelin.authority.json": "207e811609f434e87486b8521c0193b03a2a409af2436792c90d3dc8cd8ce4d1",
+      "myelin.capabilities.json": "9f8ee000fb4fd5234287848dd11eb2e8dc822d8462b65dd097abe2fd796aca3f",
+      "myelin.csp.json": "f0f9681973894dc74d41fff7f3f612c122046a9df9e195d79e52dd94825a2e0f",
+      "myelin.manifest.json": "0da842dcc561bdef5f594841b266b3a8146636a15d70ff2fcb9c214ae20c75cc",
+      "myelin.sources.json": "8d55115ad306a58835a1a03bdfef3d0e232972ae17c0a990921dda768b672302",
+      "styles.css": "3048a1126b426fc0964c34ee3a71e5f766e4d0084f2859edf759b889f096a019"
+    },
+    "booking-checkout": {
+      "app.js": "79f4bfcff7fd1059092ea38db150ac3e8f44ed9221045b4c5c2c40359c152bda",
+      "index.html": "ce26999d16c95d9f572337b09c812af9007f02f288e36c430ce05d6b5c97837a",
+      "myelin.authority.json": "202f944fe07953652ee94a5faab715ae6507396269cec95b520edebca7530265",
+      "myelin.capabilities.json": "0588e9789115f2bdf2120b361a460068c4d589bcbf6e85420a5bcb4c5e43efa8",
+      "myelin.csp.json": "7cdc13fbc469460ff1c30a151bedbfc68fe5217474d1f01177929dce8bf484b5",
+      "myelin.manifest.json": "11c9c6ccdd42bf2fc62568be11e285d402991e04443b622378031239452961ff",
+      "myelin.sources.json": "02a0b57f25d39bc884b92ebbbc4da3036a27fbc63fcf191c0a8282938ee3bcfd",
+      "styles.css": "f6b0422e5dff6c649a3c94b648b2abdee33c3300d41cc1eb19408b15e36095df"
+    }
+  },
+  "review": {
+    "categories": [
+      "accessibility",
+      "async-effects",
+      "behavior",
+      "capabilities",
+      "components",
+      "composition",
+      "integrations",
+      "invariants",
+      "modules",
+      "product-information",
+      "product-operations",
+      "product-rules",
+      "responsive",
+      "strict-tokens",
+      "structure"
+    ],
+    "basePreview": "ready",
+    "proposedPreview": "ready"
+  },
+  "migration": {
+    "mutationsApplied": false,
+    "summary": {
+      "candidates": 3,
+      "unsupported": 1,
+      "alreadyProduct": 0
+    },
+    "constructs": [
+      "capability Directory",
+      "derived hasPeople",
+      "state people",
+      "state query"
+    ]
+  }
+}

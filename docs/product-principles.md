@@ -67,6 +67,15 @@ order:
 
 ## Current boundary
 
+The development-only 0.8 correction in
+[RFC 0010](rfcs/0010-neutral-typed-presentation.md) separates neutral language
+defaults from authored presentation. Earlier editorial convergence imposed
+marketing aesthetics beyond source intent; deterministic compilation did not
+make those choices author-owned. The new slice demonstrates contrasting
+reading, operational and settings compositions, not arbitrary-interface
+completeness. Complete marketing and decorative-attachment migration remains
+follow-on work; legacy parity is not a language-generality criterion.
+
 Current language versions include typed values and actions, components and
 modules, structured asynchronous effects, product information and statuses,
 integration declarations, bounded product operations, and executable product
@@ -105,7 +114,10 @@ behavior, not authorization.
 
 ## Bounded next implementation sequence
 
-1. **Myelin Compiles Myelin:** keep the handcrafted production site at
+1. **Design independence before further parity convergence:** implement and
+   validate the approved neutral typed presentation contract, preserving
+   legacy reproducibility. Marketing is one authored example, not a privileged
+   backend. Then **Myelin Compiles Myelin:** keep the handcrafted production site at
    `/myelin/` as the oracle and build a generated `/myelin-compiled/` candidate
    entirely from Myelin source. Close concrete language/backend gaps until the
    candidate reaches independently verified visual, semantic, interaction,

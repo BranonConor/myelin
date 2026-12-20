@@ -438,8 +438,23 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
     label: "typography",
     detail: "Closed product typography role (0.7)",
-    documentation: "Selects one compiler-owned product/editorial typography role. The closed display, heading, body, lede, eyebrow, mono, code, label, and button scale controls deterministic family, metrics, wrapping, and fallback behavior without accepting CSS values.",
+    documentation: "Selects display, heading, body, lede, eyebrow, mono, code, label, or button typography. 0.7 retains editorial metrics; 0.8 uses neutral RFC 0010 metrics without uppercase, stroke or tracking. Heading level remains independent.",
     snippet: 'typography "${1|display,heading,body,lede,eyebrow,mono,code,label,button|}"',
+  },
+  ...[
+    ["layout", "stack,row,grid", "Source-ordered container layout; row wraps, grid has equal tracks."],
+    ["density", "compact,comfortable,spacious", "Inherited container rhythm: one, two or three space.unit lengths; does not hide or reorder content."],
+    ["measure", "reading,content,full", "Centered container inline measure bounded by available width and typed measure tokens."],
+    ["surface", "plain,subtle", "Explicit container treatment: transparent or token-backed padded surface; no decorative composition."],
+  ].map(([label, values, documentation]) => ({
+    label: label!, detail: "Typed container presentation (0.8)", documentation: documentation!,
+    snippet: `${label} "\${1|${values}|}"`,
+  })),
+  {
+    label: "columns",
+    detail: "Equal grid tracks (0.8)",
+    documentation: "Literal integer 1 through 6, valid only on a container with layout grid.",
+    snippet: "columns ${1:2}",
   },
   {
     label: "variant",
@@ -450,7 +465,7 @@ export const MYELIN_CONSTRUCTS: readonly LanguageConstruct[] = [
   {
     label: "reveal",
     detail: "Bounded viewport reveal policy (0.6)",
-    documentation: "Declares compatible one-time reveal with `true` or `\"once\"`, or repeatable viewport entry/exit with `\"viewport\"`. The generated runtime owns one observer, a bounded visibility fallback, stale-node guards, visibility pause/resume, and teardown.",
+    documentation: "Declares one-time reveal with true/once or repeatable viewport entry/exit. 0.8 is a 150ms opacity-only effect; legacy versions retain their treatment. Ownership, reduced-motion fallback and teardown remain checked.",
     snippet: 'reveal "${1|once,viewport|}"',
   },
   {

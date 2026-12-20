@@ -1,4 +1,5 @@
 import { hashValue } from "../hash.js";
+import { neutralEffects } from "../neutral-presentation.js";
 import { accessibleClipboard, accessibleMotion } from "../accessible-controls.js";
 import { renderPageMotionRuntime } from "./vanilla-motion-runtime.js";
 import { renderClipboardStatusRuntime } from "./vanilla-clipboard-runtime.js";
@@ -53,6 +54,10 @@ export function renderComponentRuntime(
     ])));
   const entryModule = program.project?.graph.entry ?? program.document.sourceFile;
   const motion = accessibleMotion(program.document, entryModule);
+  const neutral = program.document.languageVersion === "0.8";
+  const requested = neutral ? neutralEffects(program) : undefined;
+  const emitReveal = !neutral || requested!.reveal;
+  const emitExperienceListeners = emitReveal || Boolean(motion);
   const clipboard = documents.flatMap(([modulePath, document]) => accessibleClipboard(document, modulePath));
   const runtimeProgram = {
     entryModule,
@@ -933,16 +938,15 @@ function sameDomNode(current, expected) {
   const expectedAttributes = [...expected.attributes].map((attribute) => [attribute.name, attribute.value]).sort();
   return equal(currentAttributes, expectedAttributes) && sameDomChildren(current, expected);
 }
-let revealObserver;
+${emitReveal ? `let revealObserver;
 let revealFallback;
-let destroyed = false;
-let revealTraceActive = false;
-let motionTraceRecorded = false;
-const observedReveals = new Set();
-const reducedMotionQuery = ${motion ? "undefined" : 'globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")'};
+` : ""}let destroyed = false;
+${emitReveal ? `let revealTraceActive = false;
+${neutral ? "" : "let motionTraceRecorded = false;\n"}const observedReveals = new Set();
+` : ""}const reducedMotionQuery = ${motion || !emitReveal ? "undefined" : 'globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")'};
 ${renderPageMotionRuntime(Boolean(motion))}
 ${renderClipboardStatusRuntime(clipboard.length > 0)}
-function setRevealVisible(element, visible = true) {
+${emitReveal ? `function setRevealVisible(element, visible = true) {
   if (typeof root.contains === "function" && !root.contains(element)) {
     revealObserver?.unobserve?.(element);
     observedReveals.delete(element);
@@ -971,8 +975,9 @@ function pauseReveal() {
   revealFallback = undefined;
   revealObserver?.disconnect();
   observedReveals.clear();
-}
-function applyMotionPolicy() {
+}` : `function pauseReveal() {}
+function showAllRevealElements() {}`}
+${neutral ? "function applyMotionPolicy() {}" : `function applyMotionPolicy() {
   if (pageMotion) return;
   const policy = root.querySelector?.('[data-motion-policy="user-toggle"]');
   if (!policy) return;
@@ -996,14 +1001,14 @@ function applyMotionPolicy() {
     motionTraceRecorded = true;
     recordTrace({ type: "motion-policy", reduced: reducedMotionQuery?.matches === true, ambientOverride: forced });
   }
-}
+}`}
 function enhanceDocument() {
   if (destroyed) return;
   for (const tab of root.querySelectorAll?.('[role="tab"][aria-controls]') ?? []) {
     const panel = document.getElementById?.(tab.getAttribute("aria-controls"));
     if (panel?.getAttribute?.("role") === "tabpanel") panel.setAttribute("aria-labelledby", tab.id);
   }
-  // Static safety CSS keeps content readable without completing unseen reveals.
+${emitReveal ? `  // Static safety CSS keeps content readable without completing unseen reveals.
   if (pageMotion?.pending()) return;
   const revealElements = [...(root.querySelectorAll?.("[data-reveal]") ?? [])];
   for (const element of observedReveals) {
@@ -1053,8 +1058,8 @@ function enhanceDocument() {
     revealTraceActive = true;
     recordTrace({ type: "reveal-owner", mode: "observer", count: revealElements.length });
   }
-}
-const revealVisibilityHandler = () => {
+` : ""}}
+${emitExperienceListeners ? `const revealVisibilityHandler = () => {
   pageMotion?.refresh();
   if (document.hidden) {
     pauseReveal();
@@ -1069,14 +1074,14 @@ const reducedMotionHandler = () => {
   enhanceDocument();
   applyMotionPolicy();
 };
-function cleanupReveal() {
+` : ""}${emitReveal ? `function cleanupReveal() {
   pauseReveal();
   revealObserver = undefined;
   if (revealTraceActive) {
     revealTraceActive = false;
     recordTrace({ type: "reveal-owner", mode: "destroyed" });
   }
-}
+}` : "function cleanupReveal() {}"}
 function actionDefinition(ownerId, runtime, name) {
   if (ownerId === "$app") {
     const capabilities = Object.fromEntries(program.app.capabilityRequirements.map((requirement) => [requirement.alias, requirement.alias]));
@@ -2557,8 +2562,8 @@ function attachRuntimeListeners() {
   document.addEventListener("keydown", keydownHandler);
   document.addEventListener("submit", submitHandler);
   globalThis.addEventListener?.("pagehide", pagehideHandler, { once: true });
-  document.addEventListener?.("visibilitychange", revealVisibilityHandler);
-  reducedMotionQuery?.addEventListener?.("change", reducedMotionHandler);
+  ${emitExperienceListeners ? `document.addEventListener?.("visibilitychange", revealVisibilityHandler);
+  reducedMotionQuery?.addEventListener?.("change", reducedMotionHandler);` : ""}
   globalThis.addEventListener?.("popstate", popstateHandler);
 }
 try {
@@ -2616,8 +2621,8 @@ function shutdownRuntime() {
   document.removeEventListener?.("click", clickHandler);
   document.removeEventListener?.("keydown", keydownHandler);
   document.removeEventListener?.("submit", submitHandler);
-  document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
-  reducedMotionQuery?.removeEventListener?.("change", reducedMotionHandler);
+  ${emitExperienceListeners ? `document.removeEventListener?.("visibilitychange", revealVisibilityHandler);
+  reducedMotionQuery?.removeEventListener?.("change", reducedMotionHandler);` : ""}
   globalThis.removeEventListener?.("pagehide", pagehideHandler);
   globalThis.removeEventListener?.("popstate", popstateHandler);
   if (root[runtimeOwnerKey] === runtimeApi) delete root[runtimeOwnerKey];

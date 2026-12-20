@@ -1,4 +1,5 @@
 import { errorDiagnostic } from "./diagnostics.js";
+import { validateNeutralPresentation, validNeutralToken } from "./neutral-presentation.js";
 import { clipboardStatusProperties, validateAccessibleClipboard, validateAccessibleMotion, validateClipboardPlacement } from "./accessible-controls.js";
 import { validateAuthoredIntents } from "./resolution/identity.js";
 import { ArtifactError } from "./resolution/canonical.js";
@@ -187,6 +188,14 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
   const names = new Map<string, TypeNode>();
 
   validateDuplicates(document, diagnostics);
+  diagnostics.push(...validateNeutralPresentation(document, languageVersion));
+  if (languageVersion === "0.8" && options.resolution && "decisions" in options.resolution) {
+    for (const decision of options.resolution.decisions) {
+      for (const [name, value] of Object.entries(decision.values)) {
+        if (!validNeutralToken(name, value)) diagnostics.push(errorDiagnostic("MYL8002", `Invalid resolved 0.8 token ${name}.`, document.span));
+      }
+    }
+  }
   validateInformation(document, languageVersion, diagnostics);
   validateIntegrations(document, languageVersion, diagnostics);
   validatePresentationAttachments(document, languageVersion, diagnostics);
@@ -218,7 +227,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     languageVersion: LanguageVersion,
     diagnostics: Diagnostic[],
   ): void {
-    if (document.integrations.length > 0 && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (document.integrations.length > 0 && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
       diagnostics.push(errorDiagnostic("MYL3018", "Integration declarations require languageVersion 0.6.", document.integrations[0]!.span));
       return;
     }
@@ -287,7 +296,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
     visitNodes(document.structure, (node) => {
       if (node.nodeKind !== "element" && node.nodeKind !== "condition") compositionNodes.push(node);
     });
-    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (languageVersion !== "0.3" && languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
       if (document.moduleKind === "module") {
         diagnostics.push(errorDiagnostic("MYL3018", "Module roots require languageVersion 0.3.", document.span));
       }
@@ -353,12 +362,12 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       && !findParent(document.structure, element.id, (parent) => parent.kind === "list" || parent.kind === "ordered-list")) {
       diagnostics.push(errorDiagnostic("MYL2033", `List item \`${element.id}\` must be a direct child of a list or ordered-list.`, element.span));
     }
-    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
     for (const property of element.properties) {
       if (additiveSemanticDocumentProperties.has(property.name)
-        && languageVersion !== "0.6" && languageVersion !== "0.7") {
+        && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
         diagnostics.push(errorDiagnostic("MYL3018", `Property \`${property.name}\` requires languageVersion 0.6.`, property.span));
       }
     }
@@ -369,7 +378,7 @@ export function validateDocument(document: MyelinDocument, options: ValidationOp
       diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
     }
     const typography = element.properties.find((property) => property.name === "typography");
-    if (typography && languageVersion !== "0.7") {
+    if (typography && languageVersion !== "0.7" && languageVersion !== "0.8") {
       diagnostics.push(errorDiagnostic(
         "MYL3018",
         `Typography role on \`${element.id}\` requires languageVersion 0.7.`,
@@ -591,12 +600,12 @@ function validateComponentSemanticStructure(
     } else {
       elementIds.set(element.id, element);
     }
-    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+    if (additiveSemanticDocumentKinds.has(element.kind) && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
       diagnostics.push(errorDiagnostic("MYL3018", `Element kind \`${element.kind}\` requires languageVersion 0.6.`, element.span));
     }
     for (const property of element.properties) {
       if (additiveSemanticDocumentProperties.has(property.name)
-        && languageVersion !== "0.6" && languageVersion !== "0.7") {
+        && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
         diagnostics.push(errorDiagnostic("MYL3018", `Property \`${property.name}\` requires languageVersion 0.6.`, property.span));
       }
     }
@@ -629,7 +638,7 @@ function validateComponentSemanticStructure(
       diagnostics.push(errorDiagnostic("MYL2021", `Element \`${element.id}\` uses unknown editorial role \`${String(role.value)}\`.`, role.span));
     }
     const typography = element.properties.find((property) => property.name === "typography");
-    if (typography && languageVersion !== "0.7") {
+    if (typography && languageVersion !== "0.7" && languageVersion !== "0.8") {
       diagnostics.push(errorDiagnostic(
         "MYL3018",
         `Typography role on \`${element.id}\` requires languageVersion 0.7.`,
@@ -778,7 +787,7 @@ function validateCapabilityLanguage(
   const phaseInvariant = [...document.invariants, ...document.components.flatMap((component) => component.invariants)]
     .find((invariant) => invariant.phase);
   if (
-    languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7"
+    languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8"
     && (contracts.length || requirements.length || awaits.length || phaseInvariant
       || hasCapabilitySupplies(document.structure)
       || document.components.some((component) => hasCapabilitySupplies(component.structure)))
@@ -790,7 +799,7 @@ function validateCapabilityLanguage(
     ));
     return;
   }
-  if (languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7") return;
+  if (languageVersion !== "0.4" && languageVersion !== "0.5" && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") return;
 
   const contractNames = new Set<string>();
   for (const contract of contracts) {
@@ -1140,7 +1149,7 @@ function validateInformation(
     ...document.information,
     ...document.components.flatMap((component) => component.information),
   ];
-  if (languageVersion !== "0.6" && languageVersion !== "0.7") {
+  if (languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
     if (declarations.length) diagnostics.push(errorDiagnostic(
       "MYL3018",
       "Information categories and closed status metadata require languageVersion 0.6.",
@@ -1344,7 +1353,7 @@ export function validateClipboardFeedback(
     element.properties.find((property) => property.name === name));
   const present = properties.find((property) => property !== undefined);
   if (!present) return;
-  if (languageVersion !== "0.7") {
+  if (languageVersion !== "0.7" && languageVersion !== "0.8") {
     diagnostics.push(errorDiagnostic("MYL3018", "Clipboard feedback requires languageVersion 0.7.", present.span));
   }
   const [policy, label, duration] = properties;
@@ -1410,7 +1419,7 @@ function validateExperienceElement(
       diagnostics.push(errorDiagnostic("MYL2043", `Property \`${propertyName}\` requires a motion-control button and a non-empty text value.`, property.span));
     }
   }
-  if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6" && languageVersion !== "0.7") {
+  if ((reveal || transition || motion || motionControl) && languageVersion !== "0.6" && languageVersion !== "0.7" && languageVersion !== "0.8") {
     diagnostics.push(errorDiagnostic("MYL3018", "Reveal, interaction-transition, and motion lifecycle policies require languageVersion 0.6.", (reveal ?? transition ?? motion ?? motionControl)!.span));
   }
 }

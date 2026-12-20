@@ -697,16 +697,16 @@ async function checkCommand(
     throw new MyelinError("V2 acceptance unavailable.", inspection.diagnostics);
   }
   const languageVersion = config?.languageVersion;
-  if (languageVersion === "0.3" || languageVersion === "0.4" || languageVersion === "0.6") {
+  if (languageVersion === "0.3" || languageVersion === "0.4" || languageVersion === "0.6" || languageVersion === "0.8") {
     const project = await loadProject(file, process.cwd(), languageVersion);
     const diagnostics = [
       ...project.diagnostics,
       ...[...project.documents.values()].flatMap((document) =>
         validateDocument(document, { allowUnresolved, languageVersion, resolution: document === project.entry ? artifact : undefined }).diagnostics),
       ...validateProject(project).diagnostics,
-      ...(languageVersion === "0.6" ? validateProductOperations(project) : []),
+      ...(languageVersion === "0.6" || languageVersion === "0.8" ? validateProductOperations(project) : []),
     ];
-    if (languageVersion === "0.4" || languageVersion === "0.6") {
+    if (languageVersion === "0.4" || languageVersion === "0.6" || languageVersion === "0.8") {
       if (!config) {
         diagnostics.push(errorDiagnostic("MYL5005", "Myelin 0.4 capability checking requires trusted project configuration.", project.entry.span));
       } else {
@@ -797,7 +797,7 @@ async function buildCommand(
       errorDiagnostic("MYL0004", "Create myelin.config.ts or pass `--config <path>`."),
     ]);
   }
-  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4" || config.languageVersion === "0.6" || config.languageVersion === "0.7"
+  const project = config.languageVersion === "0.3" || config.languageVersion === "0.4" || config.languageVersion === "0.6" || config.languageVersion === "0.7" || config.languageVersion === "0.8"
     ? await readProject(file, cwd, config.languageVersion)
     : undefined;
   const document = project?.entry ?? await readDocument(file, config.languageVersion);

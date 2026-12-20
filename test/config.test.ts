@@ -45,7 +45,7 @@ test("rejects unsupported framework targets honestly", async () => {
   );
 });
 
-test("accepts explicit language versions 0.2 through 0.7 and rejects unknown versions", async () => {
+test("accepts explicit language versions 0.2 through 0.8 and rejects unknown versions", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "myelin-config-version-"));
   try {
     const valid = path.join(directory, "valid.json");
@@ -88,9 +88,17 @@ test("accepts explicit language versions 0.2 through 0.7 and rejects unknown ver
     }), "utf8");
     assert.equal((await loadConfig(presentation)).languageVersion, "0.7");
 
+    const neutral = path.join(directory, "neutral.json");
+    await writeFile(neutral, JSON.stringify({
+      languageVersion: "0.8",
+      entries: ["app.myl"],
+      resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
+    }), "utf8");
+    assert.equal((await loadConfig(neutral)).languageVersion, "0.8");
+
     const invalid = path.join(directory, "invalid.json");
     await writeFile(invalid, JSON.stringify({
-      languageVersion: "0.8",
+      languageVersion: "0.9",
       entries: ["app.myl"],
       resolution: { provider: { adapter: "mock" }, harness: { mode: "cli" } },
     }), "utf8");

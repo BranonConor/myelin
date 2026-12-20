@@ -31,7 +31,7 @@ let projectEntry: string | undefined;
 
 connection.onInitialize(async (params) => {
   const selected = (params.initializationOptions as { languageVersion?: string } | undefined)?.languageVersion;
-  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5" || selected === "0.6" || selected === "0.7") languageVersion = selected;
+  if (selected === "0.2" || selected === "0.3" || selected === "0.4" || selected === "0.5" || selected === "0.6" || selected === "0.7" || selected === "0.8") languageVersion = selected;
   projectRoot = params.rootUri ? fileURLToPath(params.rootUri) : params.rootPath ?? undefined;
   if (projectRoot) {
     const configFile = await findConfig(projectRoot);

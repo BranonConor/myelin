@@ -1,0 +1,23 @@
+module
+  export component QueueRow
+    inputs
+      item: record { id: string, title: string, team: string }
+    information
+      inspected: temporary boolean = false
+    structure
+      group row layout "grid" columns 3 surface "subtle"
+        strong title content = item.title
+        text team content = item.team typography "label"
+        button inspect content = if inspected then "Inspected" else "Inspect" action inspectItem
+    behavior
+      action inspectItem
+        toggle inspected
+    responsive
+      breakpoint narrow max 640
+        stack row
+  export component Frame
+    slots
+      body: structure many
+    structure
+      section content layout "stack"
+        slot body
